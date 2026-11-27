@@ -15,6 +15,7 @@ import {
 } from '../lib/results';
 import { flagSrc, countryName } from '../lib/countries';
 import { fmtDate, monthLabel, shortMonthLabel } from '../lib/format';
+import { breadcrumbJsonLd } from '../lib/seo';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -58,14 +59,7 @@ const allSeries = [...new Set(flat.map(r => r.series))].sort();
   ogImage="https://dord.racing/assets/og/og-results.webp"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={jsonForScript({
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://dord.racing" },
-        { "@type": "ListItem", "position": 2, "name": `${season} Race Results`, "item": "https://dord.racing/results" }
-      ]
-    })} />
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd([`${season} Race Results`, '/results']))} />
   </Fragment>
   <Banner />
   <header>

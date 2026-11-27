@@ -30,7 +30,7 @@ import { countryName, isoCountry } from '../../../lib/countries';
 import { countryFlag, winnerName } from '../../../lib/format';
 import { venueFor } from '../../../lib/venues';
 import { ogPath } from '../../../lib/ogPaths';
-import { fitTitle } from '../../../lib/seo';
+import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
 import { seriesShort } from '../../../lib/seriesShort';
 import { seasonOf } from '../../../lib/season';
 import { seriesSeasonPath } from '../../../lib/seriesSeasons';
@@ -274,15 +274,7 @@ const eventSchema = {
   },
 };
 
-const breadcrumb = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://dord.racing" },
-    { "@type": "ListItem", "position": 2, "name": `${short} ${season}`, "item": `https://dord.racing${seriesPath}` },
-    { "@type": "ListItem", "position": 3, "name": `${ev.title} ${ev.year}`, "item": canonical },
-  ],
-};
+const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.title} ${ev.year}`, canonical]);
 ---
 
 <BaseLayout

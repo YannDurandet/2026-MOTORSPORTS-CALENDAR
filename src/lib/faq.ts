@@ -32,7 +32,7 @@ export interface Faq {
 /** The season the answers below were written for. */
 export const FAQ_SEASON = 2026;
 
-export const FAQS: Faq[] = [
+const FAQS: Faq[] = [
   {
     question: "Who is the 2026 Formula 1 world champion?",
     answer:

@@ -16,7 +16,7 @@ function nameOf(code: string): string {
   }
 }
 
-export interface WatchCountry {
+interface WatchCountry {
   code: string;
   name: string;
 }

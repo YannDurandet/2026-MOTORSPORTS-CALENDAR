@@ -20,6 +20,8 @@
  *       no other escapeHtml/esc definition anywhere in src/ + workers/.
  *   A5  Month/weekday name tables come from src/lib/format.ts (ADR-0004):
  *       no hand-rolled ['Jan','Feb',…] array outside that file.
+ *   A6  BreadcrumbList JSON-LD comes from breadcrumbJsonLd() in
+ *       src/lib/seo.ts: no literal "@type": "BreadcrumbList" elsewhere.
  *
  * Usage: node scripts/check-architecture.mjs   (exit 1 on any violation)
  */
@@ -216,6 +218,16 @@ for (const file of files) {
   if (file === FORMAT_FILE) continue;
   if (MONTH_ARRAY_RE.test(readFileSync(file, 'utf8'))) {
     c.tick(`[format] ${relative(ROOT, file)} hand-rolls a month-name array — use MONTHS_SHORT/MONTHS_LONG/DAYS_SHORT from src/lib/format.ts (ADR-0004)`);
+  }
+}
+
+// ── A6: canonical breadcrumb JSON-LD ──────────────────────────────────────────
+
+const BREADCRUMB_RE = /"@type"\s*:\s*"BreadcrumbList"/;
+for (const file of files) {
+  if (file === join(SRC, 'lib', 'seo.ts')) continue;
+  if (BREADCRUMB_RE.test(readFileSync(file, 'utf8'))) {
+    c.tick(`[seo] ${relative(ROOT, file)} writes a literal BreadcrumbList — use breadcrumbJsonLd() from src/lib/seo.ts`);
   }
 }
 

@@ -127,3 +127,20 @@ Closed loop: badge colors lived in the CSS (design source), a regex scrape in
   of the old #fff fallback; deliberate, recorded in ADR-0005), the other 647
   byte-identical.
 - Open: T-06 (data-only product decisions, tracked in docs/code-audit-status.md).
+
+## Round 7 — 2026-11-27 — legal shell, breadcrumb helper, minimal interfaces (ADR-0006)
+
+Closed loop: scan found duplicated legal-page chrome, 9 hand-written
+BreadcrumbList blocks, and 42 dead exported symbols.
+
+- New `src/layouts/LegalLayout.astro` — one shell for /legal/* (privacy
+  162→71 lines, tos 121→42); verified identical rendering in dist.
+- `breadcrumbJsonLd()` in `src/lib/seo.ts`; all 9 pages migrated; built HTML
+  shows exactly one BreadcrumbList per page with unchanged positions.
+- Dropped `export` from 42 internally-only symbols (dead-export scan, each
+  verified zero external refs first) — module interfaces now match real usage.
+- New enforceable rule A6 in check-architecture.mjs (no literal
+  BreadcrumbList outside lib/seo.ts), negative-tested.
+- Verified: `npm run check` exit 0 (81 files / 220 edges, 0 violations,
+  0 errors, 0 warnings); `npm run build` exit 0.
+- ADR-0006 records the decision. Open: T-06 (data-only, out of code scope).

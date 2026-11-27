@@ -24,7 +24,7 @@ export function normalizeCountry(name: string): string {
 }
 
 
-export const isoToName: Record<string, string> = {
+const isoToName: Record<string, string> = {
   'AU': 'Australia', 'AT': 'Austria', 'AZ': 'Azerbaijan', 'BH': 'Bahrain',
   'BE': 'Belgium', 'BR': 'Brazil', 'CA': 'Canada', 'CN': 'China',
   'CZ': 'Czech Republic', 'FR': 'France', 'DE': 'Germany', 'HU': 'Hungary',

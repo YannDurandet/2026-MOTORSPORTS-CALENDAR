@@ -67,7 +67,7 @@ function nextDay(ymd: string): string {
  * the title ("24 Hours of Le Mans", "Mugello 12H", "NLS ... (4h)"; a bracketed
  * one first) or the time string ("3h RACE: 12:00"). Capped at 24.
  */
-export function raceLengthHours(ev: { title?: string; time?: string; sessions?: { label?: string; duration?: string }[] }): number {
+function raceLengthHours(ev: { title?: string; time?: string; sessions?: { label?: string; duration?: string }[] }): number {
   const race = ev.sessions?.find(x => /^race$/i.test(x.label ?? '') && x.duration);
   const d = race?.duration?.match(/^(\d{1,2})h(?:(\d{2}))?$/i);
   if (d) return Number(d[1]) + (d[2] ? Number(d[2]) / 60 : 0);

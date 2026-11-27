@@ -54,7 +54,7 @@ const C = {
   chip: resolveVars('var(--chip-bg)'),
 };
 
-export type Paint = { bg: string; fg: string; edge: string };
+type Paint = { bg: string; fg: string; edge: string };
 
 /** Fallback for a slug with no `.t-{slug}` rule (matches the email badge fallback). */
 const FALLBACK_PAINT: Paint = { bg: '#334455', fg: '#ffffff', edge: '#334455' };

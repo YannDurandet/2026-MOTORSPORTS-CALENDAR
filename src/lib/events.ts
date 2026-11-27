@@ -166,7 +166,7 @@ export function plainTime(time: string): string {
 }
 
 /** "WEEK 45 • NOV 06-08" → "NOV 06-08" */
-export function weekRange(label: string): string {
+function weekRange(label: string): string {
   const m = label.match(/•\s*(.+)$/);
   return m ? m[1].trim() : label;
 }

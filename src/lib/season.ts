@@ -34,7 +34,7 @@
 export const DEFAULT_CALENDAR_YEAR = 2026;
 
 /** Seasons rendered on track pages. */
-export const TRACK_PAGE_YEARS: ReadonlySet<number> = new Set([DEFAULT_CALENDAR_YEAR]);
+const TRACK_PAGE_YEARS: ReadonlySet<number> = new Set([DEFAULT_CALENDAR_YEAR]);
 
 /** Resolve a calendar month's year, defaulting untagged months. */
 export function monthYear(month: { year?: number }): number {

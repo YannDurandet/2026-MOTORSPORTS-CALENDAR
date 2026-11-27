@@ -22,7 +22,7 @@ type SpecFields = {
 };
 
 export type SpecLayout = SpecFields & { id: string; label?: string; calendarSvgs: string[] };
-export type SpecTrack = SpecFields & { browserSvg: string; calendarSvgs: string[]; layouts?: SpecLayout[] };
+type SpecTrack = SpecFields & { browserSvg: string; calendarSvgs: string[]; layouts?: SpecLayout[] };
 
 export type Specs = {
   length: number | null;

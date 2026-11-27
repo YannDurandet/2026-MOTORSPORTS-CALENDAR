@@ -27,7 +27,7 @@ import { seasonOf } from './season';
  */
 
 /** How close next season's opener must be before the card starts counting down. */
-export const OFF_SEASON_LEAD_DAYS = 30;
+const OFF_SEASON_LEAD_DAYS = 30;
 
 const DAY_MS = 864e5;
 
