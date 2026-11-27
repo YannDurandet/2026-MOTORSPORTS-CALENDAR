@@ -32,8 +32,12 @@ dist/
 Thumbs.db
 .fuse_hidden*
 
-#internal
-agent-tasks/
+#internal — raw research output, reports and reference PDFs stay local-only;
+#the top-level queue/dashboard .md files in agent-tasks/ are tracked (index: docs/README.md)
+agent-tasks/out/
+agent-tasks/reports/
+agent-tasks/research-2027/
+agent-tasks/reference documents/
 
 # Search Console exports (analysis input, not part of the site)
 dord.racing-Performance-on-Search-*/
