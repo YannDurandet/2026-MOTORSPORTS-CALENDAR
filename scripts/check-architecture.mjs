@@ -16,6 +16,10 @@
  *       `cloudflare:workers`, and no process/import.meta.env (computed below).
  *   A3  JSON responses come from jsonResponse() in src/lib/http.ts (ADR-0001):
  *       no `new Response(JSON.stringify(` outside that file.
+ *   A4  HTML escaping comes from escapeHtml in src/lib/html.ts (ADR-0004):
+ *       no other escapeHtml/esc definition anywhere in src/ + workers/.
+ *   A5  Month/weekday name tables come from src/lib/format.ts (ADR-0004):
+ *       no hand-rolled ['Jan','Feb',…] array outside that file.
  *
  * Usage: node scripts/check-architecture.mjs   (exit 1 on any violation)
  */
@@ -190,6 +194,28 @@ for (const file of files) {
   if (file === join(SRC, 'lib', 'http.ts')) continue;
   if (JSON_RESPONSE_RE.test(readFileSync(file, 'utf8'))) {
     c.tick(`[http] ${relative(ROOT, file)} builds a JSON Response by hand — use jsonResponse() from src/lib/http.ts (ADR-0001)`);
+  }
+}
+
+// ── A4: canonical HTML escaping ───────────────────────────────────────────────
+
+const HTML_ESCAPE_RE = /(?:function\s+escapeHtml\s*\(|(?:const|let|var)\s+(?:escapeHtml|esc|escAttr)\s*=)/;
+const HTML_FILE = join(SRC, 'lib', 'html.ts');
+for (const file of files) {
+  if (file === HTML_FILE) continue;
+  if (HTML_ESCAPE_RE.test(readFileSync(file, 'utf8'))) {
+    c.tick(`[html] ${relative(ROOT, file)} defines its own escapeHtml/esc/escAttr — use escapeHtml() from src/lib/html.ts (ADR-0004)`);
+  }
+}
+
+// ── A5: canonical month/weekday tables ────────────────────────────────────────
+
+const MONTH_ARRAY_RE = /\[\s*'Jan'\s*,\s*'Feb'/;
+const FORMAT_FILE = join(SRC, 'lib', 'format.ts');
+for (const file of files) {
+  if (file === FORMAT_FILE) continue;
+  if (MONTH_ARRAY_RE.test(readFileSync(file, 'utf8'))) {
+    c.tick(`[format] ${relative(ROOT, file)} hand-rolls a month-name array — use MONTHS_SHORT/MONTHS_LONG/DAYS_SHORT from src/lib/format.ts (ADR-0004)`);
   }
 }
 

@@ -285,11 +285,12 @@ const pageTitle = isAll
 
   <script type="application/json" id="embed-data" set:html={embedDataJson}></script>
   <script type="module">
+    import { escapeHtml } from '../../lib/html';
+    import { MONTHS_SHORT, DAYS_SHORT } from '../../lib/format';
     (function () {
       const { allEvents, defaultLimit, isAll } = JSON.parse(
         document.getElementById('embed-data').textContent
       );
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
       // Apply ?theme
       const params = new URLSearchParams(window.location.search);
@@ -316,8 +317,8 @@ const pageTitle = isAll
         return;
       }
 
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const months = MONTHS_SHORT;
+      const days = DAYS_SHORT;
 
       container.innerHTML = events.map(ev => {
         let dateStr = '';
@@ -338,10 +339,10 @@ const pageTitle = isAll
         return `<div class="embed-event">
           <span class="embed-date">${dateStr}</span>
           <div class="embed-info">
-            <div class="embed-title">${esc(ev.title)}</div>
-            ${location ? `<div class="embed-location">${esc(location)}</div>` : ''}
+            <div class="embed-title">${escapeHtml(ev.title)}</div>
+            ${location ? `<div class="embed-location">${escapeHtml(location)}</div>` : ''}
           </div>
-          <span class="${tagClass}">${esc(ev.tag)}</span>
+          <span class="${tagClass}">${escapeHtml(ev.tag)}</span>
         </div>`;
       }).join('');
     })();

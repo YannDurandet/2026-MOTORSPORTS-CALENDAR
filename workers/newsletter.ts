@@ -12,6 +12,7 @@
 import { createClient } from '@libsql/client';
 import { Resend } from 'resend';
 import { monthYear, weekAnchor } from '../src/lib/season';
+import { MONTHS_SHORT } from '../src/lib/format';
 import { sendInBatches, type Outgoing } from './sendBatches';
 // The same token code the site's /api/unsubscribe verifies with (wrangler bundles it).
 import { computeUnsubToken, unsubUrl } from '../src/lib/unsub-token';
@@ -241,7 +242,7 @@ function generateSubject(events: WeekendEvent[], weekNumber: number): string {
 }
 
 function formatDateRange(fri: Date, sun: Date): string {
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const months = MONTHS_SHORT;
   const friStr = `${months[fri.getMonth()]} ${fri.getDate()}`;
   const sunStr = fri.getMonth() === sun.getMonth()
     ? `${sun.getDate()}`

@@ -1,7 +1,34 @@
 /**
  * Small display helpers that several templates used to copy (AUDIT F-068).
  * No data imports, so anything can use them, the OG integration included.
+ *
+ * This is also the one home for the English month/weekday name tables and the
+ * "YYYY-MM"/"YYYY-MM-DD" label formatters (ADR-0004): a hand-rolled
+ * `['Jan','Feb',…]` array anywhere else is rejected by
+ * scripts/check-architecture.mjs (rule A5).
  */
+
+export const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+export const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+export const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+/** "2026-03-08" → "Mar 8". */
+export function fmtDate(d: string): string {
+  const parts = d.split('-');
+  return `${MONTHS_SHORT[parseInt(parts[1]) - 1]} ${parseInt(parts[2])}`;
+}
+
+/** "2026-03" → "March 2026". */
+export function monthLabel(key: string): string {
+  const parts = key.split('-');
+  return `${MONTHS_LONG[parseInt(parts[1]) - 1]} ${parts[0]}`;
+}
+
+/** "2026-03" → "Mar 2026". */
+export function shortMonthLabel(key: string): string {
+  const parts = key.split('-');
+  return `${MONTHS_SHORT[parseInt(parts[1]) - 1]} ${parts[0]}`;
+}
 
 type ResultLike = { winner?: string; winners?: string[] };
 

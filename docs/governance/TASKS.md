@@ -18,10 +18,11 @@ closed items move to PROGRESS.md with their round number._
   (different length budgets — see ARCHITECTURE.md); verify each consumer uses
   the right one when touched.
 - [ ] **T-04** `workers/newsletter.ts` `SERIES_BADGE` color table duplicates the
-  `.t-{slug}` CSS colors in `src/styles/`. Candidate: single source for badge
-  colors (either generate CSS from one table or read at build time — the OG
-  path already reads CSS; decide one direction). Record as pending product/tech
-  decision if it requires a worker-side CSS read.
+  `.t-{slug}` CSS colors in `src/styles/`. Chosen direction (round 6): CSS
+  stays the design source; `scripts/gen-series-colors.mjs` generates
+  `data/seriesColors.json` from tokens.css + global.css, wired into
+  `npm run check` with `--check`; `src/lib/og.ts` and the worker both consume
+  the JSON. See ADR-0005.
 - [x] **T-05** `embed/[series].astro` no longer uses `define:vars`: event data
   now goes through a `#embed-data` block via `jsonForScript` (the repo-wide
   inline-JSON rule) and rendered strings are HTML-escaped. Done in round 3.

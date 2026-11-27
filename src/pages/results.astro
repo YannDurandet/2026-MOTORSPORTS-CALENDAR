@@ -10,14 +10,11 @@ import {
   type ResultEntry,
   getFlatResults,
   venueCountry,
-  seriesShort,
-  flagSrc,
-  fmtDate,
-  monthLabel,
-  shortMonthLabel,
+  seriesBadge,
   isoWeek,
-  countryName,
 } from '../lib/results';
+import { flagSrc, countryName } from '../lib/countries';
+import { fmtDate, monthLabel, shortMonthLabel } from '../lib/format';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -91,7 +88,7 @@ const allSeries = [...new Set(flat.map(r => r.series))].sort();
           <button class="res-filter res-filter-util" id="res-deselect-all" aria-label="Deselect all series">Deselect All</button>
           {allSeries.map(s => (
             <button class="res-filter active" data-series={s} style={`--c: var(--${s}-c, var(--${s})); --c-grad: var(--${s})`} aria-pressed="true">
-              {seriesShort[s] ?? s.toUpperCase()}
+              {seriesBadge[s] ?? s.toUpperCase()}
             </button>
           ))}
         </div>
@@ -122,7 +119,7 @@ const allSeries = [...new Set(flat.map(r => r.series))].sort();
                       <div class="res-date">{fmtDate(r.date)}</div>
                       <div class="res-series-col">
                         <a href={`${base}/series/${r.series}`} class={`tag t-${r.series} res-series-name`}>
-                          {seriesShort[r.series] ?? r.series.toUpperCase()}
+                          {seriesBadge[r.series] ?? r.series.toUpperCase()}
                         </a>
                         {r.race_label && (
                           <span class="res-race-label">{r.race_label}</span>

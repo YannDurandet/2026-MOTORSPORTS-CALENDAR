@@ -28,7 +28,8 @@ import { findEvent } from '../../lib/events';
 import { fitTitle } from '../../lib/seo';
 import { ogPath } from '../../lib/ogPaths';
 import { jsonForScript } from '../../lib/jsonForScript';
-import { isoCountry } from '../../lib/results';
+import { isoCountry } from '../../lib/countries';
+import { escapeHtml } from '../../lib/html';
 import { countryFlag, layoutLabel, weekStartLabel } from '../../lib/format';
 import { dropFixedSize, stripTrackBackground } from '../../lib/trackSvg';
 import { defaultLayout, specsFor, type SpecLayout, type LapRecord, type Fia } from '../../lib/trackSpecs';
@@ -145,10 +146,9 @@ const photos = venue.photos ?? [];
 // ── SVG ───────────────────────────────────────────────────────────────────────
 // The inline map is the page's main image: it gets a name, like the <img>
 // versions of the same files ("{name} track layout").
-const escAttr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 function cleanSvg(raw: string, label: string): string {
   return dropFixedSize(stripTrackBackground(raw))
-    .replace(/<svg\b/, `<svg role="img" aria-label="${escAttr(label)}"`);
+    .replace(/<svg\b/, `<svg role="img" aria-label="${escapeHtml(label)}"`);
 }
 
 const rawSvg = readSvg(venue.browserSvg);

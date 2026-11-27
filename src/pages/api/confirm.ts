@@ -18,7 +18,8 @@ import { env } from 'cloudflare:workers';
 import { createClient } from '@libsql/client/web';
 import type { APIRoute } from 'astro';
 import { verifyConfirmToken } from '../../lib/unsub-token';
-import { escapeHtml, standalonePage as page } from '../../lib/standalonePage';
+import { escapeHtml } from '../../lib/html';
+import { standalonePage as page } from '../../lib/standalonePage';
 
 const invalid = () => page('Link not valid',
   `<h1>This link is not valid</h1><p>It may be incomplete. Sign up again on dord.racing and use the link in the newest email.</p>`, 400);

@@ -80,3 +80,31 @@ region); `check-data.mjs` had to scrape main.js by regex to keep them in sync.
 - Open items left in TASKS.md: T-04 (badge color table vs CSS — needs a tech
   decision on worker-side CSS reads) and T-06 (data-only fixes tracked in
   docs/code-audit-status.md §3 — product/data decisions, out of code scope).
+
+## Round 5 — 2026-11-27 — canonical escaping / date tables / countries split (ADR-0004)
+
+Closed loop: the scan found `escapeHtml` defined in 4 places, month-name
+arrays in 4 places, and `src/lib/results.ts` mixing country, date, badge and
+results concerns (plus a `seriesShort` name collision with
+`src/lib/seriesShort.ts`).
+
+- New `src/lib/html.ts` (`escapeHtml`) — the only escaper; `standalonePage.ts`
+  no longer exports one, `api/confirm.ts` + `api/unsubscribe.ts` import from
+  `lib/html`; BaseLayout's inline search script and the embed page's inline
+  script import it too (verified: built `dist/_astro/html.*.js` is one shared
+  chunk used by both bundles). The `escAttr` variant in `tracks/[slug].astro`
+  is deleted (full `escapeHtml` is a safe superset in quoted attributes).
+- `src/lib/format.ts` now owns `MONTHS_SHORT`/`MONTHS_LONG`/`DAYS_SHORT` and
+  `fmtDate`/`monthLabel`/`shortMonthLabel`; callers migrated in
+  `results.astro`, `embed/[series].astro`, `workers/newsletter.ts`.
+- New `src/lib/countries.ts` (`normalizeCountry`, `isoToName`, `countryName`,
+  `isoCountry`, `flagSrc`) split out of `results.ts`; `results.ts` keeps only
+  results-page concerns and its badge table is renamed `seriesBadge`
+  (documented as an accepted multi-context label in ARCHITECTURE.md).
+- New enforceable rules in `scripts/check-architecture.mjs`: A4 (no local
+  escapeHtml/esc/escAttr outside `lib/html.ts`) and A5 (no month arrays outside
+  `lib/format.ts`). Both negative-tested (planted definitions → exit 1).
+- Verified: `npm run check` exit 0 (80 files / 217 edges, 0 violations,
+  0 errors, 0 warnings, same 4 hints as baseline); `npm run build` exit 0
+  (711 OG images); built embed bundle imports the shared escape chunk.
+- ADR-0004 records the decision. Open: T-04 (badge colors) → round 6.
