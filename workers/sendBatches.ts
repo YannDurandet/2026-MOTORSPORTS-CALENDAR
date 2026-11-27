@@ -1,17 +1,17 @@
 // =============================================================================
 // workers/sendBatches.ts — batching and the "already sent" log for the weekly
 // newsletter. Kept apart from newsletter.ts so it can be tested with fakes:
-// it never touches D1 or Email Service itself, the caller passes those in.
+// it never touches Resend or Turso itself, the caller passes those in.
 //
 //  - Recipients already logged for this issue are skipped, so running the send
 //    again (cron retry, manual POST) only fills the gaps.
-//  - One provider call per recipient (Cloudflare Email Service sends one
-//    message per call — max 50 recipients / 5 MiB per message), with a pause
-//    between batches to stay under the request rate.
-//  - Idempotency is the newsletter_sends log, not the provider: if a batch was
-//    accepted but logging it failed, the next run resends that batch.
-//  - A failed batch is retried while the send keeps throwing (rate limit,
-//    server error). Logs carry counts, never addresses.
+//  - Up to 100 messages per provider call (Resend's batch limit), with a pause
+//    between calls to stay under the provider's request rate.
+//  - Each batch has an idempotency key derived from the issue and its
+//    recipients: if the provider accepted a batch but logging it failed, the
+//    next run sends the same batch again and the provider ignores it.
+//  - A failed batch is retried when the provider says it is temporary (rate
+//    limit, server error). Logs carry counts, never addresses.
 // =============================================================================
 
 export interface Outgoing {
@@ -60,7 +60,7 @@ export async function sendInBatches(
   recipients: string[],
   build: (to: string) => Promise<Outgoing>,
   deps: SendDeps,
-  { issue, batchSize = 25, pauseMs = 300, retries = 2 }: SendOptions,
+  { issue, batchSize = 100, pauseMs = 600, retries = 2 }: SendOptions,
 ): Promise<SendSummary> {
   const done = await deps.alreadySent();
   const todo = recipients.filter(e => !done.has(e));

@@ -15,13 +15,18 @@
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
+import { createClient } from '@libsql/client/web';
 import type { APIRoute } from 'astro';
 import { verifyUnsubToken } from '../../lib/unsub-token';
 
 // ── Shared: mark email as unsubscribed ───────────────────────────────────────
 
-async function doUnsubscribe(email: string, db: D1Database): Promise<void> {
-  await db.prepare(`UPDATE subscribers SET status = 'unsubscribed' WHERE email = ?`).bind(email.toLowerCase().trim()).run();
+async function doUnsubscribe(email: string, dbUrl: string, dbToken: string): Promise<void> {
+  const db = createClient({ url: dbUrl, authToken: dbToken });
+  await db.execute({
+    sql:  `UPDATE subscribers SET status = 'unsubscribed' WHERE email = ?`,
+    args: [email.toLowerCase().trim()],
+  });
 }
 
 // ── HTML page helpers ─────────────────────────────────────────────────────────
@@ -79,11 +84,12 @@ export const POST: APIRoute = async ({ request, url }) => {
   const valid = await verifyUnsubToken(email, token, secret);
   if (!valid) return new Response('Invalid token', { status: 403 });
 
-  const db = (env as any).DB as D1Database | undefined;
-  if (!db) return new Response('Server misconfiguration', { status: 500 });
+  const dbUrl   = (env as any).TURSO_DATABASE_URL ?? import.meta.env.TURSO_DATABASE_URL;
+  const dbToken = (env as any).TURSO_AUTH_TOKEN   ?? import.meta.env.TURSO_AUTH_TOKEN;
+  if (!dbUrl || !dbToken) return new Response('Server misconfiguration', { status: 500 });
 
   try {
-    await doUnsubscribe(email, db);
+    await doUnsubscribe(email, dbUrl, dbToken);
   } catch (err: any) {
     console.error('[unsubscribe] DB error:', err?.message ?? err);
     return new Response('Database error', { status: 500 });

@@ -10,12 +10,10 @@ interface ImportMeta {
 }
 
 interface Env {
-  /** D1 binding — newsletter subscriber list (db/schema.sql). Replaces Turso. */
-  DB: D1Database;
-  /** Cloudflare Email Service `send_email` binding. Replaces Resend. */
-  EMAIL: SendEmail;
-  /** Plain var (wrangler.toml): From: address for newsletter mail. */
-  FROM_EMAIL?: string;
+  TURSO_DATABASE_URL: string;
+  TURSO_AUTH_TOKEN: string;
+  RESEND_API_KEY: string;
+  RESEND_FROM_EMAIL: string;
   CRON_SECRET: string;
   /** HMAC key for unsubscribe and sign-up confirmation tokens (src/lib/unsub-token.ts). */
   UNSUB_SECRET: string;

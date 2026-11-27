@@ -4,19 +4,25 @@
 //
 // SETUP CHECKLIST (one-time):
 //   [x] Server adapter added (astro.config.mjs → @astrojs/cloudflare)
-//   [x] D1 database created, schema applied, `DB` binding added (wrangler.toml)
-//   [x] dord.racing onboarded as an Email Service sending domain (CF dashboard)
-//   [x] `EMAIL` send_email binding added (wrangler.toml)
-//   [x] UNSUB_SECRET set as a Worker secret (double opt-in)
+//   [x] Turso DB created and schema applied
+//   [x] TURSO_DATABASE_URL added to deployment env vars (Cloudflare Workers → Settings → Variables)
+//   [x] TURSO_AUTH_TOKEN added to deployment env vars
+//   [x] RESEND_API_KEY added to deployment env vars
+//   [x] RESEND_FROM_EMAIL added to deployment env vars
 //
-// SECRET (Cloudflare Workers → the site Worker → Settings → Variables and Secrets):
-//   UNSUB_SECRET    signs confirm + unsubscribe tokens (src/lib/unsub-token.ts)
+// SECRETS (Cloudflare Workers → the site Worker → Settings → Variables and Secrets):
+//   TURSO_DATABASE_URL   libsql://your-db-name.turso.io
+//   TURSO_AUTH_TOKEN     your-turso-auth-token
+//   RESEND_API_KEY       re_xxxxxxxxxxxxxxxxxxxx
+//   RESEND_FROM_EMAIL    DORD Racing <weekly@dord.racing>
 //
 // ============================================================================
 
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
+import { createClient } from '@libsql/client/web';
+import { Resend } from 'resend';
 import type { APIRoute } from 'astro';
 import { computeUnsubToken, unsubUrl, computeConfirmToken, confirmUrl } from '../../lib/unsub-token';
 import { jsonResponse } from '../../lib/http';
@@ -92,7 +98,7 @@ const WELCOME_HTML = `<!DOCTYPE html>
 </html>`;
 
 // ── Confirmation (double opt-in) ─────────────────────────────────────────────
-// With UNSUB_SECRET set and the EMAIL binding present, a sign-up is stored as 'pending'
+// With UNSUB_SECRET and RESEND_API_KEY set, a sign-up is stored as 'pending'
 // and only becomes 'active' when the address's owner opens the link we email
 // (/api/confirm). The weekly send only reads 'active' rows. Without the secret
 // the route keeps the old behaviour (active at once, welcome email), so a
@@ -154,14 +160,15 @@ export function GET(): Response {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    // ── Guard: confirm the D1 binding is present ───────────────────────────
-    const db     = (env as any).DB as D1Database | undefined;
-    const mailer = (env as any).EMAIL as SendEmail | undefined;
-    const fromEmail = ((env as any).FROM_EMAIL ?? import.meta.env.FROM_EMAIL)
+    // ── Guard: confirm required env vars are present ───────────────────────
+    const dbUrl     = (env as any).TURSO_DATABASE_URL  ?? import.meta.env.TURSO_DATABASE_URL;
+    const dbToken   = (env as any).TURSO_AUTH_TOKEN    ?? import.meta.env.TURSO_AUTH_TOKEN;
+    const resendKey = (env as any).RESEND_API_KEY      ?? import.meta.env.RESEND_API_KEY;
+    const fromEmail = ((env as any).RESEND_FROM_EMAIL  ?? import.meta.env.RESEND_FROM_EMAIL)
                       ?? 'DORD Racing <weekly@dord.racing>';
 
-    if (!db) {
-      console.error('[subscribe] Missing D1 binding DB (see wrangler.toml)');
+    if (!dbUrl || !dbToken) {
+      console.error('[subscribe] Missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN');
       return json({ error: 'Server configuration error.' }, 500);
     }
 
@@ -180,14 +187,18 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: 'Invalid email address.' }, 400);
     }
 
+    // ── Connect to Turso ───────────────────────────────────────────────────
+    const db = createClient({ url: dbUrl, authToken: dbToken });
+
     const unsubSecret = ((env as any).UNSUB_SECRET ?? import.meta.env.UNSUB_SECRET ?? '') as string;
 
     // ── Confirmation mode (double opt-in) ─────────────────────────────────
-    if (unsubSecret && mailer) {
-      const found = await db.prepare(
-        `SELECT status, subscribed_at >= datetime('now', '-1 hour') AS recent FROM subscribers WHERE email = ?`
-      ).bind(email).all<{ status: string; recent: number }>();
-      const row = found.results[0];
+    if (unsubSecret && resendKey) {
+      const found = await db.execute({
+        sql:  `SELECT status, subscribed_at >= datetime('now', '-1 hour') AS recent FROM subscribers WHERE email = ?`,
+        args: [email],
+      });
+      const row = found.rows[0];
       // Already subscribed, or a confirmation went out within the hour: say the
       // same thing as for a new address and send nothing.
       if (row && (row.status === 'active' || (row.status === 'pending' && Number(row.recent) === 1))) {
@@ -197,25 +208,30 @@ export const POST: APIRoute = async ({ request }) => {
       // Send first: if the email can't go out, nothing is stored and the
       // visitor can simply try again.
       const link = confirmUrl(email, await computeConfirmToken(email, unsubSecret));
-      try {
-        await mailer.send({
-          from:    fromEmail,
-          to:      email,
-          subject: 'Confirm your subscription to From The Pit Wall',
-          text:    confirmText(link),
-          html:    confirmHtml(link),
-        });
-      } catch (err: any) {
-        console.error('[subscribe] Email Service error (confirmation):', err?.message ?? err);
+      const { error: sendError } = await new Resend(resendKey).emails.send({
+        from:    fromEmail,
+        to:      email,
+        subject: 'Confirm your subscription to From The Pit Wall',
+        text:    confirmText(link),
+        html:    confirmHtml(link),
+      });
+      if (sendError) {
+        console.error('[subscribe] Resend error (confirmation):', sendError);
         return json({ error: "We couldn't send the confirmation email. Please try again in a moment." }, 502);
       }
 
       if (row) {
         // An unsubscribed address goes back to 'pending', never straight to 'active'.
-        await db.prepare(`UPDATE subscribers SET status = 'pending', subscribed_at = datetime('now') WHERE email = ? AND status != 'active'`).bind(email).run();
+        await db.execute({
+          sql:  `UPDATE subscribers SET status = 'pending', subscribed_at = datetime('now') WHERE email = ? AND status != 'active'`,
+          args: [email],
+        });
       } else {
         try {
-          await db.prepare("INSERT INTO subscribers (email, status) VALUES (?, 'pending')").bind(email).run();
+          await db.execute({
+            sql:  "INSERT INTO subscribers (email, status) VALUES (?, 'pending')",
+            args: [email],
+          });
         } catch (err: any) {
           // A concurrent double-submit inserted it first: the row exists, which is all we need.
           if (!String(err?.message ?? '').includes('UNIQUE')) throw err;
@@ -228,21 +244,30 @@ export const POST: APIRoute = async ({ request }) => {
     if (!unsubSecret) console.error('[subscribe] UNSUB_SECRET is not set: sign-ups are activated without confirmation');
 
     // ── Duplicate / reactivation check ────────────────────────────────────
-    const existing = await db.prepare('SELECT id, status FROM subscribers WHERE email = ?').bind(email).all<{ id: number; status: string }>();
+    const existing = await db.execute({
+      sql:  'SELECT id, status FROM subscribers WHERE email = ?',
+      args: [email],
+    });
 
-    if (existing.results.length > 0) {
-      const row = existing.results[0];
+    if (existing.rows.length > 0) {
+      const row = existing.rows[0];
       if (row.status === 'active') {
         return json({ ok: true, message: LEGACY_MESSAGE }, 200);
       }
       // Reactivate previously unsubscribed address
-      await db.prepare(`UPDATE subscribers SET status = 'active' WHERE email = ?`).bind(email).run();
+      await db.execute({
+        sql:  `UPDATE subscribers SET status = 'active' WHERE email = ?`,
+        args: [email],
+      });
       return json({ ok: true, message: LEGACY_MESSAGE }, 200);
     }
 
     // ── Insert ─────────────────────────────────────────────────────────────
     try {
-      await db.prepare("INSERT INTO subscribers (email, status) VALUES (?, 'active')").bind(email).run();
+      await db.execute({
+        sql:  "INSERT INTO subscribers (email, status) VALUES (?, 'active')",
+        args: [email],
+      });
     } catch (err: any) {
       // Concurrent double-submit can slip past the SELECT above; the UNIQUE
       // constraint catches it — treat as "already subscribed", not an error.
@@ -253,7 +278,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // ── Welcome email ──────────────────────────────────────────────────────
-    if (mailer) {
+    if (resendKey) {
       try {
         const token       = unsubSecret ? await computeUnsubToken(email, unsubSecret) : '';
         const unsubLink   = token
@@ -267,7 +292,8 @@ export const POST: APIRoute = async ({ request }) => {
           'To unsubscribe, reply with "unsubscribe" in the subject line.',
           `<a href="${unsubLink}" style="color:#2a3540;">Unsubscribe</a>`,
         );
-        await mailer.send({
+        const resend = new Resend(resendKey);
+        const { error: resendError } = await resend.emails.send({
           from:    fromEmail,
           to:      email,
           subject: "You're on the grid.",
@@ -278,8 +304,9 @@ export const POST: APIRoute = async ({ request }) => {
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
           } : {},
         });
-      } catch (err: any) {
-        console.error('[subscribe] Email Service threw:', err?.message ?? err);
+        if (resendError) console.error('[subscribe] Resend error:', resendError);
+      } catch (err) {
+        console.error('[subscribe] Resend threw:', err);
       }
     }
 

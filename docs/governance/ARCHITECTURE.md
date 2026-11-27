@@ -8,16 +8,15 @@ governance loop; see PROGRESS.md for the round log and TASKS.md for the open poo
 A static-first Astro 7 site (Cloudflare Workers adapter, prerendered pages)
 that publishes a multi-series motorsport calendar (2026 season + published 2027
 rounds), event/track/series pages, iCal feeds, search, a newsletter
-(double opt-in via Cloudflare Email Service + D1), and build-time OG share
-cards. A separate Cloudflare Worker (`workers/`) sends the weekly newsletter
-on cron.
+(double opt-in via Resend + Turso), and build-time OG share cards. A separate
+Cloudflare Worker (`workers/`) sends the weekly newsletter on cron.
 
 ## Technology stack
 
 - **Site**: Astro 7 + `@astrojs/cloudflare`, TypeScript, prerendered pages +
   a few dynamic API routes (`src/pages/api/*`).
 - **Data**: canonical JSON files in `data/` (see "Single source of truth" below).
-  No database for content; D1 only for the newsletter subscriber list.
+  No database for content; Turso (libsql) only for the newsletter subscriber list.
 - **Build-time codegen**: `scripts/*.mjs` (Node ≥ 22 runs `.ts` imports directly).
   `npm run check` is the gate; it runs in CI (`.github/workflows/deploy.yml`)
   before every deploy.
@@ -100,7 +99,7 @@ couple unrelated consumers. Recorded here so nobody "cleans them up" blindly.
 ## State ownership
 
 - **Build-time state**: none mutable; everything derives from `data/` + code.
-- **Runtime state**: newsletter subscribers in D1 (`db/schema.sql`, `DB` binding; mail sent via the `EMAIL` Email Service binding);
+- **Runtime state**: newsletter subscribers in Turso (`db/schema.sql`);
   browser state in `localStorage` (`motorsportFilters`, `tzOverride`,
   `dord-country` — owned by `src/client/main.js`, `src/client/tz.js`,
   `src/client/country.js` respectively).

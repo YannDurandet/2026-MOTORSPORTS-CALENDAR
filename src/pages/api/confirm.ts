@@ -15,6 +15,7 @@
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
+import { createClient } from '@libsql/client/web';
 import type { APIRoute } from 'astro';
 import { verifyConfirmToken } from '../../lib/unsub-token';
 import { escapeHtml } from '../../lib/html';
@@ -48,14 +49,19 @@ export const POST: APIRoute = async ({ url }) => {
   if (!secret) return page('Not available', '<h1>Something went wrong</h1><p>Confirmation is not configured.</p>', 500);
   if (!valid) return invalid();
 
-  const db = (env as any).DB as D1Database | undefined;
-  if (!db) return page('Not available', '<h1>Something went wrong</h1><p>Please try again later.</p>', 500);
+  const dbUrl   = (env as any).TURSO_DATABASE_URL ?? import.meta.env.TURSO_DATABASE_URL;
+  const dbToken = (env as any).TURSO_AUTH_TOKEN   ?? import.meta.env.TURSO_AUTH_TOKEN;
+  if (!dbUrl || !dbToken) return page('Not available', '<h1>Something went wrong</h1><p>Please try again later.</p>', 500);
 
   try {
-    await db.prepare(`UPDATE subscribers SET status = 'active', subscribed_at = datetime('now') WHERE email = ? AND status = 'pending'`).bind(email).run();
-    const now = await db.prepare('SELECT status FROM subscribers WHERE email = ?').bind(email).all<{ status: string }>();
+    const db = createClient({ url: dbUrl, authToken: dbToken });
+    await db.execute({
+      sql:  `UPDATE subscribers SET status = 'active', subscribed_at = datetime('now') WHERE email = ? AND status = 'pending'`,
+      args: [email],
+    });
+    const now = await db.execute({ sql: 'SELECT status FROM subscribers WHERE email = ?', args: [email] });
     // Confirmed now or earlier: same answer. Unsubscribed since, or never signed up: ask to sign up again.
-    if (now.results[0]?.status !== 'active') {
+    if (now.rows[0]?.status !== 'active') {
       return page('Link expired', `<h1>This link has expired</h1><p>Sign up again on dord.racing and use the link in the newest email.</p>`, 410);
     }
   } catch (err: any) {

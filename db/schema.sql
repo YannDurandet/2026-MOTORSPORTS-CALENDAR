@@ -1,8 +1,6 @@
--- dord.racing — D1 (SQLite) schema for the newsletter subscriber list
--- Create the database once, paste its id into wrangler.toml (both copies),
--- then apply this file:
---   npx wrangler d1 create dord-subscribers
---   npx wrangler d1 execute dord-subscribers --remote --file=db/schema.sql
+-- dord.racing — Turso (SQLite) schema
+-- Run once against your Turso database:
+--   npx turso db shell dord-subscribers < db/schema.sql
 
 CREATE TABLE IF NOT EXISTS subscribers (
   id            INTEGER  PRIMARY KEY AUTOINCREMENT,
