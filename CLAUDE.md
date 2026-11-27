@@ -248,6 +248,16 @@ Two separate Cloudflare Workers, hence two configs — this is intentional, not 
 
 Secrets are Cloudflare/Worker secrets, never committed: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `CRON_SECRET`, `UNSUB_SECRET`.
 
+### Cloudflare-native alternative (parked — decision 2026-11-28)
+The newsletter could run 100% on Cloudflare: D1 instead of Turso, Email Service
+(`[[send_email]]` binding) instead of Resend. The migration exists as commit
+`abe4321` (undone by `8b8b824`; bring it back with `git revert 8b8b824`).
+Pricing rule: the Free plan can send ONLY to verified destination addresses
+(max 200 per account, each verified by hand via a Cloudflare email); sending to
+arbitrary recipients needs Workers Paid ($5/mo, 3,000 emails/mo included, then
+$0.35 per 1,000). **Decision (Yann, 2026-11-28): stay on Turso + Resend until the
+list is big enough to justify Paid — revisit around April 2027.**
+
 ## Scripts
 Everything in `scripts/` is reachable through `npm run`, except the shared helpers module `scripts/lib.mjs` (imported by the others — read it first) and the `scripts/tz.mjs` calculator (`node scripts/tz.mjs "YYYY-MM-DD HH:MM" <IANA zone>`). See `scripts/README.md` for the map.
 

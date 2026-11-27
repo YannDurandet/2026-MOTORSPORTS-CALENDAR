@@ -32,6 +32,7 @@ switched off — programmes pending/refused on Awin, so the site earns nothing t
 |---|---|
 | Project rules, data shapes, commands | `CLAUDE.md`, `scripts/README.md` |
 | Weekly results/times/standings loop | `README.md` → "The weekly loop" |
+| Newsletter (Turso + Resend today; CF-native option parked — see `CLAUDE.md` → Deployment) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
 | One-page dashboard (local flavor) | `agent-tasks/DASHBOARD.md` |
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |
 | Event/track page UI | `docs/pages-ui-status.md` |
