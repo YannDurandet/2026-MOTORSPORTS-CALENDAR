@@ -3,15 +3,17 @@
  *
  * satori lays out a small JSX-like tree and returns SVG with the text already
  * converted to paths (fonts embedded), so the result is identical on any build
- * machine; sharp rasterises it to PNG. Series colours are read from the same
- * CSS the site uses (.t-{slug} badge rules + tokens.css), so a card's badge
- * always matches the badge on the page.
+ * machine; sharp rasterises it to PNG. Series colours come from
+ * data/seriesColors.json — generated from the site CSS by
+ * scripts/gen-series-colors.mjs (ADR-0005) — so a card's badge always matches
+ * the badge on the page.
  */
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import satori from 'satori';
 import sharp from 'sharp';
 import { stripTrackBackground } from './trackSvg';
+import seriesColors from '../../data/seriesColors.json';
 
 const ROOT = process.cwd();
 const read = (p: string) => readFileSync(resolve(ROOT, p));
@@ -29,9 +31,8 @@ const fonts = [
 
 const MARK = `data:image/png;base64,${read('src/assets/dord-mark.png').toString('base64')}`;
 
-// ── Colours from the site CSS ────────────────────────────────────────────────
+// ── Page palette from the site CSS tokens (series colours: data/seriesColors.json) ──
 const tokensCss = read('src/styles/tokens.css').toString();
-const globalCss = read('src/styles/global.css').toString();
 const tokens: Record<string, string> = {};
 for (const m of tokensCss.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] ??= m[2].trim();
 
@@ -55,14 +56,13 @@ const C = {
 
 export type Paint = { bg: string; fg: string; edge: string };
 
-/** Badge background/text and accent edge for a series, as the site draws them. */
+/** Fallback for a slug with no `.t-{slug}` rule (matches the email badge fallback). */
+const FALLBACK_PAINT: Paint = { bg: '#334455', fg: '#ffffff', edge: '#334455' };
+
+/** Badge background/text and accent edge for a series, as the site draws them
+ *  (data/seriesColors.json, generated from the CSS — ADR-0005). */
 export function seriesPaint(slug: string): Paint {
-  const rule = globalCss.match(new RegExp(`\\n\\.t-${slug}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-  const bg = resolveVars(rule.match(/background:\s*([^;]+);/)?.[1] ?? `var(--${slug})`);
-  const fg = resolveVars(rule.match(/color:\s*([^;]+);/)?.[1] ?? 'var(--on-series)');
-  const edgeRule = globalCss.match(new RegExp(`\\n\\.ev-${slug}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-  const edge = resolveVars(edgeRule.match(/--edge:\s*([^;]+);/)?.[1] ?? bg);
-  return { bg, fg, edge };
+  return (seriesColors as Record<string, Paint>)[slug] ?? FALLBACK_PAINT;
 }
 const bgStyle = (paint: string) => paint.includes('gradient') ? { backgroundImage: paint } : { backgroundColor: paint };
 

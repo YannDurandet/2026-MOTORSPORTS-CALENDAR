@@ -108,3 +108,22 @@ results concerns (plus a `seriesShort` name collision with
   0 errors, 0 warnings, same 4 hints as baseline); `npm run build` exit 0
   (711 OG images); built embed bundle imports the shared escape chunk.
 - ADR-0004 records the decision. Open: T-04 (badge colors) → round 6.
+
+## Round 6 — 2026-11-27 — series badge colors SSOT (ADR-0005, closes T-04)
+
+Closed loop: badge colors lived in the CSS (design source), a regex scrape in
+`src/lib/og.ts`, and a hardcoded hex table in `workers/newsletter.ts` (T-04).
+
+- New `scripts/gen-series-colors.mjs` generates `data/seriesColors.json`
+  (26 series, bg/fg/edge, var() resolved against tokens.css) from
+  `src/styles/global.css`; `--check` mode wired into `npm run check` (and CI
+  via it). Negative-tested: stale JSON → exit 1.
+- `src/lib/og.ts` imports the JSON; the CSS-regex series parsing is deleted.
+- `workers/newsletter.ts` imports the JSON; `SERIES_BADGE` reduced to
+  `SERIES_ABBR` (email-only label context) + fallback.
+- Verified: `npm run check` exit 0; `npm run build` exit 0; all 711 OG images
+  hashed before/after — only the 64 wec/imsa images changed (their `.t-` rules
+  omit `color`, so cards now use the site's real badge text color #000 instead
+  of the old #fff fallback; deliberate, recorded in ADR-0005), the other 647
+  byte-identical.
+- Open: T-06 (data-only product decisions, tracked in docs/code-audit-status.md).

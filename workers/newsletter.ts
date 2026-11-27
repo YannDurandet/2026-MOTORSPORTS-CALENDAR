@@ -19,6 +19,7 @@ import { computeUnsubToken, unsubUrl } from '../src/lib/unsub-token';
 // Series names come from the same data file the site builds from, so the
 // newsletter can never disagree with it (it once called TCR "TCR Europe").
 import seriesContent from '../data/seriesContent.json';
+import seriesColors from '../data/seriesColors.json';
 
 // =============================================================================
 // ENVIRONMENT
@@ -70,41 +71,30 @@ interface TrackEntry {
 
 // Badge look only (abbr + colours). The series NAME is taken from
 // data/seriesContent.json below, so this table can never drift from the site.
-const SERIES_BADGE: Record<string, { abbr: string; color: string; textColor: string }> = {
-  f1:        { abbr: 'F1',    color: '#ff1801', textColor: '#ffffff' },
-  f1a:       { abbr: 'F1A',   color: '#C60678', textColor: '#ffffff' },
-  fe:        { abbr: 'FE',    color: '#0033FF', textColor: '#ffffff' },
-  sf:        { abbr: 'SF',    color: '#00A67E', textColor: '#ffffff' },
-  wec:       { abbr: 'WEC',   color: '#00B9FF', textColor: '#0b0f12' },
-  imsa:      { abbr: 'IMSA',  color: '#FFD700', textColor: '#0b0f12' },
-  wrc:       { abbr: 'WRC',   color: '#FC4C02', textColor: '#ffffff' },
-  erc:       { abbr: 'ERC',   color: '#0088DD', textColor: '#ffffff' },
-  indycar:   { abbr: 'IND',   color: '#C8102E', textColor: '#ffffff' },
-  nascar:    { abbr: 'NAS',   color: '#1A72E8', textColor: '#ffffff' },
-  motogp:    { abbr: 'MGP',   color: '#E91E63', textColor: '#ffffff' },
-  wsbk:      { abbr: 'WSBK',  color: '#EE0000', textColor: '#ffffff' },
-  dtm:       { abbr: 'DTM',   color: '#4CAF50', textColor: '#ffffff' },
-  btcc:      { abbr: 'BTCC',  color: '#3355EE', textColor: '#ffffff' },
-  supercars: { abbr: 'SCC',   color: '#E8001A', textColor: '#ffffff' },
-  elms:      { abbr: 'ELMS',  color: '#FF6600', textColor: '#ffffff' },
-  gtwce:     { abbr: 'GTWCE', color: '#E52014', textColor: '#ffffff' },
-  gtwca:     { abbr: 'GTWCA', color: '#E52014', textColor: '#ffffff' },
-  nls:       { abbr: 'NLS',   color: '#00B85C', textColor: '#ffffff' },
-  igtc:      { abbr: 'IGTC',  color: '#CC1A10', textColor: '#ffffff' },
-  tcr:       { abbr: 'TCR',   color: '#E10B16', textColor: '#ffffff' },
-  h24eu:     { abbr: '24H',   color: '#1A7FE8', textColor: '#ffffff' },
-  psc:       { abbr: 'PSC',   color: '#cf9d40', textColor: '#0b0f12' },
-  bgt:       { abbr: 'BGT',   color: '#C41E3A', textColor: '#ffffff' },
-  eurx:      { abbr: 'ERX',   color: '#02F3E9', textColor: '#0b0f12' },
-  'asian-le-mans': { abbr: 'ALMS', color: '#D12F44', textColor: '#ffffff' },
+// Badge abbreviations are an email-only display context (different length
+// budget from the site chips — see ARCHITECTURE.md). The colours are NOT
+// restated here: they come from data/seriesColors.json, generated from the
+// site CSS by scripts/gen-series-colors.mjs (ADR-0005), so the email badge
+// always matches the site badge.
+const SERIES_ABBR: Record<string, string> = {
+  f1: 'F1', f1a: 'F1A', fe: 'FE', sf: 'SF', wec: 'WEC', imsa: 'IMSA', wrc: 'WRC',
+  erc: 'ERC', indycar: 'IND', nascar: 'NAS', motogp: 'MGP', wsbk: 'WSBK',
+  dtm: 'DTM', btcc: 'BTCC', supercars: 'SCC', elms: 'ELMS', gtwce: 'GTWCE',
+  gtwca: 'GTWCA', nls: 'NLS', igtc: 'IGTC', tcr: 'TCR', h24eu: '24H',
+  psc: 'PSC', bgt: 'BGT', eurx: 'ERX', 'asian-le-mans': 'ALMS',
 };
 
-const FALLBACK_BADGE = { abbr: '', color: '#334455', textColor: '#ffffff' };
+const FALLBACK_COLORS = { bg: '#334455', fg: '#ffffff' };
 const SERIES_INFO: Record<string, { name: string; abbr: string; color: string; textColor: string }> =
   Object.fromEntries(
     (seriesContent as { slug: string; name: string }[]).map((s) => {
-      const badge = SERIES_BADGE[s.slug] ?? { ...FALLBACK_BADGE, abbr: s.slug.toUpperCase().slice(0, 6) };
-      return [s.slug, { name: s.name, ...badge }];
+      const paint = (seriesColors as Record<string, { bg: string; fg: string }>)[s.slug] ?? FALLBACK_COLORS;
+      return [s.slug, {
+        name: s.name,
+        abbr: SERIES_ABBR[s.slug] ?? s.slug.toUpperCase().slice(0, 6),
+        color: paint.bg,
+        textColor: paint.fg,
+      }];
     }),
   );
 
