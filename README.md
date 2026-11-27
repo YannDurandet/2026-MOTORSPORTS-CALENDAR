@@ -38,7 +38,7 @@ scripts/     Node tooling — see scripts/README.md; shared helpers in scripts/l
 docs/        status docs (docs/track-map-status.md is generated; the rest are working notes)
 workers/     the newsletter Cloudflare Worker (separate wrangler deploy)
 public/      served as-is: llms.txt, manifest, _redirects, sw.js, assets/
-db/          Turso subscriber schema (apply once by hand)
+db/          D1 subscriber schema (apply once by hand)
 ```
 
 ## The weekly loop

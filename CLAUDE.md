@@ -243,10 +243,11 @@ Two separate Cloudflare Workers, hence two configs — this is intentional, not 
 | `wrangler.toml` | the Astro site | via `@astrojs/cloudflare` |
 | `workers/wrangler.toml` | `dord-newsletter` | `cd workers && npx wrangler deploy --config wrangler.toml`; cron `0 8 * * MON`. The `--config` is needed once the site has been built in the same checkout: the build writes `.wrangler/deploy/config.json` at the root, and Wrangler won't choose between the two |
 
-`db/schema.sql` is the Turso subscriber schema. Run once, by hand:
-`npx turso db shell dord-subscribers < db/schema.sql`
+`db/schema.sql` is the D1 subscriber schema. Run once, by hand (paste the returned id into both `wrangler.toml` files first):
+`npx wrangler d1 create dord-subscribers`
+`npx wrangler d1 execute dord-subscribers --remote --file=db/schema.sql`
 
-Secrets are Cloudflare/Worker secrets, never committed: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `CRON_SECRET`, `UNSUB_SECRET`.
+The newsletter is 100% Cloudflare: subscribers in D1 (`DB` binding), sending via Email Service (`EMAIL` send_email binding — onboard dord.racing as a sending domain in the dashboard; no Resend, no Turso). Secrets are Cloudflare/Worker secrets, never committed: `CRON_SECRET`, `UNSUB_SECRET`.
 
 ## Scripts
 Everything in `scripts/` is reachable through `npm run`, except the shared helpers module `scripts/lib.mjs` (imported by the others — read it first) and the `scripts/tz.mjs` calculator (`node scripts/tz.mjs "YYYY-MM-DD HH:MM" <IANA zone>`). See `scripts/README.md` for the map.

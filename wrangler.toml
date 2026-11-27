@@ -1,3 +1,23 @@
 name = "2026-motorsports-calendar"
-compatibility_date = "2024-09-23"
+compatibility_date = "2026-11-08"
 compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# From: address for newsletter + confirmation mail (sent via the EMAIL binding)
+FROM_EMAIL = "DORD Racing <weekly@dord.racing>"
+
+# Newsletter subscriber list — D1 (Cloudflare's SQLite), replaces Turso.
+# Create once, paste the returned database_id here, then apply the schema:
+#   npx wrangler d1 create dord-subscribers
+#   npx wrangler d1 execute dord-subscribers --remote --file=db/schema.sql
+# The newsletter worker (workers/wrangler.toml) binds the SAME database.
+[[d1_databases]]
+binding = "DB"
+database_name = "dord-subscribers"
+database_id = "REPLACE_AFTER_WRANGLER_D1_CREATE"
+
+# Sending via Cloudflare Email Service, replaces Resend (no API key needed).
+# Onboard dord.racing as a sending domain in the dashboard (Email → Email
+# Service); while the zone is on Cloudflare, DKIM is managed for you.
+[[send_email]]
+name = "EMAIL"

@@ -4,13 +4,12 @@
 // Runs every Monday 08:00 UTC (10:00 Paris CEST) via Cloudflare cron.
 // Can also be triggered manually via POST with X-Cron-Secret header.
 //
-// Required secrets (set via `wrangler secret put` or CF dashboard):
-//   RESEND_API_KEY, RESEND_FROM_EMAIL, TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, CRON_SECRET,
+// 100% Cloudflare: subscribers in D1 (binding DB), sending via Cloudflare
+// Email Service (binding EMAIL) — no Turso, no Resend.
+// Secrets (set via `wrangler secret put`): CRON_SECRET,
 //   UNSUB_SECRET (without it, unsubscribe links fall back to a mailto: link)
 // =============================================================================
 
-import { createClient } from '@libsql/client';
-import { Resend } from 'resend';
 import { monthYear, weekAnchor } from '../src/lib/season';
 import { MONTHS_SHORT } from '../src/lib/format';
 import { sendInBatches, type Outgoing } from './sendBatches';
@@ -26,10 +25,9 @@ import seriesColors from '../data/seriesColors.json';
 // =============================================================================
 
 interface Env {
-  RESEND_API_KEY: string;
-  RESEND_FROM_EMAIL: string;
-  TURSO_DATABASE_URL: string;
-  TURSO_AUTH_TOKEN: string;
+  DB: D1Database;              // subscriber list + send log (schema: db/schema.sql) — replaces Turso
+  EMAIL: SendEmail;            // Cloudflare Email Service — replaces Resend
+  FROM_EMAIL?: string;         // plain var in wrangler.toml; default below
   CRON_SECRET: string;
   UNSUB_SECRET: string;        // HMAC key for per-recipient unsubscribe tokens
 }
@@ -495,10 +493,9 @@ async function sendNewsletter(env: Env): Promise<void> {
   const html        = generateEmailHTML(events, weekNumber, dateRange);
   const plainText   = generatePlainText(events, weekNumber, dateRange);
 
-  // Fetch subscriber list from Turso
-  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
-  const subsResult = await db.execute("SELECT email FROM subscribers WHERE status = 'active'");
-  const emails = subsResult.rows.map((r: any) => r.email as string);
+  // Subscriber list from D1 (binding DB; schema in db/schema.sql)
+  const subs = await env.DB.prepare("SELECT email FROM subscribers WHERE status = 'active'").all<{ email: string }>();
+  const emails = subs.results.map(r => r.email);
 
   if (emails.length === 0) {
     console.log('No active subscribers.');
@@ -511,12 +508,12 @@ async function sendNewsletter(env: Env): Promise<void> {
   const issue = fri.toISOString().slice(0, 10);
   let logReady = true;
   try {
-    await db.execute(`CREATE TABLE IF NOT EXISTS newsletter_sends (
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS newsletter_sends (
       week    TEXT     NOT NULL,
       email   TEXT     NOT NULL,
       sent_at DATETIME NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (week, email)
-    )`);
+    )`).run();
   } catch (err: any) {
     logReady = false;
     console.error(`Sent log unavailable (${err?.message ?? err}): sending without it`);
@@ -524,8 +521,7 @@ async function sendNewsletter(env: Env): Promise<void> {
 
   console.log(`Sending week ${weekNumber} newsletter (issue ${issue}) to ${emails.length} subscribers…`);
 
-  const resend    = new Resend(env.RESEND_API_KEY);
-  const fromEmail = env.RESEND_FROM_EMAIL || 'DORD Racing <weekly@dord.racing>';
+  const fromEmail = env.FROM_EMAIL || 'DORD Racing <weekly@dord.racing>';
 
   const build = async (to: string): Promise<Outgoing> => {
     // Per-recipient unsubscribe URL (HMAC token tied to email address)
@@ -548,25 +544,34 @@ async function sendNewsletter(env: Env): Promise<void> {
   const summary = await sendInBatches(emails, build, {
     alreadySent: async () => {
       if (!logReady) return new Set<string>();
-      const r = await db.execute({ sql: 'SELECT email FROM newsletter_sends WHERE week = ?', args: [issue] });
-      return new Set(r.rows.map((x: any) => x.email as string));
+      const r = await env.DB.prepare('SELECT email FROM newsletter_sends WHERE week = ?').bind(issue).all<{ email: string }>();
+      return new Set(r.results.map(x => x.email));
     },
-    sendBatch: async (batch, idempotencyKey) => {
-      try {
-        const { error } = await resend.batch.send(batch, { idempotencyKey });
-        if (!error) return { ok: true };
-        const code = error.statusCode;
-        return { ok: false, retryable: code === null || code === 429 || code >= 500, error: `${error.name}: ${error.message}` };
-      } catch (err: any) {
-        return { ok: false, retryable: true, error: err?.message ?? String(err) };
+    // Email Service sends one message per call, so walk the batch recipient by
+    // recipient (bodies are personalised per address anyway). There is no
+    // provider-side idempotency key — the newsletter_sends log is the record,
+    // so a crash between send and log can resend that batch on the next run.
+    sendBatch: async (batch) => {
+      for (const msg of batch) {
+        try {
+          await env.EMAIL.send({
+            from:    msg.from,
+            to:      msg.to,
+            subject: msg.subject,
+            html:    msg.html,
+            text:    msg.text,
+            headers: msg.headers,
+          });
+        } catch (err: any) {
+          return { ok: false, retryable: true, error: err?.message ?? String(err) };
+        }
       }
+      return { ok: true };
     },
     recordSent: async (sent) => {
       if (!logReady) return;
-      await db.batch(sent.map(email => ({
-        sql:  'INSERT OR IGNORE INTO newsletter_sends (week, email) VALUES (?, ?)',
-        args: [issue, email],
-      })), 'write');
+      await env.DB.batch(sent.map(email =>
+        env.DB.prepare('INSERT OR IGNORE INTO newsletter_sends (week, email) VALUES (?, ?)').bind(issue, email)));
     },
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     log:   msg => console.error(msg),
