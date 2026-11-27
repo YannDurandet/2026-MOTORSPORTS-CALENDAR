@@ -71,6 +71,7 @@ Rules (enforced by `scripts/check-architecture.mjs`, wired into `npm run check`)
 | Display helpers + month/weekday tables + date label formatters | `src/lib/format.ts` | enforced: no month arrays elsewhere (check A5) |
 | BreadcrumbList JSON-LD | `breadcrumbJsonLd()` in `src/lib/seo.ts` | enforced: no literal BreadcrumbList elsewhere (check A6) |
 | Legal pages shell (/legal/*) | `src/layouts/LegalLayout.astro` | header + back-link + prose styles live once (round 7) |
+| Section label style | `.section-label` in `src/styles/global.css` | components must not re-declare it scoped (round 8) |
 | HTML escaping | `src/lib/html.ts` (`escapeHtml`) | enforced: no local escapers elsewhere (check A4) |
 | Country name ↔ ISO code, flag URLs | `src/lib/countries.ts` | split out of results.ts in round 5 |
 | iCal generation | `src/lib/ics.ts` | static + dynamic feeds |

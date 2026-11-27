@@ -246,6 +246,17 @@ h2 {
     line-height: 1.4;
 }
 
+/* The one section label (uppercase mono eyebrow above a card/section).
+   Components used to each carry a scoped copy — use this class instead. */
+.section-label {
+    font-family: var(--font-mono);
+    font-size: var(--fs-3xs);
+    color: var(--text-meta);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+
 .meta-tz-row {
     display: flex;
     align-items: center;

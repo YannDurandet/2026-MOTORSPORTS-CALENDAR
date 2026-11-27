@@ -144,3 +144,16 @@ BreadcrumbList blocks, and 42 dead exported symbols.
 - Verified: `npm run check` exit 0 (81 files / 220 edges, 0 violations,
   0 errors, 0 warnings); `npm run build` exit 0.
 - ADR-0006 records the decision. Open: T-06 (data-only, out of code scope).
+
+## Round 8 — 2026-11-27 — one global `.section-label` utility
+
+- The uppercase mono section label was scoped identically in 3 files
+  (GettingThereCard, tracks/[slug], and TripPlannerCard under the name
+  `.tp-label` — with a "Mirrors .section-label" comment admitting the dup).
+- `.section-label` now lives once in `src/styles/global.css`; the 3 scoped
+  copies are deleted and TripPlannerCard's markup uses the shared class.
+  events/[year]/[slug].astro keeps its own variant on purpose (it resets an
+  h2's gradient title treatment — different semantics, not merged).
+- Verified: `npm run check` exit 0 (check-tokens still green), build exit 0,
+  built CSS carries the single global rule, track page still renders 10
+  `section-label` usages.
