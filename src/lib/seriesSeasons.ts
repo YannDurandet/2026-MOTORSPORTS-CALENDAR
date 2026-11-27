@@ -64,7 +64,7 @@ export function allSeriesSeasons(): { series: string; season: number }[] {
 }
 
 /** True once the season's last round is more than SEASON_GRACE_DAYS in the past. */
-export function seasonIsOver(series: string, season: number, now: number = Date.now()): boolean {
+function seasonIsOver(series: string, season: number, now: number = Date.now()): boolean {
   const rounds = seasonRounds(series, season);
   if (!rounds.length) return true;
   return new Date(rounds[rounds.length - 1].date).getTime() + SEASON_GRACE_DAYS * DAY_MS <= now;

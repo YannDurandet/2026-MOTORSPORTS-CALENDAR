@@ -80,3 +80,80 @@ region); `check-data.mjs` had to scrape main.js by regex to keep them in sync.
 - Open items left in TASKS.md: T-04 (badge color table vs CSS — needs a tech
   decision on worker-side CSS reads) and T-06 (data-only fixes tracked in
   docs/code-audit-status.md §3 — product/data decisions, out of code scope).
+
+## Round 5 — 2026-11-27 — canonical escaping / date tables / countries split (ADR-0004)
+
+Closed loop: the scan found `escapeHtml` defined in 4 places, month-name
+arrays in 4 places, and `src/lib/results.ts` mixing country, date, badge and
+results concerns (plus a `seriesShort` name collision with
+`src/lib/seriesShort.ts`).
+
+- New `src/lib/html.ts` (`escapeHtml`) — the only escaper; `standalonePage.ts`
+  no longer exports one, `api/confirm.ts` + `api/unsubscribe.ts` import from
+  `lib/html`; BaseLayout's inline search script and the embed page's inline
+  script import it too (verified: built `dist/_astro/html.*.js` is one shared
+  chunk used by both bundles). The `escAttr` variant in `tracks/[slug].astro`
+  is deleted (full `escapeHtml` is a safe superset in quoted attributes).
+- `src/lib/format.ts` now owns `MONTHS_SHORT`/`MONTHS_LONG`/`DAYS_SHORT` and
+  `fmtDate`/`monthLabel`/`shortMonthLabel`; callers migrated in
+  `results.astro`, `embed/[series].astro`, `workers/newsletter.ts`.
+- New `src/lib/countries.ts` (`normalizeCountry`, `isoToName`, `countryName`,
+  `isoCountry`, `flagSrc`) split out of `results.ts`; `results.ts` keeps only
+  results-page concerns and its badge table is renamed `seriesBadge`
+  (documented as an accepted multi-context label in ARCHITECTURE.md).
+- New enforceable rules in `scripts/check-architecture.mjs`: A4 (no local
+  escapeHtml/esc/escAttr outside `lib/html.ts`) and A5 (no month arrays outside
+  `lib/format.ts`). Both negative-tested (planted definitions → exit 1).
+- Verified: `npm run check` exit 0 (80 files / 217 edges, 0 violations,
+  0 errors, 0 warnings, same 4 hints as baseline); `npm run build` exit 0
+  (711 OG images); built embed bundle imports the shared escape chunk.
+- ADR-0004 records the decision. Open: T-04 (badge colors) → round 6.
+
+## Round 6 — 2026-11-27 — series badge colors SSOT (ADR-0005, closes T-04)
+
+Closed loop: badge colors lived in the CSS (design source), a regex scrape in
+`src/lib/og.ts`, and a hardcoded hex table in `workers/newsletter.ts` (T-04).
+
+- New `scripts/gen-series-colors.mjs` generates `data/seriesColors.json`
+  (26 series, bg/fg/edge, var() resolved against tokens.css) from
+  `src/styles/global.css`; `--check` mode wired into `npm run check` (and CI
+  via it). Negative-tested: stale JSON → exit 1.
+- `src/lib/og.ts` imports the JSON; the CSS-regex series parsing is deleted.
+- `workers/newsletter.ts` imports the JSON; `SERIES_BADGE` reduced to
+  `SERIES_ABBR` (email-only label context) + fallback.
+- Verified: `npm run check` exit 0; `npm run build` exit 0; all 711 OG images
+  hashed before/after — only the 64 wec/imsa images changed (their `.t-` rules
+  omit `color`, so cards now use the site's real badge text color #000 instead
+  of the old #fff fallback; deliberate, recorded in ADR-0005), the other 647
+  byte-identical.
+- Open: T-06 (data-only product decisions, tracked in docs/code-audit-status.md).
+
+## Round 7 — 2026-11-27 — legal shell, breadcrumb helper, minimal interfaces (ADR-0006)
+
+Closed loop: scan found duplicated legal-page chrome, 9 hand-written
+BreadcrumbList blocks, and 42 dead exported symbols.
+
+- New `src/layouts/LegalLayout.astro` — one shell for /legal/* (privacy
+  162→71 lines, tos 121→42); verified identical rendering in dist.
+- `breadcrumbJsonLd()` in `src/lib/seo.ts`; all 9 pages migrated; built HTML
+  shows exactly one BreadcrumbList per page with unchanged positions.
+- Dropped `export` from 42 internally-only symbols (dead-export scan, each
+  verified zero external refs first) — module interfaces now match real usage.
+- New enforceable rule A6 in check-architecture.mjs (no literal
+  BreadcrumbList outside lib/seo.ts), negative-tested.
+- Verified: `npm run check` exit 0 (81 files / 220 edges, 0 violations,
+  0 errors, 0 warnings); `npm run build` exit 0.
+- ADR-0006 records the decision. Open: T-06 (data-only, out of code scope).
+
+## Round 8 — 2026-11-27 — one global `.section-label` utility
+
+- The uppercase mono section label was scoped identically in 3 files
+  (GettingThereCard, tracks/[slug], and TripPlannerCard under the name
+  `.tp-label` — with a "Mirrors .section-label" comment admitting the dup).
+- `.section-label` now lives once in `src/styles/global.css`; the 3 scoped
+  copies are deleted and TripPlannerCard's markup uses the shared class.
+  events/[year]/[slug].astro keeps its own variant on purpose (it resets an
+  h2's gradient title treatment — different semantics, not merged).
+- Verified: `npm run check` exit 0 (check-tokens still green), build exit 0,
+  built CSS carries the single global rule, track page still renders 10
+  `section-label` usages.

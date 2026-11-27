@@ -31,7 +31,7 @@ export const readText = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
 export const readJson = (rel) => JSON.parse(readText(rel));
 
 /** Canonical JSON on disk: 2-space indent, one trailing newline. */
-export const serializeJson = (value) => JSON.stringify(value, null, 2) + '\n';
+const serializeJson = (value) => JSON.stringify(value, null, 2) + '\n';
 export const writeJson = (rel, value) => writeFileSync(resolve(ROOT, rel), serializeJson(value));
 
 /** True when the calling module is run directly (`node scripts/x.mjs`), not imported. */

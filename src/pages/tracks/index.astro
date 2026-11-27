@@ -17,6 +17,7 @@ import calendarData from '../../../data/calendar.json';
 import { DEFAULT_CALENDAR_YEAR as season, showOnTrackPages } from '../../lib/season';
 import { jsonForScript } from '../../lib/jsonForScript';
 import { layoutLabel, weekStartLabel } from '../../lib/format';
+import { breadcrumbJsonLd } from '../../lib/seo';
 
 // --- Build event lookup: calendarSvgFilename → [{series, tag, title, week}] ---
 type CalEvent = { series: string; tag: string; title: string; week: string };
@@ -134,14 +135,7 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
   ogImage="https://dord.racing/assets/og/og-tracks.webp"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={jsonForScript({
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://dord.racing" },
-        { "@type": "ListItem", "position": 2, "name": "Track Browser", "item": "https://dord.racing/tracks" }
-      ]
-    })} />
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Track Browser', '/tracks']))} />
   </Fragment>
   <Banner />
   <header>

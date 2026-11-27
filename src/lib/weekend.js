@@ -23,7 +23,7 @@ export function parisDateStr(ts) {
 }
 
 /** The Friday–Sunday (Paris dates) of the weekend `offsetWeeks` after the one `now` is in or follows. */
-export function weekendOf(now, offsetWeeks = 0) {
+function weekendOf(now, offsetWeeks = 0) {
   const parisDate = new Date(parisDateStr(now.getTime()) + 'T12:00:00Z');
   const dayNum = DAY_NUM[PARIS_WEEKDAY.format(now).toLowerCase()] ?? 0;
   // How many days back to reach the most recent Friday

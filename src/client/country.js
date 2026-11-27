@@ -56,7 +56,7 @@ export function chooseCountry(code) {
   announce();
 }
 
-export function declineLocation() {
+function declineLocation() {
   memory = 'default';
   write('default');
   announce();

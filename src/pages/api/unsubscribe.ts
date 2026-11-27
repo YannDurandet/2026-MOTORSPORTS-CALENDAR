@@ -32,7 +32,8 @@ async function doUnsubscribe(email: string, dbUrl: string, dbToken: string): Pro
 // ── HTML page helpers ─────────────────────────────────────────────────────────
 // The one shared shell: standalonePage() in src/lib/standalonePage.ts (ADR-0001).
 
-import { escapeHtml, standalonePage } from '../../lib/standalonePage';
+import { escapeHtml } from '../../lib/html';
+import { standalonePage } from '../../lib/standalonePage';
 
 function confirmPage(email: string, token: string): Response {
   return standalonePage('Unsubscribe', `

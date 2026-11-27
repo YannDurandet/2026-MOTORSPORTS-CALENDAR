@@ -7,10 +7,9 @@
  * CSS, escaping, document frame, noindex + no-store headers — is shared so the
  * two pages can never drift apart. Both carry per-recipient tokens in the URL,
  * so every page built here is `noindex` and `private, no-store`.
+ *
+ * Escaping is not defined here: use `escapeHtml` from src/lib/html.ts (ADR-0004).
  */
-
-export const escapeHtml = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const CSS = `
   body{margin:0;padding:0;background:#0b0f12;font-family:'Courier New',Courier,monospace;color:#c3c6c8;}
@@ -29,7 +28,8 @@ const CSS = `
 
 /**
  * A complete standalone page. `title` is the part before "— From The Pit Wall";
- * `body` is the inner HTML of the wrap (escape untrusted values with escapeHtml).
+ * `body` is the inner HTML of the wrap (escape untrusted values with
+ * `escapeHtml` from src/lib/html.ts).
  */
 export function standalonePage(title: string, body: string, status = 200): Response {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">

@@ -17,7 +17,7 @@
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-export const AWIN_AFFILIATE_ID = '2961799';
+const AWIN_AFFILIATE_ID = '2961799';
 
 /** Awin merchant / programme IDs. */
 export const MERCHANTS = {

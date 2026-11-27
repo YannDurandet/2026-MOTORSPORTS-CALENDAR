@@ -1,6 +1,8 @@
 /**
  * src/lib/results.ts
- * Shared data helpers for the /results page (also country/flag helpers used by event and series pages).
+ * Data builders for the /results page. Country/flag helpers moved to
+ * src/lib/countries.ts and the date label formatters to src/lib/format.ts
+ * (governance round 5, ADR-0004).
  * Imported in Astro frontmatter only (build-time; no client bundle).
  */
 
@@ -8,6 +10,7 @@ import calendarData from '../../data/calendar.json';
 import tracksData   from '../../data/tracks.json';
 import { findEvent, trackSlugForSvg } from './events';
 import { monthYear } from './season';
+import { normalizeCountry } from './countries';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,71 +30,6 @@ export type ResultEntry = {
   country?:      string;       // ISO 2-letter winner nationality
 };
 
-// ── Country lookup ────────────────────────────────────────────────────────────
-
-export function normalizeCountry(name: string): string {
-  const map: Record<string, string> = {
-    'Australia': 'AU', 'Austria': 'AT', 'Azerbaijan': 'AZ', 'Bahrain': 'BH',
-    'Belgium': 'BE', 'Brazil': 'BR', 'Canada': 'CA', 'China': 'CN',
-    'Czech Republic': 'CZ', 'France': 'FR', 'Germany': 'DE', 'Hungary': 'HU',
-    'Indonesia': 'ID', 'Ireland': 'IE', 'Italy': 'IT', 'Japan': 'JP',
-    'Latvia': 'LV', 'Macau': 'MO', 'Malaysia': 'MY', 'Mexico': 'MX',
-    'Monaco': 'MC', 'Netherlands': 'NL', 'New Zealand': 'NZ', 'Portugal': 'PT',
-    'Qatar': 'QA', 'Saudi Arabia': 'SA', 'Singapore': 'SG', 'South Korea': 'KR',
-    'Spain': 'ES', 'Sweden': 'SE', 'Thailand': 'TH', 'UAE': 'AE',
-    'UK': 'GB', 'USA': 'US',
-  };
-  return map[name] ?? '';
-}
-
-
-export const isoToName: Record<string, string> = {
-  'AU': 'Australia', 'AT': 'Austria', 'AZ': 'Azerbaijan', 'BH': 'Bahrain',
-  'BE': 'Belgium', 'BR': 'Brazil', 'CA': 'Canada', 'CN': 'China',
-  'CZ': 'Czech Republic', 'FR': 'France', 'DE': 'Germany', 'HU': 'Hungary',
-  'ID': 'Indonesia', 'IE': 'Ireland', 'IT': 'Italy', 'JP': 'Japan',
-  'LV': 'Latvia', 'MO': 'Macau', 'MY': 'Malaysia', 'MX': 'Mexico',
-  'MC': 'Monaco', 'NL': 'Netherlands', 'NZ': 'New Zealand', 'PT': 'Portugal',
-  'QA': 'Qatar', 'SA': 'Saudi Arabia', 'SG': 'Singapore', 'KR': 'South Korea',
-  'ES': 'Spain', 'SE': 'Sweden', 'TH': 'Thailand', 'AE': 'UAE',
-  'GB': 'United Kingdom', 'US': 'United States',
-  // Rally countries (WRC / ERC bases)
-  'KE': 'Kenya', 'HR': 'Croatia', 'GR': 'Greece', 'EE': 'Estonia',
-  'FI': 'Finland', 'PY': 'Paraguay', 'CL': 'Chile', 'PL': 'Poland',
-};
-
-const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-
-/** "GB" → "United Kingdom". Codes missing from the table above get the
- *  runtime's English name ("CH" → "Switzerland") rather than the bare code. */
-export function countryName(code: string): string {
-  if (isoToName[code]) return isoToName[code];
-  try {
-    return regionNames.of(code) ?? code;
-  } catch {
-    return code;   // not a valid region code
-  }
-}
-
-/** English region name → ISO code, for names the table above lacks
- *  ("Argentina", "Türkiye" in calendar.json venues). */
-const isoByName = (() => {
-  const m = new Map<string, string>();
-  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-    const code = String.fromCharCode(a, b);
-    try { const n = regionNames.of(code); if (n && n !== code) m.set(n, code); } catch { /* not a region */ }
-  }
-  return m;
-})();
-
-/** schema.org addressCountry wants the two-letter ISO code. tracks.json names
- *  ("USA", "UK", "Germany") map through normalizeCountry(), other names
- *  through the runtime's region names, and codes ("SE") pass through. */
-export function isoCountry<T extends string | undefined>(country: T): T | string {
-  if (!country) return country;
-  return normalizeCountry(country) || isoByName.get(country) || country;
-}
-
 // ── Track lookup maps ─────────────────────────────────────────────────────────
 
 /** track slug → ISO 2-letter country code */
@@ -105,7 +43,13 @@ export const venueCountry: Record<string, string> = (() => {
 
 // ── Series display ────────────────────────────────────────────────────────────
 
-export const seriesShort: Record<string, string> = {
+/**
+ * Short series badges on the /results page — a display context with a tighter
+ * length budget than <title> tags, so its values differ on purpose from
+ * seriesShort() in src/lib/seriesShort.ts (see ARCHITECTURE.md, "accepted
+ * multi-context labels"). Not a duplicate: do not merge.
+ */
+export const seriesBadge: Record<string, string> = {
   f1: 'F1', f1a: 'F1 Academy', fe: 'Formula E', sf: 'Super Formula',
   wec: 'WEC', imsa: 'IMSA', wrc: 'WRC', erc: 'ERC',
   indycar: 'IndyCar', nascar: 'NASCAR', motogp: 'MotoGP', wsbk: 'WSBK',
@@ -115,30 +59,7 @@ export const seriesShort: Record<string, string> = {
   'asian-le-mans': 'Asian LMS',
 };
 
-// ── Formatting helpers ────────────────────────────────────────────────────────
-
-export function flagSrc(code: string, base: string): string {
-  if (!code || code.length !== 2) return '';
-  return `${base}/assets/flags/${code.toUpperCase()}.svg`;
-}
-
-export function fmtDate(d: string): string {
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const parts = d.split('-');
-  return `${months[parseInt(parts[1]) - 1]} ${parseInt(parts[2])}`;
-}
-
-export function monthLabel(key: string): string {
-  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const parts = key.split('-');
-  return `${months[parseInt(parts[1]) - 1]} ${parts[0]}`;
-}
-
-export function shortMonthLabel(key: string): string {
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const parts = key.split('-');
-  return `${months[parseInt(parts[1]) - 1]} ${parts[0]}`;
-}
+// ── Weeks ─────────────────────────────────────────────────────────────────────
 
 export function isoWeek(dateStr: string): number {
   const d = new Date(dateStr + 'T00:00:00Z');

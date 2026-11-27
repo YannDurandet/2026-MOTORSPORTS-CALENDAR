@@ -7,7 +7,7 @@
  */
 import { buildAwinLink, MERCHANTS } from './affiliates';
 
-export type TicketLink = { name: string; url: string; note: string; partner?: boolean };
+type TicketLink = { name: string; url: string; note: string; partner?: boolean };
 
 const OFFICIAL: Record<string, { name: string; url: string }> = {
   f1:     { name: 'F1 Ticket Store', url: 'https://tickets.formula1.com/en' },

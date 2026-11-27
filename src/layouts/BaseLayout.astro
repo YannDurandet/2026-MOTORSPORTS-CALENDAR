@@ -528,6 +528,7 @@ const speculationRules = {
 
   <script>
     import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
+    import { escapeHtml } from '../lib/html';
     // ── Theme ───────────────────────────────────────────────────────────────────
     // Three states, stored under one key: no value = follow the OS, 'light' or 'dark' = pinned.
     // The toggle flips what is on screen and only stores the result when it differs from the OS,
@@ -656,10 +657,6 @@ const speculationRules = {
           .then((j) => { searchIndex = j as any[]; });
       }
       await searchIndexPromise;
-    }
-
-    function escapeHtml(s: string): string {
-      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function setSearchStatus(text: string) {

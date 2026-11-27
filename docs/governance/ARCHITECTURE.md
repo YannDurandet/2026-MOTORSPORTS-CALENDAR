@@ -56,6 +56,7 @@ Rules (enforced by `scripts/check-architecture.mjs`, wired into `npm run check`)
 | Calendar events | `data/calendar.json` | month → week → events; `year` per month |
 | Event page slugs/URLs | `src/lib/eventSlugs.js` (+ `src/lib/events.ts`) | shared with `scripts/check-data.mjs` |
 | Series content/meta | `data/seriesContent.json` | name, category, region, tier, prose; also feeds the home-page filters via the `#series-meta` block in index.astro (ADR-0002) |
+| Series badge/edge colors | `data/seriesColors.json` (generated from `src/styles/*.css` by `scripts/gen-series-colors.mjs`, `--check` enforced) | consumed by `src/lib/og.ts` and `workers/newsletter.ts` (ADR-0005) — never restated in code |
 | Series race index | `data/series.json` (generated: `npm run gen:series`) | |
 | Tracks | `data/tracks.json` | |
 | Standings | `data/standings.json` | |
@@ -67,7 +68,12 @@ Rules (enforced by `scripts/check-architecture.mjs`, wired into `npm run check`)
 | Venue → timezone | `src/lib/timezones.ts` + `src/lib/venues.ts` | |
 | Unsub/confirm tokens | `src/lib/unsub-token.ts` | shared site ↔ worker |
 | Week anchors | `weekAnchor()` in `src/lib/season.ts` | shared site ↔ worker ↔ search |
-| Display helpers | `src/lib/format.ts` | |
+| Display helpers + month/weekday tables + date label formatters | `src/lib/format.ts` | enforced: no month arrays elsewhere (check A5) |
+| BreadcrumbList JSON-LD | `breadcrumbJsonLd()` in `src/lib/seo.ts` | enforced: no literal BreadcrumbList elsewhere (check A6) |
+| Legal pages shell (/legal/*) | `src/layouts/LegalLayout.astro` | header + back-link + prose styles live once (round 7) |
+| Section label style | `.section-label` in `src/styles/global.css` | components must not re-declare it scoped (round 8) |
+| HTML escaping | `src/lib/html.ts` (`escapeHtml`) | enforced: no local escapers elsewhere (check A4) |
+| Country name ↔ ISO code, flag URLs | `src/lib/countries.ts` | split out of results.ts in round 5 |
 | iCal generation | `src/lib/ics.ts` | static + dynamic feeds |
 | OG cards | `src/lib/og.ts` (render) + `src/integrations/og.ts` (build hook) + `src/lib/ogPaths.ts` (URLs) | |
 | Inline JSON safety | `src/lib/jsonForScript.ts` | mandatory for `<script type="application/json">` |
@@ -83,6 +89,9 @@ Rules (enforced by `scripts/check-architecture.mjs`, wired into `npm run check`)
 - `seriesLabels` in `src/client/main.js` ("F1") — client-rendered filter/strip chips
 - `SERIES_BADGE.abbr` in `workers/newsletter.ts` ("F1") — email badge look
 - `seriesShort()` in `src/lib/seriesShort.ts` ("F1") — `<title>`/headings
+- `seriesBadge` in `src/lib/results.ts` ("GTWCE") — /results page badges
+  (renamed from `seriesShort` in round 5 to end the name collision with the
+  function above; values intentionally shorter — do not merge)
 
 These are display contexts with different length budgets; merging them would
 couple unrelated consumers. Recorded here so nobody "cleans them up" blindly.

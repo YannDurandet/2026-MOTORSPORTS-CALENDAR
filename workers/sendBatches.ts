@@ -48,7 +48,7 @@ export interface SendOptions {
   retries?: number;
 }
 
-export interface SendSummary { sent: number; skipped: number; failed: number }
+interface SendSummary { sent: number; skipped: number; failed: number }
 
 async function keyFor(issue: string, emails: string[]): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emails.join('\n')));

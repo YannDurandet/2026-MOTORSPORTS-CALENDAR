@@ -1,0 +1,120 @@
+---
+/**
+ * LegalLayout — the one shell for /legal/* pages (privacy, terms): header,
+ * back link, prose styles. Pages pass title/description/canonicalUrl through
+ * to BaseLayout plus the page heading and its "last updated" line, and put
+ * the body in the default slot. The styles live here once (governance
+ * round 7) so the two legal pages can never drift apart.
+ */
+import BaseLayout from './BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  heading: string;
+  date: string;
+}
+
+const { title, description, canonicalUrl, heading, date } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+>
+  <header>
+    <div class="header--left">
+      <h1>{heading}</h1>
+      <div class="meta">LEGAL · DORD.RACING</div>
+      <Nav activePage="calendar" />
+    </div>
+  </header>
+
+  <main id="main-content" class="legal-page">
+    <a href={`${base}/`} class="back-link">← Back to Calendar</a>
+
+    <div class="legal-body">
+
+      <p class="legal-date">Last updated: {date}</p>
+
+      <slot />
+
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .legal-page {
+    max-width: var(--w-prose);
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    margin-bottom: 2.5rem;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--text-muted-2); }
+
+  .legal-body {
+    font-family: var(--font-body);
+    color: var(--text-muted-3);
+    line-height: 1.75;
+  }
+
+  .legal-date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .legal-body h2 {
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs-3);
+    color: var(--accent-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 2rem 0 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .legal-body p {
+    font-size: var(--fs-base);
+    margin: 0 0 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .legal-body ul {
+    margin: 0 0 0.9rem;
+    padding-left: 1.4rem;
+  }
+
+  .legal-body li {
+    font-size: var(--fs-base);
+    margin: 0 0 0.5rem;
+    color: var(--text-muted);
+  }
+
+  .legal-body a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .legal-body a:hover { color: var(--link-hover); text-decoration: underline; }
+</style>

@@ -18,7 +18,7 @@ import { EVENT_YEARS, eventsForYear, eventRange } from '../../../lib/events';
 import { DEFAULT_CALENDAR_YEAR, seasonOf } from '../../../lib/season';
 import { seriesSeasonPath } from '../../../lib/seriesSeasons';
 import { seriesShort } from '../../../lib/seriesShort';
-import { fitTitle } from '../../../lib/seo';
+import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
 import { jsonForScript } from '../../../lib/jsonForScript';
 
 export function getStaticPaths() {
@@ -66,14 +66,7 @@ const pageTitle = fitTitle([
 ]);
 const pageDescription = `All ${events.length} races on the ${year} motorsport calendar across ${seriesCount} championships — dates, circuits and session times for every event.`;
 
-const breadcrumb = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://dord.racing" },
-    { "@type": "ListItem", "position": 2, "name": `${year} Events`, "item": `https://dord.racing/events/${year}` },
-  ],
-};
+const breadcrumb = breadcrumbJsonLd([`${year} Events`, `/events/${year}`]);
 ---
 
 <BaseLayout

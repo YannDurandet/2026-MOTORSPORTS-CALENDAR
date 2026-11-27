@@ -45,7 +45,7 @@ const RECORD_SERIES_LABELS: Record<string, string> = {
 };
 
 /** "formula-renault" → "Formula Renault"; known categories get their proper name. */
-export function recordSeriesLabel(slug: string): string {
+function recordSeriesLabel(slug: string): string {
   return RECORD_SERIES_LABELS[slug]
     ?? slug.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
 }

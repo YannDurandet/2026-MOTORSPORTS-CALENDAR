@@ -11,7 +11,7 @@
  * the venue city. Keeping one affiliate module on the page avoids two
  * competing sets of outbound links.
  */
-export interface TrackLogistics {
+interface TrackLogistics {
   nearest_airport: string;
   transport: string;
   accommodation_hub: string;
@@ -60,16 +60,6 @@ const rows = [
     padding: 20px 24px;
     margin-bottom: 12px;
     border-radius: var(--radius-2xl);
-  }
-
-  /* Mirrors .section-label on the track detail page */
-  .section-label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-3xs);
-    color: var(--text-meta);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 14px;
   }
 
   .gt-rows {

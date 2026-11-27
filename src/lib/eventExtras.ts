@@ -173,7 +173,7 @@ export interface StakeEntry {
   points: number;
 }
 
-export interface Stakes {
+interface Stakes {
   tableLabel: string;
   updatedAt?: string;
   roundsComplete: number;

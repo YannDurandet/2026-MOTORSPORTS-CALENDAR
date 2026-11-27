@@ -1,0 +1,132 @@
+{
+  "asian-le-mans": {
+    "bg": "#D12F44",
+    "fg": "#fff",
+    "edge": "#D12F44"
+  },
+  "bgt": {
+    "bg": "linear-gradient(135deg, #C41E3A 0%, #330055 100%)",
+    "fg": "#fff",
+    "edge": "#C41E3A"
+  },
+  "btcc": {
+    "bg": "#3355EE",
+    "fg": "#fff",
+    "edge": "#3355EE"
+  },
+  "dtm": {
+    "bg": "#2E7D32",
+    "fg": "#fff",
+    "edge": "#4CAF50"
+  },
+  "elms": {
+    "bg": "linear-gradient(135deg, #FF6600 0%, #FFCC00 100%)",
+    "fg": "#000",
+    "edge": "#FF6600"
+  },
+  "erc": {
+    "bg": "#006BBB",
+    "fg": "#fff",
+    "edge": "#0088DD"
+  },
+  "eurx": {
+    "bg": "#02F3E9",
+    "fg": "#000",
+    "edge": "#02F3E9"
+  },
+  "f1": {
+    "bg": "#CC1400",
+    "fg": "#fff",
+    "edge": "#ff1801"
+  },
+  "f1a": {
+    "bg": "linear-gradient(135deg, #06F7FB 0%, #D5479B 100%)",
+    "fg": "#000",
+    "edge": "linear-gradient(180deg, #06F7FB 0%, #C60678 100%)"
+  },
+  "fe": {
+    "bg": "linear-gradient(135deg, #4F72FF 0%, #00EFFF 100%)",
+    "fg": "#000",
+    "edge": "linear-gradient(180deg, #0000FF 0%, #00FCFF 100%)"
+  },
+  "gtwca": {
+    "bg": "linear-gradient(135deg, #E52014 0%, #8B0000 100%)",
+    "fg": "#fff",
+    "edge": "#E52014"
+  },
+  "gtwce": {
+    "bg": "linear-gradient(135deg, #E83D33 0%, #FF6B1A 100%)",
+    "fg": "#000",
+    "edge": "#E52014"
+  },
+  "h24eu": {
+    "bg": "#1565C0",
+    "fg": "#fff",
+    "edge": "#1A7FE8"
+  },
+  "igtc": {
+    "bg": "linear-gradient(135deg, #CC1A10 0%, #1A0A2E 100%)",
+    "fg": "#fff",
+    "edge": "#CC1A10"
+  },
+  "imsa": {
+    "bg": "linear-gradient(135deg, #FFD700 0%, #FF6B00 100%)",
+    "fg": "#000",
+    "edge": "#FFD700"
+  },
+  "indycar": {
+    "bg": "linear-gradient(135deg, #C8102E 0%, #003087 100%)",
+    "fg": "#fff",
+    "edge": "#C8102E"
+  },
+  "motogp": {
+    "bg": "#C2185B",
+    "fg": "#fff",
+    "edge": "#E91E63"
+  },
+  "nascar": {
+    "bg": "#1565C0",
+    "fg": "#fff",
+    "edge": "#1A72E8"
+  },
+  "nls": {
+    "bg": "linear-gradient(135deg, #008643 0%, #004422 100%)",
+    "fg": "#fff",
+    "edge": "#00B85C"
+  },
+  "psc": {
+    "bg": "#cf9d40",
+    "fg": "#000",
+    "edge": "#cf9d40"
+  },
+  "sf": {
+    "bg": "#007A5A",
+    "fg": "#fff",
+    "edge": "#00A67E"
+  },
+  "supercars": {
+    "bg": "linear-gradient(135deg, #F9CB0F 0%, #ED3348 100%)",
+    "fg": "#000",
+    "edge": "#F9CB0F"
+  },
+  "tcr": {
+    "bg": "#E10B16",
+    "fg": "#fff",
+    "edge": "#E10B16"
+  },
+  "wec": {
+    "bg": "#00B9FF",
+    "fg": "#000",
+    "edge": "#00B9FF"
+  },
+  "wrc": {
+    "bg": "linear-gradient(135deg, #D44002 0%, #1A0800 100%)",
+    "fg": "#fff",
+    "edge": "#FC4C02"
+  },
+  "wsbk": {
+    "bg": "#CC0000",
+    "fg": "#fff",
+    "edge": "#EE0000"
+  }
+}
