@@ -17,7 +17,6 @@ import NewsletterForm from './NewsletterForm.astro';
     <div class="nl-content-row">
       <div class="nl-text">
         <p class="nl-body">A weekly briefing from The Department of Racing Drivers. What's on, where it is, and why the next three days are going to be chaos.</p>
-        <a class="nl-more" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/newsletter`}>What's in it →</a>
       </div>
 
       <NewsletterForm />
@@ -58,12 +57,17 @@ import NewsletterForm from './NewsletterForm.astro';
     object-position: center;
   }
 
-  /* Dark scrim so text stays legible over the image */
+  /* Light scrim so the textured background stays visible; the text sits in
+     the darker lower half of the gradient and stays legible over it */
   .nl-banner::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--scrim-banner);
+    background: linear-gradient(
+      to bottom,
+      rgba(8, 12, 16, 0.20) 0%,
+      rgba(8, 12, 16, 0.55) 100%
+    );
     pointer-events: none;
   }
 
@@ -106,28 +110,15 @@ import NewsletterForm from './NewsletterForm.astro';
     margin: 0;
     max-width: 48ch;
   }
-  .nl-more {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 4px 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--text-soft);
-  }
-  .nl-more:hover { color: var(--text-strong); }
-  .nl-more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-
   /* ── Desktop: centered band ──────────────────────────────────────────────── */
   @media (min-width: 769px) {
     .nl-banner {
       min-height: auto;
     }
 
-    /* Centered uniform scrim for centered layout */
+    /* Centered layout: uniform, lighter veil so the texture reads through */
     .nl-banner::before {
-      background: var(--scrim-banner-flat);
+      background: rgba(8, 12, 16, 0.38);
     }
 
     .nl-inner {

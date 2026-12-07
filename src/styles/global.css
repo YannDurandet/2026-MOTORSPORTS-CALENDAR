@@ -125,16 +125,12 @@ header {
 
 .header--left {
     height: auto;
-    width: fit-content;
-    max-width: 100%;
+    width: 100%;
     min-width: 0;
     padding: 28px 15px 8px;
-}
-/* Below the 768px desktop layout the header column centres its children, so a
-   page with a short intro (e.g. /watch) shrank this block and pushed its left
-   edge, and the nav with it, inward of the other pages. */
-@media (max-width: 767px) {
-    .header--left { width: 100%; }
+    /* Centred header lockup: H1, intro text, nav pill and tz row all share
+       one vertical axis, on every breakpoint. */
+    text-align: center;
 }
 
 /* Site Navigation */
@@ -177,7 +173,11 @@ header {
 
 .site-nav-link:hover:not(.active) {
     color: var(--text-strong);
-    background: var(--row-bg-open);
+    background: var(--accent-grad-hover);
+}
+
+.site-nav-link:active:not(.active) {
+    background: var(--accent-grad-active);
 }
 
 .site-nav-link:focus-visible {
@@ -260,8 +260,9 @@ h2 {
 .meta-tz-row {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 14px;
     flex-wrap: wrap;
 }
 
@@ -308,6 +309,7 @@ h2 {
     line-height: 1.65;
     color: var(--text-muted);
     max-width: var(--w-prose);
+    margin-inline: auto;
     padding-top: 14px;
 }
 
@@ -405,7 +407,7 @@ h2 {
 
 /* Clickable event rows */
 .event[data-track-href] { cursor: pointer; }
-.event[data-track-href]:hover { background: var(--overlay-faint-3); }
+.event[data-track-href]:hover { background: var(--accent-grad-hover); }
 .track-map a { display: block; }
 
 /* 3. The Fixed 60x60 Map Box */
@@ -795,6 +797,8 @@ TABLET & DESKTOP OVERRIDES (Min-width 768px)
     }
 
     .banner-container {
+        width: calc(100% - 48px);
+        /* 24px gutter on each side so the banner never touches the viewport edge */
         max-width: 1920px;
         /* Adjust this to match your site's content width */
         margin: 20px auto;
@@ -815,12 +819,22 @@ TABLET & DESKTOP OVERRIDES (Min-width 768px)
         /* Stack vertically by default */
         gap: 20px;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
     }
 
     h1 {
         font-size: var(--fs-3xl);
         letter-spacing: 2px;
+    }
+
+    /* Desktop is wide enough for the title on one line ("2027 Motorsport
+       Master Calendar"); the <br> stays for phones, where it wraps. */
+    h1 br { display: none; }
+
+    /* Wide enough that each sentence of the intro fits on one line, so the
+       block is two lines total instead of three. */
+    .website-description {
+        max-width: 155ch;
     }
 
     .month-header {
@@ -877,6 +891,10 @@ footer {
         height: 100%;
         object-fit: cover;
         object-position: center;
+        /* Full-strength texture: no blur — blurring grain averages it into a
+           flat colour. Footer text sits on the solid .footer--container box,
+           so readability does not depend on softening the backdrop. */
+        opacity: 1;
     }
 }
 
@@ -1137,8 +1155,16 @@ a {
 }
 
 .filter-btn:hover {
-    color: var(--text-strong);
-    border-color: var(--class-line);
+    color: var(--btn-hover-fg);
+    border-color: var(--accent-bright);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
+}
+
+.filter-btn:active {
+    color: var(--btn-active-fg);
+    background-color: var(--btn-active-bg);
+    background-image: var(--btn-active-wash);
 }
 
 .filter-btn.filter-util {
@@ -1148,8 +1174,10 @@ a {
 }
 
 .filter-btn.filter-util:hover {
-    color: var(--text-strong);
-    border-color: var(--class-line);
+    color: var(--btn-hover-fg);
+    border-color: var(--accent-bright);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
 }
 
 /* Focus-visible for keyboard navigation */
@@ -1424,9 +1452,10 @@ a {
 }
 
 .clear-filters-btn:hover {
-    color: var(--text-strong);
-    border-color: var(--class-line);
-    background: var(--row-bg-open);
+    color: var(--btn-hover-fg);
+    border-color: var(--accent-bright);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
 }
 
 /* Past Events Accordion */
@@ -1506,9 +1535,16 @@ a {
 }
 
 .preview-next-btn:hover {
-    color: var(--text-strong);
-    border-color: var(--class-line);
-    background: var(--row-bg-open);
+    color: var(--btn-hover-fg);
+    border-color: var(--accent-bright);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
+}
+
+.preview-next-btn:active {
+    color: var(--btn-active-fg);
+    background-color: var(--btn-active-bg);
+    background-image: var(--btn-active-wash);
 }
 
 .preview-next-btn:focus-visible {
@@ -2139,9 +2175,10 @@ a {
 }
 
 .back-to-top:hover {
-    background: var(--card-bg-3);
-    border-color: var(--line-6);
-    color: var(--text-soft);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
+    border-color: var(--accent-bright);
+    color: var(--btn-hover-fg);
 }
 
 /* =========================================
@@ -2227,7 +2264,7 @@ a {
 }
 .event:hover {
     transform: translateX(4px);
-    background: var(--overlay-faint-2);
+    background: var(--accent-grad-hover);
 }
 
 /* Calendar week cards: subtle lift */
@@ -2236,6 +2273,8 @@ a {
 }
 .card:hover {
     box-shadow: var(--shadow-hover);
+    background-image: var(--accent-grad-hover);
+    border-color: var(--accent-muted);
 }
 
 /* Series index cards: lift on hover */
@@ -2245,6 +2284,8 @@ a {
 .series-index-card:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow-hover-2);
+    background-image: var(--accent-grad-hover);
+    border-color: var(--accent-muted);
 }
 
 /* Track cards: already have border transition; add shadow */
@@ -2254,6 +2295,8 @@ a {
 .track-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-hover-3);
+    background-image: var(--accent-grad-hover);
+    border-color: var(--accent-muted);
 }
 
 /* Tags: slight scale pulse */
@@ -2495,9 +2538,10 @@ a {
 }
 
 .htw-pill:hover {
-    background: var(--overlay-soft);
-    border-color: var(--overlay-strong);
-    color: var(--text-strong);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
+    border-color: var(--accent-bright);
+    color: var(--btn-hover-fg);
 }
 
 .htw-badge {
@@ -2565,9 +2609,16 @@ a {
 }
 
 .subscribe-btn:hover {
-    color: var(--text-strong);
-    border-color: var(--class-line);
-    background: var(--row-bg-open);
+    color: var(--btn-hover-fg);
+    border-color: var(--accent-bright);
+    background-color: var(--btn-hover-bg);
+    background-image: var(--btn-hover-wash);
+}
+
+.subscribe-btn:active {
+    color: var(--btn-active-fg);
+    background-color: var(--btn-active-bg);
+    background-image: var(--btn-active-wash);
 }
 
 .subscribe-btn--embed {
@@ -2847,6 +2898,7 @@ a {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     margin-top: 16px;
 }

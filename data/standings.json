@@ -1,80 +1,77 @@
 {
   "f1": {
     "drivers": {
-      "label": "Drivers Championship",
-      "updatedAt": "2026-11-10",
-      "roundsComplete": 20,
-      "totalRounds": 23,
+      "roundsComplete": 23,
       "entries": [
         {
           "pos": 1,
           "name": "Kimi Antonelli",
           "country": "IT",
           "team": "Mercedes",
-          "points": 390
+          "points": 442
         },
         {
           "pos": 2,
           "name": "Max Verstappen",
           "country": "NL",
           "team": "RedBull Racing",
-          "points": 279
+          "points": 341
         },
         {
           "pos": 3,
           "name": "George Russell",
           "country": "GB",
           "team": "Mercedes",
-          "points": 262
+          "points": 294
         },
         {
           "pos": 4,
-          "name": "Lewis Hamilton",
-          "country": "GB",
-          "team": "Ferrari",
-          "points": 261
-        },
-        {
-          "pos": 5,
-          "name": "Charles Leclerc",
-          "country": "MC",
-          "team": "Ferrari",
-          "points": 251
-        },
-        {
-          "pos": 6,
           "name": "Lando Norris",
           "country": "GB",
           "team": "McLaren",
-          "points": 246
+          "points": 284
+        },
+        {
+          "pos": 5,
+          "name": "Lewis Hamilton",
+          "country": "GB",
+          "team": "Ferrari",
+          "points": 283
+        },
+        {
+          "pos": 6,
+          "name": "Charles Leclerc",
+          "country": "MC",
+          "team": "Ferrari",
+          "points": 262
         },
         {
           "pos": 7,
           "name": "Oscar Piastri",
           "country": "AU",
           "team": "McLaren",
-          "points": 152
+          "points": 200
         },
         {
           "pos": 8,
           "name": "Isack Hadjar",
           "country": "FR",
           "team": "RedBull Racing",
-          "points": 122
+          "points": 130
         },
         {
           "pos": 9,
           "name": "Liam Lawson",
           "country": "NZ",
           "team": "Racing Bulls",
-          "points": 87
+          "points": 91
         },
         {
           "pos": 10,
           "name": "Pierre Gasly",
           "country": "FR",
           "team": "Alpine",
-          "points": 42
+          "points": 54
         },
         {
           "pos": 11,
@@ -88,21 +85,21 @@
           "name": "Franco Colapinto",
           "country": "AR",
           "team": "Alpine",
-          "points": 27
+          "points": 35
         },
         {
           "pos": 13,
           "name": "Oliver Bearman",
           "country": "GB",
           "team": "Haas",
-          "points": 23
+          "points": 24
         },
         {
           "pos": 14,
           "name": "Gabriel Bortoleto",
           "country": "BR",
           "team": "Audi",
-          "points": 14
+          "points": 15
         },
         {
           "pos": 15,
@@ -113,23 +110,23 @@
         },
         {
           "pos": 16,
+          "name": "Carlos Sainz",
+          "country": "ES",
+          "team": "Williams",
+          "points": 11
+        },
+        {
+          "pos": 17,
           "name": "Esteban Ocon",
           "country": "FR",
           "team": "Haas",
           "points": 7
         },
         {
-          "pos": 17,
+          "pos": 18,
           "name": "Fernando Alonso",
           "country": "ES",
           "team": "Aston Martin",
-          "points": 7
-        },
-        {
-          "pos": 18,
-          "name": "Carlos Sainz",
-          "country": "ES",
-          "team": "Williams",
           "points": 7
         },
         {
@@ -173,59 +170,63 @@
           "country": "MX",
           "team": "Cadillac",
           "points": 0
+        },
+        {
+          "pos": 25,
+          "name": "Rafael Câmara",
+          "country": "BR",
+          "team": "Haas",
+          "points": 0
         }
       ]
     },
     "constructors": {
-      "label": "Constructors Championship",
-      "updatedAt": "2026-11-10",
-      "roundsComplete": 20,
-      "totalRounds": 23,
+      "roundsComplete": 23,
       "entries": [
         {
           "pos": 1,
           "name": "Mercedes",
-          "points": 652
+          "points": 736
         },
         {
           "pos": 2,
           "name": "Ferrari",
-          "points": 512
+          "points": 545
         },
         {
           "pos": 3,
           "name": "RedBull Racing",
-          "points": 415
+          "points": 485
         },
         {
           "pos": 4,
           "name": "McLaren",
-          "points": 398
+          "points": 484
         },
         {
           "pos": 5,
           "name": "Racing Bulls",
-          "points": 112
+          "points": 116
         },
         {
           "pos": 6,
           "name": "Alpine",
-          "points": 69
+          "points": 89
         },
         {
           "pos": 7,
           "name": "Haas",
-          "points": 31
+          "points": 32
         },
         {
           "pos": 8,
           "name": "Audi",
-          "points": 28
+          "points": 29
         },
         {
           "pos": 9,
           "name": "Williams",
-          "points": 12
+          "points": 16
         },
         {
           "pos": 10,
@@ -242,66 +243,63 @@
   },
   "motogp": {
     "riders": {
-      "label": "Riders Championship",
-      "updatedAt": "2026-11-10",
-      "roundsComplete": 20,
-      "totalRounds": 21,
+      "roundsComplete": 21,
       "entries": [
         {
           "pos": 1,
           "name": "Marc Márquez",
           "country": "ES",
           "team": "Ducati Lenovo Team",
-          "points": 431
+          "points": 459
         },
         {
           "pos": 2,
-          "name": "Jorge Martín",
-          "country": "ES",
-          "team": "Aprilia Racing",
-          "points": 371
-        },
-        {
-          "pos": 3,
           "name": "Marco Bezzecchi",
           "country": "IT",
           "team": "Aprilia Racing",
-          "points": 357
+          "points": 419
+        },
+        {
+          "pos": 3,
+          "name": "Jorge Martín",
+          "country": "ES",
+          "team": "Aprilia Racing",
+          "points": 416
         },
         {
           "pos": 4,
           "name": "Pedro Acosta",
           "country": "ES",
           "team": "Red Bull KTM Factory Racing",
-          "points": 309
+          "points": 334
         },
         {
           "pos": 5,
           "name": "Ai Ogura",
           "country": "JP",
           "team": "Trackhouse MotoGP Team",
-          "points": 294
+          "points": 325
         },
         {
           "pos": 6,
           "name": "Fabio Di Giannantonio",
           "country": "IT",
           "team": "Pertamina VR46 Racing Team",
-          "points": 282
+          "points": 310
         },
         {
           "pos": 7,
           "name": "Raúl Fernández",
           "country": "ES",
           "team": "Trackhouse MotoGP Team",
-          "points": 258
+          "points": 308
         },
         {
           "pos": 8,
           "name": "Álex Márquez",
           "country": "ES",
           "team": "BK8 Gresini Racing MotoGP",
-          "points": 197
+          "points": 208
         },
         {
           "pos": 9,
@@ -315,90 +313,90 @@
           "name": "Enea Bastianini",
           "country": "IT",
           "team": "Red Bull KTM Tech3",
-          "points": 147
+          "points": 167
         },
         {
           "pos": 11,
           "name": "Fermín Aldeguer",
           "country": "ES",
           "team": "BK8 Gresini Racing MotoGP",
-          "points": 129
+          "points": 148
         },
         {
           "pos": 12,
           "name": "Brad Binder",
           "country": "ZA",
           "team": "Red Bull KTM Factory Racing",
-          "points": 118
+          "points": 129
         },
         {
           "pos": 13,
           "name": "Luca Marini",
           "country": "IT",
           "team": "Honda HRC Castrol",
-          "points": 117
+          "points": 125
         },
         {
           "pos": 14,
           "name": "Fabio Quartararo",
           "country": "FR",
           "team": "Monster Energy Yamaha MotoGP",
-          "points": 79
+          "points": 87
         },
         {
           "pos": 15,
           "name": "Diogo Moreira",
           "country": "BR",
           "team": "Pro Honda LCR",
-          "points": 78
+          "points": 82
         },
         {
           "pos": 16,
           "name": "Franco Morbidelli",
           "country": "IT",
           "team": "Pertamina VR46 Racing Team",
-          "points": 70
+          "points": 71
         },
         {
           "pos": 17,
           "name": "Johann Zarco",
           "country": "FR",
           "team": "Castrol Honda LCR",
-          "points": 63
+          "points": 66
         },
         {
           "pos": 18,
           "name": "Joan Mir",
           "country": "ES",
           "team": "Honda HRC Castrol",
-          "points": 33
+          "points": 39
         },
         {
           "pos": 19,
           "name": "Jack Miller",
           "country": "AU",
           "team": "Prima Pramac Yamaha MotoGP",
-          "points": 31
+          "points": 34
         },
         {
           "pos": 20,
           "name": "Álex Rins",
           "country": "ES",
           "team": "Monster Energy Yamaha MotoGP",
-          "points": 29
+          "points": 31
         },
         {
           "pos": 21,
-          "name": "Toprak Razgatlıoğlu",
-          "country": "TR",
-          "team": "Prima Pramac Yamaha MotoGP",
-          "points": 18
-        },
-        {
-          "pos": 22,
           "name": "Iker Lecuona",
           "country": "ES",
           "team": "BK8 Gresini Racing MotoGP",
+          "points": 25
+        },
+        {
+          "pos": 22,
+          "name": "Toprak Razgatlıoğlu",
+          "country": "TR",
+          "team": "Prima Pramac Yamaha MotoGP",
           "points": 18
         },
         {
@@ -410,17 +408,17 @@
         },
         {
           "pos": 24,
+          "name": "Pol Espargaró",
+          "country": "ES",
+          "team": "Red Bull KTM Tech3",
+          "points": 11
+        },
+        {
+          "pos": 25,
           "name": "Augusto Fernández",
           "country": "ES",
           "team": "Yamaha Factory Racing",
           "points": 6
-        },
-        {
-          "pos": 25,
-          "name": "Pol Espargaró",
-          "country": "ES",
-          "team": "Red Bull KTM Tech3",
-          "points": 5
         },
         {
           "pos": 26,
@@ -474,98 +472,92 @@
       ]
     },
     "teams": {
-      "label": "Teams Championship",
-      "updatedAt": "2026-11-04",
-      "roundsComplete": 19,
-      "totalRounds": 21,
+      "roundsComplete": 21,
       "entries": [
         {
           "pos": 1,
           "name": "Aprilia Racing",
-          "points": 687
+          "points": 835
         },
         {
           "pos": 2,
           "name": "Ducati Lenovo Team",
-          "points": 572
+          "points": 639
         },
         {
           "pos": 3,
           "name": "Trackhouse MotoGP Team",
-          "points": 514
+          "points": 633
         },
         {
           "pos": 4,
           "name": "Red Bull KTM Factory Racing",
-          "points": 413
+          "points": 463
         },
         {
           "pos": 5,
-          "name": "BK8 Gresini Racing MotoGP",
-          "points": 333
+          "name": "Pertamina Enduro VR46 Racing Team",
+          "points": 381
         },
         {
           "pos": 6,
-          "name": "Pertamina Enduro VR46 Racing Team",
-          "points": 330
+          "name": "BK8 Gresini Racing MotoGP",
+          "points": 374
         },
         {
           "pos": 7,
-          "name": "Honda HRC Castrol",
-          "points": 156
+          "name": "Red Bull KTM Tech3",
+          "points": 195
         },
         {
           "pos": 8,
-          "name": "Red Bull KTM Tech3",
-          "points": 153
+          "name": "Honda HRC Castrol",
+          "points": 172
         },
         {
           "pos": 9,
           "name": "Castrol Honda LCR",
-          "points": 129
+          "points": 148
         },
         {
           "pos": 10,
           "name": "Monster Energy Yamaha MotoGP Team",
-          "points": 108
+          "points": 118
         },
         {
           "pos": 11,
           "name": "Prima Pramac Yamaha MotoGP",
-          "points": 49
+          "points": 52
         }
       ]
     },
     "constructors": {
-      "label": "Constructors Championship",
-      "updatedAt": "2026-11-04",
-      "roundsComplete": 19,
-      "totalRounds": 21,
+      "roundsComplete": 21,
       "entries": [
         {
           "pos": 1,
-          "name": "Ducati",
-          "points": 537
+          "name": "Aprilia",
+          "points": 635
         },
         {
           "pos": 2,
-          "name": "Aprilia",
-          "points": 529
+          "name": "Ducati",
+          "points": 614
         },
         {
           "pos": 3,
           "name": "KTM",
-          "points": 348
+          "points": 401
         },
         {
           "pos": 4,
           "name": "Honda",
-          "points": 178
+          "points": 203
         },
         {
           "pos": 5,
           "name": "Yamaha",
-          "points": 105
+          "points": 113
         }
       ]
     }
@@ -811,56 +803,48 @@
       ]
     },
     "manufacturers": {
-      "label": "Manufacturers Championship",
-      "updatedAt": "2026-08-31",
-      "roundsComplete": 17,
-      "totalRounds": 17,
-      "note": "Honda: 7 wins, 11 poles · Chevrolet: 5 wins, 3 poles",
       "entries": [
         {
           "pos": 1,
           "name": "Honda",
-          "points": 1481
+          "points": 1571
         },
         {
           "pos": 2,
           "name": "Chevrolet",
-          "points": 1184
+          "points": 1216
         }
       ]
     }
   },
   "wec": {
     "hypercar": {
-      "label": "Hypercar — Manufacturers",
-      "updatedAt": "2026-10-24",
-      "roundsComplete": 7,
-      "totalRounds": 8,
+      "roundsComplete": 8,
       "entries": [
         {
           "pos": 1,
           "name": "Toyota",
-          "points": 212
+          "points": 215
         },
         {
           "pos": 2,
           "name": "BMW",
-          "points": 154
+          "points": 172
         },
         {
           "pos": 3,
           "name": "Ferrari",
-          "points": 130
+          "points": 150
         },
         {
           "pos": 4,
           "name": "Cadillac",
-          "points": 118
+          "points": 143
         },
         {
           "pos": 5,
           "name": "Alpine",
-          "points": 104
+          "points": 122
         },
         {
           "pos": 6,
@@ -870,7 +854,7 @@
         {
           "pos": 7,
           "name": "Peugeot",
-          "points": 24
+          "points": 42
         },
         {
           "pos": 8,
@@ -880,65 +864,62 @@
       ]
     },
     "lmgt3": {
-      "label": "LMGT3 — Teams",
-      "updatedAt": "2026-10-24",
-      "roundsComplete": 7,
-      "totalRounds": 8,
+      "roundsComplete": 8,
       "entries": [
         {
           "pos": 1,
           "name": "#33 TF Sport",
-          "points": 92
+          "points": 107
         },
         {
           "pos": 2,
           "name": "#92 The Bend Manthey",
-          "points": 74
+          "points": 99
         },
         {
           "pos": 3,
+          "name": "#69 Team WRT",
+          "points": 78
+        },
+        {
+          "pos": 4,
           "name": "#34 Racing Team Turkey by TF",
           "points": 70
         },
         {
-          "pos": 4,
-          "name": "#69 Team WRT",
-          "points": 66
-        },
-        {
           "pos": 5,
-          "name": "#21 Vista AF Corse",
-          "points": 64
+          "name": "#23 Heart of Racing Team",
+          "points": 69
         },
         {
           "pos": 6,
-          "name": "#27 Heart of Racing Team",
-          "points": 62
+          "name": "#21 Vista AF Corse",
+          "points": 68
         },
         {
           "pos": 7,
-          "name": "#10 Garage 59",
-          "points": 57
+          "name": "#27 Heart of Racing Team",
+          "points": 64
         },
         {
           "pos": 8,
           "name": "#91 Manthey DK Engineering",
-          "points": 54
+          "points": 64
         },
         {
           "pos": 9,
-          "name": "#23 Heart of Racing Team",
-          "points": 50
+          "name": "#10 Garage 59",
+          "points": 57
         },
         {
           "pos": 10,
           "name": "#32 Team WRT",
-          "points": 47
+          "points": 48
         },
         {
           "pos": 11,
           "name": "#78 Akkodis ASP Team",
-          "points": 39
+          "points": 41
         },
         {
           "pos": 12,
@@ -948,7 +929,7 @@
         {
           "pos": 13,
           "name": "#61 Iron Lynx",
-          "points": 25
+          "points": 31
         },
         {
           "pos": 14,
@@ -957,23 +938,23 @@
         },
         {
           "pos": 15,
-          "name": "#88 Proton Competition",
-          "points": 20
+          "name": "#79 Iron Lynx",
+          "points": 18
         },
         {
           "pos": 16,
+          "name": "#88 Proton Competition",
+          "points": 16
+        },
+        {
+          "pos": 17,
           "name": "#54 Vista AF Corse",
           "points": 13
         },
         {
-          "pos": 17,
+          "pos": 18,
           "name": "#77 Proton Competition",
           "points": 13
-        },
-        {
-          "pos": 18,
-          "name": "#79 Iron Lynx",
-          "points": 8
         }
       ]
     }

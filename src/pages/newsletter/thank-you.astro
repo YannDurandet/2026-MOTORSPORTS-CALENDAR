@@ -15,18 +15,20 @@ import Footer from '../../components/Footer.astro';
 
     <section class="ty-hero theme-dark" aria-labelledby="ty-title">
       <div class="ty-inner">
+        <div class="ty-panel">
 
-        <div class="ty-kicker">FROM THE PIT WALL</div>
+          <div class="ty-kicker">FROM THE PIT WALL</div>
 
-        <h1 class="ty-headline" id="ty-title">You're on<br>the grid.</h1>
+          <h1 class="ty-headline" id="ty-title">You're on<br>the grid.</h1>
 
-        <p class="ty-body">
-          First briefing lands before the next race weekend.<br>
-          26 series, no filler, every Monday.
-        </p>
+          <p class="ty-body">
+            First briefing lands before the next race weekend.<br>
+            26 series, no filler, every Monday.
+          </p>
 
-        <a href="/" class="ty-cta">← Back to the calendar</a>
+          <a href="/" class="ty-cta">← Back to the calendar</a>
 
+        </div>
       </div>
     </section>
 
@@ -47,16 +49,22 @@ import Footer from '../../components/Footer.astro';
     flex: 1;
     display: flex;
     align-items: center;
+    justify-content: center;
     background: var(--surface-sunken-2) url(/assets/mailing-banner-mobile.webp) center center / cover no-repeat;
     overflow: hidden;
     min-height: 100svh;
   }
 
+  /* Light scrim so the textured background stays visible behind the panel */
   .ty-hero::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--scrim-hero);
+    background: linear-gradient(
+      to bottom,
+      rgba(8, 12, 16, 0.30) 0%,
+      rgba(8, 12, 16, 0.55) 100%
+    );
     pointer-events: none;
   }
 
@@ -64,11 +72,25 @@ import Footer from '../../components/Footer.astro';
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 560px;
+    max-width: 640px;
     padding: 100px 24px 72px;
     display: flex;
     flex-direction: column;
-    gap: 0;
+    align-items: center;
+  }
+
+  /* Glass panel matching the newsletter hero */
+  .ty-panel {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    background: color-mix(in srgb, var(--bg) 66%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl);
+    padding: 40px 36px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   }
 
   .ty-kicker {
@@ -103,6 +125,7 @@ import Footer from '../../components/Footer.astro';
 
   .ty-cta {
     display: inline-block;
+    align-self: flex-start;
     font-family: var(--font-mono);
     font-size: var(--fs-2xs);
     font-weight: 700;
@@ -110,7 +133,9 @@ import Footer from '../../components/Footer.astro';
     text-transform: uppercase;
     color: var(--text-soft);
     text-decoration: none;
-    border: 1px solid var(--overlay-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--card-bg-9);
     padding: 12px 22px;
     transition: color 0.15s, border-color 0.15s, background 0.15s;
   }
@@ -126,13 +151,16 @@ import Footer from '../../components/Footer.astro';
     outline-offset: 3px;
   }
 
+  @media (max-width: 480px) {
+    .ty-panel { padding: 28px 22px; }
+  }
+
   @media (min-width: 769px) {
     .ty-hero {
       min-height: 92svh;
       background-image: url(/assets/mailing-banner-desktop.webp);
     }
     .ty-inner {
-      max-width: 640px;
       padding: 120px 64px 80px;
     }
   }

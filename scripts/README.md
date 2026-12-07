@@ -11,6 +11,7 @@ data/calendar.json  ── the single source of truth (hand-edited + patched by 
         ├── gen-series.mjs ───────────► data/series.json      (derived; never edit by hand)
         ├── gen-season-files.mjs ─────► public/manifest.webmanifest, public/llms.txt
         ├── gen-track-map-status.mjs ─► docs/track-map-status.md
+        ├── gen-track-gaps.mjs ───────► docs/event-track-pages-status.md (one generated block; reads tracks.json)
         └── everything else reads it directly
 ```
 
@@ -25,7 +26,7 @@ data/calendar.json  ── the single source of truth (hand-edited + patched by 
 | `check-architecture.mjs` | Module graph rules: no import cycles, layer direction (lib/client/ui/workers), browser-safety of client-side imports, canonical `jsonResponse()` (ADR-0001). Rules documented in `docs/governance/ARCHITECTURE.md` |
 
 All five accumulate failures via `collector()` from `lib.mjs` and exit 1 with a
-list. `gen-season-files.mjs --check` and `gen-track-map-status.mjs --check` are
+list. `gen-season-files.mjs --check`, `gen-track-map-status.mjs --check` and `gen-track-gaps.mjs --check` are
 checks too (they verify the committed file matches what they'd write).
 
 ## 2. Generators — data or assets in, derived file out
@@ -35,6 +36,7 @@ checks too (they verify the committed file matches what they'd write).
 | `npm run gen:series` | `gen-series.mjs` | `data/series.json` from `calendar.json` (`buildSeries()` is also imported by `check-data.mjs` so the two can't drift) |
 | `npm run gen:season` | `gen-season-files.mjs` | `public/manifest.webmanifest` + `public/llms.txt` for the season in `src/lib/season.ts` |
 | `npm run gen:map-status` | `gen-track-map-status.mjs` | `docs/track-map-status.md` inventory of the track-map SVGs |
+| `npm run gen:track-gaps` | `gen-track-gaps.mjs` | the "Track data gaps" block in `docs/event-track-pages-status.md`: which `tracks.json` fields are empty, per field and per track |
 | `npm run gen:icons` | `gen-icons.mjs` | favicons / PWA icons from `src/assets/dord-mark.png` |
 | `npm run gen:series-images` | `gen-series-images.mjs` | 640px `*-640w.webp` variants of the /series grid images |
 | `npm run gen:track-pngs` | `export-track-pngs.mjs` | email-sized PNGs of every track SVG |

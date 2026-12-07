@@ -31,7 +31,7 @@
  */
 
 /** The season the site presents as current; the fallback for a month with no `year`. */
-export const DEFAULT_CALENDAR_YEAR = 2026;
+export const DEFAULT_CALENDAR_YEAR = 2027;
 
 /** Seasons rendered on track pages. */
 const TRACK_PAGE_YEARS: ReadonlySet<number> = new Set([DEFAULT_CALENDAR_YEAR]);

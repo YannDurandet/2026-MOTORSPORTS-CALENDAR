@@ -128,9 +128,9 @@
 
     --surface-raised:   #131b27;   /* = Figma bg/surface */   /* chips, bars, hovered rows */
 
-    --surface-accent-2: #1a3a5a;
-    --surface-accent-3: #1e4a72;
-    --surface-accent-4: #2a4050;
+    --surface-accent-2: color-mix(in srgb, var(--accent) 20%, var(--card-bg));
+    --surface-accent-3: color-mix(in srgb, var(--accent) 28%, var(--card-bg));
+    --surface-accent-4: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
 
     --surface-inverse: #fff;       /* skip link, active filter chip */
 
@@ -251,18 +251,35 @@
 
     --text-inverse: #000;          /* on --surface-inverse */
 
-    /* ── Accent & interactive ─────────────────────────────────────────── */
-    --accent:        #4a7090;      /* DORD blue: links, active borders */
-    --accent-bright: #6abfff;
-    --accent-deep:   #2a5a8a;
-    --accent-pale:   #a0c8e8;
-    --accent-muted:  #6a9ab0;
+    /* ── Accent & interactive ───────────────────────────────────────────
+     * Brand blue #1556F2 and its tints. --accent-bright is the lightened
+     * step used for text/borders on dark surfaces (passes AA); the
+     * --accent-grad-* tokens are very light linear gradients around the
+     * brand hex, for hover/click states.                                  */
+    --accent:        #1556F2;      /* brand blue: links, active borders */
+    --accent-bright: #5b83ff;
+    --accent-deep:   #0f3fb8;
+    --accent-pale:   #a9c6ff;
+    --accent-muted:  #4a6fd4;
 
-    --link:       #5a8fa8;
-    --link-hover: #aaaadd;
+    --link:       #5b83ff;
+    --link-hover: #9db8ff;
 
-    --focus-ring:   #00b4d8;
-    --focus-ring-2: #4a7fa5;
+    --focus-ring:   #5b83ff;
+    --focus-ring-2: #3a63d8;
+
+    --accent-grad-hover:  linear-gradient(135deg, rgba(21, 86, 242, 0.16) 0%, rgba(21, 86, 242, 0.05) 100%);
+    --accent-grad-active: linear-gradient(135deg, rgba(21, 86, 242, 0.26) 0%, rgba(21, 86, 242, 0.10) 100%);
+
+    /* Button hover/click, dark: raised surface + light brand gradient wash.
+     * The light theme overrides these with a sharp solid brand blue + white
+     * text, so one set of rules in global.css serves both themes.          */
+    --btn-hover-bg:      var(--row-bg-open);
+    --btn-hover-wash:    var(--accent-grad-hover);
+    --btn-hover-fg:      var(--text-strong);
+    --btn-active-bg:     var(--row-bg-open);
+    --btn-active-wash:   var(--accent-grad-active);
+    --btn-active-fg:     var(--text-strong);
 
     --accent-red: var(--f1);       /* red as text: hover states, clear-all, FAQ arrows */
 
@@ -487,9 +504,9 @@
 
     --surface-raised:   #e9eef5;
 
-    --surface-accent-2: #cfe1f4;
-    --surface-accent-3: #c2d9f0;
-    --surface-accent-4: #d3e0ea;
+    --surface-accent-2: color-mix(in srgb, var(--accent) 12%, #ffffff);
+    --surface-accent-3: color-mix(in srgb, var(--accent) 18%, #ffffff);
+    --surface-accent-4: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
 
     --surface-inverse: #0b1018;    /* skip link, active filter chip */
 
@@ -568,17 +585,30 @@
     --text-inverse: #ffffff;       /* on --surface-inverse */
 
     /* ── Accent & interactive ─────────────────────────────────────────── */
-    --accent:        #3b6587;
-    --accent-bright: #0a62a6;
-    --accent-deep:   #24527f;
-    --accent-pale:   #1d5a8c;
-    --accent-muted:  #3e6d85;
+    --accent:        #1556F2;      /* brand blue: 5.3:1 on --bg, 5.8:1 on white */
+    --accent-bright: #0e46cc;
+    --accent-deep:   #0d3aa8;
+    --accent-pale:   #0f3fb8;
+    --accent-muted:  #3a5fd0;
 
-    --link:       #1d6182;
-    --link-hover: #3c3c9c;
+    --link:       #1556F2;
+    --link-hover: #0d3aa8;
 
-    --focus-ring:   #0073a3;
-    --focus-ring-2: #2b5f8c;
+    --focus-ring:   #1556F2;
+    --focus-ring-2: #0d3aa8;
+
+    --accent-grad-hover:  linear-gradient(135deg, rgba(21, 86, 242, 0.10) 0%, rgba(21, 86, 242, 0.03) 100%);
+    --accent-grad-active: linear-gradient(135deg, rgba(21, 86, 242, 0.18) 0%, rgba(21, 86, 242, 0.07) 100%);
+
+    /* Button hover/click, light: sharp brand blue with white text
+     * (5.8:1 on --accent); click goes a step deeper. Nav links and cards
+     * keep the light --accent-grad-* wash above.                          */
+    --btn-hover-bg:      #1556F2;
+    --btn-hover-wash:    none;
+    --btn-hover-fg:      #ffffff;
+    --btn-active-bg:     #0d3aa8;
+    --btn-active-wash:   none;
+    --btn-active-fg:     #ffffff;
 
     --accent-red: #c41200;         /* --f1 is 3.7:1 on white; this is 6.3:1 */
 

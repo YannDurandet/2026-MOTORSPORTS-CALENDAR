@@ -34,11 +34,16 @@ const allSeries = seriesMetaList.map(s => s.slug);
 // Region/category vocabularies are derived from the data (a series classified
 // under a new region gets its button automatically); the canonical order keeps
 // the long-standing buttons first, new ones appended.
-const CANONICAL_REGIONS = ['Worldwide', 'Europe', 'USA', 'Asia & Oceania'];
+const CANONICAL_REGIONS = ['Worldwide', 'Europe', 'USA', 'Asia & Oceania', 'Germany', 'Japan'];
+// Held in reserve: filtered out of the buttons below even if a series is
+// classified under one, until we add the smaller championships and remove
+// it from this list. ("Other countries" is the first reserve region.)
+const RESERVE_REGIONS = ['Other countries'];
 const CANONICAL_CATEGORIES = ['Open Wheel', 'Endurance', 'Rally', 'Touring', 'Bike', 'GT / Sports Car'];
 const uniqOrdered = (vals, canonical) =>
     [...canonical.filter(v => vals.includes(v)), ...vals.filter(v => !canonical.includes(v))];
-const ALL_REGIONS = uniqOrdered([...new Set(seriesMetaList.map(s => s.region))], CANONICAL_REGIONS);
+const ALL_REGIONS = uniqOrdered([...new Set(seriesMetaList.map(s => s.region))], CANONICAL_REGIONS)
+    .filter(r => !RESERVE_REGIONS.includes(r));
 const ALL_CATEGORIES = uniqOrdered([...new Set(seriesMetaList.map(s => s.category))], CANONICAL_CATEGORIES);
 
 const seriesLabels = {
@@ -463,22 +468,28 @@ function setupTzPicker() {
     const select = document.getElementById('tz-select');
     if (!select) return;
 
-    // Build options: Auto first, then IANA zones grouped by region prefix
-    const FALLBACK_ZONES = [
-        'America/New_York','America/Chicago','America/Denver','America/Los_Angeles',
-        'America/Sao_Paulo','America/Toronto','America/Vancouver',
-        'Europe/London','Europe/Paris','Europe/Berlin','Europe/Madrid',
-        'Europe/Rome','Europe/Amsterdam','Europe/Moscow',
-        'Asia/Tokyo','Asia/Shanghai','Asia/Seoul','Asia/Singapore',
-        'Asia/Dubai','Asia/Kolkata','Asia/Bangkok','Asia/Jakarta',
-        'Africa/Cairo','Africa/Johannesburg','Africa/Lagos',
-        'Australia/Sydney','Australia/Melbourne','Australia/Perth',
-        'Pacific/Auckland','Pacific/Honolulu','UTC',
+    // Build options: Auto first, then a curated zone list grouped by region.
+    // Intl.supportedValuesOf('timeZone') lists 400+ IANA entries (every
+    // Europe/* city) — useless in a dropdown. The detected zone and any
+    // saved override are always added below so the current pick is visible.
+    const CURATED_ZONES = [
+        'America/New_York','America/Chicago','America/Denver','America/Phoenix',
+        'America/Los_Angeles','America/Anchorage','America/Toronto','America/Vancouver',
+        'America/Mexico_City','America/Sao_Paulo','America/Argentina/Buenos_Aires',
+        'Europe/London','Europe/Dublin','Europe/Lisbon','Europe/Paris','Europe/Berlin',
+        'Europe/Madrid','Europe/Rome','Europe/Amsterdam','Europe/Brussels','Europe/Zurich',
+        'Europe/Vienna','Europe/Prague','Europe/Warsaw','Europe/Athens','Europe/Helsinki',
+        'Europe/Kyiv','Europe/Istanbul','Europe/Moscow',
+        'Africa/Cairo','Africa/Lagos','Africa/Nairobi','Africa/Johannesburg',
+        'Asia/Dubai','Asia/Tehran','Asia/Karachi','Asia/Kolkata','Asia/Dhaka',
+        'Asia/Bangkok','Asia/Singapore','Asia/Hong_Kong','Asia/Shanghai','Asia/Tokyo',
+        'Asia/Seoul','Asia/Jakarta','Asia/Makassar',
+        'Australia/Perth','Australia/Adelaide','Australia/Brisbane','Australia/Sydney',
+        'Australia/Melbourne',
+        'Pacific/Auckland','Pacific/Fiji','Pacific/Honolulu','UTC',
     ];
 
-    const zones = (typeof Intl.supportedValuesOf === 'function')
-        ? Intl.supportedValuesOf('timeZone')
-        : FALLBACK_ZONES;
+    const zones = [...new Set([DETECTED_TIMEZONE, USER_TIMEZONE, ...CURATED_ZONES])];
 
     // Group by prefix
     const groups = {};
@@ -505,15 +516,6 @@ function setupTzPicker() {
             grp.appendChild(opt);
         }
         select.appendChild(grp);
-    }
-
-    // If override is active but zones list didn't include it, ensure it's selected
-    if (TZ_IS_OVERRIDE && !select.value) {
-        const opt = document.createElement('option');
-        opt.value = USER_TIMEZONE;
-        opt.textContent = USER_TIMEZONE.replace(/_/g, ' ');
-        opt.selected = true;
-        select.appendChild(opt);
     }
 
     select.addEventListener('change', () => {

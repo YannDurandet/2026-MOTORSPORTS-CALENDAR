@@ -265,7 +265,15 @@
             "time": "RACE: <span class=\"hl\">21:00</span>",
             "track": "atlanta-oval.svg",
             "date": "2026-02-22T21:00:00+01:00",
-            "shortName": "ATLANTA"
+            "shortName": "ATLANTA",
+            "results": [
+              {
+                "date": "2026-02-22",
+                "winner": "Tyler Reddick",
+                "country": "US",
+                "team": "23XI Racing"
+              }
+            ]
           }
         ]
       },
@@ -664,7 +672,15 @@
             "time": "RACE: <span class=\"hl\">20:00</span>",
             "track": "darlington-oval.svg",
             "date": "2026-03-22T21:00:00+01:00",
-            "shortName": "DARLINGTON"
+            "shortName": "DARLINGTON",
+            "results": [
+              {
+                "date": "2026-03-22",
+                "winner": "Tyler Reddick",
+                "country": "US",
+                "team": "23XI Racing"
+              }
+            ]
           },
           {
             "series": "h24eu",
@@ -6200,7 +6216,15 @@
             "time": "RACE: <span class=\"hl\">19:00</span>",
             "track": "homestead-miami-oval.svg",
             "date": "2026-11-08T21:00:00+01:00",
-            "shortName": "NASCAR CHAMP."
+            "shortName": "NASCAR CHAMP.",
+            "results": [
+              {
+                "date": "2026-11-08",
+                "winner": "Ryan Blaney",
+                "country": "US",
+                "team": "Team Penske"
+              }
+            ]
           }
         ]
       },
@@ -6230,7 +6254,23 @@
             "time": "RACE: <span class=\"hl\">01:00</span>",
             "track": "sandown.svg",
             "date": "2026-11-15T03:00:00+01:00",
-            "shortName": "SANDOWN 500"
+            "shortName": "SANDOWN 500",
+            "results": [
+              {
+                "race_label": "Race 1",
+                "date": "2026-11-14",
+                "winner": "Brodie Kostecki",
+                "country": "AU",
+                "team": "Dick Johnson Racing"
+              },
+              {
+                "race_label": "Race 2",
+                "date": "2026-11-15",
+                "winner": "Matt Payne",
+                "country": "AU",
+                "team": "Grove Racing"
+              }
+            ]
           },
           {
             "series": "asian-le-mans",
@@ -6239,7 +6279,23 @@
             "time": "FRI–SUN",
             "track": "paul-ricard.svg",
             "date": "2026-11-15T12:00:00+01:00",
-            "shortName": "PAUL RICARD (R1–2)"
+            "shortName": "PAUL RICARD (R1–2)",
+            "results": [
+              {
+                "race_label": "Race 1",
+                "date": "2026-11-14",
+                "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
+                "country": "IT",
+                "team": "AF Corse"
+              },
+              {
+                "race_label": "Race 2",
+                "date": "2026-11-15",
+                "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
+                "country": "IT",
+                "team": "AF Corse"
+              }
+            ]
           }
         ]
       },
@@ -6293,6 +6349,14 @@
                 "status": "confirmed",
                 "source": "https://www.formula1.com/en/latest/article/formula-1-heineken-las-vegas-grand-prix-2026.1qmWzcBwKK5hkTbYbhVC22"
               }
+            ],
+            "results": [
+              {
+                "date": "2026-11-22",
+                "winner": "Max Verstappen",
+                "country": "NL",
+                "team": "Red Bull Racing"
+              }
             ]
           },
           {
@@ -6332,6 +6396,22 @@
                 "status": "confirmed",
                 "source": "https://www.formula1.com/en/latest/article/formula-1-heineken-las-vegas-grand-prix-2026.1qmWzcBwKK5hkTbYbhVC22"
               }
+            ],
+            "results": [
+              {
+                "race_label": "Reverse Grid Race",
+                "date": "2026-11-20",
+                "winner": "Alba Larsen",
+                "country": "DK",
+                "team": "MP Motorsport"
+              },
+              {
+                "race_label": "Feature Race",
+                "date": "2026-11-21",
+                "winner": "Alisha Palmowski",
+                "country": "GB",
+                "team": "Campos Racing"
+              }
             ]
           },
           {
@@ -6341,7 +6421,23 @@
             "time": "RACE: <span class=\"hl\">14:00</span>",
             "track": "portimao.svg",
             "date": "2026-11-22T14:00:00+01:00",
-            "shortName": "PORTUGAL"
+            "shortName": "PORTUGAL",
+            "results": [
+              {
+                "race_label": "Sprint",
+                "date": "2026-11-21",
+                "winner": "Marco Bezzecchi",
+                "country": "IT",
+                "team": "Aprilia Racing"
+              },
+              {
+                "race_label": "Race",
+                "date": "2026-11-22",
+                "winner": "Marco Bezzecchi",
+                "country": "IT",
+                "team": "Aprilia Racing"
+              }
+            ]
           },
           {
             "series": "sf",
@@ -6380,6 +6476,22 @@
                 "status": "confirmed",
                 "source": "https://www.suzukacircuit.jp/eng/superformula/2/schedule/"
               }
+            ],
+            "results": [
+              {
+                "race_label": "Round 11",
+                "date": "2026-11-21",
+                "winner": "Ayumu Iwasa",
+                "country": "JP",
+                "team": "TEAM MUGEN"
+              },
+              {
+                "race_label": "Round 12",
+                "date": "2026-11-22",
+                "winner": "Tomoki Nojiri",
+                "country": "JP",
+                "team": "TEAM MUGEN"
+              }
             ]
           },
           {
@@ -6389,7 +6501,23 @@
             "time": "SAT R1: <span class=\"hl\">06:20</span> • SUN R2: <span class=\"hl\">04:00</span>",
             "track": "macau.svg",
             "date": "2026-11-22T04:00:00+01:00",
-            "shortName": "MACAU"
+            "shortName": "MACAU",
+            "results": [
+              {
+                "race_label": "Race 1",
+                "date": "2026-11-21",
+                "winner": "Santiago Urrutia",
+                "country": "UY",
+                "team": "Geely Cyan Racing"
+              },
+              {
+                "race_label": "Race 2",
+                "date": "2026-11-22",
+                "winner": "Ma Qinghua",
+                "country": "CN",
+                "team": "Geely Cyan Racing"
+              }
+            ]
           }
         ]
       },
@@ -6454,6 +6582,14 @@
                 "status": "confirmed",
                 "source": "https://www.formula1.com/en/latest/article/formula-1-qatar-airways-qatar-grand-prix-2026.3XJyoYSnpJEcuZovstTdcG"
               }
+            ],
+            "results": [
+              {
+                "date": "2026-11-29",
+                "winner": "Kimi Antonelli",
+                "country": "IT",
+                "team": "Mercedes"
+              }
             ]
           },
           {
@@ -6463,7 +6599,23 @@
             "time": "RACE: <span class=\"hl\">14:00</span>",
             "track": "valencia.svg",
             "date": "2026-11-29T14:00:00+01:00",
-            "shortName": "VALENCIA"
+            "shortName": "VALENCIA",
+            "results": [
+              {
+                "race_label": "Sprint",
+                "date": "2026-11-28",
+                "winner": "Marco Bezzecchi",
+                "country": "IT",
+                "team": "Aprilia Racing"
+              },
+              {
+                "race_label": "Race",
+                "date": "2026-11-29",
+                "winner": "Raúl Fernández",
+                "country": "ES",
+                "team": "Trackhouse MotoGP Team"
+              }
+            ]
           },
           {
             "series": "supercars",
@@ -6546,6 +6698,29 @@
                 "status": "confirmed",
                 "source": "https://www.supercars.com/news/supercars-news-2026-adelaide-grand-final-track-schedule-revealed-times-racing-super2-series-finals-supports"
               }
+            ],
+            "results": [
+              {
+                "race_label": "Race 1",
+                "date": "2026-11-27",
+                "winner": "Brodie Kostecki",
+                "country": "AU",
+                "team": "Dick Johnson Racing"
+              },
+              {
+                "race_label": "Race 2",
+                "date": "2026-11-28",
+                "winner": "Broc Feeney",
+                "country": "AU",
+                "team": "Triple Eight Race Engineering"
+              },
+              {
+                "race_label": "Race 3",
+                "date": "2026-11-29",
+                "winner": "Broc Feeney",
+                "country": "AU",
+                "team": "Triple Eight Race Engineering"
+              }
             ]
           }
         ]
@@ -6617,6 +6792,14 @@
                 "status": "provisional",
                 "source": "https://www.formula1.com/en/latest/article/formula-1-etihad-airways-abu-dhabi-grand-prix-2026.5mmDojxBdiltjPgeIxAKOq"
               }
+            ],
+            "results": [
+              {
+                "date": "2026-12-06",
+                "winner": "Max Verstappen",
+                "country": "NL",
+                "team": "Red Bull Racing"
+              }
             ]
           },
           {
@@ -6626,7 +6809,14 @@
             "time": "SAT–SUN: <span class=\"hl\">07:00</span>",
             "track": "jakarta.svg",
             "date": "2026-12-06T14:00:00+07:00",
-            "shortName": "WORLD CUP: JAKARTA"
+            "shortName": "WORLD CUP: JAKARTA",
+            "results": [
+              {
+                "date": "2026-12-06",
+                "winner": "Johan Kristoffersson",
+                "country": "SE"
+              }
+            ]
           }
         ]
       }
@@ -7187,12 +7377,7 @@
             "tag": "MOTOGP",
             "title": "Argentine Grand Prix (Buenos Aires)",
             "time": "RACE: TBC",
-            "track": "tbc.svg",
-            "venue": {
-              "name": "Autódromo Oscar y Juan Gálvez",
-              "city": "Buenos Aires",
-              "country": "Argentina"
-            },
+            "track": "buenos-aires.svg",
             "date": "2027-04-11T20:00:00+02:00",
             "shortName": "ARGENTINA",
             "start": "2027-04-09",
@@ -7439,12 +7624,7 @@
             "tag": "NASCAR",
             "title": "Texas Motor Speedway",
             "time": "RACE: TBC",
-            "track": "tbc.svg",
-            "venue": {
-              "name": "Texas Motor Speedway",
-              "city": "Fort Worth",
-              "country": "USA"
-            },
+            "track": "texas-oval.svg",
             "date": "2027-05-02T21:00:00+02:00",
             "shortName": "TEXAS",
             "start": "2027-05-02",
@@ -8701,12 +8881,7 @@
             "tag": "WRC",
             "title": "Rally US",
             "time": "THU > SUN",
-            "track": "tbc.svg",
-            "venue": {
-              "name": "Rally US",
-              "city": "Tennessee",
-              "country": "US"
-            },
+            "track": "usa-wrc.svg",
             "sub": [
               {
                 "badge": "wrc2",
@@ -9107,12 +9282,7 @@
             "tag": "FORMULA 1",
             "title": "Turkish GP",
             "time": "RACE: TBC",
-            "track": "tbc.svg",
-            "venue": {
-              "name": "Istanbul Park",
-              "city": "Istanbul",
-              "country": "Türkiye"
-            },
+            "track": "istanbul-park.svg",
             "sub": [
               {
                 "badge": "f2",
@@ -9146,12 +9316,7 @@
             "tag": "WRC",
             "title": "Rally Scotland",
             "time": "THU > SUN",
-            "track": "tbc.svg",
-            "venue": {
-              "name": "Rally Scotland",
-              "city": "Aberdeen",
-              "country": "GB"
-            },
+            "track": "scotland-wrc.svg",
             "sub": [
               {
                 "badge": "wrc2",

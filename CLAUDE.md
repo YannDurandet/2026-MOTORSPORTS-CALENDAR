@@ -9,7 +9,7 @@
 Astro static site. All data lives in `data/`. Pages are pre-rendered at build time. Client-side JS handles filters, countdowns, and search.
 
 ## Key data files
-- `data/tracks.json` — 136 tracks, one object per venue
+- `data/tracks.json` — 139 tracks, one object per venue
 - `data/calendar.json` — race calendar, nested month → week → events. Every month carries an explicit `"year"`. `npm run check` fails when a month has none, when an event's date doesn't fit its month's year or its week label, or when two events would share an event-page URL
 - `data/seriesContent.json` — series metadata (name, description, history, socials, teams). A series with a teams table (`teamsHeaders` / `teamsRows`) also says which season the table is for in `teamsSeason`: bump it when you replace the entry list (`npm run check` requires it)
 - `data/series.json` — race date/time index used for countdowns (**generated** — never edit by hand; run `npm run gen:series` after editing `calendar.json`)
@@ -78,7 +78,7 @@ A track with a `layouts` array carries `length`, `turns`, `lapRecord` and `fia` 
 - The cross-check of the whole FIA list against `tracks.json` and the SVGs lives in the last section of `docs/track-map-status.md` (see Status docs). Licence expiry dates are deliberately not stored.
 
 ### `logistics`
-Present on all 136 tracks. Rendered by `src/components/GettingThereCard.astro` in the right column of `/tracks/[slug]`. Rules when editing:
+Present on all 139 tracks. Rendered by `src/components/GettingThereCard.astro` in the right column of `/tracks/[slug]`. Rules when editing:
 
 - `nearest_airport` — always `"IATA - Full Name"`. The three-letter code is parsed on display; keep the ` - ` separator.
 - `accommodation_hub` — where fans should actually book, which is often **not** the venue city (Haarlem for Zandvoort, Milton Keynes for Silverstone). This field feeds the hotel affiliate link via `accommodationQuery()`, so lead with the place name and put the reasoning after an em dash.
@@ -150,7 +150,8 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 
 ## Status docs
 - `docs/track-map-status.md` — SVG inventory: what's on disk, what's browser-mapped, what's still missing (including calendar events drawn on `tbc.svg`, read from `calendar.json`). Generated: run `npm run gen:map-status` whenever you add an SVG (step 3 above); `npm run check` fails when it is stale.
-  Its last section, "FIA Licensed Circuits — Cross-check", is the exception: it is written by hand from the FIA PDF and `gen:map-status` carries it over untouched. It lists the FIA layouts matched to a drawn SVG (A), FIA layouts of tracks we have with no SVG (B), the FIA venues that are **not** in `tracks.json` (C: 65 venues, deliberately not added yet) and tracks with no FIA row (D). When you add a part-C venue to `tracks.json`, move its row into A or B: `npm run check` fails while a part-C slug exists in `tracks.json`. Redo the section when the FIA publishes a new list.
+  Its last section, "FIA Licensed Circuits — Cross-check", is the exception: it is written by hand from the FIA PDF and `gen:map-status` carries it over untouched. It lists the FIA layouts matched to a drawn SVG (A), FIA layouts of tracks we have with no SVG (B), the FIA venues that are **not** in `tracks.json` (C: 63 venues, deliberately not added yet) and tracks with no FIA row (D). When you add a part-C venue to `tracks.json`, move its row into A or B: `npm run check` fails while a part-C slug exists in `tracks.json`. Redo the section when the FIA publishes a new list.
+- `docs/event-track-pages-status.md` — 2027 research merge status. Its "Track data gaps" block is generated: it lists which optional `tracks.json` fields are empty, per field and per track. Run `npm run gen:track-gaps` after editing `tracks.json`; `npm run check` fails when it is stale.
 - `docs/2027-calendar-status.md` — which series have 2027 rounds in `calendar.json` and which are still outstanding.
 - `docs/code-audit-status.md` — what is still open from the November 2026 code audit: rollout checks, decisions for Yann, the data-job list and small code items. Tick items as they're done; delete the file when nothing is left.
 - `docs/watch-broadcasters-status.md` — where-to-watch coverage per series and country, the official source for each, and the known gaps. Rights change every season: update it whenever you touch `howToWatch`.
@@ -267,6 +268,7 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run check:tokens` | Just the token check: no colour/font/size/radius literals in site CSS |
 | `npm run check:support` | Just the support-series catalog + session status/source check |
 | `npm run gen:map-status` | Regenerate `docs/track-map-status.md` from the SVGs on disk, `tracks.json` and `calendar.json` |
+| `npm run gen:track-gaps` | Regenerate the "Track data gaps" block in `docs/event-track-pages-status.md` from `tracks.json` |
 | `npm run gen:series` | Regenerate `data/series.json` from `calendar.json` |
 | `npm run gen:season` | Regenerate `public/manifest.webmanifest` and `public/llms.txt` from the season constant and the series data |
 | `npm run check:season` | Just the season check: no season year typed into `src/` or `workers/` |

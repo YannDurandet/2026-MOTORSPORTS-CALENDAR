@@ -73,7 +73,7 @@
     "name": "Audi Revolut F1 Team",
     "constructor": "Audi",
     "power_unit": "Audi",
-    "chassis": "TBA",
+    "chassis": "R27",
     "status": "confirmed",
     "drivers": [
      {
@@ -115,7 +115,7 @@
     "name": "Scuderia Ferrari HP",
     "constructor": "Ferrari",
     "power_unit": "Ferrari",
-    "chassis": "TBA",
+    "chassis": "SF-27",
     "status": "confirmed",
     "drivers": [
      {
@@ -137,7 +137,7 @@
     "constructor": "Haas-Ferrari",
     "power_unit": "Ferrari",
     "chassis": "TBA",
-    "status": "partially announced",
+    "status": "confirmed",
     "drivers": [
      {
       "name": "Rafael C\u00e2mara",
@@ -146,8 +146,10 @@
       "nationality": "BRA"
      },
      {
-      "name": "TBA",
-      "status": "tba"
+      "name": "Oliver Bearman",
+      "status": "confirmed",
+      "number": 81,
+      "nationality": "GRB"
      }
     ]
    },
@@ -238,13 +240,7 @@
   ],
   "source": [
    "https://en.wikipedia.org/wiki/2027_Formula_One_World_Championship (Entries table, accessed 2026-11-21)",
-   "https://www.formula1.com/en/latest/article/alonso-and-stroll-to-stay-at-aston-martin-in-2027-as-team-confirm-unchanged-line-up.7xg2Sct45vzW92UaiE8YXR",
-   "https://www.formula1.com/en/latest/article/lawson-and-lindblad-to-remain-at-racing-bulls-for-2027-as-team-confirm-unchanged-line-up.1vwKafZKAx8zw2Tb4B8fPx",
-   "https://www.formula1.com/en/latest/article/cadillac-confirm-bottas-will-remain-with-the-team-in-2027.2FzTQfliXlMixOPFUMpPB4",
-   "https://www.formula1.com/en/latest/article/alpine-announce-colapinto-contract-extension-as-team-confirms-unchanged-2027-line-up.DL3dVyZLJm5cHryWcHyPq",
-   "https://www.formula1.com/en/latest/article/red-bull-announce-new-deal-with-hadjar-for-2027-ahead-of-his-return-in-azerbaijan.3QcucG3BkfbWJNk4M5dWme",
-   "https://www.formula1.com/en/latest/article/williams-confirm-albon-will-remain-with-the-team-in-2027.3ZwdrAmEY4MGL5Ce1eXHIQ",
-   "https://www.formula1.com/en/teams (checked 2026-11-21: current-season teams page, no 2027 entry list yet)"
+   "https://www.formula1.com/en/teams (auto-checked 2026-11-21: current-season teams page, no 2027 entry list yet. manual modifications by yann 2026-12-07, consider as truth.)"
   ]
  },
  "motogp": {

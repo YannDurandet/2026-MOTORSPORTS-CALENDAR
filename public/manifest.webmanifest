@@ -1,7 +1,7 @@
 {
-  "name": "2026 Motorsport Calendar",
+  "name": "2027 Motorsport Calendar",
   "short_name": "dord.racing",
-  "description": "The ultimate 2026 motorsport master calendar. Track F1, WEC, MotoGP, IndyCar and 26 championships with live countdowns.",
+  "description": "The ultimate 2027 motorsport master calendar. Track F1, WEC, MotoGP, IndyCar and 26 championships with live countdowns.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#070b12",
@@ -37,7 +37,7 @@
     {
       "name": "Race Calendar",
       "short_name": "Calendar",
-      "description": "Full 2026 race calendar",
+      "description": "Full 2027 race calendar",
       "url": "/",
       "icons": [
         {
@@ -63,7 +63,7 @@
     {
       "name": "Results",
       "short_name": "Results",
-      "description": "2026 race results",
+      "description": "2027 race results",
       "url": "/results",
       "icons": [
         {

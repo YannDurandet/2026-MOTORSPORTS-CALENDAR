@@ -37,6 +37,7 @@ switched off — programmes pending/refused on Awin, so the site earns nothing t
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |
 | Event/track page UI | `docs/pages-ui-status.md` |
 | Track map inventory (generated) | `docs/track-map-status.md` |
+| Empty `tracks.json` fields (generated block) | `docs/event-track-pages-status.md` → "Track data gaps" |
 | Where-to-watch data | `docs/watch-broadcasters-status.md` |
 | Audit: open findings vs evidence | `docs/code-audit-status.md` (tracked) / `agent-tasks/out/AUDIT.md` (local) |
 | Session-times queue | `agent-tasks/sessions-queue.md` |

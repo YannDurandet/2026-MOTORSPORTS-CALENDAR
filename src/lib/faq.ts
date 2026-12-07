@@ -30,7 +30,7 @@ export interface Faq {
 }
 
 /** The season the answers below were written for. */
-export const FAQ_SEASON = 2026;
+export const FAQ_SEASON: number = 2026;
 
 const FAQS: Faq[] = [
   {

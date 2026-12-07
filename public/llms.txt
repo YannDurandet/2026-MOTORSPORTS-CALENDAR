@@ -1,13 +1,13 @@
-# dord.racing — 2026 Motorsport Master Calendar
+# dord.racing — 2027 Motorsport Master Calendar
 
-> An independent, comprehensive 2026 motorsport master calendar tracking 26 championships across open-wheel, endurance, touring, GT, motorcycle, and rally series. Built by Yann Durandet.
+> An independent, comprehensive 2027 motorsport master calendar tracking 26 championships across open-wheel, endurance, touring, GT, motorcycle, and rally series. Built by Yann Durandet.
 
 ## What this site covers
 
-dord.racing aggregates the complete 2026 racing season into a single filterable calendar. Every race weekend, every series, every circuit — from Formula 1 to the Nürburgring 24-hour grassroots series. Data is manually curated from official series sources including the FIA, Formula 1, Formula E, WEC, IMSA, IndyCar, MotoGP, and others.
+dord.racing aggregates the complete 2027 racing season into a single filterable calendar. Every race weekend, every series, every circuit — from Formula 1 to the Nürburgring 24-hour grassroots series. Data is manually curated from official series sources including the FIA, Formula 1, Formula E, WEC, IMSA, IndyCar, MotoGP, and others.
 
 Key features:
-- Full 2026 race calendar with local time conversion
+- Full 2027 race calendar with local time conversion
 - Live countdown timers to next race per series
 - Track browser with 130+ circuit maps and technical data
 - Race results updated throughout the season
@@ -22,8 +22,7 @@ Key features:
 - [Watch this weekend (sessions and broadcasters by country)](https://dord.racing/watch)
 - [Every 2026 event, month by month, across all series](https://dord.racing/events/2026)
 - [Every 2027 event, month by month, across all series](https://dord.racing/events/2027)
-- Event pages, one per race weekend: https://dord.racing/events/{year}/{series}-{event}, e.g. [Monaco GP 2026](https://dord.racing/events/2026/f1-monaco-gp)
-- 2027 season calendars, one per series that has published one: https://dord.racing/series/{slug}/2027, e.g. [F1 2027](https://dord.racing/series/f1/2027)
+- Event pages, one per race weekend: https://dord.racing/events/{year}/{series}-{event}, e.g. [Monaco GP 2027](https://dord.racing/events/2027/f1-monaco-gp)
 - [Newsletter (weekly motorsport briefing)](https://dord.racing/newsletter)
 
 ## The 26 Series
@@ -61,7 +60,7 @@ Key features:
 
 Each series has a dedicated page at [https://dord.racing/series/{slug}](https://dord.racing/series/) with:
 - Series description and history
-- Full 2026 race calendar for that series
+- Full 2027 race calendar for that series
 - Teams and drivers (for Tier 1 series: F1, WEC, IndyCar, NASCAR, MotoGP)
 - Links to official series websites and social media
 

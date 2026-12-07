@@ -62868,5 +62868,125 @@
    "series": "fe",
    "verified": "youtube oEmbed author_url matches official series handle @FIAFormulaE (accessed 2026-11-21, cached raw/w2-oembed-lsEBPtBhhTA.json)"
   }
+ },
+ {
+  "slug": "istanbul-park",
+  "name": "Istanbul Park",
+  "city": "Istanbul",
+  "country": "Türkiye",
+  "continent": "europe",
+  "browserSvg": "istanbul-park.svg",
+  "calendarSvgs": [
+   "istanbul-park.svg"
+  ],
+  "bio": "Hermann Tilke's anticlockwise circuit on the Asian side of Istanbul, home of the Turkish Grand Prix and its famous quadruple-apex Turn 8.",
+  "type": "permanent",
+  "direction": "counterclockwise",
+  "length": 5.338,
+  "turns": 14,
+  "lapRecord": {
+   "time": "1:24.770",
+   "driver": "Juan Pablo Montoya",
+   "series": "F1",
+   "year": 2005
+  },
+  "overview": "Istanbul Park is a 5.338 km, 14-corner circuit in the Tuzla district on the Asian side of Istanbul. It runs anticlockwise over a hilly site, with long straights, heavy braking zones and the quadruple-apex left of Turn 8, one of the most demanding corners on the F1 calendar.",
+  "history": "Designed by Hermann Tilke, the circuit opened in August 2005 and hosted the Turkish Grand Prix every year from 2005 to 2011. Formula 1 returned in 2020 and 2021 as a pandemic-era replacement, and in 2026 announced a five-year return starting in 2027.",
+  "notable_moments": "Kimi Räikkönen won the first race in 2005, and Felipe Massa then won three in a row from 2006 to 2008. In the wet 2020 race Lewis Hamilton won to clinch his seventh world title.",
+  "opened": 2005,
+  "designer": "Hermann Tilke",
+  "address": "Tuzla, Istanbul, Türkiye",
+  "website": "https://tosfedistanbulpark.com",
+  "lat": 40.9517,
+  "lng": 29.405,
+  "wikipedia": "Istanbul Park",
+  "records": [
+   {
+    "series": "f1",
+    "time": "1:24.770",
+    "driver": "Juan Pablo Montoya",
+    "year": 2005,
+    "car": "McLaren MP4-20",
+    "event": "2005 Turkish Grand Prix"
+   }
+  ],
+  "logistics": {
+   "nearest_airport": "SAW - Istanbul Sabiha Gökçen International",
+   "transport": "Drive via the TEM (O2) motorway to the Kurtköy exit, then follow signs toward Göçbeyli. IETT bus 133 (Göçbeyli–Kartal) stops at the circuit, and the airport is roughly 15 km away. No 2027 race shuttles are confirmed yet.",
+   "accommodation_hub": "Kartal — the Asian-side hub where bus 133 starts, with metro and motorway links, far closer than the old city on the European side.",
+   "travel_tip": "Istanbul Park is on the Asian side, so fly into Sabiha Gökçen (SAW) rather than Istanbul Airport (IST), which is on the far side of the city. Check for official race-weekend shuttles before booking.",
+   "affiliate_hooks": [
+    "Hotels in Kartal Istanbul",
+    "Hotels near Sabiha Gökçen Airport",
+    "Istanbul car rental"
+   ]
+  }
+ },
+ {
+  "slug": "texas",
+  "name": "Texas Motor Speedway",
+  "city": "Fort Worth",
+  "country": "USA",
+  "continent": "north-america",
+  "browserSvg": "texas-oval.svg",
+  "calendarSvgs": [
+   "texas-oval.svg"
+  ],
+  "bio": "A 1.5-mile quad-oval north of Fort Worth, where NASCAR's Cup Series races at big-track speed on a wide, multi-groove surface.",
+  "type": "oval",
+  "direction": "counterclockwise",
+  "length": 2.414,
+  "turns": 4,
+  "overview": "Texas Motor Speedway is a 1.5-mile (2.4 km) quad-oval intermediate speedway in Fort Worth, Texas. Its banked turns and wide surface allow several racing grooves, and it is one of the fastest 1.5-mile tracks on the NASCAR calendar.",
+  "history": "The track opened in 1997, and the first NASCAR Cup race was held on 6 April 1997. It was built by Speedway Motorsports and has hosted NASCAR's top series ever since, with a 2027 Cup race on 2 May.",
+  "notable_moments": "The inaugural Cup race in April 1997 opened the track, which has since been reconfigured to keep its racing surface competitive.",
+  "opened": 1997,
+  "address": "Fort Worth, Texas, USA",
+  "website": "https://www.texasmotorspeedway.com",
+  "wikipedia": "Texas Motor Speedway",
+  "logistics": {
+   "nearest_airport": "DFW - Dallas Fort Worth International",
+   "transport": "Car rental is the only practical way in: the speedway sits off Interstate 35W north of Fort Worth, and DFW is the main gateway. I found no public transit to the track.",
+   "accommodation_hub": "North Fort Worth along I-35W — the closest chains, with central Fort Worth for more choice.",
+   "travel_tip": "Book hotels and parking early for a Cup weekend, and plan extra time for the exit traffic on I-35W after the race.",
+   "affiliate_hooks": [
+    "Hotels near Texas Motor Speedway",
+    "Fort Worth hotels",
+    "DFW car rental"
+   ]
+  }
+ },
+ {
+  "slug": "buenos-aires",
+  "name": "Autódromo Oscar y Juan Gálvez",
+  "city": "Buenos Aires",
+  "country": "Argentina",
+  "continent": "south-america",
+  "browserSvg": "buenos-aires.svg",
+  "calendarSvgs": [
+   "buenos-aires.svg"
+  ],
+  "bio": "Buenos Aires' historic autodrome, rebuilt for MotoGP's Argentine Grand Prix from 2027, its first motorcycle Grand Prix since 1999.",
+  "type": "permanent",
+  "length": 4.3,
+  "turns": 14,
+  "overview": "The Autódromo Oscar y Juan Gálvez is a permanent circuit in the city of Buenos Aires. It is being rebuilt for MotoGP, with a new 4.3 km layout reported to have 14 corners and a new surface, and a second phase is planned to extend it to about 5.0 km.",
+  "history": "The autodrome hosted 20 Formula 1 Argentine Grands Prix between 1953 and 1998. MotoGP last raced in Buenos Aires in 1999, and from 2027 the Argentine round moves here from Termas de Río Hondo after a full renovation of the circuit.",
+  "notable_moments": "The 2027 Argentine Grand Prix is MotoGP's first race in Buenos Aires since 1999. The figures here are for the layout under construction, so length and corner count may change.",
+  "address": "Buenos Aires, Argentina",
+  "lat": -34.694,
+  "lng": -58.459,
+  "wikipedia": "Autódromo Oscar y Juan Gálvez",
+  "logistics": {
+   "nearest_airport": "AEP - Aeroparque Jorge Newbery",
+   "transport": "The circuit is inside the city of Buenos Aires, so a taxi or ride-hailing from the centre is the simplest route. International flights land at Ezeiza (EZE), which is further out than Aeroparque. No official 2027 race transport has been announced yet.",
+   "accommodation_hub": "Central Buenos Aires — Palermo and San Telmo have the most hotel choice, with a city transfer to the circuit.",
+   "travel_tip": "Check official event transport and ticket details once the circuit is finished, since the venue is under construction and race-weekend arrangements are not yet published.",
+   "affiliate_hooks": [
+    "Hotels in Buenos Aires",
+    "Palermo Buenos Aires hotels",
+    "Buenos Aires car rental"
+   ]
+  }
  }
 ]

@@ -32,6 +32,8 @@ export const rallyLocations: Record<string, { name: string; city: string; countr
   'chile-wrc.svg':       { name: 'Rally Chile',              city: 'Concepción',                country: 'CL' },
   'italy-wrc.svg':       { name: 'Rally Italy Sardegna',     city: 'Alghero',                   country: 'IT' },
   'saudi-wrc.svg':       { name: 'Rally Saudi Arabia',       city: 'Riyadh',                    country: 'SA' },
+  'usa-wrc.svg':         { name: 'Rally US',                 city: 'Tennessee',                 country: 'US' },
+  'scotland-wrc.svg':    { name: 'Rally Scotland',           city: 'Aberdeen',                  country: 'GB' },
   // ERC-only flags
   'czechia-wrc.svg':     { name: 'Barum Czech Rally Zlín',   city: 'Zlín',                      country: 'CZ' },
   'poland-wrc.svg':      { name: '82nd Rally Poland',        city: 'Mikołajki',                 country: 'PL' },
