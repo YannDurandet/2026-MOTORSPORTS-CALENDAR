@@ -50,7 +50,7 @@ import Footer from '../../components/Footer.astro';
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--surface-sunken-2) url(/assets/mailing-banner-mobile.webp) center center / cover no-repeat;
+    background: var(--surface-sunken-2) url(/assets/newsletter/mailing-banner-mobile.webp) center center / cover no-repeat;
     overflow: hidden;
     min-height: 100svh;
   }
@@ -60,11 +60,7 @@ import Footer from '../../components/Footer.astro';
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to bottom,
-      rgba(8, 12, 16, 0.30) 0%,
-      rgba(8, 12, 16, 0.55) 100%
-    );
+    background: var(--scrim-hero-soft);
     pointer-events: none;
   }
 
@@ -90,7 +86,7 @@ import Footer from '../../components/Footer.astro';
     border-radius: var(--radius-2xl);
     padding: 40px 36px;
     backdrop-filter: blur(14px);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-panel);
   }
 
   .ty-kicker {
@@ -158,7 +154,7 @@ import Footer from '../../components/Footer.astro';
   @media (min-width: 769px) {
     .ty-hero {
       min-height: 92svh;
-      background-image: url(/assets/mailing-banner-desktop.webp);
+      background-image: url(/assets/newsletter/mailing-banner-desktop.webp);
     }
     .ty-inner {
       padding: 120px 64px 80px;

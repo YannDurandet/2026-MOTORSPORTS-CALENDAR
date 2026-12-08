@@ -6,7 +6,7 @@
  * The mark already sits inside an ~80% safe zone, so the same artwork serves
  * as the maskable icon.
  *
- * Outputs to public/assets/:
+ * Outputs to public/assets/icons/:
  *   favicon-32.png, favicon-48.png — browser tabs
  *   apple-touch-icon.png           — iOS 180×180
  *   icon-192.png, icon-512.png     — PWA
@@ -19,7 +19,7 @@ import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 
 const src = resolve(ROOT, 'src/assets/dord-mark.png');
-const out = (f) => resolve(ROOT, 'public/assets', f);
+const out = (f) => resolve(ROOT, 'public/assets/icons', f);
 
 const sizes = [
   ['favicon-32.png', 32], ['favicon-48.png', 48], ['apple-touch-icon.png', 180],

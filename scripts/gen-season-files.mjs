@@ -64,9 +64,9 @@ const manifest = {
   orientation: 'any',
   categories: ['sports', 'lifestyle'],
   icons: [
-    { src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-    { src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-    { src: '/assets/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    { src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/assets/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/assets/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
   shortcuts: [
     {
@@ -74,21 +74,21 @@ const manifest = {
       short_name: 'Calendar',
       description: `Full ${season} race calendar`,
       url: '/',
-      icons: [{ src: '/assets/calendar-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+      icons: [{ src: '/assets/icons/calendar-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
     },
     {
       name: 'Watch Now',
       short_name: 'Watch',
       description: "What's on this weekend",
       url: '/watch',
-      icons: [{ src: '/assets/series-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+      icons: [{ src: '/assets/icons/series-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
     },
     {
       name: 'Results',
       short_name: 'Results',
       description: `${season} race results`,
       url: '/results',
-      icons: [{ src: '/assets/results-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+      icons: [{ src: '/assets/icons/results-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
     },
   ],
 };

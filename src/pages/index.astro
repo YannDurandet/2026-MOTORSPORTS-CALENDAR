@@ -15,7 +15,7 @@ import seriesIndex from '../../data/series.json';
 import { ALL_EVENTS, trackSlugForSvg } from '../lib/events';
 import { DEFAULT_CALENDAR_YEAR, monthYear, weekAnchor } from '../lib/season';
 import { seriesShort } from '../lib/seriesShort';
-import { seriesSeasonPath, seriesSeasons } from '../lib/seriesSeasons';
+import { seriesMissingSeason, seriesSeasonPath, seriesSeasons } from '../lib/seriesSeasons';
 import { jsonForScript } from '../lib/jsonForScript';
 import { withTbcFlags } from '../lib/tbc';
 import { CURRENT_FAQS } from '../lib/faq';
@@ -35,9 +35,15 @@ const seriesMetaJson = jsonForScript((seriesContent as any[]).map(s => ({
 // weekly for results anyway, so this stays current.
 const _today = new Date();
 const _monthNames = ['january','february','march','april','may','june','july','august','september','october','november','december'];
-const newsletterAfterIdx = (calendarData as any[]).findIndex((m: any) =>
+// The banner follows today's month; while the site already shows next season
+// (December, before 1 January) today's month is filed under past events, so it
+// follows the season's first month instead.
+const _currentMonthIdx = (calendarData as any[]).findIndex((m: any) =>
   m.month.toLowerCase().includes(_monthNames[_today.getMonth()]) && monthYear(m) === _today.getFullYear()
 );
+const newsletterAfterIdx = _today.getFullYear() >= DEFAULT_CALENDAR_YEAR && _currentMonthIdx >= 0
+  ? _currentMonthIdx
+  : (calendarData as any[]).findIndex((m: any) => monthYear(m) === DEFAULT_CALENDAR_YEAR);
 
 // Next season's published calendars, as plain links: the in-page 2027 preview
 // is a JS toggle, so without these nothing crawlable points at 2027.
@@ -57,6 +63,15 @@ const nextSeasonSeries = [...new Set(ALL_EVENTS.map(e => e.series))]
     href: seriesSeasonPath(slug, nextYear),
     label: seriesShort(slug, (seriesContent as any[]).find(s => s.slug === slug)?.name),
   }));
+
+// Series with no calendar for this season yet (the note above the filters).
+// Derived from the data, so a series drops off the list once its rounds are added.
+const pendingSeries = seriesMissingSeason(season)
+  .sort((a, b) => {
+    const ia = SEASON_ORDER.indexOf(a), ib = SEASON_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  })
+  .map(slug => seriesShort(slug, (seriesContent as any[]).find(s => s.slug === slug)?.name));
 
 const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
   ...month,
@@ -155,6 +170,12 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       <div id="this-weekend-grid" class="this-weekend-grid"></div>
     </div>
 
+    {pendingSeries.length > 0 && (
+      <p class="season-pending" role="note">
+        <span class="season-pending-label">Not yet available for {season}:</span> {pendingSeries.join(', ')}
+      </p>
+    )}
+
     <div id="filter-bar" class="filter-bar">
       <fieldset class="filter-group" id="region-filters">
         <legend>Region</legend>
@@ -227,7 +248,7 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       <summary id="past-events-summary">View Past Events</summary>
     </details>
 
-    <div id="calendar-container" class="cal-v2">
+    <div id="calendar-container" class="cal-v2" data-season={season}>
       {enrichedCalendar.map((month: any, idx: number) => (
         <>
           <div class="month-header" role="heading" aria-level="2" data-year={monthYear(month)}>{month.month}{monthYear(month) !== season ? ` ${monthYear(month)}` : ''}</div>

@@ -32,7 +32,7 @@ const eagerImageCount = 3;
 //   below      1 col           96vw - 2px
 const gridImageSizes =
   '(min-width: 1800px) 567px, (min-width: 901px) calc((96vw - 26px) / 3), (min-width: 561px) calc((96vw - 14px) / 2), calc(96vw - 2px)';
-const gridImageSrc = (slug: string) => `${base}/assets/series-grid-images/${seriesImages[slug]}`;
+const gridImageSrc = (slug: string) => `${base}/assets/series/${seriesImages[slug]}`;
 const gridImageSrcset = (slug: string) =>
   `${gridImageSrc(slug).replace(/\.webp$/, '-640w.webp')} 640w, ${gridImageSrc(slug)} 880w`;
 

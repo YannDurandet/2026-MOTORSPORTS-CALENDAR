@@ -6,7 +6,7 @@
  * eurx→erx, h24eu→24h, asian-le-mans→alms), which is why this mapping exists
  * rather than deriving the filename from the slug.
  *
- * Files live in public/assets/series-grid-images/.
+ * Files live in public/assets/series/.
  *
  * This lived as a duplicated literal in both series/index.astro and
  * series/[slug].astro. The two copies drifted — `asian-le-mans` was keyed as

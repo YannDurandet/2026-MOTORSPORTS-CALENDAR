@@ -15,19 +15,19 @@
   ],
   "icons": [
     {
-      "src": "/assets/icon-192.png",
+      "src": "/assets/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-512.png",
+      "src": "/assets/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-512-maskable.png",
+      "src": "/assets/icons/icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -41,7 +41,7 @@
       "url": "/",
       "icons": [
         {
-          "src": "/assets/calendar-icon.svg",
+          "src": "/assets/icons/calendar-icon.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }
@@ -54,7 +54,7 @@
       "url": "/watch",
       "icons": [
         {
-          "src": "/assets/series-icon.svg",
+          "src": "/assets/icons/series-icon.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }
@@ -67,7 +67,7 @@
       "url": "/results",
       "icons": [
         {
-          "src": "/assets/results-icon.svg",
+          "src": "/assets/icons/results-icon.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }

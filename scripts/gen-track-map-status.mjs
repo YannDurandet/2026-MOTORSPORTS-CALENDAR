@@ -2,7 +2,7 @@
 /**
  * gen-track-map-status.mjs — Regenerates docs/track-map-status.md from disk.
  *
- * The doc is an inventory of public/assets/track-maps/ cross-referenced against
+ * The doc is an inventory of public/assets/tracks/maps/ cross-referenced against
  * data/tracks.json. It was hand-maintained and drifted badly: the summary table
  * disagreed with its own lists, two entries pointed at files that no longer
  * existed, and one file on disk was never listed. Generating it removes the
@@ -28,7 +28,7 @@ import { writeFileSync, readdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { ROOT, readText, readJson, walkCalendar, parseArgs } from './lib.mjs';
 
-const SVG_DIR    = resolve(ROOT, 'public/assets/track-maps');
+const SVG_DIR    = resolve(ROOT, 'public/assets/tracks/maps');
 const OUT_PATH   = resolve(ROOT, 'docs/track-map-status.md');
 
 const CHECK_ONLY = parseArgs().has('--check');
@@ -142,7 +142,7 @@ const md = [
   `| Calendar events on a placeholder map | **${onPlaceholder.length}** |`,
   `| Unreferenced files | **${unreferenced.length}** |`,
   '',
-  `Derived from \`public/assets/track-maps/\`, \`data/tracks.json\` and \`data/calendar.json\`: ` +
+  `Derived from \`public/assets/tracks/maps/\`, \`data/tracks.json\` and \`data/calendar.json\`: ` +
     `${browserMapped.length} + ${calendarOnly.length} + ${flags.length} + ${placeholders.length} = ${disk.length}.`,
   '',
   naming,

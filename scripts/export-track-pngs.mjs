@@ -2,7 +2,7 @@
 /**
  * export-track-pngs.mjs
  *
- * Converts every circuit SVG in public/assets/track-maps/ to a small PNG
+ * Converts every circuit SVG in public/assets/tracks/maps/ to a small PNG
  * suitable for email (white stroke, transparent background, 80×80px).
  *
  * WRC flag SVGs (*-wrc.svg) are skipped: the email template never shows them.
@@ -22,7 +22,7 @@ import path from 'path';
 import sharp             from 'sharp';
 import { ROOT, parseArgs } from './lib.mjs';
 
-const INPUT_DIR  = path.join(ROOT, 'public/assets/track-maps');
+const INPUT_DIR  = path.join(ROOT, 'public/assets/tracks/maps');
 const OUTPUT_DIR = path.join(ROOT, 'public/assets/tracks/email');
 const FORCE      = parseArgs().has('--force');
 

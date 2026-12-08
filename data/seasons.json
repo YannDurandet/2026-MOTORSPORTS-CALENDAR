@@ -1,136 +1,176 @@
 {
-  "f1": {
-    "2027": {
-      "summary": "Formula 1 has published a 24-race calendar for 2027. The season opens in Bahrain on 12–14 March and ends in Abu Dhabi on 10–12 December.",
-      "changes": [
-        "Portugal returns at Portimão (18–20 June) and Türkiye returns at Istanbul Park (1–3 October).",
-        "Bahrain goes back to Sakhir after its one-off 2026 race at Sepang, and Saudi Arabia is back in Jeddah (19–21 March).",
-        "Ten Sprint weekends, up from six: Bahrain, Australia, Japan, Canada, Monaco (its first Sprint), Britain, Italy, São Paulo, Qatar and Abu Dhabi.",
-        "Spain's only round is Madrid (10–12 September); Portimão takes the slot Barcelona held; Türkiye replaces Spa which is now in rotation with Portimão every other year."
-      ],
-      "status": "Dates are confirmed. Session times are published closer to each weekend, so every race shows TBC until then."
-    }
-  },
-  "motogp": {
-    "2027": {
-      "summary": "MotoGP's provisional 2027 calendar has 22 rounds and opens the new 850cc era. It starts in Thailand on 5–7 March and finishes in Valencia on 26–28 November.",
-      "changes": [
-        "Two new venues: Buenos Aires (Autódromo Oscar y Juan Gálvez, 9–11 April) and the Adelaide street circuit (12–14 November), which takes over the Australian Grand Prix from Phillip Island.",
-        "Balaton Park (Hungary) is not on the 2027 calendar.",
-        "Qatar moves back to the start of the season (12–14 March) after its 2026 round was pushed to November.",
-        "Portimão moves to early October (1–3 October), between Aragon and the Asian flyaways."
-      ],
-      "status": "The calendar is provisional and subject to FIM approval. Session times are TBC."
-    }
-  },
-  "wsbk": {
-    "2027": {
-      "summary": "WorldSBK's provisional 2027 calendar has 12 rounds across nine countries, from Phillip Island on 19–21 February to a first-ever round in China, at Shanghai, on 29–31 October.",
-      "changes": [
-        "Shanghai International Circuit joins the calendar and hosts the season finale.",
-        "Valencia (Circuit Ricardo Tormo) returns for the first time since 2010.",
-        "Jerez and Balaton Park are not on the 2027 calendar.",
-        "It is the last WorldSBK visit to Phillip Island: the Australian round moves to The Bend in 2028."
-      ],
-      "status": "Provisional calendar, subject to FIM approval. Session times are TBC."
-    }
-  },
-  "nascar": {
-    "2027": {
-      "summary": "The 2027 NASCAR Cup Series has 36 points races plus the All-Star Race, from the Daytona 500 on 21 February to the Championship race at Homestead-Miami on 14 November.",
-      "changes": [
-        "The 26-race regular season ends at Darlington on 5 September; the 10-race playoffs open at Richmond on 11 September.",
-        "Watkins Glen and New Hampshire move into the playoffs; Homestead-Miami hosts the championship finale.",
-        "Naval Base Coronado in San Diego hosts a street race on 1 August, and Texas Motor Speedway returns on 2 May."
-      ],
-      "status": "Dates are confirmed. Race times are published closer to each event."
-    }
-  },
-  "wrc": {
-    "2027": {
-      "summary": "The 2027 World Rally Championship has 15 rounds on five continents, one more than 2026. It opens with the Rallye Monte-Carlo on 21–24 January and ends in Saudi Arabia on 25–28 November.",
-      "changes": [
-        "Rally US (26–29 August) brings the WRC back to the United States for the first time since 1988, with gravel stages in Tennessee and Kentucky.",
-        "Rally Scotland (30 September – 3 October), based in Aberdeen, is the first British round since Wales Rally GB.",
-        "Rally d'Italia moves from Sardinia to Rome and switches from gravel to tarmac, in a July slot (8–11 July).",
-        "Rally de Portugal is not on the calendar.",
-        "Paraguay moves from August to October and Chile from September to November."
-      ],
-      "status": "Dates are confirmed. Itineraries and stage times are published closer to each rally; the Rally US service park is still to be confirmed."
-    }
-  },
-  "indycar": {
-    "2027": {
-      "summary": "The 2027 NTT INDYCAR SERIES has 17 races across 16 race weekends, from St. Petersburg on 7 March to Laguna Seca on 5 September.",
-      "changes": [
-        "Barcelona joins the calendar on 18 July. Nashville, on the 2026 calendar, is not on the 2027 list.",
-        "Milwaukee stays a doubleheader (28–29 August), while Road America (27 June) and Mid-Ohio (4 July) are single races.",
-        "The Indianapolis 500 is on 30 May, after the Indy road course race on 15 May."
-      ],
-      "status": "Dates are confirmed. Session times are published closer to each weekend, so every race shows TBC until then."
-    }
-  },
-  "dtm": {
-    "2027": {
-      "summary": "The 2027 DTM has 16 races on eight race weekends in three countries, from the Red Bull Ring on 23–25 April to the Hockenheimring on 8–10 October.",
-      "changes": [
-        "Oschersleben (7–9 May) and Zandvoort (6–8 August) swap places: Oschersleben is now the second weekend and Zandvoort the fifth, hosting races nine and ten.",
-        "The Red Bull Ring opens the season and the Hockenheimring closes it, as in 2026."
-      ],
-      "status": "Dates are published by the DTM. Session times are published closer to each event, so every race shows TBC until then."
-    }
-  },
-  "bgt": {
-    "2027": {
-      "summary": "British GT has eight races on six weekends in 2027, from Snetterton on 10–11 April to Donington Park on 16–17 October.",
-      "changes": [
-        "Snetterton opens the season for the first time in the championship's 35-year history; Silverstone moves to 7–8 August.",
-        "Brands Hatch and Donington Park swap: Brands Hatch is now the penultimate round and Donington Park the decider.",
-        "Spa (19–20 June) is the only round outside the UK and the first endurance race of the year."
-      ],
-      "status": "Dates are provisional (revised in July 2026). Session times are published closer to each event, so every race shows TBC until then."
-    }
-  },
-  "gtwca": {
-    "2027": {
-      "summary": "GT World Challenge America has seven race weekends in 2027, from Sonoma on 2–4 April to Indianapolis on 1–3 October.",
-      "changes": [
-        "The Texas 8 Hour at Circuit of The Americas (7–9 May) replaces the Indianapolis 8 Hour as the series' longest race and is also an Intercontinental GT Challenge round.",
-        "Watkins Glen returns after five years away (21–23 May); Sebring is not on the 2027 list.",
-        "Indianapolis Motor Speedway hosts the finale as a regular three-hour round."
-      ],
-      "status": "Dates are provisional. Session times are published closer to each event, so every race shows TBC until then."
-    }
-  },
-  "igtc": {
-    "2027": {
-      "summary": "The 2027 Intercontinental GT Challenge has five rounds on four continents, from the Bathurst 12 Hour in February to the Suzuka 1000km in September.",
-      "changes": [
-        "The new Texas 8 Hour at Circuit of The Americas (7–8 May) replaces the Indianapolis 8 Hour.",
-        "Suzuka 1000km becomes the season finale (3–5 September) and runs together with Super GT.",
-        "Bathurst (11–14 February) is still subject to agreement."
-      ],
-      "status": "Dates come from the series' June 2026 announcement. Session times are published closer to each event, so every race shows TBC until then."
-    }
-  },
-  "h24eu": {
-    "2027": {
-      "summary": "The Michelin 24H SERIES European Series has five rounds in 2027: four 12-hour races from March to June, then the Barcelona 24H on 10–12 September.",
-      "changes": [
-        "The Red Bull Ring (14–16 May) joins the calendar, the series' first visit to Austria since 2017.",
-        "The Nürburgring 12H, on the 2026 calendar, is not on the 2027 list."
-      ],
-      "status": "Dates are provisional and subject to final approval. Session times are published closer to each event, so every race shows TBC until then."
-    }
-  },
-  "nls": {
-    "2027": {
-      "summary": "The NLS has eight races on seven weekends in 2027, its 50th anniversary season, from 20 March to 9 October.",
-      "changes": [
-        "Round 4 on 7 August is the 6-hour race, and rounds 5 and 6 run as a double-header on 11–12 September.",
-        "2027 is also the 100th anniversary of the Nürburgring."
-      ],
-      "status": "Dates are provisional. Race names and session times have not been published yet, so the rounds are listed by number and every race shows TBC."
-    }
+ "f1": {
+  "2027": {
+   "summary": "Formula 1 has published a 24-race calendar for 2027. The season opens in Bahrain on 12–14 March and ends in Abu Dhabi on 10–12 December.",
+   "changes": [
+    "Portugal returns at Portimão (18–20 June) and Türkiye returns at Istanbul Park (1–3 October).",
+    "Bahrain goes back to Sakhir after its one-off 2026 race at Sepang, and Saudi Arabia is back in Jeddah (19–21 March).",
+    "Ten Sprint weekends, up from six: Bahrain, Australia, Japan, Canada, Monaco (its first Sprint), Britain, Italy, São Paulo, Qatar and Abu Dhabi.",
+    "Spain's only round is Madrid (10–12 September); Portimão takes the slot Barcelona held; Türkiye replaces Spa which is now in rotation with Portimão every other year."
+   ],
+   "status": "Dates are confirmed. Session times are published closer to each weekend, so every race shows TBC until then."
   }
+ },
+ "motogp": {
+  "2027": {
+   "summary": "MotoGP's provisional 2027 calendar has 22 rounds and opens the new 850cc era. It starts in Thailand on 5–7 March and finishes in Valencia on 26–28 November.",
+   "changes": [
+    "Two new venues: Buenos Aires (Autódromo Oscar y Juan Gálvez, 9–11 April) and the Adelaide street circuit (12–14 November), which takes over the Australian Grand Prix from Phillip Island.",
+    "Balaton Park (Hungary) is not on the 2027 calendar.",
+    "Qatar moves back to the start of the season (12–14 March) after its 2026 round was pushed to November.",
+    "Portimão moves to early October (1–3 October), between Aragon and the Asian flyaways."
+   ],
+   "status": "The calendar is provisional and subject to FIM approval. Session times are TBC."
+  }
+ },
+ "wsbk": {
+  "2027": {
+   "summary": "WorldSBK's provisional 2027 calendar has 12 rounds across nine countries, from Phillip Island on 19–21 February to a first-ever round in China, at Shanghai, on 29–31 October.",
+   "changes": [
+    "Shanghai International Circuit joins the calendar and hosts the season finale.",
+    "Valencia (Circuit Ricardo Tormo) returns for the first time since 2010.",
+    "Jerez and Balaton Park are not on the 2027 calendar.",
+    "It is the last WorldSBK visit to Phillip Island: the Australian round moves to The Bend in 2028."
+   ],
+   "status": "Provisional calendar, subject to FIM approval. Session times are TBC."
+  }
+ },
+ "nascar": {
+  "2027": {
+   "summary": "The 2027 NASCAR Cup Series has 36 points races plus the All-Star Race, from the Daytona 500 on 21 February to the Championship race at Homestead-Miami on 14 November.",
+   "changes": [
+    "The 26-race regular season ends at Darlington on 5 September; the 10-race playoffs open at Richmond on 11 September.",
+    "Watkins Glen and New Hampshire move into the playoffs; Homestead-Miami hosts the championship finale.",
+    "Naval Base Coronado in San Diego hosts a street race on 1 August, and Texas Motor Speedway returns on 2 May."
+   ],
+   "status": "Dates are confirmed. Race times are published closer to each event."
+  }
+ },
+ "wrc": {
+  "2027": {
+   "summary": "The 2027 World Rally Championship has 15 rounds on five continents, one more than 2026. It opens with the Rallye Monte-Carlo on 21–24 January and ends in Saudi Arabia on 25–28 November.",
+   "changes": [
+    "Rally US (26–29 August) brings the WRC back to the United States for the first time since 1988, with gravel stages in Tennessee and Kentucky.",
+    "Rally Scotland (30 September – 3 October), based in Aberdeen, is the first British round since Wales Rally GB.",
+    "Rally d'Italia moves from Sardinia to Rome and switches from gravel to tarmac, in a July slot (8–11 July).",
+    "Rally de Portugal is not on the calendar.",
+    "Paraguay moves from August to October and Chile from September to November."
+   ],
+   "status": "Dates are confirmed. Itineraries and stage times are published closer to each rally; the Rally US service park is still to be confirmed."
+  }
+ },
+ "indycar": {
+  "2027": {
+   "summary": "The 2027 NTT INDYCAR SERIES has 17 races across 16 race weekends, from St. Petersburg on 7 March to Laguna Seca on 5 September.",
+   "changes": [
+    "Barcelona joins the calendar on 18 July. Nashville, on the 2026 calendar, is not on the 2027 list.",
+    "Milwaukee stays a doubleheader (28–29 August), while Road America (27 June) and Mid-Ohio (4 July) are single races.",
+    "The Indianapolis 500 is on 30 May, after the Indy road course race on 15 May."
+   ],
+   "status": "Dates are confirmed. Session times are published closer to each weekend, so every race shows TBC until then."
+  }
+ },
+ "dtm": {
+  "2027": {
+   "summary": "The 2027 DTM has 16 races on eight race weekends in three countries, from the Red Bull Ring on 23–25 April to the Hockenheimring on 8–10 October.",
+   "changes": [
+    "Oschersleben (7–9 May) and Zandvoort (6–8 August) swap places: Oschersleben is now the second weekend and Zandvoort the fifth, hosting races nine and ten.",
+    "The Red Bull Ring opens the season and the Hockenheimring closes it, as in 2026."
+   ],
+   "status": "Dates are published by the DTM. Session times are published closer to each event, so every race shows TBC until then."
+  }
+ },
+ "bgt": {
+  "2027": {
+   "summary": "British GT has eight races on six weekends in 2027, from Snetterton on 10–11 April to Donington Park on 16–17 October.",
+   "changes": [
+    "Snetterton opens the season for the first time in the championship's 35-year history; Silverstone moves to 7–8 August.",
+    "Brands Hatch and Donington Park swap: Brands Hatch is now the penultimate round and Donington Park the decider.",
+    "Spa (19–20 June) is the only round outside the UK and the first endurance race of the year."
+   ],
+   "status": "Dates are provisional (revised in July 2026). Session times are published closer to each event, so every race shows TBC until then."
+  }
+ },
+ "gtwca": {
+  "2027": {
+   "summary": "GT World Challenge America has seven race weekends in 2027, from Sonoma on 2–4 April to Indianapolis on 1–3 October.",
+   "changes": [
+    "The Texas 8 Hour at Circuit of The Americas (7–9 May) replaces the Indianapolis 8 Hour as the series' longest race and is also an Intercontinental GT Challenge round.",
+    "Watkins Glen returns after five years away (21–23 May); Sebring is not on the 2027 list.",
+    "Indianapolis Motor Speedway hosts the finale as a regular three-hour round."
+   ],
+   "status": "Dates are provisional. Session times are published closer to each event, so every race shows TBC until then."
+  }
+ },
+ "igtc": {
+  "2027": {
+   "summary": "The 2027 Intercontinental GT Challenge has five rounds on four continents, from the Bathurst 12 Hour in February to the Suzuka 1000km in September.",
+   "changes": [
+    "The new Texas 8 Hour at Circuit of The Americas (7–8 May) replaces the Indianapolis 8 Hour.",
+    "Suzuka 1000km becomes the season finale (3–5 September) and runs together with Super GT.",
+    "Bathurst (11–14 February) is still subject to agreement."
+   ],
+   "status": "Dates come from the series' June 2026 announcement. Session times are published closer to each event, so every race shows TBC until then."
+  }
+ },
+ "h24eu": {
+  "2027": {
+   "summary": "The Michelin 24H SERIES European Series has five rounds in 2027: four 12-hour races from March to June, then the Barcelona 24H on 10–12 September.",
+   "changes": [
+    "The Red Bull Ring (14–16 May) joins the calendar, the series' first visit to Austria since 2017.",
+    "The Nürburgring 12H, on the 2026 calendar, is not on the 2027 list."
+   ],
+   "status": "Dates are provisional and subject to final approval. Session times are published closer to each event, so every race shows TBC until then."
+  }
+ },
+ "nls": {
+  "2027": {
+   "summary": "The NLS has eight races on seven weekends in 2027, its 50th anniversary season, from 20 March to 9 October.",
+   "changes": [
+    "Round 4 on 7 August is the 6-hour race, and rounds 5 and 6 run as a double-header on 11–12 September.",
+    "2027 is also the 100th anniversary of the Nürburgring."
+   ],
+   "status": "Dates are provisional. Race names and session times have not been published yet, so the rounds are listed by number and every race shows TBC."
+  }
+ },
+ "supercars": {
+  "2027": {
+   "summary": "The 2027 Repco Supercars Championship is a 14-round, 30th-anniversary season: nine Sprint Cup rounds, two Enduro Cup rounds and a three-event Finals series. It opens at Sydney Motorsport Park on 26-28 February and closes with the Adelaide Grand Final on 25-28 November.",
+   "changes": [
+    "Phillip Island returns for the first time since 2019, hosting the second Finals round (5-7 November).",
+    "Darwin's Hidden Valley Raceway hosts the first night race in championship history (18-20 June).",
+    "Wanneroo (Perth) is farewelled with a final visit (6-8 August); Sandown hosts the final Sprint Cup round (27-29 August).",
+    "New Zealand double header returns: Christchurch (7-9 May) then Taupō (14-16 May)."
+   ],
+   "status": "Calendar confirmed 5 November 2026 (Supercars / Motorsport Australia). Race times TBC."
+  }
+ },
+ "erc": {
+  "2027": {
+   "summary": "The 75th FIA European Rally Championship runs seven rounds from April to October 2027: four asphalt (Spain, Poland, Czechia, Wales) and three gravel (Sweden, Sardinia, Portugal). It opens with the Rally of Andalusia on 23-25 April and ends with the Rally Six Cities North of Portugal on 15-17 October.",
+   "changes": [
+    "Rally d'Italia Sardegna joins the ERC calendar for the first time since 2003 (24-26 September), replacing Rome, which moves to the WRC.",
+    "Rali Ceredigion (Wales) secures a new multi-year deal as round 5 (3-5 September); the UK hosts two rounds in 2027."
+   ],
+   "status": "Calendar confirmed by the FIA on 30 November 2026. Itineraries and stage times published closer to each rally."
+  }
+ },
+ "f1a": {
+  "2027": {
+   "summary": "The fifth F1 Academy season runs seven rounds in six countries in support of the 2027 FIA Formula One World Championship: Jeddah (20-21 March), Shanghai (17-18 April), Montreal (22-23 May), Silverstone (3-4 July), Budapest (31 July-1 August), Austin (23-24 October) and Las Vegas (finale, November).",
+   "changes": [
+    "Hungaroring in Budapest is a new venue, becoming the 17th circuit to stage an F1 Academy round, replacing Zandvoort."
+   ],
+   "status": "Calendar unveiled 9 November 2026 (F1 Academy / Formula 1). Race times TBC."
+  }
+ },
+ "psc": {
+  "2027": {
+   "summary": "The 35th Porsche Mobil 1 Supercup season runs eight races, all supporting the 2027 Formula One World Championship: Monaco (6 June), Portimão (20 June), Spielberg (11 July), Spa (25 July), Budapest (1 August), Monza (5 September), Madrid (12 September) and Istanbul (3 October).",
+   "changes": [
+    "Portimão, Madrid (new Madring) and Istanbul (return, 1-3 October F1 weekend) are new additions to the 2027 calendar."
+   ],
+   "status": "Calendar published on racing.porsche.com (Porsche Motorsport). Race times TBC."
+  }
+ }
 }

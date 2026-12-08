@@ -2928,6 +2928,22 @@ a {
 .season-link:hover { color: var(--text-strong); background: var(--row-bg-open); }
 .season-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
+/* Home: series whose calendar for the current season is not published yet. */
+.season-pending {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: center;
+    margin: 0 0 16px;
+}
+.season-pending-label {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+}
+
 /* =========================================
    WHITE-STROKE ARTWORK
    Nav/social icons and track maps are white-stroke files used as <img>, so they

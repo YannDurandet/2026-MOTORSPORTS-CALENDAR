@@ -111,7 +111,7 @@ Beyond `series`/`tag`/`title`/`time`/`track`/`date`/`shortName`:
 | `{venue}-f1.svg` | F1-specific when MotoGP also uses the venue |
 | `{location}-wrc.svg` | WRC / ERC national flag |
 
-All SVGs live in `public/assets/track-maps/`.
+All SVGs live in `public/assets/tracks/maps/`.
 
 ## Adding new SVG track maps
 When the user says they added new SVGs, do ALL of the following — do not skip any step:
@@ -203,7 +203,7 @@ Dark is the base and the default; light is an override block, so adding light mo
 - **Red as text.** Use `--accent-red`, not `--f1`: the series red is 3.7:1 on white.
 
 ## Home calendar (Week Card / Event Row)
-`src/components/EventRow.astro` + `src/styles/calendar.css` implement the Figma **Event Row** and **Week Card** components. Styles are scoped to `.cal-v2` (the calendar container) so shared `.card` / `.event` / `.tag` rules on other pages are unaffected. `main.js` depends on these hooks — keep them: `.card`, `.c-head` (text must end with the week's date range, it is parsed), `.event[data-series]` (filters), `.meta-time > .hl` (timezone conversion, including the time chip), `.ev-toggle` / `.ev-panel` (expand), `.focus-btn` (week focus switch), `data-ts` (live state).
+`src/components/EventRow.astro` + `src/styles/calendar.css` implement the Figma **Event Row** and **Week Card** components. Styles are scoped to `.cal-v2` (the calendar container) so shared `.card` / `.event` / `.tag` rules on other pages are unaffected. The calendar follows `DEFAULT_CALENDAR_YEAR`, not the visitor's clock: `index.astro` writes it as `data-season` on `#calendar-container`, and `main.js` files every earlier month under "View Past Events" and puts any later season behind the preview toggle (rules in `src/client/calendarDates.js`, tested by `npm run test:dates`). The "Not yet available for {season}" note above the filters is built by `seriesMissingSeason()` from the data (series that raced before the season and have no round in it): never edit it by hand. `main.js` depends on these hooks — keep them: `.card`, `.c-head` (text must end with the week's date range, it is parsed), `.event[data-series]` (filters), `.meta-time > .hl` (timezone conversion, including the time chip), `.ev-toggle` / `.ev-panel` (expand), `.focus-btn` (week focus switch), `data-ts` (live state).
 
 ## Series card countdown (`/series`)
 Each card counts down to the series' next race, or reads OFF SEASON. The rule is `countdownTarget()` in `src/lib/offSeason.ts`: `series.json` already holds next year's rounds, so a finished series would otherwise count down to a March opener. A season that hasn't started yet and belongs to a later calendar year (Paris time) stays OFF SEASON until its opener is under 30 days away; once 1 January passes, or once any round of that season has run, it counts down. Seasons come from `seasonOf()`, so a series that starts before January (Formula E, Asian Le Mans) needs an entry in `CROSS_WINTER_SERIES` in `src/lib/season.ts`. A series with no 2027 rounds in `calendar.json` reads OFF SEASON after its last 2026 round, whatever the date.

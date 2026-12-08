@@ -164,6 +164,20 @@
         rgba(8, 12, 16, 0.88) 100%
     );
     --scrim-banner-flat: rgba(8, 12, 16, 0.70);
+    /* Lighter veils for the newsletter banner and the event-page newsletter strip */
+    --scrim-banner-soft: linear-gradient(
+        to bottom,
+        rgba(8, 12, 16, 0.20) 0%,
+        rgba(8, 12, 16, 0.55) 100%
+    );
+    --scrim-banner-veil: rgba(8, 12, 16, 0.38);
+    --scrim-event-veil:  rgba(8, 12, 16, 0.45);
+    /* Newsletter and thank-you heroes (photography, so dark in both themes) */
+    --scrim-hero-soft: linear-gradient(
+        to bottom,
+        rgba(8, 12, 16, 0.30) 0%,
+        rgba(8, 12, 16, 0.55) 100%
+    );
     --scrim-hero: linear-gradient(
         to bottom,
         rgba(8, 12, 16, 0.55) 0%,
@@ -306,6 +320,7 @@
     --shadow-hover:   0 4px 20px rgba(0, 0, 0, 0.35);
     --shadow-hover-2: 0 8px 24px rgba(0, 0, 0, 0.45);
     --shadow-hover-3: 0 6px 18px rgba(0, 0, 0, 0.4);
+    --shadow-panel:   0 24px 60px rgba(0, 0, 0, 0.45);
 
     /* ── Brand ──────────────────────────────────────────────────────────── */
     --brand-blue: #183878;         /* banner background (placeholder while the image loads) */
@@ -483,8 +498,9 @@
  *   - Series colours and series tags are not redeclared: tags already carry
  *     AA-tested white/dark text and read the same on either theme.
  *   - Not redeclared on purpose (stay dark in both themes because they sit on
- *     photography): --scrim, --scrim-2, --scrim-banner*, --scrim-hero,
- *     --scrim-card, --brand-*.
+ *     photography): --scrim, --scrim-2, --scrim-banner*, --scrim-hero*,
+ *     --scrim-event-veil, --scrim-card, --brand-*. (--shadow-panel is only
+ *     used inside .theme-dark heroes, so it has no light value either.)
  * ========================================================================== */
 :root[data-theme="light"] {
     color-scheme: light;

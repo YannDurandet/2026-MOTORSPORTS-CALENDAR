@@ -1,7 +1,10 @@
 {
   "f1": {
     "drivers": {
+      "label": "Drivers Championship",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 23,
+      "totalRounds": 23,
       "entries": [
         {
           "pos": 1,
@@ -181,7 +184,10 @@
       ]
     },
     "constructors": {
+      "label": "Constructors Championship",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 23,
+      "totalRounds": 23,
       "entries": [
         {
           "pos": 1,
@@ -243,7 +249,10 @@
   },
   "motogp": {
     "riders": {
+      "label": "Riders Championship",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 21,
+      "totalRounds": 21,
       "entries": [
         {
           "pos": 1,
@@ -472,7 +481,10 @@
       ]
     },
     "teams": {
+      "label": "Teams Championship",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 21,
+      "totalRounds": 21,
       "entries": [
         {
           "pos": 1,
@@ -532,7 +544,10 @@
       ]
     },
     "constructors": {
+      "label": "Constructors Championship",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 21,
+      "totalRounds": 21,
       "entries": [
         {
           "pos": 1,
@@ -803,6 +818,11 @@
       ]
     },
     "manufacturers": {
+      "label": "Manufacturers Championship",
+      "updatedAt": "2026-08-31",
+      "roundsComplete": 17,
+      "totalRounds": 17,
+      "note": "Honda: 7 wins, 11 poles · Chevrolet: 5 wins, 3 poles",
       "entries": [
         {
           "pos": 1,
@@ -819,7 +839,10 @@
   },
   "wec": {
     "hypercar": {
+      "label": "Hypercar — Manufacturers",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 8,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
@@ -864,7 +887,10 @@
       ]
     },
     "lmgt3": {
+      "label": "LMGT3 — Teams",
+      "updatedAt": "2026-12-08",
       "roundsComplete": 8,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,

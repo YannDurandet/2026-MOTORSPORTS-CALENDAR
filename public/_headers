@@ -48,22 +48,23 @@
 /assets/flags/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/assets/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/newsletter/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /assets/og/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/assets/series-grid-images/*
+/assets/series/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/assets/track-bgs/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/track-maps/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
+# bgs/, email/ and maps/ all live under tracks/, covered by this one rule.
 /assets/tracks/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # The cleaned track maps the /tracks grid loads (src/pages/track-svg/), same
-# rule as the source files under /assets/track-maps/.
+# rule as the source files under /assets/tracks/maps/.
 /track-svg/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

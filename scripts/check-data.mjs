@@ -123,7 +123,7 @@ for (const [slug, entries] of Object.entries(seriesJson)) {
 }
 
 // ── (c) calendar ev.track exists on disk ─────────────────────────────────────
-const svgDir = resolve(root, 'public/assets/track-maps');
+const svgDir = resolve(root, 'public/assets/tracks/maps');
 check('track-svgs', allEvents, ({ ev }) => {
   if (!ev.track) return null;
   const file = resolve(svgDir, ev.track);

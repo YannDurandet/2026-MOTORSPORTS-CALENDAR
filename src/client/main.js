@@ -11,9 +11,16 @@ import { MONTH_NAMES, weekEnd, isPastMonth, isPastWeek, isPreviewYear } from './
 function yearOf(el) {
     return Number(el.closest('[data-year]')?.dataset.year) || new Date().getFullYear();
 }
-// Later seasons sit behind the preview toggle until their year starts.
+// The season the site presents as current: index.astro writes the build-time
+// DEFAULT_CALENDAR_YEAR onto the calendar. It can lead the clock (the site
+// shows 2027 from December 2026); without it, fall back to the clock year.
+function seasonYear() {
+    const season = Number(document.getElementById('calendar-container')?.dataset.season);
+    return Number.isFinite(season) && season > 0 ? season : new Date().getFullYear();
+}
+// Seasons after the current one sit behind the preview toggle.
 function inPreview(el) {
-    return isPreviewYear(yearOf(el), new Date());
+    return isPreviewYear(yearOf(el), seasonYear());
 }
 
 // =============================================
@@ -431,10 +438,10 @@ function dimPastEvents() {
 
     for (const header of monthHeaders) {
         const year = yearOf(header);
-        if (isPreviewYear(year, now)) continue; // handled by the preview toggle
+        if (isPreviewYear(year, seasonYear())) continue; // handled by the preview toggle
         // "NOVEMBER", or "JANUARY 2027" for a tagged month
         const monthIdx = MONTH_NAMES.indexOf(header.textContent.trim().split(/\s+/)[0]);
-        if (monthIdx >= 0 && isPastMonth(year, monthIdx, now)) {
+        if (monthIdx >= 0 && isPastMonth(year, monthIdx, now, seasonYear())) {
             const grid = header.nextElementSibling;
             pastContainer.appendChild(header);
             if (grid && grid.classList.contains('cal-grid')) pastContainer.appendChild(grid);
@@ -601,16 +608,15 @@ function setupIcalModal() {
 // =============================================
 // NEXT-SEASON PREVIEW TOGGLE
 // =============================================
-// Months of a later calendar year than today's stay collapsed behind a button.
-// From 1 January that season is the current one and shows normally. The
+// Months of a later season than the one the site presents as current stay
+// collapsed behind a button (none while the next season has no months). The
 // `preview-next-*` class names and id are kept: global.css styles them.
 function setupPreviewToggle() {
     const calContainer = document.getElementById('calendar-container');
     if (!calContainer) return;
 
-    const now = new Date();
     const previewEls = Array.from(calContainer.querySelectorAll('[data-year]'))
-        .filter(el => isPreviewYear(Number(el.dataset.year), now));
+        .filter(el => isPreviewYear(Number(el.dataset.year), seasonYear()));
     if (!previewEls.length) return;
     const year = previewEls[0].dataset.year;
 

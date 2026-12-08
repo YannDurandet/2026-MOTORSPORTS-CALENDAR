@@ -78,6 +78,7 @@ Events are located by `series` + `title` + `weekLabel` via `findEvents()` in
 |---|---|
 | `indexnow.mjs` (`npm run indexnow`) | Submit new/changed pages to Bing & co after a deploy; CI runs it |
 | `test-unsub-token.mjs` (`npm run test:unsub`) | Generate/verify newsletter unsubscribe tokens locally (needs `UNSUB_SECRET`) |
+| `test-calendar-dates.mjs` (`npm run test:dates`) | Unit tests for the home calendar's past/preview rules (`src/client/calendarDates.js`); part of `npm run check` |
 | `tz.mjs` | One-off calculator: circuit-local time → Paris time (`node scripts/tz.mjs "2026-11-21 20:00" America/Los_Angeles`) |
 | `lib.mjs` | The shared toolbox (not a command) |
 

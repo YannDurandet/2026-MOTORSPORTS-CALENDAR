@@ -3,7 +3,7 @@
  * gen-series-images.mjs — Build the 640px-wide variants of the /series grid
  * images.
  *
- * Every `*-series-bg.webp` in public/assets/series-grid-images/ is 880×532
+ * Every `*-series-bg.webp` in public/assets/series/ is 880×532
  * (~140 KB) but the /series cards display it at ~320–570 CSS px wide. This
  * writes a `<name>-640w.webp` sibling (width 640, aspect kept) that
  * src/pages/series/index.astro offers through `srcset`; the 880px original
@@ -25,7 +25,7 @@ import { resolve } from 'path';
 import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 
-const dir = resolve(ROOT, 'public/assets/series-grid-images');
+const dir = resolve(ROOT, 'public/assets/series');
 
 const WIDTH = 640;
 const QUALITY = 70;

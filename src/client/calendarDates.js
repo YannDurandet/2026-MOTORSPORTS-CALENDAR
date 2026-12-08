@@ -27,8 +27,14 @@ export function weekEnd(label, year) {
     return { year: month < startMonth ? year + 1 : year, month, day: parseInt(m[4] || m[2], 10) };
 }
 
-/** A month is past once the whole month is behind `now` (local calendar). */
-export function isPastMonth(year, month, now) {
+/**
+ * A month is past once the whole month is behind `now` (local calendar), or,
+ * when `season` is given, once it belongs to a season before the one the site
+ * presents as current (the season constant can lead the clock: from December
+ * 2026 the site shows 2027, so December 2026 is already past).
+ */
+export function isPastMonth(year, month, now, season) {
+    if (season !== undefined && year < season) return true;
     const y = now.getFullYear();
     return year < y || (year === y && month < now.getMonth());
 }
@@ -44,7 +50,7 @@ export function isPastWeek(end, now) {
     return end.month < month || (end.month === month && end.day + 1 < now.getDate());
 }
 
-/** Seasons after the current calendar year sit behind the preview toggle. */
-export function isPreviewYear(year, now) {
-    return year > now.getFullYear();
+/** Seasons later than the one the site presents as current sit behind the preview toggle. */
+export function isPreviewYear(year, season) {
+    return year > season;
 }

@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { dropFixedSize, stripTrackBackground } from '../../lib/trackSvg';
 
-const _svgRaw = import.meta.glob('/public/assets/track-maps/*.svg', {
+const _svgRaw = import.meta.glob('/public/assets/tracks/maps/*.svg', {
   query: '?raw',
   import: 'default',
   eager: true,

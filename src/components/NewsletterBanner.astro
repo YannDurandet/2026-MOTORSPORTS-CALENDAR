@@ -9,8 +9,8 @@ import NewsletterForm from './NewsletterForm.astro';
 
 <section class="nl-banner theme-dark" aria-label="Newsletter signup">
   <picture class="nl-bg">
-    <source media="(min-width: 769px)" srcset="/assets/mailing-banner-desktop.webp" width="1500" height="500" />
-    <img src="/assets/mailing-banner-mobile.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" width="500" height="1036" />
+    <source media="(min-width: 769px)" srcset="/assets/newsletter/mailing-banner-desktop.webp" width="1500" height="500" />
+    <img src="/assets/newsletter/mailing-banner-mobile.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" width="500" height="1036" />
   </picture>
   <div class="nl-inner">
     <p class="nl-headline">FROM THE <br>PIT WALL</p>
@@ -63,11 +63,7 @@ import NewsletterForm from './NewsletterForm.astro';
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to bottom,
-      rgba(8, 12, 16, 0.20) 0%,
-      rgba(8, 12, 16, 0.55) 100%
-    );
+    background: var(--scrim-banner-soft);
     pointer-events: none;
   }
 
@@ -118,7 +114,7 @@ import NewsletterForm from './NewsletterForm.astro';
 
     /* Centered layout: uniform, lighter veil so the texture reads through */
     .nl-banner::before {
-      background: rgba(8, 12, 16, 0.38);
+      background: var(--scrim-banner-veil);
     }
 
     .nl-inner {

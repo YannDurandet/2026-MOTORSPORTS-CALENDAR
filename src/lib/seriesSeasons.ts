@@ -53,6 +53,18 @@ export function seriesSeasons(series: string): number[] {
   return [...(index.get(series)?.keys() ?? [])].sort((a, b) => a - b);
 }
 
+/**
+ * Series that have raced before `season` but have no round in it yet: their
+ * calendar for that season is not published. A series that only starts later
+ * (no earlier season) is not listed.
+ */
+export function seriesMissingSeason(season: number): string[] {
+  return [...index.keys()].filter(series => {
+    const seasons = seriesSeasons(series);
+    return seasons.some(s => s < season) && !seasons.includes(season);
+  });
+}
+
 /** The rounds of one season of a series, in date order (empty when it has none). */
 export function seasonRounds(series: string, season: number): CalendarEvent[] {
   return index.get(series)?.get(season) ?? [];

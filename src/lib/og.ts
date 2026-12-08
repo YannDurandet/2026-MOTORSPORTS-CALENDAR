@@ -73,7 +73,7 @@ export function trackMapDataUri(file?: string | null): string | null {
   if (trackSvgCache.has(file)) return trackSvgCache.get(file)!;
   let uri: string | null = null;
   try {
-    const raw = stripTrackBackground(read(`public/assets/track-maps/${file}`).toString())
+    const raw = stripTrackBackground(read(`public/assets/tracks/maps/${file}`).toString())
       .replace(/(\s)width="\d+"/, '$1width="600"')
       .replace(/(\s)height="\d+"/, '$1height="600"');
     uri = `data:image/svg+xml;base64,${Buffer.from(raw).toString('base64')}`;

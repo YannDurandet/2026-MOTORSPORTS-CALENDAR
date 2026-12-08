@@ -12,7 +12,7 @@
  * Install: registers in BaseLayout.astro (skipped on localhost unless ?sw=1 is set).
  */
 
-const VERSION  = 'v7';
+const VERSION  = 'v8';
 const CACHE    = `dord-${VERSION}`;
 
 // Assets to precache on install (shell only — pages served SW-free initially)
@@ -56,9 +56,8 @@ self.addEventListener('fetch', event => {
   if (
     path.startsWith('/assets/fonts/') ||
     path.startsWith('/assets/flags/') ||
-    path.startsWith('/assets/track-maps/') ||
     path.startsWith('/assets/tracks/') ||
-    path.startsWith('/assets/series-grid-images/') ||
+    path.startsWith('/assets/series/') ||
     path.startsWith('/assets/og/') ||
     /\.(woff2?|ttf|otf|png|webp|avif|svg|jpg|jpeg)$/.test(path)
   ) {

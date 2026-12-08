@@ -8,7 +8,7 @@ import Footer from '../../components/Footer.astro';
 // lazy <img>s — inlining all ~130 maps made tracks.html ~640 KB. The glob is
 // only used (non-eager) to know which files exist at build time.
 const svgFiles = new Set(
-  Object.keys(import.meta.glob('/public/assets/track-maps/*.svg')).map(k => k.split('/').pop()!)
+  Object.keys(import.meta.glob('/public/assets/tracks/maps/*.svg')).map(k => k.split('/').pop()!)
 );
 
 
@@ -193,7 +193,7 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
           <!-- SVG Map -->
           <div
             class="track-svg-wrap theme-dark"
-            style={`background-image: url('${base}/assets/track-bgs/${'bg' in venue && (venue as any).bg ? (venue as any).bg : 'default.webp'}')`}
+            style={`background-image: url('${base}/assets/tracks/bgs/${'bg' in venue && (venue as any).bg ? (venue as any).bg : 'default.webp'}')`}
           >
             {venue.displaySvg ? (
               <img

@@ -148,9 +148,9 @@ const finished = !!results?.length;
       {track && (
         trackHref
           ? <a href={trackHref} class="ev-map" aria-label={`${title} circuit guide`}>
-              <img class={mapImgClass} src={`${base}/assets/track-maps/${track}`} alt="" loading="lazy" width="56" height="56" />
+              <img class={mapImgClass} src={`${base}/assets/tracks/maps/${track}`} alt="" loading="lazy" width="56" height="56" />
             </a>
-          : <span class="ev-map"><img class={mapImgClass} src={`${base}/assets/track-maps/${track}`} alt="" loading="lazy" width="56" height="56" /></span>
+          : <span class="ev-map"><img class={mapImgClass} src={`${base}/assets/tracks/maps/${track}`} alt="" loading="lazy" width="56" height="56" /></span>
       )}
     </div>
 
@@ -174,5 +174,5 @@ const finished = !!results?.length;
     </div>
   </div>
 
-  {track && <img class:list={["ev-ghost", mapImgClass]} src={`${base}/assets/track-maps/${track}`} alt="" aria-hidden="true" loading="lazy" width="96" height="96" />}
+  {track && <img class:list={["ev-ghost", mapImgClass]} src={`${base}/assets/tracks/maps/${track}`} alt="" aria-hidden="true" loading="lazy" width="96" height="96" />}
 </div>
