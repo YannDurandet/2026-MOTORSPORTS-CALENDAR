@@ -41,7 +41,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.6",
     "@astrojs/sitemap": "^3.7.4",
-    "@libsql/client": "^0.17.4",
+    "@libsql/client": "^0.18.0",
     "astro": "^7.4.7",
     "resend": "^6.17.1"
   },
