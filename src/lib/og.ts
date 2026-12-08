@@ -115,12 +115,13 @@ function titleSize(t: string, hasSide: boolean): number {
 function tree(c: Card): Node {
   const accent = c.badges[0]?.paint.edge ?? C.meta;
   const side = c.map ? 'map' : c.list?.length ? 'list' : null;
-  return h('div', { width: OG_W, height: OG_H, display: 'flex', backgroundColor: C.bg, padding: 40, fontFamily: 'Inter' },
-    h('div', { position: 'relative', display: 'flex', flex: 1, backgroundColor: C.panel, border: `2px solid ${C.line}`, borderRadius: 32, padding: '44px 52px 44px 64px', overflow: 'hidden' },
+  // satori 0.64 sizes boxes like browsers (content-box); 0.35 treated sizes as border-box.
+  return h('div', { boxSizing: 'border-box', width: OG_W, height: OG_H, display: 'flex', backgroundColor: C.bg, padding: 40, fontFamily: 'Inter' },
+    h('div', { boxSizing: 'border-box', position: 'relative', display: 'flex', flex: 1, backgroundColor: C.panel, border: `2px solid ${C.line}`, borderRadius: 32, padding: '44px 52px 44px 64px', overflow: 'hidden' },
       // inset accent bar, as on the site
       h('div', { position: 'absolute', left: 22, top: 44, bottom: 44, width: 8, borderRadius: 8, ...bgStyle(accent) }),
       // left column
-      h('div', { display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', paddingRight: side ? 24 : 0 },
+      h('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, justifyContent: 'space-between' },
         h('div', { display: 'flex', flexDirection: 'column' },
           h('div', { display: 'flex', alignItems: 'center', gap: 14, marginBottom: 34 },
             img(MARK, { width: 52, height: 52, borderRadius: 10 }),
@@ -133,8 +134,8 @@ function tree(c: Card): Node {
           c.chip ? h('div', { display: 'flex' }, h('div', { display: 'flex', fontFamily: 'Mono', fontWeight: 700, fontSize: 28, color: '#fff', backgroundColor: C.chip, borderRadius: 12, padding: '8px 16px' }, c.chip)) : null,
           c.footer ? h('div', { display: 'flex', fontFamily: 'Mono', fontWeight: 500, fontSize: 22, color: C.meta }, c.footer) : null)),
       // right column
-      side === 'map' ? h('div', { display: 'flex', width: 400, alignItems: 'center', justifyContent: 'center' }, img(c.map!, { width: 380, height: 380 })) : null,
-      side === 'list' ? h('div', { display: 'flex', flexDirection: 'column', width: 460, justifyContent: 'center', gap: 4 },
+      side === 'map' ? h('div', { display: 'flex', width: 400, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }, img(c.map!, { width: 380, height: 380 })) : null,
+      side === 'list' ? h('div', { display: 'flex', flexDirection: 'column', width: 460, flexShrink: 0, justifyContent: 'center', gap: 4 },
         c.list!.slice(0, 5).map(r => h('div', { display: 'flex', justifyContent: 'space-between', gap: 16, padding: '12px 0', borderBottom: `2px solid ${C.line}` },
           h('div', { display: 'flex', fontFamily: 'Mono', fontWeight: 700, fontSize: 21, color: C.date, width: 200, flexShrink: 0, whiteSpace: 'nowrap' }, r.left),
           h('div', { display: 'flex', flex: 1, fontWeight: 700, fontSize: 24, color: C.soft, justifyContent: 'flex-end', textAlign: 'right' }, r.right)))) : null));
