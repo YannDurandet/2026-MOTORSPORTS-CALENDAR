@@ -320,6 +320,29 @@ for (const [slug, tables] of Object.entries(standingsJson)) {
   }
 }
 
+// ── (g2b) `date` is Paris time and agrees with `time` ───────────────────────
+// Code audit F-057/F-058: the row shows `time`, while countdowns, the live
+// flag, feeds, series.json and the newsletter read `date`. `date` must carry
+// the Paris offset of its own instant (not the circuit's, not +01:00 in
+// summer), and its Paris clock must be one of the times `time` lists. TBC rows
+// and rows with no clock time are skipped.
+check('date-paris-time', allEvents, ({ ev, week }) => {
+  const id = `[${ev.series}] "${ev.title}" (${week.label})`;
+  const ms = Date.parse(ev.date);
+  if (Number.isNaN(ms)) return `${id} date "${ev.date}" does not parse`;
+  const { hhmm } = parisClock(ev.date);
+  const [y, mo, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(ms).split('-').map(Number);
+  const mins = Math.round((Date.UTC(y, mo - 1, d, +hhmm.slice(0, 2), +hhmm.slice(3)) - ms) / 60000);
+  const want = `+0${mins / 60}:00`;
+  if (!String(ev.date).endsWith(want)) return `${id} date "${ev.date}" is not written in Paris time (Paris is ${want} then; the instant is ${hhmm} Paris)`;
+  const t = stripHtml(ev.time);
+  const times = t.match(/\d{2}:\d{2}/g) ?? [];
+  if (/TBC/.test(t) || !times.length) return null;
+  if (!times.includes(hhmm)) return `${id} time "${t}" does not include ${hhmm}, the Paris clock of date ${ev.date}: change both together`;
+  return null;
+});
+
 // ── (g3) _redirects: one rule per path ──────────────────────────────────────
 // Cloudflare rejects the whole deploy on a duplicate path, and `wrangler dev`
 // doesn't catch it. Astro's config `redirects` are appended to the same file,
