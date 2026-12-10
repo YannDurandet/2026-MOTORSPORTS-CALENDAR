@@ -60,13 +60,15 @@ export type MapEntry = { key: string; name: string; href: string; country: strin
 export type MapCountry = {
   /** ISO 3166-1 alpha-2 when known, else the Natural Earth id. */
   code: string;
+  /** File key of the detailed outline (/map-detail/{key}.json): the name, slugified. */
+  key: string;
   name: string;
   d: string;
   /** Projected bounding box [x0, y0, x1, y1], for zooming to the country. */
   box: [number, number, number, number];
 };
 
-type Built = { countries: MapCountry[]; projection: GeoProjection };
+type Built = { countries: MapCountry[]; projection: GeoProjection; details: Map<string, string> };
 let built: Built | null = null;
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -89,6 +91,16 @@ function build(): Built {
   const fc = feature(simple, (simple as any).objects.countries) as any;
   const projection = geoNaturalEarth1().fitExtent([[4, 4], [MAP_WIDTH - 4, MAP_HEIGHT - 4]], { type: 'Sphere' });
   const path = geoPath(projection).digits(1);
+  // Full 1:50m detail, fetched by the browser per country once the map is zoomed in.
+  const fullPath = geoPath(projection).digits(2);
+  const full = feature(countries50m as any, (countries50m as any).objects.countries) as any;
+  const details = new Map<string, string>();
+  for (const f of full.features) {
+    const name: string = f.properties?.name ?? '';
+    if (name === 'Antarctica') continue;
+    const d = fullPath(f);
+    if (d) details.set(keyOf(name), d);
+  }
 
   const countries: MapCountry[] = [];
   for (const f of fc.features) {
@@ -102,13 +114,14 @@ function build(): Built {
     const [[lng0], [lng1]] = geoBounds(f);
     const wraps = lng0 > lng1;
     countries.push({
+      key: keyOf(name),
       code: NE_ALIASES[name] ?? codeByRegionName.get(name) ?? String(f.id),
       name,
       d,
       box: wraps ? mainlandBox(f, path) : [r(x0), r(y0), r(x1), r(y1)],
     });
   }
-  return { countries, projection };
+  return { countries, projection, details };
 }
 
 /** Bounding box of the largest polygon of a feature. */
@@ -132,6 +145,15 @@ function mainlandBox(f: any, path: ReturnType<typeof geoPath>): [number, number,
 }
 
 const r = (n: number) => Math.round(n * 10) / 10;
+
+const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Detailed outline paths by country key, for the /map-detail/{key}.json files. */
+export function mapCountryDetails(): Map<string, string> {
+  built ??= build();
+  return built.details;
+}
 
 /** Every country of the map, projected. Built once per build. */
 export function mapCountries(): MapCountry[] {

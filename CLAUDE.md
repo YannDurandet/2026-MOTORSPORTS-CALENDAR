@@ -225,6 +225,7 @@ Each card counts down to the series' next race, or reads OFF SEASON. The rule is
 ## World map
 `src/components/WorldMap.astro` draws a world map at build time: Natural Earth countries (`world-atlas` 1:50m, simplified in `src/lib/worldMap.ts`) as inline SVG, a pin per track from `tracks.json` `lat`/`lng`, and a panel whose country picker lists each country's tracks. It shows without JS; the script adds country click → zoom + list, pan/drag, and zoom buttons. Used on `/map` (every track; tracks with no event in `DEFAULT_CALENDAR_YEAR` are grey) and on both series templates (`seasonMapPoints()` in `src/lib/seriesMap.ts`: numbered pins per round; rally rounds have no coordinates, so their country is tinted instead).
 
+- **Detail on zoom.** The page carries simplified outlines (~45 KB gzipped). Past 2.5× zoom the script fetches the full 1:50m outline of each country in view from `/map-detail/{key}.json` (`src/pages/map-detail/[key].json.ts`, one static file per country) and swaps it in.
 - Colours are the `--map-*` tokens: blue gradient ocean, white land, light grey borders, the same in both themes.
 - Every track needs `lat`/`lng` (`npm run check` fails otherwise).
 - Series pages pass `wheelZoom={false}` so the wheel scrolls the page (Ctrl/⌘ + wheel still zooms).

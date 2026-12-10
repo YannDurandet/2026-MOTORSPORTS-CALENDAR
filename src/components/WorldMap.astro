@@ -25,6 +25,7 @@ interface Props {
 }
 
 const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const countries = mapCountries();
 const byCountry = new Map<string, Array<MapPin | MapEntry>>();
@@ -44,7 +45,7 @@ const projected = pins
   .sort((a, b) => Number(!!b.muted) - Number(!!a.muted));
 ---
 
-<div class="wm" id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'}>
+<div class="wm" id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
   <div class="wm-stage">
     <svg
       class:list={['wm-svg', { 'wm-labelled': labelled }]}
@@ -58,12 +59,13 @@ const projected = pins
               class="wm-country wm-has"
               d={c.d}
               data-country={c.code}
+              data-key={c.key}
               data-box={c.box.join(',')}
               tabindex="0"
               role="button"
               aria-label={`${countryName(c.code)}: ${byCountry.get(c.code)!.length} ${labelled ? 'rounds' : 'tracks'}`}
             />
-          : <path class="wm-country" d={c.d} aria-hidden="true" />)}
+          : <path class="wm-country" d={c.d} data-key={c.key} data-box={c.box.join(',')} aria-hidden="true" />)}
       </g>
       <g class="wm-pins">
         {projected.map(p => (
@@ -140,10 +142,32 @@ const projected = pins
       const h = w * H / W;
       return { w, x: Math.min(W - w, Math.max(0, v.x)), y: Math.min(H - h, Math.max(0, v.y)) };
     };
+    // Detailed outlines: past 2.5× zoom, fetch the full-detail shape of each
+    // country in view (once each) and swap it in.
+    const outlines = [...root.querySelectorAll<SVGPathElement>('.wm-country[data-key]')];
+    const loaded = new Set<string>();
+    let detailTimer = 0;
+    const loadDetail = () => {
+      if (view.w > W / 2.5) return;
+      const vx1 = view.x + view.w, vy1 = view.y + view.w * H / W;
+      for (const el of outlines) {
+        const key = el.dataset.key!;
+        if (loaded.has(key)) continue;
+        const [x0, y0, x1, y1] = el.dataset.box!.split(',').map(Number);
+        if (x1 < view.x || x0 > vx1 || y1 < view.y || y0 > vy1) continue;
+        loaded.add(key);
+        fetch(`${root.dataset.detail}${key}.json`)
+          .then(r => (r.ok ? r.json() : null) as Promise<{ d?: string } | null>)
+          .then(j => { if (j?.d) el.setAttribute('d', j.d); })
+          .catch(() => loaded.delete(key));
+      }
+    };
     const apply = (v: typeof view) => {
       view = clamp(v);
       svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
       svg.style.setProperty('--wm-s', String(Math.max(view.w / W, 0.12)));
+      clearTimeout(detailTimer);
+      detailTimer = window.setTimeout(loadDetail, 150);
     };
     const go = (target: typeof view) => {
       cancelAnimationFrame(anim);
