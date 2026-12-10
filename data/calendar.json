@@ -1152,6 +1152,7 @@
        {
         "date": "2026-04-19",
         "winner": "José Antonio Suárez",
+        "co_driver": "Alberto Iglesias",
         "manufacturer": "Škoda",
         "country": "ES"
        }
@@ -2038,6 +2039,7 @@
        {
         "date": "2026-05-24",
         "winner": "Mikko Heikkilä",
+        "co_driver": "Kristian Temonen",
         "manufacturer": "Škoda",
         "country": "FI"
        }
@@ -3571,6 +3573,7 @@
        {
         "date": "2026-07-20",
         "winner": "Joey Logano",
+        "team": "Team Penske",
         "country": "US"
        }
       ],
@@ -3586,7 +3589,9 @@
       "results": [
        {
         "date": "2026-07-19",
-        "winner": "Flynt Schuring"
+        "winner": "Flynt Schuring",
+        "team": "Schumacher CLRT",
+        "country": "NL"
        }
       ],
       "date": "2026-07-19T10:00:00+02:00",
@@ -3727,10 +3732,10 @@
       "results": [
        {
         "date": "2026-07-26",
-        "winner": "Teemu SUNINEN",
-        "co_driver": "Antti HAAPALA",
-        "country": "FI",
-        "team": "Skoda"
+        "winner": "Teemu Suninen",
+        "co_driver": "Antti Haapala",
+        "manufacturer": "Škoda",
+        "country": "FI"
        }
       ],
       "date": "2026-07-26T14:00:00+02:00",
@@ -3763,6 +3768,7 @@
        {
         "date": "2026-07-26",
         "winner": "Marcus Amand",
+        "team": "BWT Lechner Racing",
         "country": "FI"
        }
       ],
@@ -3792,10 +3798,10 @@
       "results": [
        {
         "date": "2026-08-02",
-        "winner": "S. Pajari",
-        "co_driver": "M. Salminen",
-        "country": "FI",
-        "team": "Toyota"
+        "winner": "Sami Pajari",
+        "co_driver": "Marko Salminen",
+        "manufacturer": "Toyota",
+        "country": "FI"
        }
       ]
      },
@@ -3857,10 +3863,13 @@
       "shortName": "RUHR-POKAL 6H",
       "results": [
        {
-        "date": "2026-08-02",
-        "winner": "Aron Ralf & Luca Stolz",
-        "country": "EE",
-        "team": "Winward Racing"
+        "date": "2026-08-01",
+        "winners": [
+         "Ralf Aron",
+         "Luca Stolz"
+        ],
+        "team": "Winward Racing",
+        "country": "EE"
        }
       ]
      },
@@ -4045,8 +4054,8 @@
         "date": "2026-08-16",
         "winner": "A. Brezik",
         "co_driver": "Z. Belak",
-        "country": "CZ",
-        "team": "Skoda"
+        "manufacturer": "Škoda",
+        "country": "CZ"
        }
       ]
      },
@@ -4111,10 +4120,24 @@
       "shortName": "SNETTERTON",
       "results": [
        {
+        "race_label": "Race 1 (Rd 5)",
         "date": "2026-08-16",
-        "winner": "R. Collard",
-        "country": "GB",
-        "team": "Barwell Motorsports"
+        "winners": [
+         "Marc Warren",
+         "Jack Brown"
+        ],
+        "team": "Optimum Motorsport",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race 2 (Rd 6)",
+        "date": "2026-08-16",
+        "winners": [
+         "Ben Barnicoat",
+         "Morgan Tillbrook"
+        ],
+        "team": "Optimum Motorsport",
+        "country": "GB"
        }
       ]
      }
@@ -5332,6 +5355,7 @@
         "race_label": "Race 2",
         "date": "2026-10-04",
         "winner": "Viktor Andersson",
+        "team": "SP Compétition",
         "country": "SE"
        },
        {
@@ -6284,16 +6308,24 @@
        {
         "race_label": "Race 1",
         "date": "2026-11-14",
-        "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
-        "country": "IT",
-        "team": "AF Corse"
+        "winners": [
+         "Luis Pérez Companc",
+         "Yifei Ye",
+         "Nicklas Nielsen"
+        ],
+        "team": "AF Corse",
+        "country": "IT"
        },
        {
         "race_label": "Race 2",
         "date": "2026-11-15",
-        "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
-        "country": "IT",
-        "team": "AF Corse"
+        "winners": [
+         "Luis Pérez Companc",
+         "Yifei Ye",
+         "Nicklas Nielsen"
+        ],
+        "team": "AF Corse",
+        "country": "IT"
        }
       ]
      }
@@ -6870,9 +6902,9 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Mexico City E-Prix",
-      "time": "RACE: <span class=\"hl\">21:00</span>",
+      "time": "RACE: <span class=\"hl\">22:05</span>",
       "track": "mexico-fe.svg",
-      "date": "2027-01-16T21:00:00+01:00",
+      "date": "2027-01-16T22:05:00+01:00",
       "shortName": "MEXICO CITY"
      },
      {
@@ -7146,7 +7178,7 @@
       "tag": "FORMULA 1",
       "title": "Bahrain GP",
       "sprint": true,
-      "time": "RACE: TBC",
+      "time": "SPRINT: <span class=\"hl\">13:00</span> • QUALI: <span class=\"hl\">17:00</span> • RACE: <span class=\"hl\">16:00</span>",
       "track": "bahrain.svg",
       "sub": [
        {
@@ -7267,7 +7299,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Saudi Arabian GP",
-      "time": "RACE: TBC",
+      "time": "QUALI: <span class=\"hl\">18:00</span> • RACE: <span class=\"hl\">19:00</span>",
       "track": "jeddah-fe.svg",
       "sub": [
        {
@@ -7281,7 +7313,7 @@
         "detail": "RACES: TBC"
        }
       ],
-      "date": "2027-03-21T18:00:00+01:00",
+      "date": "2027-03-21T19:00:00+01:00",
       "shortName": "SAUDI ARABIA",
       "start": "2027-03-19",
       "end": "2027-03-21"
@@ -7345,7 +7377,7 @@
       "tag": "FORMULA 1",
       "title": "Australian GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">06:00</span> • RACE: <span class=\"hl\">05:00</span>",
+      "time": "SPRINT: <span class=\"hl\">03:00</span> • QUALI: <span class=\"hl\">07:00</span> • RACE: <span class=\"hl\">07:00</span>",
       "track": "albert-park.svg",
       "sub": [
        {
@@ -7359,7 +7391,7 @@
         "detail": "RACES: TBC"
        }
       ],
-      "date": "2027-04-04T05:00:00+02:00",
+      "date": "2027-04-04T07:00:00+02:00",
       "shortName": "AUSTRALIA",
       "start": "2027-04-02",
       "end": "2027-04-04"
@@ -7449,9 +7481,9 @@
       "tag": "FORMULA 1",
       "title": "Japanese GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">07:00</span> • RACE: <span class=\"hl\">07:00</span>",
+      "time": "SPRINT: <span class=\"hl\">04:00</span> • QUALI: <span class=\"hl\">08:00</span> • RACE: <span class=\"hl\">08:00</span>",
       "track": "suzuka.svg",
-      "date": "2027-04-11T07:00:00+02:00",
+      "date": "2027-04-11T08:00:00+02:00",
       "shortName": "JAPAN",
       "start": "2027-04-09",
       "end": "2027-04-11"
@@ -7583,9 +7615,9 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Chinese GP",
-      "time": "SPRINT: <span class=\"hl\">04:00</span> • QUALI: <span class=\"hl\">08:00</span> • RACE: <span class=\"hl\">08:00</span>",
+      "time": "QUALI: <span class=\"hl\">10:00</span> • RACE: <span class=\"hl\">09:00</span>",
       "track": "shanghai.svg",
-      "date": "2027-04-18T08:00:00+02:00",
+      "date": "2027-04-18T09:00:00+02:00",
       "shortName": "CHINA",
       "start": "2027-04-16",
       "end": "2027-04-18"
@@ -7750,7 +7782,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Miami GP",
-      "time": "SPRINT: <span class=\"hl\">18:00</span> • QUALI: <span class=\"hl\">22:00</span> • RACE: <span class=\"hl\">22:00</span>",
+      "time": "QUALI: <span class=\"hl\">22:00</span> • RACE: <span class=\"hl\">22:00</span>",
       "track": "miami.svg",
       "date": "2027-05-02T22:00:00+02:00",
       "shortName": "MIAMI",
@@ -7999,7 +8031,7 @@
       "tag": "FORMULA 1",
       "title": "Canadian GP",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">18:00</span> • QUALI: <span class=\"hl\">22:00</span> • RACE: <span class=\"hl\">22:00</span>",
+      "time": "SPRINT: <span class=\"hl\">18:00</span> • QUALI: <span class=\"hl\">22:00</span> • RACE: <span class=\"hl\">21:00</span>",
       "track": "montreal.svg",
       "sub": [
        {
@@ -8013,7 +8045,7 @@
         "detail": "RACES: TBC"
        }
       ],
-      "date": "2027-05-23T22:00:00+02:00",
+      "date": "2027-05-23T21:00:00+02:00",
       "shortName": "CANADA",
       "start": "2027-05-21",
       "end": "2027-05-23"
@@ -8170,7 +8202,7 @@
       "tag": "FORMULA 1",
       "title": "Monaco GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">12:00</span> • QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "monaco.svg",
       "sub": [
        {
@@ -8352,9 +8384,9 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Portuguese GP",
-      "time": "RACE: TBC",
+      "time": "QUALI: <span class=\"hl\">17:00</span> • RACE: <span class=\"hl\">16:00</span>",
       "track": "portimao.svg",
-      "date": "2027-06-20T15:00:00+02:00",
+      "date": "2027-06-20T16:00:00+02:00",
       "shortName": "PORTUGAL",
       "start": "2027-06-18",
       "end": "2027-06-20"
@@ -8565,7 +8597,7 @@
       "tag": "FORMULA 1",
       "title": "British GP",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">13:00</span> • QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">16:00</span>",
+      "time": "SPRINT: <span class=\"hl\">13:00</span> • QUALI: <span class=\"hl\">17:00</span> • RACE: <span class=\"hl\">16:00</span>",
       "track": "silverstone.svg",
       "sub": [
        {
@@ -8685,7 +8717,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Austrian GP",
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "red-bull-ring.svg",
       "sub": [
        {
@@ -8852,7 +8884,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Belgian GP",
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "spa.svg",
       "date": "2027-07-25T15:00:00+02:00",
       "shortName": "BELGIUM",
@@ -8924,7 +8956,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Hungarian GP",
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "hungaroring.svg",
       "date": "2027-08-01T15:00:00+02:00",
       "shortName": "HUNGARY",
@@ -9284,7 +9316,7 @@
       "tag": "FORMULA 1",
       "title": "Italian GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">12:00</span> • QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "monza.svg",
       "sub": [
        {
@@ -9407,7 +9439,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Spanish GP (Madrid)",
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "QUALI: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
       "track": "madrid-f1.svg",
       "sub": [
        {
@@ -9549,7 +9581,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Azerbaijan GP",
-      "time": "QUALI: <span class=\"hl\">13:00</span> • RACE: <span class=\"hl\">13:00</span>",
+      "time": "QUALI: <span class=\"hl\">14:00</span> • RACE: <span class=\"hl\">13:00</span>",
       "track": "baku.svg",
       "sub": [
        {
@@ -9636,7 +9668,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Turkish GP",
-      "time": "RACE: TBC",
+      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
       "track": "istanbul-park.svg",
       "sub": [
        {
@@ -9773,7 +9805,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Singapore GP",
-      "time": "SPRINT: <span class=\"hl\">11:00</span> • QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
+      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
       "track": "singapore.svg",
       "date": "2027-10-10T14:00:00+02:00",
       "shortName": "SINGAPORE",
@@ -9914,9 +9946,9 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "United States GP (Austin)",
-      "time": "QUALI: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">21:00</span>",
+      "time": "QUALI: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">22:00</span>",
       "track": "cota-f1.svg",
-      "date": "2027-10-24T21:00:00+02:00",
+      "date": "2027-10-24T22:00:00+02:00",
       "shortName": "USA (AUSTIN)",
       "start": "2027-10-22",
       "end": "2027-10-24"
@@ -9972,7 +10004,7 @@
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "Mexico City GP",
-      "time": "QUALI: <span class=\"hl\">22:00</span> • RACE: <span class=\"hl\">21:00</span>",
+      "time": "QUALI: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">21:00</span>",
       "track": "mexico.svg",
       "sub": [
        {
@@ -10049,7 +10081,7 @@
       "tag": "FORMULA 1",
       "title": "São Paulo GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">18:00</span> • RACE: <span class=\"hl\">18:00</span>",
+      "time": "SPRINT: <span class=\"hl\">15:00</span> • QUALI: <span class=\"hl\">19:00</span> • RACE: <span class=\"hl\">18:00</span>",
       "track": "interlagos.svg",
       "date": "2027-11-07T18:00:00+01:00",
       "shortName": "BRAZIL",
@@ -10198,7 +10230,7 @@
       "tag": "FORMULA 1",
       "title": "Qatar GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">19:00</span> • RACE: <span class=\"hl\">17:00</span>",
+      "time": "SPRINT: <span class=\"hl\">15:00</span> • QUALI: <span class=\"hl\">19:00</span> • RACE: <span class=\"hl\">17:00</span>",
       "track": "lusail.svg",
       "sub": [
        {
@@ -10222,7 +10254,7 @@
       "tag": "FORMULA 1",
       "title": "Abu Dhabi GP",
       "sprint": true,
-      "time": "QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
+      "time": "SPRINT: <span class=\"hl\">11:00</span> • QUALI: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
       "track": "yas-marina.svg",
       "sub": [
        {

@@ -1,6 +1,6 @@
 # Code Audit Status
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 What is still open after the November 2026 code audit. The audit found 95
 issues (F-001 … F-095); 84 are fixed, in the same merge as this file. The full
@@ -45,7 +45,13 @@ lists them.
       events now show up in `npm run results:gaps` and need their real results.
 - [ ] **F-089** 24 raced events have a different number of results than the races
       their row announces.
-- [ ] **F-091** 18 result rows are incomplete or the wrong shape for their series.
+- [x] **F-091** 18 result rows were incomplete or the wrong shape for their series.
+      Fixed 2026-12-10: missing co-drivers (ERC Andalusia, Scandinavia) and teams
+      (PSC Spa, Budapest, NASCAR North Wilkesboro, TCR Korea R2) looked up; rally
+      rows moved `team` to `manufacturer`; endurance rows moved `winner` to a
+      `winners` array. BGT Snetterton carried Collard's Donington win: replaced with
+      its two real races (both Optimum McLaren). NLS4 2026 stays without a winner
+      (abandoned, it has a note). `npm run check` (`result-shape`) now enforces it.
 - [ ] **F-092** 31 winner names are written two ways (initials, accents, spelling).
 - [ ] **F-060** standings totals disagree with the calendar for six series, and two
       series have tables at different rounds.

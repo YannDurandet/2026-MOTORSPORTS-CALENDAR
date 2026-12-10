@@ -225,7 +225,11 @@ The broadcaster list on `/watch` and in each series' "How to Watch" block follow
 - The wording of the popup is a promise to visitors and is mirrored in section 3 of `src/pages/legal/privacy.astro`. Change both together.
 
 ## Affiliate links
-`src/lib/affiliates.ts` holds the Awin merchant IDs and `buildAwinLink()`. All outbound partner links go through it, so the `PUBLIC_AFFILIATE_LINKS_ENABLED` kill switch and the `clickref` convention hold everywhere. Default is off: links render as plain untracked URLs.
+`src/lib/affiliates.ts` holds both networks. All outbound partner links go through it, so the kill switches and the placement-tag convention (`track-{slug}-{brand}`, `event-{slug}-{brand}`) hold everywhere.
+
+- **Travelpayouts** (`buildTpLink()`, `TP_PROGRAMS`): the Plan Your Trip card's tours, car hire, transfer and eSIM rows. Marker 803849, project 598959. On by default; `PUBLIC_TRAVELPAYOUTS_ENABLED=false` (GitHub Actions variable) turns it off. Add a brand to `TP_PROGRAMS` only once it is "Available" for the Dord project in the Travelpayouts dashboard; its `p` and `campaign_id` come from a link made there (Tools → Links → Full link). Booking.com, GetYourGuide, Viator and DiscoverCars are locked until Travelpayouts reviews the site's traffic (it asks for three steady months), so the hotel row is a plain Booking.com link.
+- **Awin** (`buildAwinLink()`, `MERCHANTS`): Motorsport Tickets on event pages only. Off unless `PUBLIC_AFFILIATE_LINKS_ENABLED=true`; the 2026 applications were declined.
+- The separate Travelpayouts script in `BaseLayout.astro` loads only after cookie consent; it and the links are both described in section 6 of `src/pages/legal/privacy.astro`. Change them together.
 
 ## SEO (Bing Webmaster Tools)
 - **Titles ≤ 60 characters.** Pass candidates, most to least descriptive, through `fitTitle()` in `src/lib/seo.ts`. Any new template needs it, embed pages included (`/embed/imsa` was 67 characters before). Bing reports "Title too long" per page.

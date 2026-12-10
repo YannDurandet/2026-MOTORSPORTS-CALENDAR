@@ -118,6 +118,15 @@ export const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;          // "15:00"
 export const DURATION_RE = /^(\d+h(\d{2})?|\d+min)$/;         // "2h40", "6h", "45min"
 export const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;              // "2026-11-22"
 export const HTTPS_RE = /^https:\/\/\S+$/;
+// Result row shape per series (code audit F-091). Rally rows name the
+// co-driver and the manufacturer; endurance rows list the crew in `winners`;
+// every other series has one `winner` and a `team`. Read by results-sync.mjs
+// (results:apply) and check-data.mjs (result-shape).
+export const RALLY_SERIES = new Set(['wrc', 'erc']);
+export const MULTI_DRIVER_SERIES = new Set(['wec', 'imsa', 'igtc', 'elms', 'gtwce', 'gtwca', 'nls', 'h24eu', 'bgt', 'asian-le-mans']);
+// Series whose rows have never carried a team (Euro RX).
+export const NO_TEAM_SERIES = new Set(['eurx']);
+
 export const stripHtml = (html) => String(html ?? '').replace(/<[^>]*>/g, '');
 
 /** UTC day number of an ISO date ("2026-03-08…" → ms), for date arithmetic. */
