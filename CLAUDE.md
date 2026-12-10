@@ -99,6 +99,8 @@ Beyond `series`/`tag`/`title`/`time`/`track`/`date`/`shortName`:
 - `races` — `[{ label: "R1", time: "SAT: <span class=\"hl\">17:00</span>" }]`: one line per race in the expanded row, for a weekend whose races aren't described by `sessions` (ignored when `sessions` is set).
 - `sub[].round` / `sub[].day` / `sub[].time` — extend a support-series row (`"Rd 5"`, `"SUN"`, `"10:00"`) so it gets its own time chip. `time` needs a `day`. A `badge` key with no `.b-{key}` rule in `global.css` renders without a background.
 
+**One-off events** (Race of Champions, Dakar, Isle of Man TT, Pikes Peak, Goodwood Festival of Speed, Macau GP) use `"series": "oneoff"`, tag `ONE-OFF`. It is registered like a series (seriesContent, tokens, labels) but its category is `Special Events`, so it stays off the `/series` grid and out of the championship count in `gen:season`. A one-off with no track entry uses `tbc.svg` + `venue`.
+
 `data/seasons.json` holds per-series, per-season notes (summary, what changed, status) rendered on `/series/{slug}/{year}`. Optional: a season page without notes shows its rounds only.
 
 ## SVG naming convention
@@ -206,6 +208,12 @@ Dark is the base and the default; light is an override block, so adding light mo
 
 ## Home calendar (Week Card / Event Row)
 `src/components/EventRow.astro` + `src/styles/calendar.css` implement the Figma **Event Row** and **Week Card** components. Styles are scoped to `.cal-v2` (the calendar container) so shared `.card` / `.event` / `.tag` rules on other pages are unaffected. The calendar follows `DEFAULT_CALENDAR_YEAR`, not the visitor's clock: `index.astro` writes it as `data-season` on `#calendar-container`, and `main.js` files every earlier month under "View Past Events" and puts any later season behind the preview toggle (rules in `src/client/calendarDates.js`, tested by `npm run test:dates`). The "Not yet available for {season}" note above the filters is built by `seriesMissingSeason()` from the data (series that raced before the season and have no round in it): never edit it by hand. `main.js` depends on these hooks — keep them: `.card`, `.c-head` (text must end with the week's date range, it is parsed), `.event[data-series]` (filters), `.meta-time > .hl` (timezone conversion, including the time chip), `.ev-toggle` / `.ev-panel` (expand), `.focus-btn` (week focus switch), `data-ts` (live state).
+
+## The Next Big Thing banner (home)
+`src/components/NextBigThing.astro`, at the top of `<main>` on `/`. It shows the biggest event starting in the next 28 days, picked at build time (daily rebuild) from `data/nextBigThing.json`: `{ event: "{year}/{slug}", image, why, title? }`, one entry per big event. Date, venue, start time, map and flag come from the event in `calendar.json`, so nothing here changes when a time is published.
+
+- **Backgrounds** are Yann's Figma frames, exported as PNG to `design/next-big-thing/` on his machine and converted to `public/assets/next-big-thing/{image}--large.webp` (1800×450) and `--mobile.webp` (900×450) with sharp (quality 78). The images carry no text or icon: the title, meta line, why-it-matters line, track map and flag are HTML on top. An event with no map (rally, `tbc.svg` venue) shows a large flag instead.
+- `npm run check` (`next-big-thing`) fails when a pick names no event page or is missing an image.
 
 ## Series card countdown (`/series`)
 Each card counts down to the series' next race, or reads OFF SEASON. The rule is `countdownTarget()` in `src/lib/offSeason.ts`: `series.json` already holds next year's rounds, so a finished series would otherwise count down to a March opener. A season that hasn't started yet and belongs to a later calendar year (Paris time) stays OFF SEASON until its opener is under 30 days away; once 1 January passes, or once any round of that season has run, it counts down. Seasons come from `seasonOf()`, so a series that starts before January (Formula E, Asian Le Mans) needs an entry in `CROSS_WINTER_SERIES` in `src/lib/season.ts`. A series with no 2027 rounds in `calendar.json` reads OFF SEASON after its last 2026 round, whatever the date.

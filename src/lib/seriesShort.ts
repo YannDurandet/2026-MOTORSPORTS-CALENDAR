@@ -9,7 +9,7 @@ const SHORT: Record<string, string> = {
   wsbk: 'WorldSBK', dtm: 'DTM', btcc: 'BTCC', supercars: 'Supercars', elms: 'ELMS',
   gtwce: 'GTWC Europe', gtwca: 'GTWC America', nls: 'NLS', igtc: 'IGTC', tcr: 'TCR World Tour',
   erc: 'ERC', h24eu: '24H Series', psc: 'Porsche Supercup', bgt: 'British GT',
-  eurx: 'Euro RX', 'asian-le-mans': 'Asian Le Mans',
+  eurx: 'Euro RX', 'asian-le-mans': 'Asian Le Mans', oneoff: 'One-Off Events',
 };
 
 export function seriesShort(slug: string, fallback?: string): string {

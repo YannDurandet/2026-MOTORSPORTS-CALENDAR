@@ -559,6 +559,11 @@ h2 {
     --edge: var(--asian-le-mans-c, var(--asian-le-mans));
 }
 
+.ev-oneoff {
+    border-color: var(--oneoff-c, var(--oneoff));
+    --edge: var(--oneoff-c, var(--oneoff));
+}
+
 /* The one series tag. Every page shows it at this size, so per-page rules
    below this only change layout (margin, shrink, underline), never the box. */
 .tag {
@@ -705,6 +710,11 @@ h2 {
 .t-asian-le-mans {
     background: var(--asian-le-mans); /* #D12F44 */
     color: var(--on-series); /* 4.57:1 WCAG AA */
+}
+
+.t-oneoff {
+    background: var(--oneoff); /* #A23BEC → #4B0FA8 */
+    color: var(--on-series); /* 4.8:1 WCAG AA at the light end */
 }
 
 .title {
@@ -1416,6 +1426,12 @@ a {
 .filter-asian-le-mans.active {
     border-color: var(--asian-le-mans-c, var(--asian-le-mans));
     background: var(--asian-le-mans-tint);
+    color: var(--text-strong);
+}
+
+.filter-oneoff.active {
+    border-color: var(--oneoff-c, var(--oneoff));
+    background: var(--oneoff-tint);
     color: var(--text-strong);
 }
 

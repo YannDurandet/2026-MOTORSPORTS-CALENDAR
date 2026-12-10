@@ -94,6 +94,11 @@
     "fg": "#fff",
     "edge": "#00B85C"
   },
+  "oneoff": {
+    "bg": "linear-gradient(135deg, #A23BEC 0%, #4B0FA8 100%)",
+    "fg": "#fff",
+    "edge": "#A23BEC"
+  },
   "psc": {
     "bg": "#cf9d40",
     "fg": "#000",

@@ -29,7 +29,9 @@ const CHECK_ONLY = parseArgs().has('--check');
 const season = defaultYear;   // imported from src/lib/season.ts via lib.mjs
 
 const calendar = readJson('data/calendar.json');
-const seriesContent = readJson('data/seriesContent.json');
+// `oneoff` (category "Special Events") groups stand-alone events such as the
+// Race of Champions and Dakar under one calendar key: not a championship.
+const seriesContent = readJson('data/seriesContent.json').filter(s => s.category !== 'Special Events');
 const tracks = readJson('data/tracks.json');
 
 // ── Event pages, with the slugs the site builds (src/lib/eventSlugs.js) ──────

@@ -21,6 +21,7 @@ SERIES_NAMES = {
     "igtc": "IGTC", "tcr": "TCR", "erc": "ERC",
     "h24eu": "24H Series", "bgt": "British GT", "eurx": "Euro RX",
     "psc": "Porsche Supercup", "asian-le-mans": "Asian Le Mans Series",
+    "oneoff": "One-Off Events",
 }
 
 PARIS_OFFSET = timedelta(hours=1)  # CET; close enough for weekly window

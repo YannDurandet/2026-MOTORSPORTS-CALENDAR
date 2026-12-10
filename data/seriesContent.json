@@ -3557,5 +3557,16 @@
       "x": "https://x.com/asianlemans",
       "yt": "https://www.youtube.com/@AsianLeMans"
     }
+  },
+  {
+    "slug": "oneoff",
+    "name": "One-Off Events",
+    "category": "Special Events",
+    "region": "Worldwide",
+    "tier": 1,
+    "tagline": "The big stand-alone events of the year that belong to no championship: Race of Champions, Dakar, the Isle of Man TT, Pikes Peak, Goodwood and Macau.",
+    "description": "Some of the most famous dates in motorsport are not rounds of any series. They run once a year under their own rules: a stadium shoot-out between champions in identical cars, a two-week rally-raid across two continents, a 60-kilometre road course on an island, a race to the summit of a 4,300-metre mountain, a hillclimb up a duke’s driveway and a street race in Macau that has launched Formula 1 careers since 1983. This page collects them in one calendar.",
+    "history": "The Isle of Man TT first ran in 1907, Pikes Peak in 1916, the Macau Grand Prix in 1954, the Dakar in 1978/79, the Race of Champions in 1988 and the Goodwood Festival of Speed in 1993. None of them crowns a season champion: each is a title worth winning on its own.",
+    "socials": {}
   }
 ]

@@ -1,0 +1,20 @@
+[
+ { "event": "2027/oneoff-race-of-champions", "image": "roc", "why": "The first Race of Champions in New Zealand: stars of F1, rally and NASCAR head to head in identical cars." },
+ { "event": "2027/imsa-rolex-24-at-daytona", "image": "rolex24", "why": "The year's first big race: 24 hours around the Daytona banking, GTP factory cars flat out." },
+ { "event": "2027/nascar-daytona-500", "image": "daytona500", "why": "NASCAR's Super Bowl, and the race that opens its season." },
+ { "event": "2027/f1-bahrain-gp", "image": "bahrain", "title": "Bahrain GP: F1 is back", "why": "Lights out on the 2027 season: the first real answer on who's fast." },
+ { "event": "2027/f1-japanese-gp", "image": "japan", "why": "Suzuka's figure of eight: the drivers' favourite track, and the race fans set alarms for." },
+ { "event": "2027/f1-miami-gp", "image": "miami", "why": "F1's showbiz weekend in Florida, sprint included." },
+ { "event": "2027/indycar-indianapolis-500", "image": "indy500", "why": "The Greatest Spectacle in Racing: 33 cars, 200 laps and a bottle of milk." },
+ { "event": "2027/f1-monaco-gp", "image": "monaco", "why": "The jewel of the calendar, where qualifying decides half the race." },
+ { "event": "2027/wec-24-hours-of-le-mans", "image": "lemans", "why": "The biggest race in the world: Hypercars from eight manufacturers, 24 hours flat out." },
+ { "event": "2027/f1-british-gp", "image": "britain", "why": "Home race for most of the grid, in front of 150,000 fans." },
+ { "event": "2027/wrc-rally-finland", "image": "finland", "why": "The Gravel Grand Prix: the fastest rally on earth, and the jumps are the show." },
+ { "event": "2027/motogp-british-grand-prix", "image": "motogp-britain", "title": "MotoGP British GP", "why": "MotoGP at Silverstone as the title fight takes shape." },
+ { "event": "2027/f1-italian-gp", "image": "monza", "why": "The Temple of Speed: slipstream battles in front of a sea of red." },
+ { "event": "2027/supercars-repco-bathurst-1000", "image": "bathurst", "title": "Bathurst 1000", "why": "Australia's Great Race: 1000 km up and down Mount Panorama." },
+ { "event": "2027/f1-united-states-gp-austin", "image": "austin", "title": "United States GP", "why": "The Americas swing starts and the title run-in begins." },
+ { "event": "2027/f1-las-vegas-gp", "image": "lasvegas", "why": "A night race down the Strip, deep in title-deciding territory." },
+ { "event": "2027/motogp-valencian-community-gp-finale", "image": "valencia", "title": "MotoGP Valencia finale", "why": "MotoGP's last race, where titles are often settled." },
+ { "event": "2027/f1-abu-dhabi-gp", "image": "abudhabi", "why": "The F1 season finale, under the lights at Yas Marina." }
+]
