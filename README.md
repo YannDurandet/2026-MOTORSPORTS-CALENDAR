@@ -35,7 +35,7 @@ src/         the site
   styles/      tokens.css (design tokens — the only place colours/sizes live) + page CSS
   assets/      source artwork (icons are generated from here)
 scripts/     Node tooling — see scripts/README.md; shared helpers in scripts/lib.mjs
-docs/        status docs (docs/track-map-status.md is generated; the rest are working notes)
+docs/        everything documented in git: status docs, queues/ (agent briefs), governance/ (see docs/README.md)
 workers/     the newsletter Cloudflare Worker (separate wrangler deploy)
 public/      served as-is: llms.txt, manifest, _redirects, sw.js, assets/
 db/          Turso subscriber schema (apply once by hand)

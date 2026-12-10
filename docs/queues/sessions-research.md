@@ -5,8 +5,8 @@ You are researching race-weekend session times for the DORD motorsport calendar
 
 ## Hard rules
 
-1. **Never edit `data/calendar.json`** or any file outside `agent-tasks/`. Write patches
-   to `agent-tasks/out/<series>-<event-slug>.json` and update `agent-tasks/sessions-queue.md`.
+1. **Never edit `data/calendar.json`** or any file outside `agent-tasks/` and `docs/queues/`. Write patches
+   to `agent-tasks/out/<series>-<event-slug>.json` and update `docs/queues/sessions-queue.md`.
 2. **No source, no row.** Every row needs `status` and an `https` `source`. If you cannot
    find the time on an allowed source, leave the row out. Never fill a time from memory,
    from "usual" schedules, or from last year.
@@ -61,7 +61,7 @@ A JSON array, one object per event. Matching is `series` + `title` + `weekLabel`
 
 ## Per event
 
-1. Take the next unchecked item in `agent-tasks/sessions-queue.md`.
+1. Take the next unchecked item in `docs/queues/sessions-queue.md`.
 2. Find an allowed source. Extract every session you can **verify**, for the main series and
    for each support badge listed on the event.
 3. Convert each time with `scripts/tz.mjs`. Write the patch file.

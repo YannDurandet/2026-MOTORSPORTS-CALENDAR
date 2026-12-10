@@ -1,6 +1,6 @@
 # Code audit queue
 
-Read `agent-tasks/code-audit.md` and `CLAUDE.md` first. Phase 1 is read-only: write findings
+Read `docs/queues/code-audit.md` and `CLAUDE.md` first. Phase 1 is read-only: write findings
 to `agent-tasks/out/AUDIT.md`, one directory at a time, and tick each line when that
 directory's findings are written. Do not start Phase 3 until Yann has marked findings.
 
