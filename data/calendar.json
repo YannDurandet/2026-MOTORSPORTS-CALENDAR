@@ -1152,6 +1152,7 @@
        {
         "date": "2026-04-19",
         "winner": "José Antonio Suárez",
+        "co_driver": "Alberto Iglesias",
         "manufacturer": "Škoda",
         "country": "ES"
        }
@@ -2038,6 +2039,7 @@
        {
         "date": "2026-05-24",
         "winner": "Mikko Heikkilä",
+        "co_driver": "Kristian Temonen",
         "manufacturer": "Škoda",
         "country": "FI"
        }
@@ -3571,6 +3573,7 @@
        {
         "date": "2026-07-20",
         "winner": "Joey Logano",
+        "team": "Team Penske",
         "country": "US"
        }
       ],
@@ -3586,7 +3589,9 @@
       "results": [
        {
         "date": "2026-07-19",
-        "winner": "Flynt Schuring"
+        "winner": "Flynt Schuring",
+        "team": "Schumacher CLRT",
+        "country": "NL"
        }
       ],
       "date": "2026-07-19T10:00:00+02:00",
@@ -3727,10 +3732,10 @@
       "results": [
        {
         "date": "2026-07-26",
-        "winner": "Teemu SUNINEN",
-        "co_driver": "Antti HAAPALA",
-        "country": "FI",
-        "team": "Skoda"
+        "winner": "Teemu Suninen",
+        "co_driver": "Antti Haapala",
+        "manufacturer": "Škoda",
+        "country": "FI"
        }
       ],
       "date": "2026-07-26T14:00:00+02:00",
@@ -3763,6 +3768,7 @@
        {
         "date": "2026-07-26",
         "winner": "Marcus Amand",
+        "team": "BWT Lechner Racing",
         "country": "FI"
        }
       ],
@@ -3792,10 +3798,10 @@
       "results": [
        {
         "date": "2026-08-02",
-        "winner": "S. Pajari",
-        "co_driver": "M. Salminen",
-        "country": "FI",
-        "team": "Toyota"
+        "winner": "Sami Pajari",
+        "co_driver": "Marko Salminen",
+        "manufacturer": "Toyota",
+        "country": "FI"
        }
       ]
      },
@@ -3857,10 +3863,13 @@
       "shortName": "RUHR-POKAL 6H",
       "results": [
        {
-        "date": "2026-08-02",
-        "winner": "Aron Ralf & Luca Stolz",
-        "country": "EE",
-        "team": "Winward Racing"
+        "date": "2026-08-01",
+        "winners": [
+         "Ralf Aron",
+         "Luca Stolz"
+        ],
+        "team": "Winward Racing",
+        "country": "EE"
        }
       ]
      },
@@ -4045,8 +4054,8 @@
         "date": "2026-08-16",
         "winner": "A. Brezik",
         "co_driver": "Z. Belak",
-        "country": "CZ",
-        "team": "Skoda"
+        "manufacturer": "Škoda",
+        "country": "CZ"
        }
       ]
      },
@@ -4111,10 +4120,24 @@
       "shortName": "SNETTERTON",
       "results": [
        {
+        "race_label": "Race 1 (Rd 5)",
         "date": "2026-08-16",
-        "winner": "R. Collard",
-        "country": "GB",
-        "team": "Barwell Motorsports"
+        "winners": [
+         "Marc Warren",
+         "Jack Brown"
+        ],
+        "team": "Optimum Motorsport",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race 2 (Rd 6)",
+        "date": "2026-08-16",
+        "winners": [
+         "Ben Barnicoat",
+         "Morgan Tillbrook"
+        ],
+        "team": "Optimum Motorsport",
+        "country": "GB"
        }
       ]
      }
@@ -5332,6 +5355,7 @@
         "race_label": "Race 2",
         "date": "2026-10-04",
         "winner": "Viktor Andersson",
+        "team": "SP Compétition",
         "country": "SE"
        },
        {
@@ -6284,16 +6308,24 @@
        {
         "race_label": "Race 1",
         "date": "2026-11-14",
-        "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
-        "country": "IT",
-        "team": "AF Corse"
+        "winners": [
+         "Luis Pérez Companc",
+         "Yifei Ye",
+         "Nicklas Nielsen"
+        ],
+        "team": "AF Corse",
+        "country": "IT"
        },
        {
         "race_label": "Race 2",
         "date": "2026-11-15",
-        "winner": "Luis Pérez Companc / Yifei Ye / Nicklas Nielsen",
-        "country": "IT",
-        "team": "AF Corse"
+        "winners": [
+         "Luis Pérez Companc",
+         "Yifei Ye",
+         "Nicklas Nielsen"
+        ],
+        "team": "AF Corse",
+        "country": "IT"
        }
       ]
      }

@@ -14,6 +14,7 @@ import {
   ROOT, readText, readJson, collector, walkCalendar,
   defaultYear, parisClock, utcDay,
   DAYS, HHMM_RE, DURATION_RE, ISO_DATE_RE, stripHtml,
+  RALLY_SERIES, MULTI_DRIVER_SERIES, NO_TEAM_SERIES,
 } from './lib.mjs';
 
 const root = ROOT;
@@ -319,6 +320,37 @@ for (const [slug, tables] of Object.entries(standingsJson)) {
     }
   }
 }
+
+// ── (g2a) result rows have their series' shape ──────────────────────────────
+// Code audit F-091: endurance rows list the crew in `winners` (an array);
+// other series have one `winner`. Rally rows also need `co_driver` and a
+// `manufacturer` (not `team`); every other series needs a `team`. A row with a
+// `note` and no winner (an abandoned race) is allowed.
+check('result-shape', allEvents, ({ ev, week }) => {
+  const id = `[${ev.series}] "${ev.title}" (${week.label})`;
+  const multi = MULTI_DRIVER_SERIES.has(ev.series);
+  const rally = RALLY_SERIES.has(ev.series);
+  for (const r of ev.results ?? []) {
+    const at = `${id}${r.race_label ? ` ${r.race_label}` : ''}`;
+    if (!r.winner && !r.winners && r.note) continue;
+    if (multi) {
+      if (r.winner !== undefined) return `${at}: endurance results list the crew in "winners" (an array), not "winner"`;
+      if (!Array.isArray(r.winners) || !r.winners.length || !r.winners.every(n => typeof n === 'string' && n.trim())) return `${at}: "winners" must be a non-empty array of names`;
+    } else {
+      if (r.winners !== undefined) return `${at}: this series has one "winner", not "winners"`;
+      if (typeof r.winner !== 'string' || !r.winner.trim()) return `${at}: no "winner"`;
+    }
+    if (rally) {
+      if (!r.co_driver) return `${at}: rally results need "co_driver"`;
+      if (r.team !== undefined) return `${at}: rally results use "manufacturer", not "team"`;
+      if (!r.manufacturer) return `${at}: rally results need "manufacturer"`;
+    } else if (!NO_TEAM_SERIES.has(ev.series)) {
+      if (r.manufacturer !== undefined) return `${at}: "manufacturer" is for rally results; use "team"`;
+      if (!r.team) return `${at}: no "team"`;
+    }
+  }
+  return null;
+});
 
 // ── (g2b) `date` is Paris time and agrees with `time` ───────────────────────
 // Code audit F-057/F-058: the row shows `time`, while countdowns, the live
