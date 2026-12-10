@@ -11,9 +11,13 @@
  * map and flag are HTML on top. A rally or a venue with no map shows a large
  * flag instead.
  *
+ * On the home page it takes the place of the DORD banner (Banner.astro) while
+ * an event is near, with the DORD logo in the top-left corner; with no event
+ * it renders its `fallback` slot (index.astro passes <Banner />).
+ *
  * Which event shows is decided at build time (the site rebuilds daily); the
- * script below hides the banner once the event is over, in case a cached page
- * outlives it, and converts the start time to the visitor's time zone.
+ * script below converts the start time to the visitor's time zone and runs
+ * the countdown.
  */
 import picks from '../../data/nextBigThing.json';
 import { ALL_EVENTS, eventRange } from '../lib/events';
@@ -21,12 +25,18 @@ import { venueFor } from '../lib/venues';
 import { countryName, flagSrc, isoCountry } from '../lib/countries';
 import { isTimeTbc } from '../lib/tbc';
 import { dropFixedSize, stripTrackBackground } from '../lib/trackSvg';
+import logoRaw from '../assets/dord-logo.svg?raw';
 
 /** How far ahead an event starts showing. */
 const WINDOW_DAYS = 28;
 const DAY = 864e5;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Same lockup as Banner.astro, smaller, in the top-left corner.
+const logo = logoRaw
+  .replace('<svg ', '<svg class="nbt-logo" aria-hidden="true" focusable="false" ')
+  .replace(' width="726" height="171"', '')
+  .replace('fill="#F5F5F5"', 'fill="currentColor"');
 const svgRaw = import.meta.glob('/public/assets/tracks/maps/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 type Pick = { event: string; image: string; why: string; title?: string };
@@ -95,13 +105,17 @@ if (current) {
   };
 }
 ---
+{!view && <slot name="fallback" />}
 {view && (
-  <section class="nbt theme-dark" aria-labelledby="nbt-title" data-finish={view.finish}>
+  <section class="banner-container nbt theme-dark" aria-labelledby="nbt-title">
     <picture>
       <source media="(min-width: 768px)" srcset={`${base}/assets/next-big-thing/${view.image}--large.webp`} width="1800" height="450">
       <img src={`${base}/assets/next-big-thing/${view.image}--mobile.webp`} alt="" class="nbt-bg" width="900" height="450" loading="eager" decoding="async">
     </picture>
     <div class="nbt-scrim" aria-hidden="true"></div>
+    <a href={`${base}/`} class="nbt-brand" aria-label="DORD — The Department of Racing Drivers, home">
+      <Fragment set:html={logo} />
+    </a>
 
     <div class="nbt-body">
       <p class="nbt-kicker">The Next Big Thing</p>
@@ -134,39 +148,34 @@ if (current) {
 
   const section = document.querySelector<HTMLElement>('.nbt');
   if (section) {
-    if (Date.now() > Number(section.dataset.finish)) {
-      section.hidden = true;
-    } else {
-      const time = section.querySelector<HTMLElement>('.nbt-time');
-      if (time?.dataset.ts) {
-        const d = new Date(time.dataset.ts);
-        const day = d.toLocaleDateString('en-GB', { timeZone: USER_TIMEZONE, weekday: 'short' }).toUpperCase();
-        const hm = d.toLocaleTimeString('en-GB', { timeZone: USER_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });
-        time.textContent = `${day} ${hm}`;
-      }
-      const cd = section.querySelector<HTMLElement>('.nbt-countdown');
-      const target = cd?.dataset.ts ? Date.parse(cd.dataset.ts) : NaN;
-      const tick = () => {
-        if (!cd || Number.isNaN(target)) return;
-        const diff = target - Date.now();
-        if (diff <= 0) { cd.textContent = 'Under way'; return; }
-        const d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4);
-        cd.textContent = d > 0 ? `In ${d}d ${h}h ${m}m` : `In ${h}h ${m}m`;
-      };
-      tick();
-      setInterval(tick, 30e3);
+    const time = section.querySelector<HTMLElement>('.nbt-time');
+    if (time?.dataset.ts) {
+      const d = new Date(time.dataset.ts);
+      const day = d.toLocaleDateString('en-GB', { timeZone: USER_TIMEZONE, weekday: 'short' }).toUpperCase();
+      const hm = d.toLocaleTimeString('en-GB', { timeZone: USER_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });
+      time.textContent = `${day} ${hm}`;
     }
+    const cd = section.querySelector<HTMLElement>('.nbt-countdown');
+    const target = cd?.dataset.ts ? Date.parse(cd.dataset.ts) : NaN;
+    const tick = () => {
+      if (!cd || Number.isNaN(target)) return;
+      const diff = target - Date.now();
+      if (diff <= 0) { cd.textContent = 'Under way'; return; }
+      const d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4);
+      cd.textContent = d > 0 ? `In ${d}d ${h}h ${m}m` : `In ${h}h ${m}m`;
+    };
+    tick();
+    setInterval(tick, 30e3);
   }
 </script>
 
 <style>
+  /* Outer size and gutters come from .banner-container (global.css), like the DORD banner. */
   .nbt {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
-    border-radius: var(--radius-2xl);
-    margin: 24px 0 8px;
-    min-height: 340px;
+    line-height: normal;
+    min-height: 360px;
     display: flex;
     color: var(--text-heading);
     background: var(--brand-blue);
@@ -190,6 +199,16 @@ if (current) {
     width: 62%;
     padding: 24px;
   }
+  .nbt-brand {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 2;
+    color: var(--brand-logo);
+    line-height: 0;
+  }
+  .nbt-brand:focus-visible { outline: 2px solid var(--brand-logo); outline-offset: 4px; }
+  .nbt-brand :global(.nbt-logo) { width: 110px; height: auto; }
   .nbt-kicker {
     margin: 0;
     font-family: var(--font-mono);
@@ -208,6 +227,10 @@ if (current) {
     font-size: var(--fs-2xl-3);
     line-height: 1.15;
     text-transform: uppercase;
+    /* Plain white on the art, not the gradient h2s get in global.css. */
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    padding-right: 0;
   }
   .nbt-title a { color: inherit; text-decoration: none; }
   /* The whole banner is the link's hit area. */
@@ -261,11 +284,13 @@ if (current) {
     .nbt-art { top: 20px; right: 20px; transform: none; }
     .nbt-map { width: 30%; }
     .nbt-bigflag { width: 22%; }
-    .nbt-body { padding-top: 120px; }
+    .nbt-body { padding-top: 130px; }
   }
   @media (min-width: 768px) {
-    .nbt { min-height: clamp(260px, 22vw, 400px); }
-    .nbt-body { padding: 24px 40px; }
+    .nbt { aspect-ratio: 4 / 1; min-height: 300px; }
+    .nbt-body { padding: 64px 40px 24px; }
+    .nbt-brand { top: 28px; left: 40px; }
+    .nbt-brand :global(.nbt-logo) { width: 150px; }
     .nbt-title { font-size: var(--fs-3xl); }
   }
 </style>
