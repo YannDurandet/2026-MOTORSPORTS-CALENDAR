@@ -1,6 +1,6 @@
 # Sessions queue
 
-Read `agent-tasks/sessions-research.md` first. Work top to bottom. Tick `[x]` when the patch
+Read `docs/queues/sessions-research.md` first. Work top to bottom. Tick `[x]` when the patch
 passes the dry run. Mark `[~] blocked YYYY-MM-DD <reason>` when no allowed source has it yet.
 
 Run summary (write here when you stop):

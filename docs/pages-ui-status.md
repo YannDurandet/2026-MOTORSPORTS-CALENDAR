@@ -39,7 +39,7 @@ Monaco / Silverstone / Lusail / Balaton track pages, a 2027 event page
 - **Session times** — the "Your time" row was removed from the world-clock
   table (script and CSS too).
 - **Newsletter card** — now the brand banner background
-  (`assets/brand/banner-bg--large.webp` / `--mobile.webp`, `theme-dark` +
+  (`assets/brand/banner-bg--large--v2.webp` / `--mobile.webp`, `theme-dark` +
   scrim, same image as the homepage header) with the shared
   `NewsletterForm.astro` inline: sign-up without leaving the page.
 - **Getting There** — the `affiliate_hooks` keyword bubbles are no longer

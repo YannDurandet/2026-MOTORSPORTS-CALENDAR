@@ -71,7 +71,7 @@ A track with a `layouts` array carries `length`, `turns`, `lapRecord` and `fia` 
 - `lapRecord` is `{ time: "m:ss.mmm", driver, series, year }`. Give the record of the layout as it is today (Brands Hatch's 1986 F1 lap is on the old layout), with the record's own series (`Formula E`, `MotoGP`, `WorldSBK`).
 
 ### `fia`
-`{ "grade": "1", "pole": "Left" }` from the FIA's list of licensed circuits (`agent-tasks/reference documents/circuits_fia20260331_0.pdf`, updated 2026-03-31). Optional: a track the FIA doesn't list has none, and nothing is made up for it. Rendered by the FIA Grade and Pole Position cells in the specs grid of `/tracks/[slug]`.
+`{ "grade": "1", "pole": "Left" }` from the FIA's list of licensed circuits (`agent-tasks/reference documents/circuits_fia20260331_0.pdf`, local only: not in git; updated 2026-03-31). Optional: a track the FIA doesn't list has none, and nothing is made up for it. Rendered by the FIA Grade and Pole Position cells in the specs grid of `/tracks/[slug]`.
 
 - **A grade belongs to a layout.** A single-layout track carries `fia` on the track; a track with `layouts` carries it on each layout the FIA lists (Silverstone GP is Grade 1, the National loop Grade 2), and the page swaps the cell with the layout buttons. `npm run check` rejects `fia` on a track that has layouts.
 - `grade` is one of `1 2 3 3E 3R 4 6A 6R 6RW FE`. `pole` is `Left` or `Right` and is **omitted** when the FIA gives none (Arlington, The Bend, Lousada).
@@ -149,6 +149,8 @@ Some venues use multiple SVG files for different series (e.g. Daytona, Barcelona
 The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` groups inside the SVG to highlight the active layout.
 
 ## Status docs
+**Where notes live:** everything in git is under `docs/` (index: `docs/README.md`); `docs/queues/` holds the agent briefs and run logs. `agent-tasks/` is gitignored local scratch (raw agent output, `research-2027/`, SEO reports, reference PDFs): never make a tracked file depend on it.
+
 - `docs/track-map-status.md` — SVG inventory: what's on disk, what's browser-mapped, what's still missing (including calendar events drawn on `tbc.svg`, read from `calendar.json`). Generated: run `npm run gen:map-status` whenever you add an SVG (step 3 above); `npm run check` fails when it is stale.
   Its last section, "FIA Licensed Circuits — Cross-check", is the exception: it is written by hand from the FIA PDF and `gen:map-status` carries it over untouched. It lists the FIA layouts matched to a drawn SVG (A), FIA layouts of tracks we have with no SVG (B), the FIA venues that are **not** in `tracks.json` (C: 63 venues, deliberately not added yet) and tracks with no FIA row (D). When you add a part-C venue to `tracks.json`, move its row into A or B: `npm run check` fails while a part-C slug exists in `tracks.json`. Redo the section when the FIA publishes a new list.
 - `docs/event-track-pages-status.md` — 2027 research merge status. Its "Track data gaps" block is generated: it lists which optional `tracks.json` fields are empty, per field and per track. Run `npm run gen:track-gaps` after editing `tracks.json`; `npm run check` fails when it is stale.

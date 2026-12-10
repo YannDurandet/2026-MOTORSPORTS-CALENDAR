@@ -88,7 +88,8 @@ in governance round 3 (deletion over accumulation — recoverable from git histo
 ## Not code
 
 - `dist/**/*.mjs` — Astro build output (gitignored; `npm run clean` removes it).
-- `agent-tasks/` — gitignored scratch from agent runs (audits, one-off fix
-  scripts); safe to delete.
+- `agent-tasks/` — gitignored local scratch from agent runs (patches, audit evidence,
+  2027 research, SEO reports, the FIA PDF). Not in git, so back it up before deleting.
+  Tracked notes live in `docs/` (index: `docs/README.md`).
 - `astro.config.mjs` — the Astro config, lives at the root.
 - Browser JavaScript lives in `src/client/` (not here — this folder is Node tooling).

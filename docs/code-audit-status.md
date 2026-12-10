@@ -5,7 +5,7 @@ _Last updated: 2026-11-19_
 What is still open after the November 2026 code audit. The audit found 95
 issues (F-001 … F-095); 84 are fixed, in the same merge as this file. The full
 evidence for every finding is in `agent-tasks/out/AUDIT.md` and the run log in
-`agent-tasks/code-queue.md` (both outside git: `agent-tasks/` is ignored).
+`docs/queues/code-queue.md` (the evidence file is local only: `agent-tasks/` is gitignored).
 
 Tick items here as they are done, and delete the file once every box is ticked.
 

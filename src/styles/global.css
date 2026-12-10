@@ -234,7 +234,7 @@ h2 {
     font-size: var(--fs-sm);
     color: var(--text-muted);
     line-height: 1.6;
-    margin: 10px 0 0;
+    margin: 10px auto 0;
     max-width: 560px;
 }
 
