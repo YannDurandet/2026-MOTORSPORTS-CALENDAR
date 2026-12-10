@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Banner from '../components/Banner.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import CountryDialog from '../components/CountryDialog.astro';
@@ -98,9 +99,10 @@ const howToWatchBySeries: Record<string, any> = Object.fromEntries(
     <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Watch', '/watch']))} />
   </Fragment>
 
+  <Banner />
   <header>
     <div class="header--left">
-      <h1>Watch This<br>Weekend</h1>
+      <h1>Watch This <br>Weekend</h1>
       <p class="watch-subtitle meta" id="watch-subtitle">{buildSubtitle}</p>
       <Nav activePage="watch" />
     </div>
@@ -395,6 +397,13 @@ if (!isEmpty && getChoice().state === 'undecided') openCountryDialog();
 .watch-empty {
   padding: 48px 0 32px;
   text-align: center;
+}
+
+/* The schedule reads row by row from the title's left edge, but the "no racing"
+   message is a lone centred line: centre its column on the page too, or the
+   text sits left of the title and nav above it. */
+.watch-main:has(.watch-empty:not([hidden])) {
+  margin-inline: auto;
 }
 
 .watch-empty-msg {
