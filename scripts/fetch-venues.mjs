@@ -248,7 +248,8 @@ function seaRings(coast, box) {
 // ── tags ────────────────────────────────────────────────────────────────────
 
 const NOT_CARS = /kart|motocross|dirt|speedway|bmx|cycling|running|horse/i;
-const isMotorRaceway = (t = {}) => t.highway === 'raceway' && !NOT_CARS.test(t.sport ?? '') && !['dirt', 'unpaved', 'grass', 'sand'].includes(t.surface);
+// `temporary:highway=raceway`: a street circuit built for the event week (Berlin Tempelhof).
+const isMotorRaceway = (t = {}) => (t.highway === 'raceway' || t['temporary:highway'] === 'raceway') && !NOT_CARS.test(t.sport ?? '') && !['dirt', 'unpaved', 'grass', 'sand'].includes(t.surface);
 const isPit = (t = {}) => t.raceway === 'pit_lane' || /pit ?lane/i.test(t.name ?? '');
 const isStart = (t = {}) => /start|finish/i.test(t.raceway ?? '');
 const isStand = (t = {}) => t.building === 'grandstand' || t.leisure === 'bleachers' || t['building:use'] === 'grandstand';

@@ -5932,8 +5932,8 @@
     "Tempelhof Airport grounds, Berlin; U-Bahn (U6/U7 Tempelhof), S-Bahn; central Berlin access"
    ]
   },
-  "lat": 52.473611,
-  "lng": 13.401667,
+  "lat": 52.480066,
+  "lng": 13.39291,
   "address": "Tempelhof Airport, Berlin, Germany",
   "opened": 2015,
   "wikipedia": "Tempelhof Airport Street Circuit",
@@ -14951,8 +14951,9 @@
   "city": "Surfers Paradise",
   "country": "Australia",
   "continent": "oceania",
-  "lat": -27.98972,
-  "lng": 153.42778,
+  "lat": -27.988537,
+  "lng": 153.42744,
+  "mapPlacement": {"rotate": 96},
   "browserSvg": "gold-coast.svg",
   "calendarSvgs": [
    "gold-coast.svg"
@@ -28901,8 +28902,8 @@
     "Taxi/rideshare"
    ]
   },
-  "lat": 43.876667,
-  "lng": -79.263333,
+  "lat": 43.853092,
+  "lng": -79.311171,
   "address": "Markham, Ontario, Canada",
   "records": [
    {
@@ -61957,8 +61958,8 @@
   "city": "Nyirád",
   "country": "Hungary",
   "continent": "europe",
-  "lat": 47.0003,
-  "lng": 17.4466,
+  "lat": 46.969224,
+  "lng": 17.419679,
   "calendarSvgs": [
    "nyirad.svg"
   ],
@@ -62817,8 +62818,9 @@
     "Sao Paulo Sambadrome (Anhembi), central Sao Paulo; metro/train access; event page fiaformulae.com/en/events/2025-26/sao-paulo (2026/27 calendar)"
    ]
   },
-  "lat": -23.55,
-  "lng": -46.633333,
+  "lat": -23.515074,
+  "lng": -46.641741,
+  "mapPlacement": {"rotate": 6},
   "wikipedia": "São Paulo ePrix",
   "wikidata": "Q113128749",
   "records": [
