@@ -334,6 +334,20 @@
     --brand-logo: #f5f5f5;         /* DORD lockup on --brand-blue */
     --logo-on-surface: #f5f5f5;    /* DORD lockup on a page surface (footer) */
 
+    /* ── World map (WorldMap.astro) ───────────────────────────────────────
+     * The same in both themes, like --brand-*: brand-blue gradient ocean,
+     * white land, light grey borders. Pins use --accent (white text on it
+     * is 5.8:1).                                                           */
+    --map-ocean:       linear-gradient(160deg, #183878 0%, #1556F2 100%);
+    --map-land:        #ffffff;
+    --map-land-hover:  #e3ebff;
+    --map-land-active: #c5d6ff;
+    --map-border:      #d3d8e0;
+    --map-pin:         #1556F2;
+    --map-pin-muted:   #8b95a7;
+    --map-pin-ring:    #ffffff;
+    --map-pin-text:    #ffffff;
+
     /* ── Monochrome white artwork ─────────────────────────────────────────
      * Nav/social icons and track maps are white-stroke files used as <img>,
      * so they can't take currentColor. Light theme inverts them.           */

@@ -1987,6 +1987,15 @@ a {
     margin: 0 0 12px;
 }
 
+.series-map-title {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-heading);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 28px 0 12px;
+}
+
 .season-next-link {
     display: inline-block;
     margin-top: 14px;

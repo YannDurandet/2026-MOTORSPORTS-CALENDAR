@@ -1,0 +1,152 @@
+/**
+ * The world map drawn at build time: Natural Earth countries (world-atlas,
+ * 1:50m, public domain) projected to SVG paths, plus a projection for pins.
+ *
+ * Used by src/components/WorldMap.astro (/map and the series pages). Nothing
+ * here runs in the browser: the page ships plain SVG, so the map shows without
+ * JS and follows the site's tokens.
+ *
+ * The geometry is simplified once per build (topojson-simplify) to keep the
+ * inline SVG near 140 KB (about 45 KB gzipped). Antarctica is left out.
+ */
+import { geoNaturalEarth1, geoPath, geoBounds, type GeoProjection } from 'd3-geo';
+import { feature } from 'topojson-client';
+import { presimplify, simplify, quantile } from 'topojson-simplify';
+import countries50m from 'world-atlas/countries-50m.json';
+import { isoCountry } from './countries';
+
+export const MAP_WIDTH = 1000;
+export const MAP_HEIGHT = 500;
+
+/** Share of the 1:50m points kept. 0.08 keeps Monaco, Bahrain and Singapore drawn. */
+const KEEP = 0.08;
+
+/** Natural Earth names the runtime's region names don't match, → ISO alpha-2. */
+const NE_ALIASES: Record<string, string> = {
+  'United States of America': 'US',
+  'Macao': 'MO',
+  'Turkey': 'TR',
+  'Czechia': 'CZ',
+  'Dem. Rep. Congo': 'CD',
+  'Congo': 'CG',
+  'Bosnia and Herz.': 'BA',
+  'Dominican Rep.': 'DO',
+  'Central African Rep.': 'CF',
+  'Eq. Guinea': 'GQ',
+  'S. Sudan': 'SS',
+  'Hong Kong': 'HK',
+};
+
+export type MapPin = {
+  /** Unique key (track slug). */
+  key: string;
+  name: string;
+  href: string;
+  /** ISO alpha-2 of the country, as mapCountryCode() gives it. */
+  country: string;
+  lat: number;
+  lng: number;
+  /** Second line in the panel and the tooltip ("Silverstone · 3 events in 2027"). */
+  detail?: string;
+  /** Text inside the pin (round numbers on series maps). */
+  label?: string;
+  /** Drawn quieter: no event this season. */
+  muted?: boolean;
+};
+
+/** A panel row with no pin of its own (a rally round): its country is highlighted. */
+export type MapEntry = { key: string; name: string; href: string; country: string; detail?: string; label?: string };
+
+export type MapCountry = {
+  /** ISO 3166-1 alpha-2 when known, else the Natural Earth id. */
+  code: string;
+  name: string;
+  d: string;
+  /** Projected bounding box [x0, y0, x1, y1], for zooming to the country. */
+  box: [number, number, number, number];
+};
+
+type Built = { countries: MapCountry[]; projection: GeoProjection };
+let built: Built | null = null;
+
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+// Codes the runtime still names but that aren't today's country code: without
+// this, "Germany" resolves to DD, "France" to FX and "United Kingdom" to UK.
+const RETIRED = new Set(['AN', 'BU', 'CS', 'DD', 'EU', 'EZ', 'FX', 'NT', 'QO', 'SU', 'TP', 'UK', 'UN', 'YD', 'YU', 'ZR']);
+const codeByRegionName = (() => {
+  const m = new Map<string, string>();
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+    const code = String.fromCharCode(a, b);
+    if (RETIRED.has(code)) continue;
+    try { const n = regionNames.of(code); if (n && n !== code) m.set(n, code); } catch { /* not a region */ }
+  }
+  return m;
+})();
+
+function build(): Built {
+  const topo = presimplify(countries50m as any);
+  const simple = simplify(topo, quantile(topo, KEEP));
+  const fc = feature(simple, (simple as any).objects.countries) as any;
+  const projection = geoNaturalEarth1().fitExtent([[4, 4], [MAP_WIDTH - 4, MAP_HEIGHT - 4]], { type: 'Sphere' });
+  const path = geoPath(projection).digits(1);
+
+  const countries: MapCountry[] = [];
+  for (const f of fc.features) {
+    const name: string = f.properties?.name ?? '';
+    if (name === 'Antarctica') continue;
+    const d = path(f);
+    if (!d) continue;
+    const [[x0, y0], [x1, y1]] = path.bounds(f);
+    // Countries that cross the antimeridian (Russia, Fiji, the USA's Aleutians)
+    // get a box from their geographic bounds' main body instead of the whole width.
+    const [[lng0], [lng1]] = geoBounds(f);
+    const wraps = lng0 > lng1;
+    countries.push({
+      code: NE_ALIASES[name] ?? codeByRegionName.get(name) ?? String(f.id),
+      name,
+      d,
+      box: wraps ? mainlandBox(f, path) : [r(x0), r(y0), r(x1), r(y1)],
+    });
+  }
+  return { countries, projection };
+}
+
+/** Bounding box of the largest polygon of a feature. */
+function mainlandBox(f: any, path: ReturnType<typeof geoPath>): [number, number, number, number] {
+  if (f.geometry.type !== 'MultiPolygon') {
+    const [[x0, y0], [x1, y1]] = path.bounds(f);
+    return [r(x0), r(y0), r(x1), r(y1)];
+  }
+  let best: [number, number, number, number] = [0, 0, 0, 0];
+  let bestArea = -1;
+  for (const coords of f.geometry.coordinates) {
+    const poly = { type: 'Feature', geometry: { type: 'Polygon', coordinates: coords } } as any;
+    const area = path.area(poly);
+    if (area > bestArea) {
+      bestArea = area;
+      const [[x0, y0], [x1, y1]] = path.bounds(poly);
+      best = [r(x0), r(y0), r(x1), r(y1)];
+    }
+  }
+  return best;
+}
+
+const r = (n: number) => Math.round(n * 10) / 10;
+
+/** Every country of the map, projected. Built once per build. */
+export function mapCountries(): MapCountry[] {
+  built ??= build();
+  return built.countries;
+}
+
+/** [x, y] in the map's viewBox for a longitude/latitude. */
+export function projectPoint(lng: number, lat: number): [number, number] {
+  built ??= build();
+  const p = built.projection([lng, lat]);
+  return p ? [r(p[0]), r(p[1])] : [0, 0];
+}
+
+/** The map's country code for a country as the data spells it ("UK", "USA", "Türkiye"). */
+export function mapCountryCode(country: string): string {
+  return String(isoCountry(country));
+}

@@ -3443,6 +3443,8 @@
   "city": "Zamárdi",
   "country": "Hungary",
   "continent": "europe",
+  "lat": 47.00806,
+  "lng": 18.19889,
   "browserSvg": "balaton-motogp.svg",
   "calendarSvgs": [
    "balaton-motogp.svg"
@@ -8867,6 +8869,8 @@
   "city": "Chengdu",
   "country": "China",
   "continent": "asia",
+  "lat": 30.493744,
+  "lng": 104.434147,
   "browserSvg": "chengdu.svg",
   "calendarSvgs": [
    "chengdu.svg"
@@ -9073,6 +9077,8 @@
   "city": "Christchurch",
   "country": "New Zealand",
   "continent": "oceania",
+  "lat": -43.5321,
+  "lng": 172.6362,
   "browserSvg": "christchurch.svg",
   "calendarSvgs": [
    "christchurch.svg"
@@ -10654,6 +10660,8 @@
   "city": "Darwin",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -12.44917,
+  "lng": 130.90694,
   "browserSvg": "darwin.svg",
   "calendarSvgs": [
    "darwin.svg"
@@ -14943,6 +14951,8 @@
   "city": "Surfers Paradise",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -27.98972,
+  "lng": 153.42778,
   "browserSvg": "gold-coast.svg",
   "calendarSvgs": [
    "gold-coast.svg"
@@ -19712,6 +19722,8 @@
   "city": "Inje",
   "country": "South Korea",
   "continent": "asia",
+  "lat": 38.00139,
+  "lng": 128.29194,
   "browserSvg": "inje.svg",
   "calendarSvgs": [
    "inje.svg"
@@ -20586,6 +20598,8 @@
   "city": "Ipswich",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -27.69028,
+  "lng": 152.6525,
   "browserSvg": "ipswich.svg",
   "calendarSvgs": [
    "ipswich.svg"
@@ -25649,6 +25663,8 @@
   "city": "London",
   "country": "UK",
   "continent": "europe",
+  "lat": 51.5085,
+  "lng": 0.0295,
   "calendarSvgs": [
    "london.svg"
   ],
@@ -26725,6 +26741,8 @@
   "city": "Macau",
   "country": "Macau",
   "continent": "asia",
+  "lat": 22.19722,
+  "lng": 113.55083,
   "calendarSvgs": [
    "macau.svg"
   ],
@@ -37225,6 +37243,8 @@
   "city": "Nashville",
   "country": "USA",
   "continent": "north-america",
+  "lat": 36.1665,
+  "lng": -86.7713,
   "browserSvg": "nashville.svg",
   "calendarSvgs": [
    "nashville.svg"
@@ -42273,6 +42293,8 @@
   "city": "Perth",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -31.6653,
+  "lng": 115.7913,
   "calendarSvgs": [
    "perth.svg"
   ],
@@ -48527,6 +48549,8 @@
   "city": "Springvale South",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -37.95083,
+  "lng": 145.16722,
   "browserSvg": "sandown.svg",
   "calendarSvgs": [
    "sandown.svg"
@@ -57238,6 +57262,8 @@
   "city": "Eastern Creek",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -33.80417,
+  "lng": 150.87056,
   "browserSvg": "sydney.svg",
   "calendarSvgs": [
    "sydney.svg"
@@ -57485,6 +57511,8 @@
   "city": "Launceston",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -41.65944,
+  "lng": 147.25278,
   "browserSvg": "tasmania.svg",
   "calendarSvgs": [
    "tasmania.svg"
@@ -57522,6 +57550,8 @@
   "city": "Taupo",
   "country": "New Zealand",
   "continent": "oceania",
+  "lat": -38.66556,
+  "lng": 176.14417,
   "browserSvg": "taupo.svg",
   "calendarSvgs": [
    "taupo.svg"
@@ -57563,6 +57593,8 @@
   "city": "Tailem Bend",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -35.30833,
+  "lng": 139.51667,
   "browserSvg": "the-bend.svg",
   "calendarSvgs": [
    "the-bend.svg"
@@ -58107,6 +58139,8 @@
   "city": "Townsville",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -19.27194,
+  "lng": 146.80917,
   "browserSvg": "townsville.svg",
   "calendarSvgs": [
    "townsville.svg"
@@ -58781,6 +58815,8 @@
   "city": "Vila Real",
   "country": "Portugal",
   "continent": "europe",
+  "lat": 41.30028,
+  "lng": -7.73111,
   "browserSvg": "vila-real.svg",
   "calendarSvgs": [
    "vila-real.svg"
@@ -61846,6 +61882,8 @@
   "city": "Zhuzhou",
   "country": "China",
   "continent": "asia",
+  "lat": 27.832483,
+  "lng": 113.054267,
   "browserSvg": "zhuzhou.svg",
   "calendarSvgs": [
    "zhuzhou.svg"
@@ -61887,6 +61925,8 @@
   "city": "Riga",
   "country": "Latvia",
   "continent": "europe",
+  "lat": 56.9664,
+  "lng": 24.2215,
   "browserSvg": "bikernierki.svg",
   "calendarSvgs": [
    "bikernierki.svg"
@@ -61917,6 +61957,8 @@
   "city": "Nyirád",
   "country": "Hungary",
   "continent": "europe",
+  "lat": 47.0003,
+  "lng": 17.4466,
   "calendarSvgs": [
    "nyirad.svg"
   ],
@@ -61951,6 +61993,8 @@
   "city": "Höljes",
   "country": "Sweden",
   "continent": "europe",
+  "lat": 60.90361,
+  "lng": 12.59,
   "browserSvg": "holjes.svg",
   "calendarSvgs": [
    "holjes.svg"
@@ -61984,6 +62028,8 @@
   "city": "Naas",
   "country": "Ireland",
   "continent": "europe",
+  "lat": 53.2575,
+  "lng": -6.745,
   "calendarSvgs": [
    "mondello.svg"
   ],
@@ -62025,6 +62071,8 @@
   "city": "Lohéac",
   "country": "France",
   "continent": "europe",
+  "lat": 47.86417,
+  "lng": -1.89361,
   "calendarSvgs": [
    "loheac.svg"
   ],
@@ -62054,6 +62102,8 @@
   "city": "Lousada",
   "country": "Portugal",
   "continent": "europe",
+  "lat": 41.284,
+  "lng": -8.281,
   "calendarSvgs": [
    "lousada.svg"
   ],
@@ -62084,6 +62134,8 @@
   "city": "Jakarta",
   "country": "Indonesia",
   "continent": "asia",
+  "lat": -6.11833,
+  "lng": 106.858722,
   "calendarSvgs": [
    "jakarta.svg"
   ],
@@ -62928,6 +62980,8 @@
   "city": "Fort Worth",
   "country": "USA",
   "continent": "north-america",
+  "lat": 33.0375,
+  "lng": -97.2847,
   "browserSvg": "texas-oval.svg",
   "calendarSvgs": [
    "texas-oval.svg"

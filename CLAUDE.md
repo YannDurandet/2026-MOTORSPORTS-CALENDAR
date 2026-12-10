@@ -173,6 +173,7 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 | `/events/[year]/[slug]` | `src/pages/events/[year]/[slug].astro` | Event page |
 | `/tracks` | `src/pages/tracks/index.astro` | Track browser (continent + type filter) |
 | `/tracks/[slug]` | `src/pages/tracks/[slug].astro` | Track detail |
+| `/map` | `src/pages/map.astro` | World map of every track (`WorldMap.astro`, see "World map") |
 | `/data/series.json` | `src/pages/data/series.json.ts` | Race dates for countdowns |
 | `/data/search.json` | `src/pages/data/search.json.ts` | Search index (tracks, series and events) |
 | `/data/calendar.json`, `/data/tracks.json` | `src/pages/data/*.json.ts` | The data files as served; the newsletter worker reads them |
@@ -220,6 +221,14 @@ Dark is the base and the default; light is an override block, so adding light mo
 
 ## Series card countdown (`/series`)
 Each card counts down to the series' next race, or reads OFF SEASON. The rule is `countdownTarget()` in `src/lib/offSeason.ts`: `series.json` already holds next year's rounds, so a finished series would otherwise count down to a March opener. A season that hasn't started yet and belongs to a later calendar year (Paris time) stays OFF SEASON until its opener is under 30 days away; once 1 January passes, or once any round of that season has run, it counts down. Seasons come from `seasonOf()`, so a series that starts before January (Formula E, Asian Le Mans) needs an entry in `CROSS_WINTER_SERIES` in `src/lib/season.ts`. A series with no 2027 rounds in `calendar.json` reads OFF SEASON after its last 2026 round, whatever the date.
+
+## World map
+`src/components/WorldMap.astro` draws a world map at build time: Natural Earth countries (`world-atlas` 1:50m, simplified in `src/lib/worldMap.ts`) as inline SVG, a pin per track from `tracks.json` `lat`/`lng`, and a panel whose country picker lists each country's tracks. It shows without JS; the script adds country click → zoom + list, pan/drag, and zoom buttons. Used on `/map` (every track; tracks with no event in `DEFAULT_CALENDAR_YEAR` are grey) and on both series templates (`seasonMapPoints()` in `src/lib/seriesMap.ts`: numbered pins per round; rally rounds have no coordinates, so their country is tinted instead).
+
+- Colours are the `--map-*` tokens: blue gradient ocean, white land, light grey borders, the same in both themes.
+- Every track needs `lat`/`lng` (`npm run check` fails otherwise).
+- Series pages pass `wheelZoom={false}` so the wheel scrolls the page (Ctrl/⌘ + wheel still zooms).
+- The plan for the next phases (track layouts on zoom, interactive venue maps) is in the Claude doc "Interactive track maps plan".
 
 ## Global search
 Search index is built at `/data/search.json` from tracks, series and every event. It is fetched lazily on first open. Trigger: click the 🔍 button in nav, or press `/`.

@@ -65,7 +65,7 @@ From `data/tracks.json` (139 tracks). A field counts as a gap when it is missing
 | `direction` | 7 | 139 |
 | `lapRecord` | 38 | 139 |
 | `website` | 13 | 139 |
-| `lat/lng` | 27 | 139 |
+| `lat/lng` | 0 | 139 |
 | `address` | 44 | 139 |
 | `opened` | 49 | 139 |
 | `capacity` | 72 | 139 |
@@ -82,7 +82,6 @@ From `data/tracks.json` (139 tracks). A field counts as a gap when it is missing
 - `direction` (7): `arlington`, `markham`, `sandiego`, `holjes`, `loheac`, `lousada`, `buenos-aires`
 - `lapRecord` (38): `arlington`, `atlanta`, `bristol`, `charlotte`, `chicagoland`, `darlington`, `dover`, `gateway`, `homestead`, `inje`, `iowa`, `kansas`, `knockhill`, `las-vegas`, `las-vegas-strip`, `lausitzring`, `madrid-f1`, `markham`, `michigan`, `milwaukee`, `motegi`, `nashville-oval`, `newhampshire`, `northwilkesboro`, `phoenix`, `pocono`, `richmond`, `sandiego`, `talladega`, `vir`, `bikernierki`, `nyirad`, `holjes`, `loheac`, `lousada`, `sao-paulo`, `texas`, `buenos-aires`
 - `website` (13): `berlin`, `chengdu`, `inje`, `interlagos`, `mandalika`, `markham`, `sanya`, `shanghai`, `vila-real`, `lousada`, `jakarta`, `sao-paulo`, `buenos-aires`
-- `lat/lng` (27): `balaton`, `chengdu`, `christchurch`, `darwin`, `gold-coast`, `inje`, `ipswich`, `london`, `macau`, `nashville`, `perth`, `sandown`, `sydney`, `tasmania`, `taupo`, `the-bend`, `townsville`, `vila-real`, `zhuzhou`, `bikernierki`, `nyirad`, `holjes`, `mondello`, `loheac`, `lousada`, `jakarta`, `texas`
 - `address` (44): `albert-park`, `balaton`, `charlotte`, `chengdu`, `christchurch`, `cremona`, `darwin`, `estoril`, `goiania`, `gold-coast`, `homestead`, `inje`, `ipswich`, `kansas`, `las-vegas`, `le-mans`, `le-mans-bugatti`, `london`, `macau`, `madrid`, `miami`, `michigan`, `mugello`, `nashville`, `northwilkesboro`, `perth`, `pocono`, `road-atlanta`, `sandown`, `sydney`, `tasmania`, `taupo`, `the-bend`, `townsville`, `vila-real`, `zhuzhou`, `bikernierki`, `nyirad`, `holjes`, `mondello`, `loheac`, `lousada`, `jakarta`, `sao-paulo`
 - `opened` (49): `albert-park`, `balaton`, `charlotte`, `chengdu`, `christchurch`, `cremona`, `darwin`, `estoril`, `goiania`, `gold-coast`, `homestead`, `inje`, `ipswich`, `kansas`, `las-vegas`, `le-mans`, `le-mans-bugatti`, `london`, `macau`, `madrid`, `markham`, `miami`, `michigan`, `mugello`, `nashville`, `nordschleife`, `northwilkesboro`, `nurburgring-gp`, `perth`, `pocono`, `road-atlanta`, `sandiego`, `sandown`, `sydney`, `tasmania`, `taupo`, `the-bend`, `townsville`, `vila-real`, `zhuzhou`, `bikernierki`, `nyirad`, `holjes`, `mondello`, `loheac`, `lousada`, `jakarta`, `sao-paulo`, `buenos-aires`
 - `capacity` (72): `albert-park`, `balaton`, `bathurst`, `berlin`, `charlotte`, `chengdu`, `christchurch`, `cremona`, `croft`, `darwin`, `detroit`, `estoril`, `goiania`, `gold-coast`, `homestead`, `inje`, `ipswich`, `kansas`, `knockhill`, `laguna-seca`, `las-vegas`, `le-mans`, `le-mans-bugatti`, `london`, `long-beach`, `macau`, `madrid`, `mandalika`, `markham`, `miami`, `michigan`, `mosport`, `mugello`, `nashville`, `norisring`, `northwilkesboro`, `oschersleben`, `oulton-park`, `perth`, `phillip-island`, `pocono`, `road-america`, `road-atlanta`, `sachsenring`, `sandiego`, `sandown`, `sanya`, `sebring`, `snetterton`, `st-petersburg`, `sydney`, `tasmania`, `taupo`, `the-bend`, `thruxton`, `tokyo`, `townsville`, `vila-real`, `vir`, `zhuzhou`, `bikernierki`, `nyirad`, `holjes`, `mondello`, `loheac`, `lousada`, `jakarta`, `adelaide`, `sao-paulo`, `istanbul-park`, `texas`, `buenos-aires`
@@ -96,21 +95,21 @@ From `data/tracks.json` (139 tracks). A field counts as a gap when it is missing
 **Thinnest entries (top 15)**
 | Track | Gaps | Missing fields |
 |---|---|---|
-| `lousada` | 15 | `length`, `turns`, `direction`, `lapRecord`, `website`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `holjes` | 13 | `turns`, `direction`, `lapRecord`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `loheac` | 13 | `turns`, `direction`, `lapRecord`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `bikernierki` | 12 | `turns`, `lapRecord`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `inje` | 12 | `lapRecord`, `website`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `nyirad` | 12 | `turns`, `lapRecord`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `chengdu` | 11 | `website`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `jakarta` | 11 | `website`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `vila-real` | 11 | `website`, `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `balaton` | 10 | `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `lousada` | 14 | `length`, `turns`, `direction`, `lapRecord`, `website`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `holjes` | 12 | `turns`, `direction`, `lapRecord`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `loheac` | 12 | `turns`, `direction`, `lapRecord`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `bikernierki` | 11 | `turns`, `lapRecord`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `inje` | 11 | `lapRecord`, `website`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `nyirad` | 11 | `turns`, `lapRecord`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
 | `buenos-aires` | 10 | `direction`, `lapRecord`, `website`, `opened`, `capacity`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `christchurch` | 10 | `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `darwin` | 10 | `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `gold-coast` | 10 | `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
-| `ipswich` | 10 | `lat/lng`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `chengdu` | 10 | `website`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `jakarta` | 10 | `website`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `vila-real` | 10 | `website`, `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `balaton` | 9 | `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `christchurch` | 9 | `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `darwin` | 9 | `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `gold-coast` | 9 | `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
+| `ipswich` | 9 | `address`, `opened`, `capacity`, `wikipedia`, `wikidata`, `records`, `photos`, `onboard_video`, `climate` |
 <!-- track-gaps:end -->
 
 ## Page rework itself

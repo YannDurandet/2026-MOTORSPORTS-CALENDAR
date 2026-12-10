@@ -156,6 +156,16 @@ for (const track of tracksJson) {
   }
 }
 
+// ── (d1) every track has coordinates ────────────────────────────────────────
+// The world map (/map, series pages) pins every track from lat/lng, and the
+// Location card on track pages needs them too. Decimal degrees, WGS84.
+for (const t of tracksJson) {
+  c.tick();
+  const ok = typeof t.lat === 'number' && typeof t.lng === 'number'
+    && Math.abs(t.lat) <= 90 && Math.abs(t.lng) <= 180;
+  if (!ok) fail.push(`[tracks.json] ${t.slug} has no valid lat/lng (decimal degrees): the world map can't pin it`);
+}
+
 // ── (d2) FIA licence on tracks and layouts ───────────────────────────────────
 // Grade is one of the FIA's published grades; pole, when present, is a side. A
 // track with layouts carries `fia` on each layout, never on the track itself
