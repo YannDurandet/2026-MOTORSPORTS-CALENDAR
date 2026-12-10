@@ -36,6 +36,7 @@ const pins: MapPin[] = (tracksRaw as any[])
       detail: `${t.city} · ${n ? `${n} event${n > 1 ? 's' : ''} in ${season}` : `no ${season} event`}`,
       muted: n === 0,
       svg: t.browserSvg,
+      lengthKm: t.length ?? undefined,
       short: t.city,
       preview: {
         place: `${t.city}, ${countryName(code)}`,

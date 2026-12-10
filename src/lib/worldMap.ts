@@ -55,8 +55,10 @@ export type MapPin = {
   /** Track drawing (a file in public/assets/tracks/maps/) shown in place of the
    *  dot once the map is zoomed in, and in the preview. */
   svg?: string;
-  /** Short name under the drawing ("Silverstone", "R7 Monaco"). */
+  /** Short name shown on hover and under the drawn track ("Silverstone"). */
   short?: string;
+  /** Lap length of the drawn layout, in km: sets the drawing's size on the map. */
+  lengthKm?: number;
   /** The panel preview a click on the pin opens. */
   preview?: MapPreview;
 };
@@ -185,6 +187,23 @@ export function projectPoint(lng: number, lat: number): [number, number] {
   built ??= build();
   const p = built.projection([lng, lat]);
   return p ? [r(p[0]), r(p[1])] : [0, 0];
+}
+
+/** Map units per kilometre around a point (geometric mean of the east and
+ *  north scales, so a drawing keeps its proportions). */
+export function unitsPerKm(lng: number, lat: number): number {
+  const [x0, y0] = rawPoint(lng, lat);
+  const [x1] = rawPoint(lng + 0.01, lat);
+  const [, y2] = rawPoint(lng, lat + 0.01);
+  const kmEast = 1.11195 * Math.cos(lat * Math.PI / 180);
+  const kmNorth = 1.11195;
+  const ux = Math.abs(x1 - x0) / kmEast, uy = Math.abs(y2 - y0) / kmNorth;
+  return Number(Math.sqrt(ux * uy).toPrecision(5));
+}
+
+function rawPoint(lng: number, lat: number): [number, number] {
+  built ??= build();
+  return built.projection([lng, lat]) ?? [0, 0];
 }
 
 /** The map's country code for a country as the data spells it ("UK", "USA", "Türkiye"). */

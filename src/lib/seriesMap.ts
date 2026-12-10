@@ -10,6 +10,7 @@ import { venueFor } from './venues';
 import { mapCountryCode, type MapEntry, type MapPin } from './worldMap';
 import { countryName } from './countries';
 import { fmtDate } from './format';
+import { layoutOfSvg } from './trackSpecs';
 
 const trackBySlug = new Map<string, any>((tracksData as any[]).map(t => [t.slug, t]));
 
@@ -40,6 +41,7 @@ export function seasonMapPoints(series: string, season: number, base: string): {
         label: round,
         detail: ev.shortName ?? ev.title,
         svg: ev.trackSvg,
+        lengthKm: (layoutOfSvg(t, ev.trackSvg)?.length ?? t.length) ?? undefined,
         short: t.city,
         preview: {
           place: `${t.city}, ${countryName(code)}`,

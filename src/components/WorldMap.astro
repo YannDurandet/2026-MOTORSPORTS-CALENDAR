@@ -8,7 +8,7 @@
  * that have no coordinates) are buttons: clicking one zooms to it and shows
  * its tracks in the panel. The panel's <select> does the same by keyboard.
  */
-import { mapCountries, projectPoint, MAP_WIDTH, MAP_HEIGHT, type MapPin, type MapEntry } from '../lib/worldMap';
+import { mapCountries, projectPoint, unitsPerKm, MAP_WIDTH, MAP_HEIGHT, type MapPin, type MapEntry } from '../lib/worldMap';
 import { countryName } from '../lib/countries';
 
 interface Props {
@@ -67,15 +67,19 @@ const projected = pins
             />
           : <path class="wm-country" d={c.d} data-key={c.key} data-box={c.box.join(',')} aria-hidden="true" />)}
       </g>
+      <g class="wm-tracks" aria-hidden="true"></g>
       <g class="wm-pins">
         {projected.map(p => (
           <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
             href={p.href}
-            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-card': !!p.svg }]}
+            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg }]}
             data-country={p.country}
             data-key={p.key}
             data-x={p.xy[0]}
             data-y={p.xy[1]}
+            data-svg={p.svg ? `${base}/track-svg/${p.svg}` : undefined}
+            data-len={p.lengthKm}
+            data-ukm={p.svg ? unitsPerKm(p.lng, p.lat) : undefined}
             aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
           >
             <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
@@ -83,14 +87,9 @@ const projected = pins
               <circle r={p.label ? 7 : 3.6} />
               {p.label && <text dy="0.35em" text-anchor="middle" font-size="8">{p.label.split(',')[0]}</text>}
             </g>
-            {p.svg && (
-              <g class="wm-card" aria-hidden="true">
-                <rect class="wm-card-bg" x="-22" y="-22" width="44" height="44" rx="7" />
-                <image class="wm-card-map" x="-19" y="-19" width="38" height="38" data-href={`${base}/track-svg/${p.svg}`} />
-                {p.label && <text class="wm-card-round" x="-18" y="-13" font-size="8">{p.label}</text>}
-                <text class="wm-card-name" y="33" text-anchor="middle" font-size="8.5">{p.short ?? p.name}</text>
-              </g>
-            )}
+            <g class="wm-tag" aria-hidden="true">
+              <text y={p.label ? -11 : -8} text-anchor="middle" font-size="9">{p.short ?? p.name}</text>
+            </g>
           </a></g>
         ))}
       </g>
@@ -170,7 +169,7 @@ const projected = pins
     const lists = [...root.querySelectorAll<HTMLElement>('.wm-list')];
     const shapes = [...root.querySelectorAll<SVGPathElement>('.wm-has')];
     const W = Number(root.dataset.w), H = Number(root.dataset.h);
-    const MIN_W = W / 40;
+    const MIN_W = 0.04;   // about 1.6 km across: room to see a whole circuit
     let view = { x: 0, y: 0, w: W };
     let anim = 0;
 
@@ -202,44 +201,61 @@ const projected = pins
           .catch(() => loaded.delete(key));
       }
     };
-    // Track drawings: past 4× zoom, each pin in view swaps its dot for the
-    // track's drawing, unless it would cover a drawing already placed (the
-    // selected country's tracks and this season's tracks are placed first).
-    const cardPins = [...root.querySelectorAll<SVGAElement>('.wm-pin.wm-has-card')];
-    const pinLayer = root.querySelector<SVGGElement>('.wm-pins')!;
-    const CARD = { l: 26, r: 26, t: 26, b: 40 };   // footprint in screen px around the pin
-    const layoutCards = () => {
-      const near = view.w <= W / 4;
-      root.classList.toggle('wm-near', near);
-      if (!near) { for (const p of cardPins) p.classList.remove('wm-carded'); return; }
+    // Tracks on the map: once a track's lap would be at least ~110 px long on
+    // screen (or the pin is clicked), its drawing is placed on the map at its
+    // real size, centred on the pin, like zooming in on a satellite map. The
+    // drawings are the site's own SVGs scaled by the lap length (north up), so
+    // the shape is ours and the size is real.
+    const trackPins = [...root.querySelectorAll<SVGAElement>('.wm-pin.wm-has-track')];
+    const trackLayer = root.querySelector<SVGGElement>('.wm-tracks')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    const drawn = new Map<string, SVGGElement | null>();
+    const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
+    const drawTrack = (p: SVGAElement) => {
+      const key = p.dataset.key!;
+      if (drawn.has(key)) return;
+      drawn.set(key, null);
+      fetch(p.dataset.svg!).then(r => r.text()).then(text => {
+        const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'wm-track');
+        g.dataset.key = key;
+        const inner = document.createElementNS(NS, 'g');
+        for (const path of doc.querySelectorAll('path')) {
+          const el = document.createElementNS(NS, 'path');
+          el.setAttribute('d', path.getAttribute('d') ?? '');
+          inner.appendChild(el);
+        }
+        g.appendChild(inner);
+        trackLayer.appendChild(g);
+        // Scale: the longest path is the lap.
+        let lap = 0;
+        for (const el of inner.querySelectorAll('path')) lap = Math.max(lap, el.getTotalLength());
+        const box = inner.getBBox();
+        const k = lap ? lapUnits(p) / lap : 0.001;
+        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) scale(${k}) translate(${-(box.x + box.width / 2)} ${-(box.y + box.height / 2)})`);
+        drawn.set(key, g);
+        placeTracks();
+      }).catch(() => drawn.delete(key));
+    };
+    const placeTracks = () => {
       const k = svg.getBoundingClientRect().width / view.w;
       const vh = view.w * H / W;
-      const code = select.value;
-      const rank = (p: SVGAElement) => p.classList.contains('wm-selected') ? -1
-        : (p.dataset.country === code ? 0 : 2) + (p.classList.contains('wm-muted') ? 1 : 0);
-      const placed: { x: number; y: number }[] = [];
-      const inView = cardPins.filter(p => {
+      for (const p of trackPins) {
         const x = Number(p.dataset.x), y = Number(p.dataset.y);
-        const show = x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + vh;
-        if (!show) p.classList.remove('wm-carded');
-        return show;
-      }).sort((a, b) => rank(a) - rank(b));
-      for (const p of inView) {
-        const x = (Number(p.dataset.x) - view.x) * k, y = (Number(p.dataset.y) - view.y) * k;
-        const clash = placed.some(q => Math.abs(q.x - x) < CARD.l + CARD.r && Math.abs(q.y - y) < CARD.t + CARD.b);
-        p.classList.toggle('wm-carded', !clash);
-        if (clash) continue;
-        placed.push({ x, y });
-        pinLayer.appendChild(p.parentNode!);   // drawings above the remaining dots
-        const img = p.querySelector<SVGImageElement>('.wm-card-map');
-        if (img && !img.getAttribute('href')) img.setAttribute('href', img.dataset.href!);
+        const lapPx = lapUnits(p) * k;
+        const near = x >= view.x - view.w * 0.2 && x <= view.x + view.w * 1.2 && y >= view.y - vh * 0.2 && y <= view.y + vh * 1.2;
+        const show = near && lapPx >= 110;
+        if (show) drawTrack(p);
+        p.classList.toggle('wm-drawn', show);
+        drawn.get(p.dataset.key!)?.classList.toggle('wm-shown', show);
       }
     };
-    const settle = () => { loadDetail(); layoutCards(); };
+    const settle = () => { loadDetail(); placeTracks(); };
     const apply = (v: typeof view) => {
       view = clamp(v);
       svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
-      svg.style.setProperty('--wm-s', String(Math.max(view.w / W, 0.12)));
+      svg.style.setProperty('--wm-s', String(view.w / W));
       clearTimeout(detailTimer);
       detailTimer = window.setTimeout(settle, 120);
     };
@@ -266,7 +282,6 @@ const projected = pins
     const previews = [...root.querySelectorAll<HTMLElement>('.wm-preview')];
     const closePreview = () => {
       for (const a of previews) a.hidden = true;
-      for (const p of cardPins) p.classList.remove('wm-selected');
       root.querySelectorAll('.wm-pin.wm-selected').forEach(p => p.classList.remove('wm-selected'));
     };
     const choose = (code: string, zoom = true) => {
@@ -302,7 +317,9 @@ const projected = pins
       pin.classList.add('wm-selected');
       article.querySelector<HTMLElement>('.wm-preview-title')?.focus({ preventScroll: true });
       const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
-      const w = Math.min(view.w, W / 6);
+      // Zoom right in on the track (its lap two view widths long: it
+      // fills the middle of the map), or close to the pin when it has no drawing.
+      const w = pin.dataset.ukm ? lapUnits(pin) / 2 : Math.min(view.w, W / 6);
       go({ w, x: x - w / 2, y: y - (w * H / W) / 2 });
       return true;
     };
@@ -456,35 +473,37 @@ const projected = pins
   .wm-pin:focus-visible { outline: none; }
   .wm-pin.wm-dim .wm-dot { opacity: 0.35; }
 
-  /* Track drawings (zoomed in): same on-screen size at every zoom. */
-  .wm-card { display: none; transform: scale(var(--wm-s)); }
-  .wm-near .wm-pin.wm-carded .wm-card { display: inline; }
-  .wm-near .wm-pin.wm-carded .wm-dot { display: none; }
-  .wm-near .wm-pin.wm-carded { isolation: isolate; }
-  .wm-card-bg {
-    fill: var(--brand-blue);
-    stroke: var(--map-pin-ring);
-    stroke-width: 1.5;
-    transition: fill 0.15s;
-  }
-  .wm-pin.wm-muted .wm-card-bg { fill: var(--map-pin-muted); }
-  .wm-pin:hover .wm-card-bg,
-  .wm-pin:focus-visible .wm-card-bg,
-  .wm-pin.wm-selected .wm-card-bg { fill: var(--map-pin); }
-  .wm-pin:focus-visible .wm-card-bg { stroke-width: 3; }
-  .wm-card-name,
-  .wm-card-round {
+  /* Name on hover / focus, and under a track drawn on the map. */
+  .wm-tag { display: none; transform: scale(var(--wm-s)); pointer-events: none; }
+  .wm-pin:hover .wm-tag,
+  .wm-pin:focus-visible .wm-tag,
+  .wm-pin.wm-selected .wm-tag,
+  .wm-pin.wm-drawn .wm-tag { display: inline; }
+  .wm-tag text {
     fill: var(--map-pin-text);
     stroke: var(--brand-blue);
-    stroke-width: 3;
+    stroke-width: 3.5;
     paint-order: stroke;
     stroke-linejoin: round;
     font-family: var(--font-mono);
     font-weight: 700;
-    pointer-events: none;
   }
-  .wm-card-round { stroke: none; }
-  .wm-pin.wm-dim .wm-card { opacity: 0.55; }
+  /* Once its track is drawn, the pin is just a small marker at its centre. */
+  .wm-pin.wm-drawn .wm-dot { opacity: 0; }
+  .wm-pin.wm-drawn .wm-tag text { transform: translateY(-18px); }
+
+  /* Tracks drawn on the map at real size */
+  /* Built by the script, so outside Astro's scoping: hence :global. */
+  .wm-tracks :global(.wm-track) { display: none; }
+  .wm-tracks :global(.wm-track.wm-shown) { display: inline; }
+  .wm-tracks :global(.wm-track path) {
+    fill: none;
+    stroke: var(--brand-blue);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
   .wm-pin.wm-selected .wm-dot circle { fill: var(--map-pin-ring); stroke: var(--map-pin); stroke-width: 2.5; }
 
   .wm-controls {
@@ -674,6 +693,6 @@ const projected = pins
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .wm-has, .wm-dot, .wm-card-bg { transition: none; }
+    .wm-has, .wm-dot { transition: none; }
   }
 </style>
