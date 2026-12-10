@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   /** "true" turns on Awin tracking. Read at build time: set it as a GitHub Actions variable (deploy.yml), not in Cloudflare. */
   readonly PUBLIC_AFFILIATE_LINKS_ENABLED?: string;
+  readonly PUBLIC_TRAVELPAYOUTS_ENABLED?: string;
 }
 
 interface ImportMeta {

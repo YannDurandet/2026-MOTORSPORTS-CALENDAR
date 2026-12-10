@@ -1,15 +1,15 @@
 ---
 /**
- * TripPlannerCard — "Plan Your Trip" affiliate module for track detail pages.
+ * TripPlannerCard — "Plan Your Trip" module for track and event pages.
  *
- * Renders three outbound links (GetYourGuide tours, Viator experiences, Trivago hotels)
- * deep-linked to the circuit's city. When AFFILIATE_ENABLED=false (the default while
- * Awin programmes are pending approval) links fall back to plain destination URLs.
- * Tracking turns on for every track and event page at the next deploy once
- * PUBLIC_AFFILIATE_LINKS_ENABLED=true is set as a GitHub Actions variable
- * (see src/lib/affiliates.ts: it is read at build time).
+ * Hotels go to a plain Booking.com search on the accommodation hub: Booking.com
+ * is locked in Travelpayouts until the site's traffic is reviewed, so that row
+ * earns nothing yet. The other rows are Travelpayouts programmes approved for
+ * the Dord project (see TP_PROGRAMS in src/lib/affiliates.ts). Setting
+ * PUBLIC_TRAVELPAYOUTS_ENABLED=false (a GitHub Actions variable, read at build
+ * time) turns them back into plain links.
  */
-import { AFFILIATE_ENABLED, buildAwinLink, MERCHANTS, PARTNER_REL } from '../lib/affiliates';
+import { buildTpLink, TP_PROGRAMS, TP_REL, TRAVELPAYOUTS_ENABLED } from '../lib/affiliates';
 
 interface Props {
   /** City name pulled from tracks.json (e.g. "Melbourne", "Silverstone") */
@@ -18,11 +18,11 @@ interface Props {
   slug: string;
   /**
    * Optional override for the hotel search only. Pass the track's
-   * `logistics.accommodation_hub` (via accommodationQuery) so Trivago targets
-   * where fans actually sleep — Haarlem, not Zandvoort. Defaults to `city`.
+   * `logistics.accommodation_hub` (via accommodationQuery) so the search
+   * targets where fans actually sleep — Haarlem, not Zandvoort. Defaults to `city`.
    */
   hotelQuery?: string;
-  /** clickref prefix for Awin reporting. Defaults to "track-{slug}"; event pages pass "event-{slug}". */
+  /** sub_id prefix for Travelpayouts reports. Defaults to "track-{slug}"; event pages pass "event-{slug}". */
   placement?: string;
 }
 
@@ -30,83 +30,86 @@ const { city, slug, hotelQuery, placement } = Astro.props;
 const p = placement ?? `track-${slug}`;
 const stayIn = hotelQuery?.trim() || city;
 
-const gygUrl = buildAwinLink(
-  `https://www.getyourguide.com/s/?q=${encodeURIComponent(city)}`,
-  MERCHANTS.GETYOURGUIDE_US,
-  `${p}-gyg`,
-);
+interface Row {
+  key: string;
+  icon: string;
+  title: string;
+  sub: string;
+  href: string;
+  partner: boolean;
+}
 
-const viatorUrl = buildAwinLink(
-  `https://www.viator.com/search/${encodeURIComponent(city)}`,
-  MERCHANTS.VIATOR_US,
-  `${p}-viator`,
-);
-
-const trivagoUrl = buildAwinLink(
-  `https://www.trivago.com/en-US/odr/${encodeURIComponent(stayIn)}/hotel`,
-  MERCHANTS.TRIVAGO_USA,
-  `${p}-trivago`,
-);
-
-// rel="sponsored" only while Awin tracking is live (see PARTNER_REL).
-const rel = PARTNER_REL;
+const rows: Row[] = [
+  {
+    key: 'booking',
+    icon: '🏨',
+    title: 'Find Hotels',
+    sub: `Booking.com · ${stayIn}`,
+    href: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(stayIn)}`,
+    partner: false,
+  },
+  {
+    key: 'klook',
+    icon: '🗺️',
+    title: 'Tours & Activities',
+    sub: `Klook · ${city}`,
+    href: buildTpLink(
+      `https://www.klook.com/en-US/search/result/?query=${encodeURIComponent(city)}`,
+      TP_PROGRAMS.KLOOK,
+      `${p}-klook`,
+    ),
+    partner: true,
+  },
+  {
+    key: 'economybookings',
+    icon: '🚗',
+    title: 'Car Hire',
+    sub: 'EconomyBookings · compare rental firms',
+    href: buildTpLink('https://www.economybookings.com/', TP_PROGRAMS.ECONOMYBOOKINGS, `${p}-economybookings`),
+    partner: true,
+  },
+  {
+    key: 'kiwitaxi',
+    icon: '🚕',
+    title: 'Airport Transfer',
+    sub: 'Kiwitaxi · book a fixed-price ride',
+    href: buildTpLink('https://kiwitaxi.com/', TP_PROGRAMS.KIWITAXI, `${p}-kiwitaxi`),
+    partner: true,
+  },
+  {
+    key: 'airalo',
+    icon: '📶',
+    title: 'Travel eSIM',
+    sub: 'Airalo · mobile data abroad',
+    href: buildTpLink('https://www.airalo.com/', TP_PROGRAMS.AIRALO, `${p}-airalo`),
+    partner: true,
+  },
+];
 ---
 
 <div class="trip-planner">
   <div class="section-label">PLAN YOUR TRIP</div>
   <div class="tp-links">
-
-    <a
-      href={gygUrl}
-      target="_blank"
-      rel={rel}
-      class="tp-link"
-      data-affiliate="getyourguide"
-      data-placement={`${p}-gyg`}
-    >
-      <span class="tp-icon" aria-hidden="true">🗺️</span>
-      <span class="tp-text">
-        <span class="tp-title">Tours &amp; Activities</span>
-        <span class="tp-sub">GetYourGuide · {city}</span>
-      </span>
-      <span class="tp-arrow" aria-hidden="true">↗</span>
-    </a>
-
-    <a
-      href={viatorUrl}
-      target="_blank"
-      rel={rel}
-      class="tp-link"
-      data-affiliate="viator"
-      data-placement={`${p}-viator`}
-    >
-      <span class="tp-icon" aria-hidden="true">🎟️</span>
-      <span class="tp-text">
-        <span class="tp-title">Tours &amp; Experiences</span>
-        <span class="tp-sub">Viator · {city}</span>
-      </span>
-      <span class="tp-arrow" aria-hidden="true">↗</span>
-    </a>
-
-    <a
-      href={trivagoUrl}
-      target="_blank"
-      rel={rel}
-      class="tp-link"
-      data-affiliate="trivago"
-      data-placement={`${p}-trivago`}
-    >
-      <span class="tp-icon" aria-hidden="true">🏨</span>
-      <span class="tp-text">
-        <span class="tp-title">Find Hotels</span>
-        <span class="tp-sub">Trivago · {stayIn}</span>
-      </span>
-      <span class="tp-arrow" aria-hidden="true">↗</span>
-    </a>
-
+    {rows.map((r) => (
+      <a
+        href={r.href}
+        target="_blank"
+        rel={r.partner ? TP_REL : 'noopener noreferrer'}
+        class="tp-link"
+        data-affiliate={r.partner ? r.key : undefined}
+        data-placement={`${p}-${r.key}`}
+      >
+        <span class="tp-icon" aria-hidden="true">{r.icon}</span>
+        <span class="tp-text">
+          <span class="tp-title">{r.title}</span>
+          <span class="tp-sub">{r.sub}</span>
+        </span>
+        <span class="tp-arrow" aria-hidden="true">↗</span>
+      </a>
+    ))}
   </div>
   {/* Only while tracking is live: with the switch off these are plain links. */}
-  {AFFILIATE_ENABLED && <p class="affiliate-notice">Affiliate links: we may earn a commission at no cost to you.</p>}
+  {TRAVELPAYOUTS_ENABLED && <p class="affiliate-notice">Some of these are affiliate links: we may earn a commission at no cost to you.</p>}
 </div>
 
 <style>
