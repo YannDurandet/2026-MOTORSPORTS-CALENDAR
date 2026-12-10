@@ -137,7 +137,7 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
     })} />}
   </Fragment>
 
-  <Banner />
+  <NextBigThing><Banner slot="fallback" /></NextBigThing>
   <header>
     <div class="header--left">
       <h1>{season} Motorsport<br>Master Calendar</h1>
@@ -166,8 +166,6 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
 
 
   <main id="main-content" class="main-section">
-    <NextBigThing />
-
     <div id="this-weekend" class="this-weekend-section" hidden>
       <div class="this-weekend-header" role="heading" aria-level="2">THIS WEEKEND</div>
       <div id="this-weekend-grid" class="this-weekend-grid"></div>
