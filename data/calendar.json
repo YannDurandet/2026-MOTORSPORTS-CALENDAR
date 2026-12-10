@@ -211,21 +211,21 @@
        {
         "date": "2026-02-21",
         "race_label": "Race 1",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-02-22",
         "race_label": "Superpole Race",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-02-22",
         "race_label": "Race 2",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        }
@@ -591,7 +591,7 @@
        {
         "date": "2026-03-21",
         "race_label": "Sprint",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        },
@@ -615,7 +615,7 @@
       "results": [
        {
         "date": "2026-03-21",
-        "winner": "Antonio Felix da Costa",
+        "winner": "António Félix da Costa",
         "team": "Jaguar TCS Racing",
         "country": "PT"
        }
@@ -736,7 +736,7 @@
        {
         "date": "2026-03-28",
         "race_label": "Sprint",
-        "winner": "Jorge Martin",
+        "winner": "Jorge Martín",
         "team": "Aprilia Racing",
         "country": "ES"
        },
@@ -771,21 +771,21 @@
        {
         "date": "2026-03-28",
         "race_label": "Race 1",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-03-29",
         "race_label": "Superpole Race",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-03-29",
         "race_label": "Race 2",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        }
@@ -1049,21 +1049,21 @@
        {
         "date": "2026-04-18",
         "race_label": "Race 1",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-04-19",
         "race_label": "Superpole Race",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-04-19",
         "race_label": "Race 2",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        }
@@ -1456,21 +1456,21 @@
        {
         "date": "2026-05-02",
         "race_label": "Race 1",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing Ducati",
         "country": "IT"
        },
        {
         "date": "2026-05-03",
         "race_label": "Superpole Race",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing Ducati",
         "country": "IT"
        },
        {
         "date": "2026-05-03",
         "race_label": "Race 2",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing Ducati",
         "country": "IT"
        }
@@ -1533,7 +1533,7 @@
        {
         "date": "2026-05-03",
         "winners": [
-         "Graeme Peebles",
+         "Griffin Peebles",
          "Grégoire Saucy",
          "Ben Hanley"
         ],
@@ -1874,7 +1874,7 @@
          "Maro Engel",
          "Lasse Stolz",
          "Fabian Schiller",
-         "M. Martin"
+         "Maxime Martin"
         ],
         "team": "Winward Racing"
        }
@@ -2393,7 +2393,7 @@
        {
         "date": "2026-06-07",
         "race_label": "Race 11",
-        "winner": "Ash Sutton",
+        "winner": "Ashley Sutton",
         "team": "NAPA Racing UK",
         "country": "GB"
        },
@@ -2534,21 +2534,21 @@
        {
         "date": "2026-06-13",
         "race_label": "Race 1",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-06-14",
         "race_label": "Superpole Race",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        },
        {
         "date": "2026-06-14",
         "race_label": "Race 2",
-        "winner": "Nicolo Bulega",
+        "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
        }
@@ -3336,7 +3336,7 @@
        {
         "race_label": "Race 2",
         "date": "2026-07-11",
-        "winner": "Matthew Payne",
+        "winner": "Matt Payne",
         "team": "Penrite Racing",
         "country": "AU"
        },
@@ -3406,7 +3406,7 @@
        {
         "date": "2026-07-12",
         "winners": [
-         "Thomas Dillmann",
+         "Tom Dillmann",
          "Jack Clarke"
         ],
         "team": "Inter Europol Competition"
@@ -3555,7 +3555,7 @@
       "results": [
        {
         "date": "2026-07-20",
-        "winner": "Álex Palou",
+        "winner": "Alex Palou",
         "country": "ES",
         "team": "Chip Ganassi Racing"
        }
@@ -3658,7 +3658,7 @@
       "results": [
        {
         "date": "2026-07-26",
-        "winner": "Nick De Vries",
+        "winner": "Nyck de Vries",
         "country": "NL",
         "team": "MAHINDRA RACING"
        }
@@ -3708,7 +3708,7 @@
        {
         "date": "2026-07-26",
         "race_label": "Race 2",
-        "winner": "Ashley SUTTON",
+        "winner": "Ashley Sutton",
         "country": "GB",
         "team": "NAPA Racing UK"
        },
@@ -3750,7 +3750,7 @@
       "results": [
        {
         "date": "2026-07-26",
-        "winner": "Cory Heim",
+        "winner": "Corey Heim",
         "country": "US",
         "team": "23XI Racing"
        }
@@ -3835,8 +3835,8 @@
         "date": "2026-08-01",
         "race_label": "Race 1",
         "winners": [
-         "J. Gounon",
-         "D. Juncadella"
+         "Jules Gounon",
+         "Daniel Juncadella"
         ],
         "country": "FR",
         "team": "MERCEDES AMG VERSTAPPEN RACING"
@@ -3845,8 +3845,8 @@
         "date": "2026-08-02",
         "race_label": "Race 2",
         "winners": [
-         "B. Buus",
-         "R. Feller"
+         "Bastian Buus",
+         "Ricardo Feller"
         ],
         "country": "DK",
         "team": "Lionspeed GP"
@@ -3885,8 +3885,8 @@
        {
         "date": "2026-08-02",
         "winners": [
-         "F. Alburquerque",
-         "R. Taylor"
+         "Filipe Albuquerque",
+         "Ricky Taylor"
         ],
         "country": "PT",
         "team": "Cadillac"
@@ -3915,7 +3915,7 @@
       "results": [
        {
         "date": "2026-08-10",
-        "winner": "R. Fernandez",
+        "winner": "Raúl Fernández",
         "country": "ES",
         "team": "TrackHouse"
        }
@@ -3933,21 +3933,21 @@
        {
         "date": "2026-08-10",
         "race_label": "Race 1",
-        "winner": "A. Morgan",
+        "winner": "Adam Morgan",
         "country": "GB",
         "team": "Cataclean Plato Racing"
        },
        {
         "date": "2026-08-10",
         "race_label": "Race 2",
-        "winner": "A. Sutton",
+        "winner": "Ashley Sutton",
         "country": "GB",
         "team": "NAPA Racing UK"
        },
        {
         "date": "2026-08-10",
         "race_label": "Race 3",
-        "winner": "T. Chilton",
+        "winner": "Tom Chilton",
         "country": "GB",
         "team": "Team VERTU"
        }
@@ -3964,7 +3964,7 @@
       "results": [
        {
         "date": "2026-08-10",
-        "winner": "N. Fukuzumi",
+        "winner": "Nirei Fukuzumi",
         "country": "JP",
         "team": "NTT Docomo Business Rookie"
        }
@@ -3988,7 +3988,7 @@
       "results": [
        {
         "date": "2026-08-10",
-        "winner": "A. Palou",
+        "winner": "Alex Palou",
         "country": "ES",
         "team": "Chip Ganassi Racing"
        }
@@ -4005,7 +4005,7 @@
       "results": [
        {
         "date": "2026-08-10",
-        "winner": "T. Gibbs",
+        "winner": "Ty Gibbs",
         "country": "US",
         "team": "Joe Gibbs Racing"
        }
@@ -4028,14 +4028,14 @@
        {
         "date": "2026-08-15",
         "race_label": "Race 1",
-        "winner": "M. Cairoli",
+        "winner": "Matteo Cairoli",
         "country": "IT",
         "team": "Emil Frey Racing"
        },
        {
         "date": "2026-08-15",
         "race_label": "Race 2",
-        "winner": "M. Wittmann",
+        "winner": "Marco Wittmann",
         "country": "DE",
         "team": "Schubert motorsports"
        }
@@ -4052,8 +4052,8 @@
       "results": [
        {
         "date": "2026-08-16",
-        "winner": "A. Brezik",
-        "co_driver": "Z. Belak",
+        "winner": "Adam Březík",
+        "co_driver": "Zdeněk Bělák",
         "manufacturer": "Škoda",
         "country": "CZ"
        }
@@ -4070,7 +4070,7 @@
       "results": [
        {
         "date": "2026-08-16",
-        "winner": "T. Barnard",
+        "winner": "Taylor Barnard",
         "country": "GB",
         "team": "DS Penske"
        }
@@ -4087,7 +4087,7 @@
       "results": [
        {
         "date": "2026-08-16",
-        "winner": "M. Ericsson",
+        "winner": "Marcus Ericsson",
         "country": "SE",
         "team": "Andretti"
        }
@@ -4104,7 +4104,7 @@
       "results": [
        {
         "date": "2026-08-16",
-        "winner": "J. Logano",
+        "winner": "Joey Logano",
         "country": "US",
         "team": "Team Penske"
        }
@@ -4577,7 +4577,7 @@
        {
         "race_label": "Race 23",
         "date": "2026-09-06",
-        "winner": "Ash Sutton",
+        "winner": "Ashley Sutton",
         "team": "NAPA Racing UK",
         "country": "GB"
        },
@@ -5291,14 +5291,14 @@
        {
         "date": "2026-10-03",
         "race_label": "Sprint",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        },
        {
         "date": "2026-10-04",
         "race_label": "Race",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        }
@@ -5597,7 +5597,7 @@
         "date": "2026-10-10",
         "winners": [
          "Griffin Peebles",
-         "Gregoire Saucy",
+         "Grégoire Saucy",
          "Ben Hanley"
         ],
         "team": "United Autosports"
@@ -5997,7 +5997,7 @@
        {
         "race_label": "Sprint",
         "date": "2026-10-24",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        }
@@ -6130,7 +6130,7 @@
       "results": [
        {
         "date": "2026-11-01",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        }
@@ -6195,7 +6195,7 @@
        {
         "race_label": "Sprint",
         "date": "2026-11-07",
-        "winner": "Marc Marquez",
+        "winner": "Marc Márquez",
         "team": "Ducati Lenovo Team",
         "country": "ES"
        },

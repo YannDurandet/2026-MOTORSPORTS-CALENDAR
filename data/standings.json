@@ -251,8 +251,8 @@
     "riders": {
       "label": "Riders Championship",
       "updatedAt": "2026-12-08",
-      "roundsComplete": 21,
-      "totalRounds": 21,
+      "roundsComplete": 22,
+      "totalRounds": 22,
       "entries": [
         {
           "pos": 1,
@@ -483,8 +483,8 @@
     "teams": {
       "label": "Teams Championship",
       "updatedAt": "2026-12-08",
-      "roundsComplete": 21,
-      "totalRounds": 21,
+      "roundsComplete": 22,
+      "totalRounds": 22,
       "entries": [
         {
           "pos": 1,
@@ -546,8 +546,8 @@
     "constructors": {
       "label": "Constructors Championship",
       "updatedAt": "2026-12-08",
-      "roundsComplete": 21,
-      "totalRounds": 21,
+      "roundsComplete": 22,
+      "totalRounds": 22,
       "entries": [
         {
           "pos": 1,
@@ -4055,8 +4055,8 @@
     "lmp2": {
       "label": "LMP2 — Teams",
       "updatedAt": "2026-10-24",
-      "roundsComplete": 5,
-      "totalRounds": 5,
+      "roundsComplete": 6,
+      "totalRounds": 6,
       "entries": [
         {
           "pos": 1,
@@ -4118,8 +4118,8 @@
     "lmp2proam": {
       "label": "LMP2 Pro/Am — Teams",
       "updatedAt": "2026-10-24",
-      "roundsComplete": 5,
-      "totalRounds": 5,
+      "roundsComplete": 6,
+      "totalRounds": 6,
       "entries": [
         {
           "pos": 1,
@@ -4186,8 +4186,8 @@
     "lmp3": {
       "label": "LMP3 — Teams",
       "updatedAt": "2026-10-24",
-      "roundsComplete": 5,
-      "totalRounds": 5,
+      "roundsComplete": 6,
+      "totalRounds": 6,
       "entries": [
         {
           "pos": 1,
@@ -4244,8 +4244,8 @@
     "lmgt3": {
       "label": "LMGT3 — Teams",
       "updatedAt": "2026-10-24",
-      "roundsComplete": 5,
-      "totalRounds": 5,
+      "roundsComplete": 6,
+      "totalRounds": 6,
       "entries": [
         {
           "pos": 1,
@@ -6031,7 +6031,7 @@
       "label": "Drivers Championship",
       "updatedAt": "2026-09-15",
       "roundsComplete": 8,
-      "totalRounds": 12,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
@@ -7985,7 +7985,7 @@
       "label": "Drivers Championship",
       "updatedAt": "2026-10-12",
       "roundsComplete": 8,
-      "totalRounds": 9,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
@@ -8108,7 +8108,7 @@
       "label": "Teams Championship",
       "updatedAt": "2026-10-12",
       "roundsComplete": 8,
-      "totalRounds": 9,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
@@ -8171,7 +8171,7 @@
       "label": "Manufacturers Championship",
       "updatedAt": "2026-09-15",
       "roundsComplete": 7,
-      "totalRounds": 9,
+      "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
@@ -8220,8 +8220,8 @@
     "drivers": {
       "label": "Drivers Championship",
       "updatedAt": "2026-11-04",
-      "roundsComplete": 6,
-      "totalRounds": 9,
+      "roundsComplete": 5,
+      "totalRounds": 6,
       "note": "WCD = Wild Card Driver (guest entry, ineligible for championship points).",
       "entries": [
         {
@@ -8342,7 +8342,7 @@
       "label": "Riders Championship",
       "updatedAt": "2026-10-24",
       "roundsComplete": 12,
-      "totalRounds": 13,
+      "totalRounds": 12,
       "entries": [
         {
           "pos": 1,
@@ -8530,7 +8530,7 @@
       "label": "Manufacturers Championship",
       "updatedAt": "2026-10-24",
       "roundsComplete": 12,
-      "totalRounds": 13,
+      "totalRounds": 12,
       "entries": [
         {
           "pos": 1,
