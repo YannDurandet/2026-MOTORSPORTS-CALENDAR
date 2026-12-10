@@ -7,7 +7,8 @@
 export type Pt = [number, number];
 export type VenueCircuit = {
   name: string | null;
-  osm: number;
+  /** The OSM circuit relation; null when the venue has none and its raceways stand in. */
+  osm: number | null;
   lengthKm: number;
   lap: Pt[][];
   pit: Pt[][];
@@ -30,6 +31,10 @@ export type Venue = {
   runoff: Pt[][];
   buildings: Pt[][];
   parking: Pt[][];
+  /** Sea (closed along the venue box), lakes, rivers, harbours. */
+  water: Pt[][];
+  /** Islands drawn back over the water. */
+  land: Pt[][];
 };
 
 const files = import.meta.glob('/data/venues/*.json', { import: 'default', eager: true }) as Record<string, Venue>;
@@ -74,4 +79,18 @@ export function startLine(p: Pt, lap: Pt[][], half = 14): { a: Pt; b: Pt } | nul
   const nx = -dir[1] * half, ny = dir[0] * half;
   const r = (v: number) => Math.round(v * 10) / 10;
   return { a: [r(at[0] + nx), r(at[1] + ny)], b: [r(at[0] - nx), r(at[1] - ny)] };
+}
+
+/**
+ * The circuit the world map can draw in place of the stylised SVG: the one
+ * nearest the track's length, and only when it is within 15% of it. OSM's
+ * lap can be one loop of a bigger venue (Le Mans' Bugatti circuit, the
+ * Nürburgring GP loop) or a whole raceway network (ovals with infield
+ * courses); then the stylised drawing is the better picture. -1 when none fits.
+ */
+export function worldMapCircuit(v: Venue | undefined, lengthKm?: number | null): number {
+  if (!v?.circuits.length) return -1;
+  const i = defaultCircuit(v, lengthKm);
+  if (!lengthKm) return i;
+  return Math.abs(v.circuits[i].lengthKm - lengthKm) / lengthKm <= 0.15 ? i : -1;
 }

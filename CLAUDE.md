@@ -240,7 +240,10 @@ Each card counts down to the series' next race, or reads OFF SEASON. The rule is
 
 - **Fetching.** `npm run venues:fetch -- silverstone monza` (or `--f1` for the season's F1 venues, `--all`) reads the main OSM API (`api.openstreetmap.org`) one request at a time. Re-run a slug to refresh it, and after changing a track's `lat`/`lng` (`npm run check` fails when a file's origin differs from the pin). In a cloud session Node needs `NODE_USE_ENV_PROXY=1` to use the proxy.
 - **Licence.** The data is © OpenStreetMap contributors, ODbL. Every page that draws it shows the credit with a link to openstreetmap.org/copyright; keep it.
-- **Gaps.** Venues with no circuit relation fall back to their `highway=raceway` ways (Portimão, Istanbul, Jeddah, Madrid: those can include link roads). Miami has no racing line in OSM, so it has no file. Sectors and the starting grid aren't in OSM: they would be our own data on top.
+- **What counts as a lap.** `type=circuit` relations and `route=raceway` routes (Le Mans' 24-hour circuit). A venue with neither falls back to its `highway=raceway` ways, shown as one "All mapped track" layout (it can include link roads and infields). Water: the sea is built from `natural=coastline` (land on its left), plus lakes, rivers and harbours.
+- **World map.** It draws the OSM lap only when the chosen layout is within 15% of the track's length (`worldMapCircuit()`); otherwise (Nordschleife, ovals with infield courses) it keeps the stylised SVG.
+- **Gaps.** 129 of 139 tracks have a file. The 10 temporary street tracks OSM doesn't map (London, Berlin, Tokyo, Sanya, San Diego, Markham, Gold Coast, Christchurch, São Paulo, Nyirád) have none. Sectors and the starting grid aren't in OSM: they would be our own data on top.
+- **Hand placement.** For a track with no usable OSM lap, `mapPlacement: { rotate, flip? }` in `tracks.json` turns the stylised drawing on the world map (degrees clockwise) and mirrors it, so it lies north-up like the real circuit. Its size already comes from the lap length.
 
 ## Global search
 Search index is built at `/data/search.json` from tracks, series and every event. It is fetched lazily on first open. Trigger: click the 🔍 button in nav, or press `/`.

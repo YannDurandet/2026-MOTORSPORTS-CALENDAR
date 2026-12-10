@@ -34,7 +34,7 @@ const circuits = venue.circuits.map((c, i) => {
     kept.push(b);
     return true;
   });
-  return { ...c, i, starts, corners, label: c.name ?? (venue.circuits.length > 1 ? `Layout ${i + 1}` : venue.name) };
+  return { ...c, i, starts, corners, label: c.name ?? (c.osm ? `Layout ${i + 1}` : 'All mapped track') };
 });
 // Draw the open layout last so it sits on top.
 const ordered = [...circuits.filter((c) => c.i !== open), ...circuits.filter((c) => c.i === open)];
@@ -73,6 +73,8 @@ const summary = [
       style={`--vm-fs: ${fs}px`}
     >
       <rect x={x0} y={y0} width={W} height={H} class="vm-ground" />
+      {venue.water.length > 0 && <path class="vm-water" d={ringPath(venue.water)} />}
+      {venue.land.length > 0 && <path class="vm-land" d={ringPath(venue.land)} />}
       {venue.parking.length > 0 && <path class="vm-parking" d={ringPath(venue.parking)} />}
       {venue.runoff.length > 0 && <path class="vm-runoff" d={ringPath(venue.runoff)} />}
       {venue.buildings.length > 0 && <path class="vm-building" d={ringPath(venue.buildings)} />}
@@ -131,6 +133,7 @@ const summary = [
     {venue.runoff.length > 0 && <li><span class="vm-key vm-key-runoff" aria-hidden="true"></span>Gravel</li>}
     {venue.buildings.length > 0 && <li><span class="vm-key vm-key-building" aria-hidden="true"></span>Buildings</li>}
     {venue.parking.length > 0 && <li><span class="vm-key vm-key-parking" aria-hidden="true"></span>Parking</li>}
+    {venue.water.length > 0 && <li><span class="vm-key vm-key-water" aria-hidden="true"></span>Water</li>}
   </ul>
 
   {namedStands.length > 0 && (
@@ -282,6 +285,8 @@ const summary = [
   .vm-svg.vm-dragging { cursor: grabbing; }
 
   .vm-ground { fill: var(--venue-ground); }
+  .vm-water { fill: var(--venue-water); }
+  .vm-land { fill: var(--venue-ground); }
   .vm-parking { fill: var(--venue-parking); }
   .vm-runoff { fill: var(--venue-runoff); }
   .vm-building { fill: var(--venue-building); }
@@ -379,6 +384,7 @@ const summary = [
   .vm-key-runoff { background: var(--venue-runoff); }
   .vm-key-building { background: var(--venue-building); }
   .vm-key-parking { background: var(--venue-parking); }
+  .vm-key-water { background: var(--venue-water); }
 
   .vm-list { margin-top: 0.6rem; font-size: var(--fs-sm); color: var(--text-muted); }
   .vm-list summary {

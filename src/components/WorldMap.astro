@@ -10,7 +10,14 @@
  */
 import { mapCountries, projectPoint, unitsPerKm, MAP_WIDTH, MAP_HEIGHT, type MapPin, type MapEntry } from '../lib/worldMap';
 import { countryName } from '../lib/countries';
-import { venueFor, defaultCircuit } from '../lib/venueMap';
+import { venueFor, worldMapCircuit } from '../lib/venueMap';
+import tracksData from '../../data/tracks.json';
+
+// Hand placement of a stylised drawing (tracks.json `mapPlacement`) for a track
+// OSM doesn't map: degrees clockwise to turn it north-up, and whether to mirror it.
+type Placement = { rotate?: number; flip?: boolean };
+const placement = new Map((tracksData as { slug: string; mapPlacement?: Placement }[])
+  .filter(t => t.mapPlacement).map(t => [t.slug, t.mapPlacement!]));
 
 interface Props {
   id: string;
@@ -41,14 +48,15 @@ const pickerCountries = [...byCountry.keys()]
 
 const labelled = [...pins, ...entries].some(p => p.label);
 // The venue's extent in map units, for zooming straight onto a circuit OSM maps.
+const lapOf = (p: MapPin) => worldMapCircuit(venueFor(p.key), p.lengthKm);
 const venueBox = (p: MapPin & { xy: number[] }) => {
   const v = venueFor(p.key);
-  if (!v?.circuits.length) return undefined;
+  if (!v || lapOf(p) < 0) return undefined;
   const k = unitsPerKm(p.lng, p.lat) / 1000;
   const [x0, y0, x1, y1] = v.box;
   return [p.xy[0] + x0 * k, p.xy[1] + y0 * k, p.xy[0] + x1 * k, p.xy[1] + y1 * k].map(n => +n.toFixed(5)).join(',');
 };
-const hasVenues = pins.some(p => venueFor(p.key)?.circuits.length);
+const hasVenues = pins.some(p => lapOf(p) >= 0);
 const projected = pins
   .map(p => ({ ...p, xy: projectPoint(p.lng, p.lat) }))
   // muted first so active pins draw on top
@@ -82,17 +90,19 @@ const projected = pins
         {projected.map(p => (
           <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
             href={p.href}
-            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg || !!venueFor(p.key)?.circuits.length }]}
+            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg || lapOf(p) >= 0 }]}
             data-country={p.country}
             data-key={p.key}
             data-x={p.xy[0]}
             data-y={p.xy[1]}
             data-svg={p.svg ? `${base}/track-svg/${p.svg}` : undefined}
-            data-venue={venueFor(p.key)?.circuits.length ? `${base}/venue-map/${p.key}.json` : undefined}
-            data-circuit={venueFor(p.key)?.circuits.length ? defaultCircuit(venueFor(p.key)!, p.lengthKm) : undefined}
+            data-venue={lapOf(p) >= 0 ? `${base}/venue-map/${p.key}.json` : undefined}
+            data-circuit={lapOf(p) >= 0 ? lapOf(p) : undefined}
             data-vbox={venueBox(p)}
             data-len={p.lengthKm}
-            data-ukm={p.svg || venueFor(p.key) ? unitsPerKm(p.lng, p.lat) : undefined}
+            data-rot={placement.get(p.key)?.rotate}
+            data-flip={placement.get(p.key)?.flip ? '' : undefined}
+            data-ukm={p.svg || lapOf(p) >= 0 ? unitsPerKm(p.lng, p.lat) : undefined}
             aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
           >
             <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
@@ -273,7 +283,8 @@ const projected = pins
         for (const el of inner.querySelectorAll('path')) lap = Math.max(lap, el.getTotalLength());
         const box = inner.getBBox();
         const k = lap ? lapUnits(p) / lap : 0.001;
-        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) scale(${k}) translate(${-(box.x + box.width / 2)} ${-(box.y + box.height / 2)})`);
+        const rot = Number(p.dataset.rot) || 0, sx = p.dataset.flip !== undefined ? -k : k;
+        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) rotate(${rot}) scale(${sx} ${k}) translate(${-(box.x + box.width / 2)} ${-(box.y + box.height / 2)})`);
         drawn.set(key, g);
         placeTracks();
       }).catch(() => drawn.delete(key));

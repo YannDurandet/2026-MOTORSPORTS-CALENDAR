@@ -142,6 +142,109 @@ function chain(lines) {
   return out;
 }
 
+// ── water ───────────────────────────────────────────────────────────────────
+// The sea comes from `natural=coastline` ways, which OSM draws with the land on
+// their left: clip them to the venue box and close each piece along the box
+// edge, walking so the water stays on the right. Lakes, rivers and harbours
+// are ordinary areas (`natural=water`, multipolygons included).
+
+/** Join directed lines head to tail only (a coastline's direction matters). */
+function chainDirected(lines) {
+  const pool = lines.map((l) => [...l]);
+  const k = (p) => `${p[0]},${p[1]}`;
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < pool.length && !merged; i++) {
+      for (let j = 0; j < pool.length; j++) {
+        if (i !== j && k(pool[i][pool[i].length - 1]) === k(pool[j][0])) {
+          pool[i] = pool[i].concat(pool[j].slice(1));
+          pool.splice(j, 1);
+          merged = true;
+          break;
+        }
+      }
+    }
+  }
+  return pool;
+}
+
+/** Pieces of a polyline inside the box [x0,y0,x1,y1], cut exactly at its edge. */
+function clipLine(line, [x0, y0, x1, y1]) {
+  const out = [];
+  let cur = null;
+  for (let i = 1; i < line.length; i++) {
+    let [ax, ay] = line[i - 1], [bx, by] = line[i];
+    // Liang–Barsky
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    let ok = true;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+      if (p === 0) { if (q < 0) { ok = false; break; } continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) { ok = false; break; } if (r > t0) t0 = r; }
+      else { if (r < t0) { ok = false; break; } if (r < t1) t1 = r; }
+    }
+    if (!ok) { if (cur) { out.push(cur); cur = null; } continue; }
+    const a = [ax + t0 * dx, ay + t0 * dy], b = [ax + t1 * dx, ay + t1 * dy];
+    if (!cur) cur = [a];
+    cur.push(b);
+    if (t1 < 1) { out.push(cur); cur = null; }
+  }
+  if (cur) out.push(cur);
+  return out.filter((p) => p.length > 1);
+}
+
+/** Position along the box edge, clockwise on screen from the top-left corner. */
+function edgePos([x, y], [x0, y0, x1, y1]) {
+  const w = x1 - x0, h = y1 - y0, e = 0.01;
+  if (Math.abs(y - y0) < e) return x - x0;
+  if (Math.abs(x - x1) < e) return w + (y - y0);
+  if (Math.abs(y - y1) < e) return w + h + (x1 - x);
+  return 2 * w + h + (y1 - y);
+}
+
+/** Sea polygons inside the box from the coastline pieces crossing it. */
+function seaRings(coast, box) {
+  const [x0, y0, x1, y1] = box;
+  const per = 2 * (x1 - x0) + 2 * (y1 - y0);
+  const corners = [[0, [x0, y0]], [x1 - x0, [x1, y0]], [x1 - x0 + y1 - y0, [x1, y1]], [2 * (x1 - x0) + y1 - y0, [x0, y1]]];
+  const pieces = coast.flatMap((l) => clipLine(l, box))
+    .filter((p) => p.length > 1)
+    .map((p) => ({ p, in: edgePos(p[0], box), out: edgePos(p[p.length - 1], box) }));
+  // Only pieces that cross the box from edge to edge can be closed along it.
+  const onEdge = (q) => Math.abs(q[0] - x0) < 0.01 || Math.abs(q[0] - x1) < 0.01 || Math.abs(q[1] - y0) < 0.01 || Math.abs(q[1] - y1) < 0.01;
+  const open = pieces.filter((c) => onEdge(c.p[0]) && onEdge(c.p[c.p.length - 1]));
+  const used = new Set();
+  const rings = [];
+  for (let s = 0; s < open.length; s++) {
+    if (used.has(s)) continue;
+    const ring = [];
+    let i = s;
+    for (let guard = 0; guard < open.length + 1; guard++) {
+      used.add(i);
+      ring.push(...open[i].p);
+      // From this piece's exit, walk clockwise to the nearest entry.
+      const from = open[i].out;
+      let next = -1, best = Infinity;
+      for (let j = 0; j < open.length; j++) {
+        const d = (open[j].in - from + per) % per;
+        if (d < best) { best = d; next = j; }
+      }
+      for (const [pos, pt] of [...corners, ...corners.map(([q, c]) => [q + per, c])]) {
+        const d = pos - from;
+        if (d > 0 && d < best) ring.push(pt);
+      }
+      if (next === s || used.has(next)) break;
+      i = next;
+    }
+    rings.push(ring);
+  }
+  // Islands: coastline rings wholly inside the box are land on the sea.
+  const islands = coast.filter((l) => l.length > 3 && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]
+    && l.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1));
+  return { sea: rings, islands };
+}
+
 // ── tags ────────────────────────────────────────────────────────────────────
 
 const NOT_CARS = /kart|motocross|dirt|speedway|bmx|cycling|running|horse/i;
@@ -151,6 +254,7 @@ const isStart = (t = {}) => /start|finish/i.test(t.raceway ?? '');
 const isStand = (t = {}) => t.building === 'grandstand' || t.leisure === 'bleachers' || t['building:use'] === 'grandstand';
 const isRunoff = (t = {}) => (!t.highway && !t.building && ['gravel', 'sand', 'fine_gravel'].includes(t.surface)) || t.natural === 'sand';
 const isParking = (t = {}) => t.amenity === 'parking';
+const isWater = (t = {}) => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse) || t.natural === 'bay';
 
 // ── one venue ───────────────────────────────────────────────────────────────
 
@@ -170,7 +274,9 @@ async function fetchVenue(track) {
   const d = 0.018, dLng = d / Math.cos(lat * Math.PI / 180);
   add(await mapBox([lng - dLng, lat - d, lng + dLng, lat + d]));
   const circuitIds = [...rel.values()]
-    .filter((r) => r.tags?.type === 'circuit' && !NOT_CARS.test(`${r.tags.sport ?? ''} ${r.tags.name ?? ''}`))
+    // Laps are `type=circuit`, or a `route=raceway` route (Le Mans' 24-hour circuit).
+    .filter((r) => (r.tags?.type === 'circuit' || (r.tags?.type === 'route' && r.tags.route === 'raceway'))
+      && !NOT_CARS.test(`${r.tags.sport ?? ''} ${r.tags.name ?? ''}`))
     .map((r) => r.id);
 
   // 2. Each circuit in full: a long lap (Spa, Le Mans) leaves the probe box.
@@ -178,9 +284,18 @@ async function fetchVenue(track) {
 
   // 3. The venue: everything within MARGIN of the circuits (or of the raceways
   //    near the pin when OSM has no circuit relation here).
-  const coreWays = circuitIds.length
-    ? circuitIds.flatMap((id) => rel.get(id).members.filter((m) => m.type === 'way').map((m) => way.get(m.ref)).filter(Boolean))
-    : [...way.values()].filter((w) => isMotorRaceway(w.tags));
+  // A relation that reaches far from the pin (a road rally stage, a mis-tagged
+  // route) is not this venue's lap: Darwin's drew a box past the API's limit.
+  for (let i = circuitIds.length - 1; i >= 0; i--) {
+    const far = rel.get(circuitIds[i]).members.some((m) => m.type === 'way' && way.get(m.ref)?.nodes.some((id) => {
+      const n = node.get(id);
+      return n && Math.hypot(...P.xy(n.lat, n.lon)) > 15000;
+    }));
+    if (far) circuitIds.splice(i, 1);
+  }
+  // (Miami's circuit relation lists ways OSM no longer has: then the raceways decide.)
+  const relWays = circuitIds.flatMap((id) => rel.get(id).members.filter((m) => m.type === 'way').map((m) => way.get(m.ref)).filter(Boolean));
+  const coreWays = relWays.length ? relWays : [...way.values()].filter((w) => isMotorRaceway(w.tags));
   const corePts = coreWays.flatMap((w) => w.nodes.map((id) => node.get(id)).filter(Boolean)).map((n) => P.xy(n.lat, n.lon));
   if (!corePts.length) throw new Error('no circuit or raceway found in OSM near this pin');
   const xs = corePts.map((p) => p[0]), ys = corePts.map((p) => p[1]);
@@ -207,7 +322,7 @@ async function fetchVenue(track) {
     const startNodes = r.members.filter((m) => m.type === 'node').map((m) => node.get(m.ref)).filter((n) => n && isStart(n.tags));
     const lap = chain(lapWays.map(round)).map((l) => round(simplify(l, 0.8)));
     return {
-      name: nameOf(r.tags),
+      name: nameOf(r.tags ?? {}),
       osm: r.id,
       lengthKm: Math.round(lap.reduce((s, l) => s + lineLength(l), 0)) / 1000,
       lap,
@@ -241,6 +356,25 @@ async function fetchVenue(track) {
     trackLines.length = 0;
   }
 
+  // Water: the sea from the coastline, then lakes, rivers and harbours.
+  const coast = chainDirected(ways.filter((w) => w.tags?.natural === 'coastline').map((w) => pts(w)));
+  const { sea, islands } = seaRings(coast, box);
+  const lakes = ways.filter((w) => area(w) && isWater(w.tags ?? {})).map((w) => line(w, 1.5));
+  const lakeIslands = [];
+  for (const r of rel.values()) {
+    if (r.tags?.type !== 'multipolygon' || !isWater(r.tags)) continue;
+    const part = (role) => chain(r.members.filter((m) => m.type === 'way' && m.role === role).map((m) => way.get(m.ref)).filter(Boolean).map((w) => round(pts(w))));
+    lakes.push(...part('outer').map((l) => round(simplify(l, 1.5))));
+    lakeIslands.push(...part('inner').map((l) => round(simplify(l, 1.5))));
+  }
+  // A ring counts when its extent overlaps the box (a lake can surround it).
+  const overlaps = (ring) => {
+    const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]);
+    return Math.min(...xs) <= box[2] && Math.max(...xs) >= box[0] && Math.min(...ys) <= box[3] && Math.max(...ys) >= box[1];
+  };
+  const water = [...sea.map((l) => round(simplify(l, 1.5))), ...lakes].filter((ring) => ring.length > 2 && overlaps(ring));
+  const land = [...islands.map((l) => round(simplify(l, 1.5))), ...lakeIslands].filter((ring) => ring.length > 2 && overlaps(ring));
+
   const startNodes = [...node.values()].filter((n) => isStart(n.tags)).map((n) => round([P.xy(n.lat, n.lon)])[0]).filter(inBox);
   const starts = [...new Map([...circuits.flatMap((c) => c.start), ...startNodes].map((p) => [p.join(), p])).values()];
 
@@ -262,6 +396,8 @@ async function fetchVenue(track) {
     runoff: rings(isRunoff, nearTrack),
     buildings: rings((t) => t.building && !isStand(t), nearTrack),
     parking: rings(isParking),
+    water,
+    land,
   };
 }
 

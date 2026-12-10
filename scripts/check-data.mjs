@@ -166,6 +166,20 @@ for (const t of tracksJson) {
   if (!ok) fail.push(`[tracks.json] ${t.slug} has no valid lat/lng (decimal degrees): the world map can't pin it`);
 }
 
+// ── (d1a) hand placement of a track drawing on the world map ─────────────────
+// `mapPlacement: { rotate, flip? }` turns (degrees clockwise) and mirrors the
+// stylised SVG so it lies north-up like the real circuit, for tracks with no
+// venue plan from OSM.
+for (const t of tracksJson) {
+  if (t.mapPlacement === undefined) continue;
+  c.tick();
+  const m = t.mapPlacement;
+  const keys = Object.keys(m ?? {});
+  if (!m || typeof m !== 'object' || keys.some((k) => !['rotate', 'flip'].includes(k))) fail.push(`[tracks.json] ${t.slug}.mapPlacement takes only rotate and flip`);
+  else if (m.rotate !== undefined && !(typeof m.rotate === 'number' && m.rotate > -360 && m.rotate < 360)) fail.push(`[tracks.json] ${t.slug}.mapPlacement.rotate must be degrees between -360 and 360`);
+  else if (m.flip !== undefined && typeof m.flip !== 'boolean') fail.push(`[tracks.json] ${t.slug}.mapPlacement.flip must be true or false`);
+}
+
 // ── (d1b) venue plans from OpenStreetMap ──────────────────────────────────────
 // data/venues/{slug}.json (npm run venues:fetch) draws the track page's venue
 // map and the world map's real-size circuit. Each file belongs to a track, is
