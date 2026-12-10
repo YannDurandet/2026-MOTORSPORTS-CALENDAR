@@ -52,9 +52,17 @@ lists them.
       `winners` array. BGT Snetterton carried Collard's Donington win: replaced with
       its two real races (both Optimum McLaren). NLS4 2026 stays without a winner
       (abandoned, it has a note). `npm run check` (`result-shape`) now enforces it.
-- [ ] **F-092** 31 winner names are written two ways (initials, accents, spelling).
+- [x] **F-092** 31 winner names were written two ways (initials, accents, spelling).
+      Fixed 2026-12-10: one spelling per driver across every result row (54 values),
+      initials written out, two real errors corrected (Graeme → Griffin Peebles,
+      Cory → Corey Heim). Left as is: "Manny Perez Companc" (GTWCA Barber), which
+      may be Matías Pérez Companc; not confirmed.
 - [ ] **F-060** standings totals disagree with the calendar for six series, and two
-      series have tables at different rounds.
+      series have tables at different rounds. Totals fixed 2026-12-10: MotoGP 22/22,
+      Supercup 8/8, ELMS 6/6, WorldSBK 12/12, DTM out of 8, F1 Academy after round 5
+      of 6 (Jeddah was cancelled). Still open: final tables for F1 Academy, Super
+      Formula, DTM manufacturers, GTWCA pro-am drivers and academy, IndyCar
+      manufacturers (`npm run standings:stale` lists them).
 - [x] Le Mans 2027: `time` said FRI › SAT; the race is 12–13 June 2027, now SAT › SUN (fixed 2026-12-09).
 - [x] WRC's blurb in `seriesContent.json` said "five continents"; the 2026 rallies
       span four (Europe, Africa, Asia, South America). Fixed 2026-11-19 (tagline +
