@@ -8,6 +8,8 @@ import tracksData from '../../data/tracks.json';
 import { seasonRounds } from './seriesSeasons';
 import { venueFor } from './venues';
 import { mapCountryCode, type MapEntry, type MapPin } from './worldMap';
+import { countryName } from './countries';
+import { fmtDate } from './format';
 
 const trackBySlug = new Map<string, any>((tracksData as any[]).map(t => [t.slug, t]));
 
@@ -19,20 +21,32 @@ export function seasonMapPoints(series: string, season: number, base: string): {
     const t = ev.trackSlug ? trackBySlug.get(ev.trackSlug) : null;
     if (t && typeof t.lat === 'number' && typeof t.lng === 'number') {
       const pin = pins.get(t.slug);
+      const item = { title: `R${round} · ${ev.title}`, href: `${base}${ev.path}`, when: `${fmtDate(ev.date.slice(0, 10))}, ${ev.year}` };
       if (pin) {
         pin.label += `, ${round}`;
         pin.detail += ` · ${ev.shortName ?? ev.title}`;
+        pin.preview!.events.push(item);
+        pin.preview!.eventsLabel = 'Rounds';
         return;
       }
+      const code = mapCountryCode(t.country);
       pins.set(t.slug, {
         key: t.slug,
         name: t.name,
         href: `${base}${ev.path}`,
-        country: mapCountryCode(t.country),
+        country: code,
         lat: t.lat,
         lng: t.lng,
         label: round,
         detail: ev.shortName ?? ev.title,
+        svg: ev.trackSvg,
+        short: t.city,
+        preview: {
+          place: `${t.city}, ${countryName(code)}`,
+          eventsLabel: 'Round',
+          events: [item],
+          link: { href: `${base}/tracks/${t.slug}`, label: 'Track page' },
+        },
       });
       return;
     }

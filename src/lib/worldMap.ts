@@ -52,6 +52,25 @@ export type MapPin = {
   label?: string;
   /** Drawn quieter: no event this season. */
   muted?: boolean;
+  /** Track drawing (a file in public/assets/tracks/maps/) shown in place of the
+   *  dot once the map is zoomed in, and in the preview. */
+  svg?: string;
+  /** Short name under the drawing ("Silverstone", "R7 Monaco"). */
+  short?: string;
+  /** The panel preview a click on the pin opens. */
+  preview?: MapPreview;
+};
+
+export type MapPreview = {
+  /** "Silverstone, United Kingdom" */
+  place: string;
+  layouts?: string[];
+  /** Heading over `events` ("Next events", "Rounds"). */
+  eventsLabel: string;
+  events: { title: string; href: string; when: string }[];
+  /** Shown when `events` is empty. */
+  noEvents?: string;
+  link: { href: string; label: string };
 };
 
 /** A panel row with no pin of its own (a rally round): its country is highlighted. */

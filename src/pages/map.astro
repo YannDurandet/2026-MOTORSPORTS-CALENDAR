@@ -8,25 +8,43 @@ import tracksRaw from '../../data/tracks.json';
 import { DEFAULT_CALENDAR_YEAR as season } from '../lib/season';
 import { eventsForTrack } from '../lib/events';
 import { mapCountryCode, type MapPin } from '../lib/worldMap';
+import { countryName } from '../lib/countries';
+import { fmtDate } from '../lib/format';
 import { jsonForScript } from '../lib/jsonForScript';
 import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // Every track, raced this season or not: those without a round this season are drawn quieter.
+const now = Date.now();
 const pins: MapPin[] = (tracksRaw as any[])
   .filter(t => typeof t.lat === 'number' && typeof t.lng === 'number')
   .map(t => {
     const n = eventsForTrack(t.slug, season).length;
+    const code = mapCountryCode(t.country);
+    const next = eventsForTrack(t.slug)
+      .filter(ev => Date.parse(ev.date) >= now)
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+      .slice(0, 3);
     return {
       key: t.slug,
       name: t.name,
       href: `${base}/tracks/${t.slug}`,
-      country: mapCountryCode(t.country),
+      country: code,
       lat: t.lat,
       lng: t.lng,
       detail: `${t.city} · ${n ? `${n} event${n > 1 ? 's' : ''} in ${season}` : `no ${season} event`}`,
       muted: n === 0,
+      svg: t.browserSvg,
+      short: t.city,
+      preview: {
+        place: `${t.city}, ${countryName(code)}`,
+        layouts: (t.layouts ?? []).map((l: any) => l.label),
+        eventsLabel: 'Next events',
+        events: next.map(ev => ({ title: ev.title, href: `${base}${ev.path}`, when: `${fmtDate(ev.date.slice(0, 10))}, ${ev.year}` })),
+        noEvents: 'Nothing on the calendar yet.',
+        link: { href: `${base}/tracks/${t.slug}`, label: 'Track page' },
+      },
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name));

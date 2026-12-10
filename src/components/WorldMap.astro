@@ -71,8 +71,11 @@ const projected = pins
         {projected.map(p => (
           <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
             href={p.href}
-            class:list={['wm-pin', { 'wm-muted': p.muted }]}
+            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-card': !!p.svg }]}
             data-country={p.country}
+            data-key={p.key}
+            data-x={p.xy[0]}
+            data-y={p.xy[1]}
             aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
           >
             <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
@@ -80,6 +83,14 @@ const projected = pins
               <circle r={p.label ? 7 : 3.6} />
               {p.label && <text dy="0.35em" text-anchor="middle" font-size="8">{p.label.split(',')[0]}</text>}
             </g>
+            {p.svg && (
+              <g class="wm-card" aria-hidden="true">
+                <rect class="wm-card-bg" x="-22" y="-22" width="44" height="44" rx="7" />
+                <image class="wm-card-map" x="-19" y="-19" width="38" height="38" data-href={`${base}/track-svg/${p.svg}`} />
+                {p.label && <text class="wm-card-round" x="-18" y="-13" font-size="8">{p.label}</text>}
+                <text class="wm-card-name" y="33" text-anchor="middle" font-size="8.5">{p.short ?? p.name}</text>
+              </g>
+            )}
           </a></g>
         ))}
       </g>
@@ -99,6 +110,35 @@ const projected = pins
       {pickerCountries.map(c => <option value={c.code}>{c.name} ({c.count})</option>)}
     </select>
     <p class="wm-hint" hidden>Select a country on the map or in the list to see its {labelled ? 'rounds' : 'tracks'}.</p>
+    <div class="wm-previews">
+      {pins.filter(p => p.preview).map(p => {
+        const pv = p.preview!;
+        return (
+          <article class="wm-preview" data-key={p.key} hidden>
+            <button type="button" class="wm-back">← {labelled ? 'All rounds' : 'All tracks'} in {countryName(p.country)}</button>
+            {p.svg && (
+              <div class="wm-preview-map">
+                <img src={`${base}/track-svg/${p.svg}`} alt={`Layout of ${p.name}`} loading="lazy" width="160" height="160" />
+              </div>
+            )}
+            <h3 class="wm-preview-title" tabindex="-1">{p.name}</h3>
+            <p class="wm-preview-place">{pv.place}</p>
+            {pv.layouts && pv.layouts.length > 1 && (
+              <ul class="wm-preview-layouts" aria-label="Layouts">
+                {pv.layouts.map(l => <li>{l}</li>)}
+              </ul>
+            )}
+            <p class="wm-preview-label">{pv.eventsLabel}</p>
+            {pv.events.length
+              ? <ul class="wm-preview-events">
+                  {pv.events.map(e => <li><a href={e.href}>{e.title}</a><span class="wm-detail">{e.when}</span></li>)}
+                </ul>
+              : <p class="wm-preview-none">{pv.noEvents}</p>}
+            <a class="wm-preview-link" href={pv.link.href}>{pv.link.label} →</a>
+          </article>
+        );
+      })}
+    </div>
     <div class="wm-lists">
       {pickerCountries.map(c => (
         <section class="wm-list" data-country={c.code} aria-label={c.name}>
@@ -162,12 +202,46 @@ const projected = pins
           .catch(() => loaded.delete(key));
       }
     };
+    // Track drawings: past 4× zoom, each pin in view swaps its dot for the
+    // track's drawing, unless it would cover a drawing already placed (the
+    // selected country's tracks and this season's tracks are placed first).
+    const cardPins = [...root.querySelectorAll<SVGAElement>('.wm-pin.wm-has-card')];
+    const pinLayer = root.querySelector<SVGGElement>('.wm-pins')!;
+    const CARD = { l: 26, r: 26, t: 26, b: 40 };   // footprint in screen px around the pin
+    const layoutCards = () => {
+      const near = view.w <= W / 4;
+      root.classList.toggle('wm-near', near);
+      if (!near) { for (const p of cardPins) p.classList.remove('wm-carded'); return; }
+      const k = svg.getBoundingClientRect().width / view.w;
+      const vh = view.w * H / W;
+      const code = select.value;
+      const rank = (p: SVGAElement) => p.classList.contains('wm-selected') ? -1
+        : (p.dataset.country === code ? 0 : 2) + (p.classList.contains('wm-muted') ? 1 : 0);
+      const placed: { x: number; y: number }[] = [];
+      const inView = cardPins.filter(p => {
+        const x = Number(p.dataset.x), y = Number(p.dataset.y);
+        const show = x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + vh;
+        if (!show) p.classList.remove('wm-carded');
+        return show;
+      }).sort((a, b) => rank(a) - rank(b));
+      for (const p of inView) {
+        const x = (Number(p.dataset.x) - view.x) * k, y = (Number(p.dataset.y) - view.y) * k;
+        const clash = placed.some(q => Math.abs(q.x - x) < CARD.l + CARD.r && Math.abs(q.y - y) < CARD.t + CARD.b);
+        p.classList.toggle('wm-carded', !clash);
+        if (clash) continue;
+        placed.push({ x, y });
+        pinLayer.appendChild(p.parentNode!);   // drawings above the remaining dots
+        const img = p.querySelector<SVGImageElement>('.wm-card-map');
+        if (img && !img.getAttribute('href')) img.setAttribute('href', img.dataset.href!);
+      }
+    };
+    const settle = () => { loadDetail(); layoutCards(); };
     const apply = (v: typeof view) => {
       view = clamp(v);
       svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
       svg.style.setProperty('--wm-s', String(Math.max(view.w / W, 0.12)));
       clearTimeout(detailTimer);
-      detailTimer = window.setTimeout(loadDetail, 150);
+      detailTimer = window.setTimeout(settle, 120);
     };
     const go = (target: typeof view) => {
       cancelAnimationFrame(anim);
@@ -189,7 +263,14 @@ const projected = pins
       return { w, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k };
     };
 
+    const previews = [...root.querySelectorAll<HTMLElement>('.wm-preview')];
+    const closePreview = () => {
+      for (const a of previews) a.hidden = true;
+      for (const p of cardPins) p.classList.remove('wm-selected');
+      root.querySelectorAll('.wm-pin.wm-selected').forEach(p => p.classList.remove('wm-selected'));
+    };
     const choose = (code: string, zoom = true) => {
+      closePreview();
       select.value = code;
       for (const s of shapes) s.classList.toggle('wm-active', s.dataset.country === code);
       root.classList.toggle('wm-focused', !!code);
@@ -207,6 +288,39 @@ const projected = pins
 
     choose('', false);
     apply(view);
+
+    // A click on a pin (or its drawing) opens the track's preview in the panel
+    // instead of leaving the page; the preview links on.
+    const openPreview = (pin: SVGAElement) => {
+      const key = pin.dataset.key!;
+      const article = previews.find(a => a.dataset.key === key);
+      if (!article) return false;
+      choose(pin.dataset.country!, false);
+      for (const l of lists) l.hidden = true;
+      hint.hidden = true;
+      article.hidden = false;
+      pin.classList.add('wm-selected');
+      article.querySelector<HTMLElement>('.wm-preview-title')?.focus({ preventScroll: true });
+      const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
+      const w = Math.min(view.w, W / 6);
+      go({ w, x: x - w / 2, y: y - (w * H / W) / 2 });
+      return true;
+    };
+    for (const pin of root.querySelectorAll<SVGAElement>('.wm-pin')) {
+      pin.addEventListener('click', e => {
+        if (moved) return;
+        if (openPreview(pin)) e.preventDefault();
+      });
+    }
+    for (const a of previews) {
+      a.querySelector('.wm-back')?.addEventListener('click', () => {
+        const code = select.value;
+        closePreview();
+        for (const l of lists) l.hidden = l.dataset.country !== code;
+        hint.hidden = !!code;
+        root.querySelector<HTMLElement>(`.wm-list[data-country="${code}"] a`)?.focus({ preventScroll: true });
+      });
+    }
 
     for (const s of shapes) {
       s.addEventListener('click', () => { if (!moved) choose(s.dataset.country!); });
@@ -342,6 +456,37 @@ const projected = pins
   .wm-pin:focus-visible { outline: none; }
   .wm-pin.wm-dim .wm-dot { opacity: 0.35; }
 
+  /* Track drawings (zoomed in): same on-screen size at every zoom. */
+  .wm-card { display: none; transform: scale(var(--wm-s)); }
+  .wm-near .wm-pin.wm-carded .wm-card { display: inline; }
+  .wm-near .wm-pin.wm-carded .wm-dot { display: none; }
+  .wm-near .wm-pin.wm-carded { isolation: isolate; }
+  .wm-card-bg {
+    fill: var(--brand-blue);
+    stroke: var(--map-pin-ring);
+    stroke-width: 1.5;
+    transition: fill 0.15s;
+  }
+  .wm-pin.wm-muted .wm-card-bg { fill: var(--map-pin-muted); }
+  .wm-pin:hover .wm-card-bg,
+  .wm-pin:focus-visible .wm-card-bg,
+  .wm-pin.wm-selected .wm-card-bg { fill: var(--map-pin); }
+  .wm-pin:focus-visible .wm-card-bg { stroke-width: 3; }
+  .wm-card-name,
+  .wm-card-round {
+    fill: var(--map-pin-text);
+    stroke: var(--brand-blue);
+    stroke-width: 3;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .wm-card-round { stroke: none; }
+  .wm-pin.wm-dim .wm-card { opacity: 0.55; }
+  .wm-pin.wm-selected .wm-dot circle { fill: var(--map-pin-ring); stroke: var(--map-pin); stroke-width: 2.5; }
+
   .wm-controls {
     position: absolute;
     top: 0.6rem;
@@ -450,7 +595,85 @@ const projected = pins
     text-align: center;
   }
 
+  /* Track preview in the panel */
+  .wm-back {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-bottom: 0.7rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+  }
+  .wm-back:hover { text-decoration: underline; }
+  .wm-back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .wm-preview-map {
+    display: flex;
+    justify-content: center;
+    padding: 0.8rem;
+    border-radius: var(--radius-md);
+    background: var(--brand-blue);
+  }
+  .wm-preview-map img { width: 100%; max-width: 10rem; height: auto; }
+  .wm-preview-title {
+    margin: 0.8rem 0 0.1rem;
+    font-size: var(--fs-md);
+    color: var(--text-heading);
+  }
+  .wm-preview-title:focus { outline: none; }
+  .wm-preview-title:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .wm-preview-place {
+    margin: 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .wm-preview-layouts {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+  }
+  .wm-preview-layouts li {
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .wm-preview-label {
+    margin: 0.9rem 0 0.3rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .wm-preview-events { list-style: none; margin: 0; padding: 0; }
+  .wm-preview-events li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--line-subtle);
+    font-size: var(--fs-base);
+  }
+  .wm-preview-events a { color: var(--text-main); text-decoration: none; }
+  .wm-preview-events a:hover { color: var(--accent); text-decoration: underline; }
+  .wm-preview-none { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+  .wm-preview-link {
+    display: inline-block;
+    margin-top: 0.9rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .wm-has, .wm-dot { transition: none; }
+    .wm-has, .wm-dot, .wm-card-bg { transition: none; }
   }
 </style>
