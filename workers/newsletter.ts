@@ -81,7 +81,7 @@ const SERIES_ABBR: Record<string, string> = {
   erc: 'ERC', indycar: 'IND', nascar: 'NAS', motogp: 'MGP', wsbk: 'WSBK',
   dtm: 'DTM', btcc: 'BTCC', supercars: 'SCC', elms: 'ELMS', gtwce: 'GTWCE',
   gtwca: 'GTWCA', nls: 'NLS', igtc: 'IGTC', tcr: 'TCR', h24eu: '24H',
-  psc: 'PSC', bgt: 'BGT', eurx: 'ERX', 'asian-le-mans': 'ALMS',
+  psc: 'PSC', bgt: 'BGT', eurx: 'ERX', 'asian-le-mans': 'ALMS', oneoff: 'ONE-OFF',
 };
 
 const FALLBACK_COLORS = { bg: '#334455', fg: '#ffffff' };
@@ -101,7 +101,7 @@ const SERIES_INFO: Record<string, { name: string; abbr: string; color: string; t
 const SERIES_PRIORITY = [
   'f1','wec','motogp','indycar','imsa','nascar','wsbk',
   'fe','f1a','sf','dtm','btcc','supercars','wrc','erc',
-  'gtwce','gtwca','igtc','elms','nls','asian-le-mans','tcr','h24eu','psc','bgt','eurx',
+  'gtwce','gtwca','igtc','elms','nls','asian-le-mans','tcr','h24eu','psc','bgt','eurx','oneoff',
 ];
 
 // =============================================================================

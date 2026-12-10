@@ -58,7 +58,8 @@ const seriesLabels = {
     indycar: 'INDYCAR', nascar: 'NASCAR', motogp: 'MOTOGP', wsbk: 'WSBK', dtm: 'DTM',
     btcc: 'BTCC', supercars: 'SUPERCARS', elms: 'ELMS', gtwce: 'GTWCE', gtwca: 'GTWCA',
     nls: 'NLS', igtc: 'IGTC', tcr: 'TCR', erc: 'ERC', h24eu: '24H EU',
-    psc: 'PORSCHE SC', bgt: 'BRITISH GT', eurx: 'EURO RX', 'asian-le-mans': 'ASIAN LMS'
+    psc: 'PORSCHE SC', bgt: 'BRITISH GT', eurx: 'EURO RX', 'asian-le-mans': 'ASIAN LMS',
+    oneoff: 'ONE-OFFS'
 };
 
 // =============================================

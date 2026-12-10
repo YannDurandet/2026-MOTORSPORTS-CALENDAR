@@ -6827,6 +6827,43 @@
   "year": 2027,
   "weeks": [
    {
+    "label": "WEEK 02 • JAN 09-10",
+    "events": [
+     {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Race of Champions",
+      "time": "SAT–SUN • TIMES TBC",
+      "track": "tbc.svg",
+      "venue": {
+       "name": "Hnry Stadium",
+       "city": "Wellington",
+       "country": "NZ"
+      },
+      "date": "2027-01-09T07:00:00+01:00",
+      "shortName": "WELLINGTON",
+      "start": "2027-01-09",
+      "end": "2027-01-10"
+     },
+     {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Dakar Rally",
+      "time": "SAT 09 > SAT 23 JAN",
+      "track": "tbc.svg",
+      "venue": {
+       "name": "Dakar Rally (Loulé to Marrakech)",
+       "city": "Loulé",
+       "country": "PT"
+      },
+      "date": "2027-01-09T12:00:00+01:00",
+      "shortName": "DAKAR",
+      "start": "2027-01-09",
+      "end": "2027-01-23"
+     }
+    ]
+   },
+   {
     "label": "WEEK 03 • JAN 15-17",
     "events": [
      {
@@ -8189,6 +8226,22 @@
     "label": "WEEK 24 • JUN 11-13",
     "events": [
      {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Isle of Man TT",
+      "time": "SENIOR TT: FRI • TIMES TBC",
+      "track": "tbc.svg",
+      "venue": {
+       "name": "Snaefell Mountain Course",
+       "city": "Douglas",
+       "country": "IM"
+      },
+      "date": "2027-06-11T14:00:00+02:00",
+      "shortName": "ISLE OF MAN",
+      "start": "2027-06-05",
+      "end": "2027-06-12"
+     },
+     {
       "series": "wec",
       "tag": "WEC",
       "title": "24 Hours of Le Mans",
@@ -8418,6 +8471,22 @@
       "date": "2027-06-27T14:00:00+02:00",
       "shortName": "GREECE",
       "start": "2027-06-24",
+      "end": "2027-06-27"
+     },
+     {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Pikes Peak International Hill Climb",
+      "time": "SUN • TIMES TBC",
+      "track": "tbc.svg",
+      "venue": {
+       "name": "Pikes Peak Highway",
+       "city": "Colorado Springs",
+       "country": "US"
+      },
+      "date": "2027-06-27T16:00:00+02:00",
+      "shortName": "PIKES PEAK",
+      "start": "2027-06-27",
       "end": "2027-06-27"
      },
      {
@@ -8708,6 +8777,22 @@
       "track": "misano.svg",
       "date": "2027-07-18T14:00:00+02:00",
       "shortName": "MISANO SPRINT"
+     },
+     {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Goodwood Festival of Speed",
+      "time": "THU > SUN",
+      "track": "tbc.svg",
+      "venue": {
+       "name": "Goodwood House",
+       "city": "Chichester",
+       "country": "GB"
+      },
+      "date": "2027-07-18T14:00:00+02:00",
+      "shortName": "GOODWOOD",
+      "start": "2027-07-15",
+      "end": "2027-07-18"
      },
      {
       "series": "indycar",
@@ -10012,7 +10097,7 @@
     ]
    },
    {
-    "label": "WEEK 47 • NOV 18-20",
+    "label": "WEEK 47 • NOV 18-21",
     "events": [
      {
       "series": "f1",
@@ -10033,6 +10118,17 @@
       "track": "las-vegas-strip.svg",
       "date": "2027-11-21T05:00:00+01:00",
       "shortName": "LAS VEGAS"
+     },
+     {
+      "series": "oneoff",
+      "tag": "ONE-OFF",
+      "title": "Macau Grand Prix",
+      "time": "SUN • TIMES TBC",
+      "track": "macau.svg",
+      "date": "2027-11-21T08:30:00+01:00",
+      "shortName": "MACAU",
+      "start": "2027-11-18",
+      "end": "2027-11-21"
      }
     ]
    },

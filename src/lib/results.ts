@@ -56,7 +56,7 @@ export const seriesBadge: Record<string, string> = {
   dtm: 'DTM', btcc: 'BTCC', supercars: 'Supercars', elms: 'ELMS',
   gtwce: 'GTWCE', gtwca: 'GTWCA', nls: 'NLS', igtc: 'IGTC',
   tcr: 'TCR', h24eu: '24H EU', psc: 'Porsche SC', bgt: 'British GT', eurx: 'Euro RX',
-  'asian-le-mans': 'Asian LMS',
+  'asian-le-mans': 'Asian LMS', oneoff: 'One-off',
 };
 
 // ── Weeks ─────────────────────────────────────────────────────────────────────

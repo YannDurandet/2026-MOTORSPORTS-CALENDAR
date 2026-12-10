@@ -99,6 +99,8 @@ Beyond `series`/`tag`/`title`/`time`/`track`/`date`/`shortName`:
 - `races` — `[{ label: "R1", time: "SAT: <span class=\"hl\">17:00</span>" }]`: one line per race in the expanded row, for a weekend whose races aren't described by `sessions` (ignored when `sessions` is set).
 - `sub[].round` / `sub[].day` / `sub[].time` — extend a support-series row (`"Rd 5"`, `"SUN"`, `"10:00"`) so it gets its own time chip. `time` needs a `day`. A `badge` key with no `.b-{key}` rule in `global.css` renders without a background.
 
+**One-off events** (Race of Champions, Dakar, Isle of Man TT, Pikes Peak, Goodwood Festival of Speed, Macau GP) use `"series": "oneoff"`, tag `ONE-OFF`. It is registered like a series (seriesContent, tokens, labels) but its category is `Special Events`, so it stays off the `/series` grid and out of the championship count in `gen:season`. A one-off with no track entry uses `tbc.svg` + `venue`.
+
 `data/seasons.json` holds per-series, per-season notes (summary, what changed, status) rendered on `/series/{slug}/{year}`. Optional: a season page without notes shows its rounds only.
 
 ## SVG naming convention
