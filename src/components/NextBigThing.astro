@@ -50,7 +50,13 @@ const resolved = (picks as Pick[])
   .filter((r): r is { pick: Pick; ev: NonNullable<typeof r.ev> } => !!r.ev)
   .sort((a, b) => a.ev.date.localeCompare(b.ev.date));
 
-const current = resolved.find(({ ev }) => finishOf(ev) > now && startOf(ev) - now <= WINDOW_DAYS * DAY);
+// Dev-only preview: `npm run dev`, then /?nbt=roc (any `image` name from
+// data/nextBigThing.json) shows that event whatever the date. Built pages
+// ignore it.
+const preview = import.meta.env.DEV ? Astro.url.searchParams.get('nbt') : null;
+const current = preview
+  ? resolved.find(({ pick }) => pick.image === preview)
+  : resolved.find(({ ev }) => finishOf(ev) > now && startOf(ev) - now <= WINDOW_DAYS * DAY);
 
 let view: null | {
   title: string; why: string; image: string; tag: string; series: string; path: string;

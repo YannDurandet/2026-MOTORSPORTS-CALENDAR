@@ -214,6 +214,7 @@ Dark is the base and the default; light is an override block, so adding light mo
 
 - **Backgrounds** are Yann's Figma frames, exported as PNG to `design/next-big-thing/` on his machine and converted to `public/assets/next-big-thing/{image}--large.webp` (1800×450) and `--mobile.webp` (900×450) with sharp (quality 78). The images carry no text or icon: the title, meta line, why-it-matters line, track map and flag are HTML on top. An event with no map (rally, `tbc.svg` venue) shows a large flag instead.
 - `npm run check` (`next-big-thing`) fails when a pick names no event page or is missing an image.
+- **Preview locally:** with `npm run dev` running, open `/?nbt={image}` (`/?nbt=roc`, `/?nbt=lasvegas`) to see any event's banner whatever the date. Dev server only; the built site ignores it.
 
 ## Series card countdown (`/series`)
 Each card counts down to the series' next race, or reads OFF SEASON. The rule is `countdownTarget()` in `src/lib/offSeason.ts`: `series.json` already holds next year's rounds, so a finished series would otherwise count down to a March opener. A season that hasn't started yet and belongs to a later calendar year (Paris time) stays OFF SEASON until its opener is under 30 days away; once 1 January passes, or once any round of that season has run, it counts down. Seasons come from `seasonOf()`, so a series that starts before January (Formula E, Asian Le Mans) needs an entry in `CROSS_WINTER_SERIES` in `src/lib/season.ts`. A series with no 2027 rounds in `calendar.json` reads OFF SEASON after its last 2026 round, whatever the date.
