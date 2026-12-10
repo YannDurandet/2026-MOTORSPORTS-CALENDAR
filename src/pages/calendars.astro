@@ -1,0 +1,162 @@
+---
+/**
+ * /calendars — every calendar feed on one page.
+ *
+ * The feeds (/ical/{slug}.ics, plus /ical/all.ics) used to be reachable only
+ * from each series page. This is the one URL to share when promoting them:
+ * one row per series, grouped by category, with Apple/iCal, Google and Outlook
+ * buttons. Built from seriesContent.json, so a new series appears by itself.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Banner from '../components/Banner.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import seriesContent from '../../data/seriesContent.json';
+import { jsonForScript } from '../lib/jsonForScript';
+import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
+import { DEFAULT_CALENDAR_YEAR as season } from '../lib/season';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+type Feed = { slug: string; name: string };
+const feedUrls = (slug: string) => {
+  const https = `https://dord.racing/ical/${slug}.ics`;
+  const webcal = `webcal://dord.racing/ical/${slug}.ics`;
+  return {
+    https,
+    webcal,
+    google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
+    outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent('DORD')}`,
+  };
+};
+
+// Category order: the big championships first, the one-offs last.
+const CATEGORY_ORDER = ['Open Wheel', 'Endurance', 'GT / Sports Car', 'Touring', 'Bike', 'Rally', 'Special Events'];
+const groups = new Map<string, Feed[]>();
+for (const s of seriesContent as any[]) {
+  const list = groups.get(s.category) ?? [];
+  list.push({ slug: s.slug, name: s.name });
+  groups.set(s.category, list);
+}
+const categories = [...groups.keys()].sort((a, b) => {
+  const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
+  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+});
+
+const all = feedUrls('all');
+const pageTitle = fitTitle([
+  `Motorsport Calendar Feeds ${season}: F1, IMSA, MotoGP & More | DORD`,
+  `Motorsport Calendar Feeds ${season} — iCal & Google | DORD`,
+  `Motorsport Calendar Feeds ${season} | DORD`,
+]);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={`Free calendar feeds for every ${season} motorsport series: F1, IMSA, WEC, MotoGP, IndyCar, NASCAR, WRC and more. Add a season to Apple, Google or Outlook in one tap; times update by themselves.`}
+  canonicalUrl="https://dord.racing/calendars"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Calendar Feeds', '/calendars']))} />
+  </Fragment>
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1>Calendar <br>Feeds</h1>
+      <p class="header--page-desc">Every series, straight into your calendar, in your time zone</p>
+      <Nav activePage="calendar" />
+    </div>
+  </header>
+
+  <main id="main-content" class="main-section main-section--content">
+    <section class="series-section">
+      <h2 class="series-section-title">How it works</h2>
+      <p class="feeds-intro">
+        Pick a series and add it once. Every session lands in your own calendar app, at your local time,
+        and when a series moves a race or publishes a start time, your calendar updates by itself.
+        Free, no account, no email.
+      </p>
+    </section>
+
+    <section class="series-section" aria-labelledby="feeds-all">
+      <h2 class="series-section-title" id="feeds-all">Everything</h2>
+      <div class="feed-row">
+        <span class="feed-name">All series, one calendar</span>
+        <div class="subscribe-actions">
+          <a href={all.webcal} class="subscribe-btn" aria-label="Add all series to Apple Calendar or another iCal app">Apple / iCal</a>
+          <a href={all.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add all series to Google Calendar">Google</a>
+          <a href={all.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add all series to Outlook">Outlook</a>
+        </div>
+      </div>
+    </section>
+
+    {categories.map(cat => (
+      <section class="series-section" aria-label={`${cat} calendar feeds`}>
+        <h2 class="series-section-title">{cat}</h2>
+        {groups.get(cat)!.map(f => {
+          const u = feedUrls(f.slug);
+          return (
+            <div class="feed-row">
+              {cat === 'Special Events'
+                ? <span class="feed-name">{f.name}</span>
+                : <a class="feed-name" href={`${base}/series/${f.slug}`}>{f.name}</a>}
+              <div class="subscribe-actions">
+                <a href={u.webcal} class="subscribe-btn" aria-label={`Add ${f.name} to Apple Calendar or another iCal app`}>Apple / iCal</a>
+                <a href={u.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Add ${f.name} to Google Calendar`}>Google</a>
+                <a href={u.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Add ${f.name} to Outlook`}>Outlook</a>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    ))}
+
+    <section class="series-section">
+      <h2 class="series-section-title">Other apps</h2>
+      <p class="feeds-intro">
+        Any app that can subscribe to a calendar by URL works. Copy the link of the series you want, for example
+        <code class="feed-url">{all.https}</code>, and paste it where your app asks for a calendar URL
+        ("subscribe", "add from URL" or "internet calendar"). Want a calendar on your own site? Each series page
+        has an Embed button.
+      </p>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .feeds-intro {
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    margin: 0;
+  }
+  .feed-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .feed-name {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  a.feed-name:hover,
+  a.feed-name:focus-visible {
+    color: var(--accent-bright);
+    text-decoration: underline;
+  }
+  .feed-url {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    word-break: break-all;
+  }
+</style>

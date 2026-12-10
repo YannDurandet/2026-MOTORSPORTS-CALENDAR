@@ -20,6 +20,7 @@ import TripPlannerCard from '../../../components/TripPlannerCard.astro';
 import NewsletterForm from '../../../components/NewsletterForm.astro';
 
 import tracksData from '../../../../data/tracks.json';
+import bigEvents from '../../../../data/nextBigThing.json';
 import seriesContentData from '../../../../data/seriesContent.json';
 import { ALL_EVENTS, eventsForTrack, eventsForSeries, eventRange, type CalendarEvent, type RaceResult } from '../../../lib/events';
 import { accommodationQuery, AFFILIATE_ENABLED, PARTNER_REL } from '../../../lib/affiliates';
@@ -217,7 +218,13 @@ const name = `${ev.title}${monthTag} ${ev.year}`;
 // Shared rounds (GTWCA + IGTC at Indianapolis) and generic titles ("Rd 4: Spa")
 // exist in more than one series; name the series in the H1 there.
 const sharedTitle = ALL_EVENTS.some(o => o.year === ev.year && o.title === ev.title && o.series !== ev.series);
+// The marquee events (the home page's Next Big Thing list) are the ones people
+// search for by "start time" and "how to watch": lead their titles with that
+// while the event is ahead and the page has a How to Watch block.
+const isBigEvent = !isPast && watch.length > 0
+  && (bigEvents as { event: string }[]).some(p => p.event === `${ev.year}/${ev.slug}`);
 const pageTitle = fitTitle([
+  ...(isBigEvent ? [`${name}: Start Time & How to Watch | DORD`, `${name}: Start Time & How to Watch`, `${name}: Start Time & TV | DORD`] : []),
   ...(isRally ? [`${name} — ${short} Dates, Base & How to Watch | DORD`, `${name} — ${short} Dates & Info | DORD`] : []),
   `${name} — ${short} Race Times & Circuit | DORD`,
   `${name} — ${short} Times & Circuit | DORD`,
@@ -228,7 +235,9 @@ const pageTitle = fitTitle([
 ]);
 const pageDescription = isPast
   ? `${seriesName} ${ev.title} ${ev.year} at ${where} — full result, session times and circuit guide.`
-  : `${seriesName} ${ev.title} ${ev.year} at ${where} — ${eventRange(ev)}. Session times, circuit guide and travel logistics.`;
+  : isBigEvent
+    ? `${seriesName} ${ev.title} ${ev.year} at ${where} — ${eventRange(ev)}. Start time in your time zone, every session, and where to watch on TV and streaming.`
+    : `${seriesName} ${ev.title} ${ev.year} at ${where} — ${eventRange(ev)}. Session times, circuit guide and travel logistics.`;
 
 const eventSchema = {
   "@context": "https://schema.org",

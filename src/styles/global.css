@@ -3007,7 +3007,8 @@ a {
 .gt-tip-text,
 .gt-value,
 .legal-page p,
-.legal-page li {
+.legal-page li,
+.feeds-intro {
     max-width: var(--w-prose);
 }
 
