@@ -19,15 +19,15 @@
  */
 
 import { readFileSync } from 'fs';
-import { readJson, writeJson, walkCalendar, utcDay, ISO_DATE_RE, parseArgs, monthYear } from './lib.mjs';
+import { readJson, writeJson, walkCalendar, utcDay, ISO_DATE_RE, parseArgs, monthYear, RALLY_SERIES, MULTI_DRIVER_SERIES } from './lib.mjs';
 
 const CAL = 'data/calendar.json';
 const GRACE_HOURS = Number(process.env.RESULTS_GRACE_HOURS ?? 12);
 
-// Field shape per series, derived from the 12 variants already in calendar.json.
-const RALLY        = new Set(['wrc', 'erc']);
-const MULTI_DRIVER = new Set(['wec', 'imsa', 'igtc', 'elms', 'gtwce', 'gtwca', 'nls', 'h24eu', 'bgt']);
-const MANUFACTURER = new Set(['wrc', 'erc']);
+// Field shape per series: see RALLY_SERIES / MULTI_DRIVER_SERIES in lib.mjs.
+const RALLY        = RALLY_SERIES;
+const MULTI_DRIVER = MULTI_DRIVER_SERIES;
+const MANUFACTURER = RALLY_SERIES;
 
 function fieldsFor(series) {
   const f = ['date'];
