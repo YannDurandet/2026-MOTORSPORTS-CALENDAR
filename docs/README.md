@@ -23,8 +23,9 @@ The repo keeps its plan in two places, by design:
 4. **Housekeeping** — support-series catalog: `agent-tasks/sessions-queue.md` Phase B;
    broadcasters with no listing: `docs/watch-broadcasters-status.md`.
 
-Monetization note: affiliate links (Awin) are built (`src/lib/affiliates.ts`) but
-switched off — programmes pending/refused on Awin, so the site earns nothing today.
+Monetization note: the Plan Your Trip links run through Travelpayouts (on); the
+Awin switch (Motorsport Tickets only) stays off until that programme is approved.
+See the Affiliate links section of CLAUDE.md.
 
 ## Where everything lives
 
