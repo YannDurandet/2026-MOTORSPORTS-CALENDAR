@@ -88,6 +88,8 @@ Present on all 139 tracks. Rendered by `src/components/GettingThereCard.astro` i
 ## Optional event fields in `calendar.json`
 Beyond `series`/`tag`/`title`/`time`/`track`/`date`/`shortName`:
 
+- `date` is the race start in **Paris time with Paris's offset that day** (`+01:00` in winter, `+02:00` in summer), never the circuit's offset, and for a 24-hour race the start, not the finish. Its Paris clock must be one of the times `time` lists (for a multi-race row, the race the countdown should target). `npm run check` (`date-paris-time`) fails otherwise. Convert circuit-local times with `node scripts/tz.mjs`.
+
 - `start` / `end` — ISO dates of the event's own weekend. The week label spans every series in that week, so without these an event page can show the wrong first day. Set for every F1 round (`npm run check` enforces it, and that it is under a week long and matches `date`).
 - `slug` — pins the event URL when a title changes after the page went live (`"Bahrain GP"` → `"Bahrain GP in Malaysia (Sepang)"` keeps `/events/2026/f1-bahrain-gp`). Never change an existing one.
 - `venue` — `{ name, city, country }` for a confirmed event whose circuit has no track entry or SVG yet (`track: "tbc.svg"`). Without it a `tbc.svg` event gets no page.

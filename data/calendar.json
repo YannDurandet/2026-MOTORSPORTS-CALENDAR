@@ -10,7 +10,7 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Mexico City E-Prix",
-      "time": "RACE: <span class=\"hl\">20:05</span>",
+      "time": "RACE: <span class=\"hl\">21:05</span>",
       "track": "mexico-fe.svg",
       "results": [
        {
@@ -20,7 +20,7 @@
         "country": "NZ"
        }
       ],
-      "date": "2026-01-10T21:00:00+01:00",
+      "date": "2026-01-10T21:05:00+01:00",
       "shortName": "MEXICO CITY"
      }
     ]
@@ -71,7 +71,7 @@
         "country": "DE"
        }
       ],
-      "date": "2026-01-25T19:40:00+01:00",
+      "date": "2026-01-24T19:40:00+01:00",
       "shortName": "ROLEX 24"
      }
     ]
@@ -83,7 +83,7 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Miami E-Prix",
-      "time": "RACE: <span class=\"hl\">19:05</span>",
+      "time": "RACE: <span class=\"hl\">20:05</span>",
       "track": "miami-fe.svg",
       "results": [
        {
@@ -93,7 +93,7 @@
         "country": "NZ"
        }
       ],
-      "date": "2026-01-31T20:00:00+01:00",
+      "date": "2026-01-31T20:05:00+01:00",
       "shortName": "MIAMI"
      }
     ]
@@ -136,7 +136,7 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Jeddah E-Prix",
-      "time": "R1 & R2: <span class=\"hl\">17:05</span>",
+      "time": "R1 & R2: <span class=\"hl\">18:05</span>",
       "track": "jeddah-fe.svg",
       "slug": "fe-jeddah-e-prix-feb",
       "results": [
@@ -155,14 +155,14 @@
         "country": "PT"
        }
       ],
-      "date": "2026-02-14T18:00:00+01:00",
+      "date": "2026-02-14T18:05:00+01:00",
       "shortName": "JEDDAH"
      },
      {
       "series": "igtc",
       "tag": "IGTC",
       "title": "Bathurst 12 Hour",
-      "time": "RACE: <span class=\"hl\">18:45</span>",
+      "time": "RACE: <span class=\"hl\">19:45</span>",
       "track": "bathurst.svg",
       "results": [
        {
@@ -176,7 +176,7 @@
         "country": "DE"
        }
       ],
-      "date": "2026-02-15T00:00:00+01:00",
+      "date": "2026-02-14T19:45:00+01:00",
       "shortName": "BATHURST 12H"
      },
      {
@@ -255,7 +255,7 @@
         "country": "AU"
        }
       ],
-      "date": "2026-02-22T04:00:00+01:00",
+      "date": "2026-02-22T05:05:00+01:00",
       "shortName": "SYDNEY 500"
      },
      {
@@ -320,7 +320,7 @@
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Streets of St. Petersburg",
-      "time": "RACE: <span class=\"hl\">17:00</span>",
+      "time": "RACE: <span class=\"hl\">18:00</span>",
       "track": "st-petersburg.svg",
       "sub": [
        {
@@ -344,7 +344,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "EchoPark GP (COTA)",
-      "time": "RACE: <span class=\"hl\">20:30</span>",
+      "time": "RACE: <span class=\"hl\">21:30</span>",
       "track": "cota-national.svg",
       "results": [
        {
@@ -415,14 +415,14 @@
         "country": "AU"
        }
       ],
-      "date": "2026-03-08T04:00:00+01:00",
+      "date": "2026-03-08T07:00:00+01:00",
       "shortName": "MELBOURNE"
      },
      {
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Phoenix Grand Prix",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "phoenix-oval.svg",
       "results": [
        {
@@ -439,7 +439,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Phoenix Raceway",
-      "time": "RACE: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">21:30</span>",
       "track": "phoenix-oval.svg",
       "results": [
        {
@@ -532,14 +532,14 @@
         "country": "AT"
        }
       ],
-      "date": "2026-03-15T08:00:00+01:00",
+      "date": "2026-03-15T03:00:00+01:00",
       "shortName": "CHINA"
      },
      {
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Streets of Arlington",
-      "time": "RACE: <span class=\"hl\">16:30</span>",
+      "time": "RACE: <span class=\"hl\">17:30</span>",
       "track": "arlington.svg",
       "sub": [
        {
@@ -563,7 +563,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Pennzoil 400 (Las Vegas)",
-      "time": "RACE: <span class=\"hl\">20:00</span>",
+      "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "las-vegas-oval.svg",
       "results": [
        {
@@ -620,7 +620,7 @@
         "country": "PT"
        }
       ],
-      "date": "2026-03-21T15:00:00+01:00",
+      "date": "2026-03-21T15:05:00+01:00",
       "shortName": "MADRID"
      },
      {
@@ -669,7 +669,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Goodyear 400 (Darlington)",
-      "time": "RACE: <span class=\"hl\">20:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "darlington-oval.svg",
       "date": "2026-03-22T21:00:00+01:00",
       "shortName": "DARLINGTON",
@@ -730,7 +730,7 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Americas Grand Prix",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "cota-f1.svg",
       "results": [
        {
@@ -790,7 +790,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-03-29T14:00:00+01:00",
+      "date": "2026-03-29T15:30:00+02:00",
       "shortName": "PORTIMÃO"
      },
      {
@@ -819,7 +819,7 @@
         "team": "JMF Motorsports"
        }
       ],
-      "date": "2026-03-29T21:00:00+02:00",
+      "date": "2026-03-29T19:00:00+02:00",
       "shortName": "SONOMA"
      },
      {
@@ -860,7 +860,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-03-29T21:30:00+01:00",
+      "date": "2026-03-29T21:30:00+02:00",
       "shortName": "MARTINSVILLE"
      }
     ]
@@ -878,7 +878,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Motegi",
-      "time": "RACE: <span class=\"hl\">05:00</span>",
+      "time": "RACE: <span class=\"hl\">07:00</span>",
       "track": "motegi.svg",
       "results": [
        {
@@ -1000,7 +1000,7 @@
       "series": "gtwce",
       "tag": "GTWCE",
       "title": "6 Hours of Paul Ricard",
-      "time": "RACE: <span class=\"hl\">16:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "paul-ricard.svg",
       "results": [
        {
@@ -1021,7 +1021,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Cook Out 400 (Martinsville)",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "martinsville-oval.svg",
       "results": [
        {
@@ -1031,7 +1031,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-04-12T21:00:00+01:00",
+      "date": "2026-04-12T21:00:00+02:00",
       "shortName": "MARTINSVILLE 2"
      }
     ]
@@ -1068,7 +1068,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-04-19T14:00:00+02:00",
+      "date": "2026-04-19T13:30:00+02:00",
       "shortName": "ASSEN"
      },
      {
@@ -1100,7 +1100,7 @@
         "country": "GB"
        }
       ],
-      "date": "2026-04-19T14:00:00+02:00",
+      "date": "2026-04-19T13:25:00+02:00",
       "shortName": "DONINGTON PARK"
      },
      {
@@ -1182,14 +1182,14 @@
         "team": "Scherer Sport PHX"
        }
       ],
-      "date": "2026-04-19T10:00:00+02:00",
+      "date": "2026-04-19T09:00:00+02:00",
       "shortName": "24H QUALIFIERS"
      },
      {
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Acura GP of Long Beach",
-      "time": "RACE: <span class=\"hl\">21:30</span>",
+      "time": "RACE: <span class=\"hl\">23:30</span>",
       "track": "long-beach.svg",
       "results": [
        {
@@ -1206,7 +1206,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "Grand Prix of Long Beach",
-      "time": "RACE: <span class=\"hl\">20:05</span>",
+      "time": "RACE: <span class=\"hl\">22:30</span>",
       "track": "long-beach.svg",
       "results": [
        {
@@ -1225,7 +1225,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Imola",
-      "time": "RACE: <span class=\"hl\">11:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "imola.svg",
       "results": [
        {
@@ -1246,7 +1246,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "GEICO 500 (Talladega)",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "talladega.svg",
       "results": [
        {
@@ -1256,7 +1256,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-04-19T21:00:00+01:00",
+      "date": "2026-04-19T21:00:00+02:00",
       "shortName": "TALLADEGA"
      },
      {
@@ -1348,14 +1348,14 @@
         "country": "DE"
        }
       ],
-      "date": "2026-04-26T14:00:00+02:00",
+      "date": "2026-04-26T11:30:00+02:00",
       "shortName": "RED BULL RING"
      },
      {
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "COTA Round",
-      "time": "RACE: <span class=\"hl\">17:30</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "cota-f1.svg",
       "results": [
        {
@@ -1374,7 +1374,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Würth 400 (Dover)",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "dover-oval.svg",
       "results": [
        {
@@ -1384,7 +1384,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-04-26T21:00:00+01:00",
+      "date": "2026-04-26T21:00:00+02:00",
       "shortName": "DOVER"
      },
      {
@@ -1474,14 +1474,14 @@
         "country": "IT"
        }
       ],
-      "date": "2026-05-03T14:00:00+02:00",
+      "date": "2026-05-03T13:30:00+02:00",
       "shortName": "BALATON PARK"
      },
      {
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Berlin E-Prix",
-      "time": "R1 & R2: <span class=\"hl\">12:05</span>",
+      "time": "R1 & R2: <span class=\"hl\">15:00</span>",
       "track": "berlin.svg",
       "results": [
        {
@@ -1506,7 +1506,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "Monterey Sportscar Champ.",
-      "time": "RACE: <span class=\"hl\">22:00</span>",
+      "time": "RACE: <span class=\"hl\">21:10</span>",
       "track": "laguna-seca.svg",
       "results": [
        {
@@ -1561,7 +1561,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-05-03T14:00:00+02:00",
+      "date": "2026-05-03T14:45:00+02:00",
       "shortName": "BRANDS HATCH"
      },
      {
@@ -1586,14 +1586,14 @@
         "country": "CN"
        }
       ],
-      "date": "2026-05-03T14:00:00+02:00",
+      "date": "2026-05-03T12:15:00+02:00",
       "shortName": "TBC (ITALY)"
      },
      {
       "series": "nascar",
       "tag": "NASCAR",
       "title": "AdventHealth 400 (Kansas)",
-      "time": "RACE: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">21:30</span>",
       "track": "kansas.svg",
       "results": [
        {
@@ -1603,7 +1603,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-05-03T21:30:00+01:00",
+      "date": "2026-05-03T21:30:00+02:00",
       "shortName": "KANSAS"
      }
     ]
@@ -1657,7 +1657,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Spa",
-      "time": "RACE: <span class=\"hl\">12:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "spa.svg",
       "results": [
        {
@@ -1702,14 +1702,14 @@
         "country": "GB"
        }
       ],
-      "date": "2026-05-10T14:00:00+02:00",
+      "date": "2026-05-10T13:25:00+02:00",
       "shortName": "BRANDS HATCH"
      },
      {
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Sebring Round",
-      "time": "RACE: <span class=\"hl\">16:30</span>",
+      "time": "RACE: <span class=\"hl\">19:00</span>",
       "track": "sebring.svg",
       "results": [
        {
@@ -1728,7 +1728,7 @@
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "GMR Grand Prix (IMS Road)",
-      "time": "RACE: <span class=\"hl\">20:30</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "indianapolis.svg",
       "sub": [
        {
@@ -1752,7 +1752,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Goodyear 400 (Darlington)",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "darlington-oval.svg",
       "results": [
        {
@@ -1762,14 +1762,14 @@
         "country": "US"
        }
       ],
-      "date": "2026-05-10T21:00:00+01:00",
+      "date": "2026-05-10T21:00:00+02:00",
       "shortName": "DARLINGTON 2"
      },
      {
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 1: Latvia (Biķernieki)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "bikernierki.svg",
       "results": [
        {
@@ -1832,14 +1832,14 @@
         "country": "IT"
        }
       ],
-      "date": "2026-05-17T14:00:00+02:00",
+      "date": "2026-05-17T13:30:00+02:00",
       "shortName": "MOST"
      },
      {
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Monaco E-Prix",
-      "time": "R1 & R2: <span class=\"hl\">13:05</span>",
+      "time": "R1 & R2: <span class=\"hl\">15:05</span>",
       "track": "monaco.svg",
       "results": [
        {
@@ -1857,14 +1857,14 @@
         "country": "GB"
        }
       ],
-      "date": "2026-05-17T15:00:00+02:00",
+      "date": "2026-05-17T15:05:00+02:00",
       "shortName": "MONACO"
      },
      {
       "series": "igtc",
       "tag": "IGTC",
       "title": "ADAC 24h Nürburgring",
-      "time": "RACE: <span class=\"hl\">13:00</span>",
+      "time": "RACE: <span class=\"hl\">14:00</span>",
       "track": "nordschleife.svg",
       "results": [
        {
@@ -1936,7 +1936,7 @@
         "country": "AT"
        }
       ],
-      "date": "2026-05-24T22:00:00+02:00",
+      "date": "2026-05-24T17:00:00+02:00",
       "shortName": "CANADA"
      },
      {
@@ -1961,7 +1961,7 @@
         "country": "ZA"
        }
       ],
-      "date": "2026-05-24T14:00:00+02:00",
+      "date": "2026-05-24T11:30:00+02:00",
       "shortName": "ZANDVOORT"
      },
      {
@@ -1993,7 +1993,7 @@
         "country": "GB"
        }
       ],
-      "date": "2026-05-24T14:00:00+02:00",
+      "date": "2026-05-24T13:25:00+02:00",
       "shortName": "SNETTERTON"
      },
      {
@@ -2025,7 +2025,7 @@
         "country": "AU"
        }
       ],
-      "date": "2026-05-24T04:00:00+02:00",
+      "date": "2026-05-24T06:05:00+02:00",
       "shortName": "TASMANIA"
      },
      {
@@ -2066,7 +2066,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Suzuka",
-      "time": "RACE: <span class=\"hl\">05:00</span>",
+      "time": "RACE: <span class=\"hl\">07:00</span>",
       "track": "suzuka.svg",
       "results": [
        {
@@ -2101,7 +2101,7 @@
         "country": "MX"
        }
       ],
-      "date": "2026-05-25T00:00:00+01:00",
+      "date": "2026-05-25T00:00:00+02:00",
       "shortName": "CHARLOTTE (COCA-COLA 600)"
      },
      {
@@ -2209,14 +2209,14 @@
         "country": "IT"
        }
       ],
-      "date": "2026-05-31T14:00:00+02:00",
+      "date": "2026-05-31T13:30:00+02:00",
       "shortName": "ARAGON"
      },
      {
       "series": "gtwce",
       "tag": "GTWCE",
       "title": "3 Hours of Monza",
-      "time": "RACE: <span class=\"hl\">13:30</span>",
+      "time": "RACE: <span class=\"hl\">14:00</span>",
       "track": "monza.svg",
       "results": [
        {
@@ -2235,7 +2235,7 @@
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Chevrolet Detroit GP",
-      "time": "RACE: <span class=\"hl\">16:30</span>",
+      "time": "RACE: <span class=\"hl\">18:30</span>",
       "track": "detroit.svg",
       "sub": [
        {
@@ -2259,7 +2259,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "Detroit Sports Car Classic",
-      "time": "RACE: <span class=\"hl\">17:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "detroit.svg",
       "results": [
        {
@@ -2278,7 +2278,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Nashville Superspeedway",
-      "time": "RACE: <span class=\"hl\">23:00</span>",
+      "time": "RACE: <span class=\"hl\">01:00</span>",
       "track": "nashville-oval.svg",
       "results": [
        {
@@ -2288,14 +2288,14 @@
         "country": "US"
        }
       ],
-      "date": "2026-06-01T01:00:00+01:00",
+      "date": "2026-06-01T01:00:00+02:00",
       "shortName": "NASHVILLE"
      },
      {
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 2: Hungary (Nyirád)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "nyirad.svg",
       "results": [
        {
@@ -2403,14 +2403,14 @@
         "country": "GB"
        }
       ],
-      "date": "2026-06-07T14:00:00+02:00",
+      "date": "2026-06-07T13:25:00+02:00",
       "shortName": "OULTON PARK"
      },
      {
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Bommarito 500 (WWT Raceway)",
-      "time": "RACE: <span class=\"hl\">01:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "gateway.svg",
       "sub": [
        {
@@ -2434,7 +2434,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "FireKeepers Casino 400 (Michigan)",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "michigan.svg",
       "results": [
        {
@@ -2444,7 +2444,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-06-07T21:00:00+01:00",
+      "date": "2026-06-07T21:00:00+02:00",
       "shortName": "MICHIGAN"
      },
      {
@@ -2483,7 +2483,7 @@
         "country": "DE"
        }
       ],
-      "date": "2026-06-07T15:00:00+02:00",
+      "date": "2026-06-07T10:00:00+02:00",
       "shortName": "MONACO"
      }
     ]
@@ -2551,7 +2551,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-06-14T14:00:00+02:00",
+      "date": "2026-06-14T13:30:00+02:00",
       "shortName": "MISANO"
      },
      {
@@ -2572,7 +2572,7 @@
         "country": "JP"
        }
       ],
-      "date": "2026-06-14T16:00:00+02:00",
+      "date": "2026-06-13T16:00:00+02:00",
       "shortName": "LE MANS 24H"
      },
      {
@@ -2597,14 +2597,14 @@
         "country": "UY"
        }
       ],
-      "date": "2026-06-14T14:00:00+02:00",
+      "date": "2026-06-14T12:15:00+02:00",
       "shortName": "VALENCIA"
      },
      {
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Road Atlanta Round",
-      "time": "RACE: <span class=\"hl\">16:30</span>",
+      "time": "RACE: <span class=\"hl\">19:00</span>",
       "track": "road-atlanta.svg",
       "results": [
        {
@@ -2623,7 +2623,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "HighPoint.com 400 (Pocono)",
-      "time": "RACE: <span class=\"hl\">17:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "pocono.svg",
       "results": [
        {
@@ -2633,7 +2633,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-06-14T21:00:00+01:00",
+      "date": "2026-06-14T21:00:00+02:00",
       "shortName": "POCONO"
      },
      {
@@ -2650,7 +2650,7 @@
         "country": "NL"
        }
       ],
-      "date": "2026-06-14T15:00:00+02:00",
+      "date": "2026-06-14T10:00:00+02:00",
       "shortName": "BARCELONA"
      }
     ]
@@ -2705,7 +2705,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-06-21T14:00:00+02:00",
+      "date": "2026-06-21T11:30:00+02:00",
       "shortName": "LAUSITZRING"
      },
      {
@@ -2744,7 +2744,7 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Sanya E-Prix",
-      "time": "RACE: <span class=\"hl\">07:05</span>",
+      "time": "RACE: <span class=\"hl\">09:05</span>",
       "track": "sanya.svg",
       "results": [
        {
@@ -2754,7 +2754,7 @@
         "country": "GB"
        }
       ],
-      "date": "2026-06-20T09:00:00+02:00",
+      "date": "2026-06-20T09:05:00+02:00",
       "shortName": "SANYA"
      },
      {
@@ -2780,7 +2780,7 @@
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Road America (R1 & R2)",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "road-america.svg",
       "sub": [
        {
@@ -2804,7 +2804,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "San Diego Street Race",
-      "time": "RACE: <span class=\"hl\">20:00</span>",
+      "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "sandiego.svg",
       "results": [
        {
@@ -2814,14 +2814,14 @@
         "country": "US"
        }
       ],
-      "date": "2026-06-21T22:00:00+01:00",
+      "date": "2026-06-21T22:00:00+02:00",
       "shortName": "SAN DIEGO"
      },
      {
       "series": "bgt",
       "tag": "BRITISH GT",
       "title": "Rd 4: Spa",
-      "time": "2h RACE: <span class=\"hl\">12:00</span>",
+      "time": "2h RACE: <span class=\"hl\">13:00</span>",
       "track": "spa.svg",
       "results": [
        {
@@ -2919,7 +2919,7 @@
       "series": "gtwce",
       "tag": "GTWCE",
       "title": "24 Hours of Spa",
-      "time": "RACE: <span class=\"hl\">14:30</span>",
+      "time": "RACE: <span class=\"hl\">16:30</span>",
       "track": "spa.svg",
       "results": [
        {
@@ -2940,7 +2940,7 @@
       "series": "igtc",
       "tag": "IGTC",
       "title": "CrowdStrike 24 Hours of Spa",
-      "time": "RACE: <span class=\"hl\">14:30</span>",
+      "time": "RACE: <span class=\"hl\">16:30</span>",
       "track": "spa.svg",
       "results": [
        {
@@ -2961,7 +2961,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "6 Hours of Watkins Glen",
-      "time": "RACE: <span class=\"hl\">16:10</span>",
+      "time": "RACE: <span class=\"hl\">16:40</span>",
       "track": "watkins-glen.svg",
       "results": [
        {
@@ -2980,7 +2980,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Toyota/Save Mart 350 (Sonoma)",
-      "time": "RACE: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">21:30</span>",
       "track": "sonoma-nascar.svg",
       "results": [
        {
@@ -2990,7 +2990,7 @@
         "country": "NZ"
        }
       ],
-      "date": "2026-06-28T21:30:00+01:00",
+      "date": "2026-06-28T21:30:00+02:00",
       "shortName": "SONOMA"
      },
      {
@@ -3007,7 +3007,7 @@
         "country": "NL"
        }
       ],
-      "date": "2026-06-28T15:00:00+02:00",
+      "date": "2026-06-28T10:00:00+02:00",
       "shortName": "SPIELBERG"
      }
     ]
@@ -3100,7 +3100,7 @@
         "date": "2026-07-05"
        }
       ],
-      "date": "2026-07-05T09:00:00+02:00",
+      "date": "2026-07-05T09:05:00+02:00",
       "shortName": "SHANGHAI"
      },
      {
@@ -3125,7 +3125,7 @@
         "date": "2026-07-05"
        }
       ],
-      "date": "2026-07-05T14:00:00+02:00",
+      "date": "2026-07-05T11:30:00+02:00",
       "shortName": "NORISRING"
      },
      {
@@ -3150,7 +3150,7 @@
       "series": "elms",
       "tag": "ELMS",
       "title": "4 Hours of Imola",
-      "time": "SUN: <span class=\"hl\">11:00</span>",
+      "time": "SUN: <span class=\"hl\">12:00</span>",
       "track": "imola.svg",
       "results": [
        {
@@ -3188,14 +3188,14 @@
         "date": "2026-07-05"
        }
       ],
-      "date": "2026-07-05T14:00:00+02:00",
+      "date": "2026-07-05T12:15:00+02:00",
       "shortName": "LE CASTELLET"
      },
      {
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Mid-Ohio (R1 & R2)",
-      "time": "SAT + SUN: <span class=\"hl\">18:30</span>",
+      "time": "SAT + SUN: <span class=\"hl\">20:00</span>",
       "track": "midohio.svg",
       "sub": [
        {
@@ -3229,7 +3229,7 @@
         "date": "2026-07-05"
        }
       ],
-      "date": "2026-07-06T00:00:00+01:00",
+      "date": "2026-07-06T00:00:00+02:00",
       "shortName": "CHICAGOLAND"
      },
      {
@@ -3257,7 +3257,7 @@
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 3: Sweden (Höljes)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "holjes.svg",
       "results": [
        {
@@ -3314,7 +3314,7 @@
         "country": "IT"
        }
       ],
-      "date": "2026-07-12T15:00:00+02:00",
+      "date": "2026-07-12T13:10:00+02:00",
       "shortName": "DONINGTON PARK"
      },
      {
@@ -3346,7 +3346,7 @@
         "country": "AU"
        }
       ],
-      "date": "2026-07-12T04:00:00+02:00",
+      "date": "2026-07-12T07:05:00+02:00",
       "shortName": "TOWNSVILLE"
      },
      {
@@ -3371,14 +3371,14 @@
         "country": "HU"
        }
       ],
-      "date": "2026-07-12T14:00:00+02:00",
+      "date": "2026-07-12T13:15:00+02:00",
       "shortName": "VILA REAL"
      },
      {
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of São Paulo",
-      "time": "RACE: <span class=\"hl\">16:30</span>",
+      "time": "RACE: <span class=\"hl\">17:00</span>",
       "track": "interlagos.svg",
       "results": [
        {
@@ -3398,7 +3398,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "Chevrolet Grand Prix (Mosport)",
-      "time": "RACE: <span class=\"hl\">21:00</span>",
+      "time": "RACE: <span class=\"hl\">18:00</span>",
       "track": "mosport.svg",
       "results": [
        {
@@ -3517,14 +3517,14 @@
         "team": "Team WRT"
        }
       ],
-      "date": "2026-07-19T14:00:00+02:00",
+      "date": "2026-07-19T13:45:00+02:00",
       "shortName": "MISANO"
      },
      {
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Fuji",
-      "time": "RACE: <span class=\"hl\">05:00</span>",
+      "time": "RACE: <span class=\"hl\">07:00</span>",
       "track": "fuji.svg",
       "results": [
        {
@@ -3541,7 +3541,7 @@
       "series": "indycar",
       "tag": "INDYCAR",
       "title": "Music City GP (Nashville)",
-      "time": "RACE: <span class=\"hl\">22:30</span>",
+      "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "nashville.svg",
       "sub": [
        {
@@ -3574,7 +3574,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-07-20T01:00:00+01:00",
+      "date": "2026-07-20T01:00:00+02:00",
       "shortName": "NORTH WILKESBORO"
      },
      {
@@ -3589,14 +3589,14 @@
         "winner": "Flynt Schuring"
        }
       ],
-      "date": "2026-07-19T15:00:00+02:00",
+      "date": "2026-07-19T10:00:00+02:00",
       "shortName": "SPA"
      },
      {
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 4: Ireland (Mondello)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "mondello.svg",
       "results": [
        {
@@ -3648,7 +3648,7 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "Tokyo E-Prix",
-      "time": "R1 & R2: <span class=\"hl\">13:05</span>",
+      "time": "R1 & R2: <span class=\"hl\">07:00</span>",
       "track": "tokyo.svg",
       "results": [
        {
@@ -3683,7 +3683,7 @@
         "team": "TGI Team by GRT"
        }
       ],
-      "date": "2026-07-26T14:00:00+02:00",
+      "date": "2026-07-26T11:30:00+02:00",
       "shortName": "OSCHERSLEBEN"
      },
      {
@@ -3715,7 +3715,7 @@
         "team": "Team VERTU"
        }
       ],
-      "date": "2026-07-26T14:00:00+02:00",
+      "date": "2026-07-26T13:25:00+02:00",
       "shortName": "THRUXTON"
      },
      {
@@ -3750,7 +3750,7 @@
         "team": "23XI Racing"
        }
       ],
-      "date": "2026-07-26T20:00:00+01:00",
+      "date": "2026-07-26T20:00:00+02:00",
       "shortName": "INDIANAPOLIS"
      },
      {
@@ -3766,7 +3766,7 @@
         "country": "FI"
        }
       ],
-      "date": "2026-07-26T15:00:00+02:00",
+      "date": "2026-07-26T10:00:00+02:00",
       "shortName": "BUDAPEST"
      }
     ]
@@ -3805,7 +3805,7 @@
       "title": "Perth Super440",
       "time": "FRI R: <span class=\"hl\">08:00</span> • SAT R: <span class=\"hl\">08:00</span> • SUN R: <span class=\"hl\">08:05</span>",
       "track": "perth.svg",
-      "date": "2026-08-02T06:00:00+02:00",
+      "date": "2026-08-02T08:05:00+02:00",
       "shortName": "PERTH",
       "results": [
        {
@@ -3822,7 +3822,7 @@
       "title": "Magny-Cours Sprint",
       "time": "R1: <span class=\"hl\">09:15</span> • R2: <span class=\"hl\">13:45</span>",
       "track": "magny-cours.svg",
-      "date": "2026-08-02T14:00:00+02:00",
+      "date": "2026-08-02T13:45:00+02:00",
       "shortName": "MAGNY-COURS",
       "results": [
        {
@@ -3868,7 +3868,7 @@
       "series": "imsa",
       "tag": "IMSA",
       "title": "6 Hours of Road America",
-      "time": "RACE: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">17:00</span>",
       "track": "road-america.svg",
       "date": "2026-08-02T17:00:00+02:00",
       "shortName": "ROAD AMERICA",
@@ -3918,7 +3918,7 @@
       "title": "Knockhill (Races 16-18)",
       "time": "R1: <span class=\"hl\">10:15</span> • R2: <span class=\"hl\">13:25</span> • R3: <span class=\"hl\">16:15</span>",
       "track": "knockhill.svg",
-      "date": "2026-08-09T14:00:00+02:00",
+      "date": "2026-08-09T13:25:00+02:00",
       "shortName": "KNOCKHILL",
       "results": [
        {
@@ -3948,7 +3948,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Sugo",
-      "time": "RACE: <span class=\"hl\">05:00</span>",
+      "time": "RACE: <span class=\"hl\">07:00</span>",
       "track": "sugo.svg",
       "date": "2026-08-09T07:00:00+02:00",
       "shortName": "SUGO",
@@ -3991,7 +3991,7 @@
       "title": "Iowa Speedway",
       "time": "RACE: <span class=\"hl\">21:30</span>",
       "track": "iowa.svg",
-      "date": "2026-08-09T21:30:00+01:00",
+      "date": "2026-08-09T21:30:00+02:00",
       "shortName": "IOWA",
       "results": [
        {
@@ -4013,7 +4013,7 @@
       "title": "Nürburgring Round",
       "time": "R1: <span class=\"hl\">11:30</span> • R2: <span class=\"hl\">11:30</span>",
       "track": "nurburgring.svg",
-      "date": "2026-08-16T14:00:00+02:00",
+      "date": "2026-08-16T11:30:00+02:00",
       "shortName": "NÜRBURGRING",
       "results": [
        {
@@ -4054,9 +4054,9 @@
       "series": "fe",
       "tag": "FORMULA E",
       "title": "London E-Prix",
-      "time": "R1 & R2: <span class=\"hl\">16:05</span>",
+      "time": "R1 & R2: <span class=\"hl\">18:05</span>",
       "track": "london.svg",
-      "date": "2026-08-16T18:00:00+02:00",
+      "date": "2026-08-16T18:05:00+02:00",
       "shortName": "LONDON",
       "results": [
        {
@@ -4090,7 +4090,7 @@
       "title": "Cook Out 400 (Richmond)",
       "time": "RACE: <span class=\"hl\">01:00</span>",
       "track": "richmond-oval.svg",
-      "date": "2026-08-16T01:00:00+01:00",
+      "date": "2026-08-16T01:00:00+02:00",
       "shortName": "RICHMOND",
       "results": [
        {
@@ -4149,7 +4149,7 @@
       "title": "Rd 5: Zandvoort",
       "time": "RACES: <span class=\"hl\">10:00</span>",
       "track": "zandvoort.svg",
-      "date": "2026-08-23T15:00:00+02:00",
+      "date": "2026-08-23T10:00:00+02:00",
       "shortName": "ZANDVOORT",
       "results": [
        {
@@ -4174,7 +4174,7 @@
       "title": "Donington Park GP (Races 19-21)",
       "time": "R1: <span class=\"hl\">10:15</span> • R2: <span class=\"hl\">13:25</span> • R3: <span class=\"hl\">16:15</span>",
       "track": "donington-gp.svg",
-      "date": "2026-08-23T14:00:00+02:00",
+      "date": "2026-08-23T13:25:00+02:00",
       "shortName": "DONINGTON GP",
       "results": [
        {
@@ -4206,7 +4206,7 @@
       "title": "Century Batteries Ipswich Super440",
       "time": "FRI R: <span class=\"hl\">06:00</span> • SAT R: <span class=\"hl\">06:00</span> • SUN R: <span class=\"hl\">06:05</span>",
       "track": "ipswich.svg",
-      "date": "2026-08-23T04:00:00+02:00",
+      "date": "2026-08-23T06:05:00+02:00",
       "shortName": "IPSWICH",
       "results": [
        {
@@ -4279,7 +4279,7 @@
       "title": "Foxwoods 301 (New Hampshire)",
       "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "newhampshire.svg",
-      "date": "2026-08-23T21:00:00+01:00",
+      "date": "2026-08-23T21:00:00+02:00",
       "shortName": "NEW HAMPSHIRE",
       "results": [
        {
@@ -4296,7 +4296,7 @@
       "title": "Rd 6 & 7: Zandvoort",
       "time": "RACES: <span class=\"hl\">10:00</span>",
       "track": "zandvoort.svg",
-      "date": "2026-08-22T12:00:00+02:00",
+      "date": "2026-08-22T10:00:00+02:00",
       "shortName": "ZANDVOORT",
       "results": [
        {
@@ -4368,7 +4368,7 @@
       "title": "Nürburgring Sprint",
       "time": "R1: <span class=\"hl\">09:15</span> • R2: <span class=\"hl\">13:45</span>",
       "track": "nurburgring.svg",
-      "date": "2026-08-30T14:00:00+02:00",
+      "date": "2026-08-30T13:45:00+02:00",
       "shortName": "NÜRBURGRING",
       "results": [
        {
@@ -4389,7 +4389,7 @@
       "title": "Road America Round",
       "time": "R1: <span class=\"hl\">16:00</span> • R2: <span class=\"hl\">19:30</span>",
       "track": "road-america.svg",
-      "date": "2026-08-30T19:00:00+02:00",
+      "date": "2026-08-30T19:30:00+02:00",
       "shortName": "ROAD AMERICA",
       "results": [
        {
@@ -4441,7 +4441,7 @@
       "title": "Coke Zero 400 (Daytona)",
       "time": "RACE: <span class=\"hl\">01:30</span>",
       "track": "daytona-oval.svg",
-      "date": "2026-08-30T01:30:00+01:00",
+      "date": "2026-08-30T01:30:00+02:00",
       "shortName": "DAYTONA 2",
       "results": [
        {
@@ -4456,7 +4456,7 @@
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 5: France (Lohéac)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "loheac.svg",
       "date": "2026-08-30T14:00:00+02:00",
       "shortName": "FRANCE (LOHÉAC)",
@@ -4516,7 +4516,7 @@
       "title": "Magny-Cours Round",
       "time": "R1: <span class=\"hl\">13:30</span> • SPR: <span class=\"hl\">09:00</span> • R2: <span class=\"hl\">13:30</span>",
       "track": "magny-cours.svg",
-      "date": "2026-09-06T14:00:00+02:00",
+      "date": "2026-09-06T13:30:00+02:00",
       "shortName": "MAGNY-COURS",
       "results": [
        {
@@ -4541,7 +4541,7 @@
       "title": "Croft (Races 22-24)",
       "time": "R1: <span class=\"hl\">10:15</span> • R2: <span class=\"hl\">13:25</span> • R3: <span class=\"hl\">16:15</span>",
       "track": "croft.svg",
-      "date": "2026-09-06T14:00:00+02:00",
+      "date": "2026-09-06T13:25:00+02:00",
       "shortName": "CROFT",
       "results": [
        {
@@ -4589,7 +4589,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "Lone Star Le Mans (COTA)",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "cota-f1.svg",
       "date": "2026-09-06T20:00:00+02:00",
       "shortName": "LONE STAR (COTA)",
@@ -4636,7 +4636,7 @@
       "title": "Rd 8: Monza",
       "time": "RACE: <span class=\"hl\">10:00</span>",
       "track": "monza.svg",
-      "date": "2026-09-06T15:00:00+02:00",
+      "date": "2026-09-06T10:00:00+02:00",
       "shortName": "MONZA",
       "results": [
        {
@@ -4652,7 +4652,7 @@
       "series": "bgt",
       "tag": "BRITISH GT",
       "title": "Rd 7: Donington Park",
-      "time": "2h RACE: <span class=\"hl\">11:00</span>",
+      "time": "2h RACE: <span class=\"hl\">13:00</span>",
       "track": "donington-gp.svg",
       "date": "2026-09-06T13:00:00+02:00",
       "shortName": "DONINGTON PARK",
@@ -4674,7 +4674,7 @@
       "title": "Cook Out Southern 500 — Playoff",
       "time": "RACE: <span class=\"hl\">23:00</span>",
       "track": "darlington-oval.svg",
-      "date": "2026-09-06T23:00:00+01:00",
+      "date": "2026-09-06T23:00:00+02:00",
       "shortName": "DARLINGTON",
       "results": [
        {
@@ -4785,7 +4785,7 @@
         "country": "DE"
        }
       ],
-      "date": "2026-09-13T14:00:00+02:00",
+      "date": "2026-09-13T11:30:00+02:00",
       "shortName": "SACHSENRING"
      },
      {
@@ -4794,7 +4794,7 @@
       "title": "AirTouch 500 at The Bend",
       "time": "FRI R: <span class=\"hl\">06:30</span> • SAT R: <span class=\"hl\">06:30</span> • SUN R: <span class=\"hl\">06:30</span>",
       "track": "the-bend.svg",
-      "date": "2026-09-13T04:30:00+02:00",
+      "date": "2026-09-13T06:30:00+02:00",
       "shortName": "THE BEND",
       "results": [
        {
@@ -4809,7 +4809,7 @@
       "series": "igtc",
       "tag": "IGTC",
       "title": "Suzuka 1000km",
-      "time": "RACE: <span class=\"hl\">02:00</span>",
+      "time": "RACE: <span class=\"hl\">03:00</span>",
       "track": "suzuka.svg",
       "date": "2026-09-13T03:00:00+02:00",
       "shortName": "SUZUKA 1000KM",
@@ -4852,7 +4852,7 @@
       "title": "Reinoldus + Barbarossapreis II (4h×2)",
       "time": "SAT: <span class=\"hl\">09:00</span> • SUN: <span class=\"hl\">09:00</span>",
       "track": "nordschleife.svg",
-      "date": "2026-09-12T10:00:00+02:00",
+      "date": "2026-09-12T09:00:00+02:00",
       "shortName": "REINOLDUS+BARBAROSSAPREIS II",
       "results": [
        {
@@ -4882,7 +4882,7 @@
       "series": "eurx",
       "tag": "EURO RX",
       "title": "Rd 6: Portugal (Lousada)",
-      "time": "SAT–SUN: <span class=\"hl\">13:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">14:00</span>",
       "track": "lousada.svg",
       "results": [
        {
@@ -4915,7 +4915,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-09-13T23:00:00+01:00",
+      "date": "2026-09-13T23:00:00+02:00",
       "shortName": "GATEWAY"
      }
     ]
@@ -4968,14 +4968,14 @@
         "country": "NL"
        }
       ],
-      "date": "2026-09-20T14:00:00+02:00",
+      "date": "2026-09-20T13:45:00+02:00",
       "shortName": "ZANDVOORT"
      },
      {
       "series": "imsa",
       "tag": "IMSA",
       "title": "Battle on the Bricks (Indy)",
-      "time": "RACE: <span class=\"hl\">21:00</span>",
+      "time": "RACE: <span class=\"hl\">18:00</span>",
       "track": "indianapolis.svg",
       "results": [
        {
@@ -5027,7 +5027,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-09-20T01:30:00+01:00",
+      "date": "2026-09-20T01:30:00+02:00",
       "shortName": "BRISTOL NIGHT"
      }
     ]
@@ -5048,7 +5048,7 @@
         "detail": "RACES: TBC"
        }
       ],
-      "date": "2026-09-26T13:00:00+04:00",
+      "date": "2026-09-26T13:00:00+02:00",
       "shortName": "AZERBAIJAN",
       "results": [
        {
@@ -5090,7 +5090,7 @@
         "country": "ES"
        }
       ],
-      "date": "2026-09-27T14:00:00+02:00",
+      "date": "2026-09-27T13:30:00+02:00",
       "shortName": "CREMONA"
      },
      {
@@ -5122,14 +5122,14 @@
         "country": "GB"
        }
       ],
-      "date": "2026-09-27T14:00:00+02:00",
+      "date": "2026-09-27T13:25:00+02:00",
       "shortName": "SILVERSTONE"
      },
      {
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Barber Round",
-      "time": "RACE: <span class=\"hl\">17:30</span>",
+      "time": "RACE: <span class=\"hl\">19:00</span>",
       "track": "barber.svg",
       "results": [
        {
@@ -5148,7 +5148,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Fuji",
-      "time": "RACE: <span class=\"hl\">02:00</span>",
+      "time": "RACE: <span class=\"hl\">04:00</span>",
       "track": "fuji.svg",
       "results": [
        {
@@ -5169,7 +5169,7 @@
       "series": "bgt",
       "tag": "BRITISH GT",
       "title": "Rd 8: Brands Hatch",
-      "time": "2h RACE: <span class=\"hl\">11:00</span>",
+      "time": "2h RACE: <span class=\"hl\">13:00</span>",
       "track": "brands-hatch-gp.svg",
       "results": [
        {
@@ -5189,7 +5189,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Hollywood Casino 400 — Playoff",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "kansas.svg",
       "results": [
        {
@@ -5199,7 +5199,7 @@
         "country": "US"
        }
       ],
-      "date": "2026-09-27T21:00:00+01:00",
+      "date": "2026-09-27T21:00:00+02:00",
       "shortName": "KANSAS"
      }
     ]
@@ -5342,14 +5342,14 @@
         "country": "ES"
        }
       ],
-      "date": "2026-10-04T07:00:00+02:00",
+      "date": "2026-10-04T08:00:00+02:00",
       "shortName": "SOUTH KOREA"
      },
      {
       "series": "imsa",
       "tag": "IMSA",
       "title": "Petit Le Mans",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "time": "RACE: <span class=\"hl\">17:40</span>",
       "track": "road-atlanta.svg",
       "results": [
        {
@@ -5370,9 +5370,9 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "South Point 400 — Playoff",
-      "time": "RACE: <span class=\"hl\">21:30</span>",
+      "time": "RACE: <span class=\"hl\">23:30</span>",
       "track": "las-vegas-oval.svg",
-      "date": "2026-10-04T23:30:00+01:00",
+      "date": "2026-10-04T23:30:00+02:00",
       "shortName": "LAS VEGAS",
       "results": [
        {
@@ -5431,7 +5431,7 @@
       "title": "Estoril Round",
       "time": "R1: <span class=\"hl\">14:30</span> • SPR: <span class=\"hl\">10:00</span> • R2: <span class=\"hl\">14:30</span>",
       "track": "estoril.svg",
-      "date": "2026-10-11T14:00:00+02:00",
+      "date": "2026-10-11T14:30:00+02:00",
       "shortName": "ESTORIL",
       "results": [
        {
@@ -5463,7 +5463,7 @@
       "title": "Hockenheimring (Season Finale)",
       "time": "R1: <span class=\"hl\">11:30</span> • R2: <span class=\"hl\">11:30</span>",
       "track": "hockenheim.svg",
-      "date": "2026-10-11T14:00:00+02:00",
+      "date": "2026-10-11T11:30:00+02:00",
       "shortName": "HOCKENHEIM",
       "results": [
        {
@@ -5488,7 +5488,7 @@
       "title": "Brands Hatch GP (Races 28-30, Finale)",
       "time": "R1: <span class=\"hl\">10:15</span> • R2: <span class=\"hl\">13:25</span> • R3: <span class=\"hl\">16:15</span>",
       "track": "brands-hatch-gp.svg",
-      "date": "2026-10-11T14:00:00+02:00",
+      "date": "2026-10-11T13:25:00+02:00",
       "shortName": "BRANDS HATCH GP",
       "results": [
        {
@@ -5518,7 +5518,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "Repco Bathurst 1000",
-      "time": "RACE: <span class=\"hl\">00:00</span>",
+      "time": "RACE: <span class=\"hl\">01:00</span>",
       "track": "bathurst.svg",
       "date": "2026-10-11T01:00:00+02:00",
       "shortName": "BATHURST 1000",
@@ -5713,7 +5713,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Fuji II",
-      "time": "RACE: <span class=\"hl\">05:00</span>",
+      "time": "RACE: <span class=\"hl\">07:00</span>",
       "track": "fuji.svg",
       "date": "2026-10-11T07:00:00+02:00",
       "shortName": "FUJI FINALE",
@@ -5738,9 +5738,9 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Bank of America ROVAL 400 — Playoff",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "charlotte.svg",
-      "date": "2026-10-11T21:00:00+01:00",
+      "date": "2026-10-11T21:00:00+02:00",
       "shortName": "CHARLOTTE ROVAL",
       "results": [
        {
@@ -5787,7 +5787,7 @@
       "title": "Jerez Round (Season Finale)",
       "time": "R1: <span class=\"hl\">13:30</span> • SPR: <span class=\"hl\">09:00</span> • R2: <span class=\"hl\">13:30</span>",
       "track": "jerez.svg",
-      "date": "2026-10-18T14:00:00+02:00",
+      "date": "2026-10-18T13:30:00+02:00",
       "shortName": "JEREZ",
       "results": [
        {
@@ -5862,7 +5862,7 @@
       "title": "Chengdu Round",
       "time": "R1: <span class=\"hl\">05:15</span> • R2: <span class=\"hl\">09:00</span>",
       "track": "chengdu.svg",
-      "date": "2026-10-18T08:00:00+02:00",
+      "date": "2026-10-18T09:00:00+02:00",
       "shortName": "CHENGDU",
       "results": [
        {
@@ -5892,9 +5892,9 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Freeway Insurance 500 — Playoff",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "phoenix-oval.svg",
-      "date": "2026-10-18T21:00:00+01:00",
+      "date": "2026-10-18T21:00:00+02:00",
       "shortName": "PHOENIX",
       "results": [
        {
@@ -5935,7 +5935,7 @@
       "title": "Rd 6: COTA",
       "time": "RACES: <span class=\"hl\">16:00</span>",
       "track": "cota-f1.svg",
-      "date": "2026-10-25T21:00:00+01:00",
+      "date": "2026-10-25T16:00:00+01:00",
       "shortName": "USA (AUSTIN)",
       "results": [
        {
@@ -5985,7 +5985,7 @@
       "title": "Boost Mobile Gold Coast 500",
       "time": "FRI R: <span class=\"hl\">05:00</span> • SAT R: <span class=\"hl\">05:00</span> • SUN R: <span class=\"hl\">05:05</span>",
       "track": "gold-coast.svg",
-      "date": "2026-10-25T03:00:00+01:00",
+      "date": "2026-10-25T05:05:00+01:00",
       "shortName": "GOLD COAST 500",
       "results": [
        {
@@ -6010,7 +6010,7 @@
       "title": "Zhuzhou Round",
       "time": "R1: <span class=\"hl\">05:15</span> • R2: <span class=\"hl\">09:00</span>",
       "track": "zhuzhou.svg",
-      "date": "2026-10-25T08:00:00+01:00",
+      "date": "2026-10-25T09:00:00+01:00",
       "shortName": "ZHUZHOU",
       "results": [
        {
@@ -6058,7 +6058,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "YellaWood 500 — Playoff",
-      "time": "RACE: <span class=\"hl\">17:00</span>",
+      "time": "RACE: <span class=\"hl\">19:00</span>",
       "track": "talladega.svg",
       "date": "2026-10-25T19:00:00+01:00",
       "shortName": "TALLADEGA",
@@ -6116,7 +6116,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Xfinity 500 — Playoff",
-      "time": "RACE: <span class=\"hl\">17:00</span>",
+      "time": "RACE: <span class=\"hl\">19:00</span>",
       "track": "martinsville-oval.svg",
       "date": "2026-11-01T19:00:00+01:00",
       "shortName": "MARTINSVILLE",
@@ -6213,7 +6213,7 @@
       "series": "nascar",
       "tag": "NASCAR",
       "title": "NASCAR Cup Series Championship",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "homestead-miami-oval.svg",
       "date": "2026-11-08T21:00:00+01:00",
       "shortName": "NASCAR CHAMP.",
@@ -6251,7 +6251,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "Penrite Oil Sandown 500",
-      "time": "RACE: <span class=\"hl\">01:00</span>",
+      "time": "RACE: <span class=\"hl\">03:00</span>",
       "track": "sandown.svg",
       "date": "2026-11-15T03:00:00+01:00",
       "shortName": "SANDOWN 500",
@@ -6806,9 +6806,9 @@
       "series": "eurx",
       "tag": "EURO RX",
       "title": "World Cup: Jakarta",
-      "time": "SAT–SUN: <span class=\"hl\">07:00</span>",
+      "time": "SAT–SUN: <span class=\"hl\">08:00</span>",
       "track": "jakarta.svg",
-      "date": "2026-12-06T14:00:00+07:00",
+      "date": "2026-12-06T08:00:00+01:00",
       "shortName": "WORLD CUP: JAKARTA",
       "results": [
        {
@@ -6881,7 +6881,7 @@
       "title": "Rolex 24 at Daytona",
       "time": "SAT <span class=\"hl\">19:40</span> &rsaquo; SUN <span class=\"hl\">19:40</span>",
       "track": "daytona-road.svg",
-      "date": "2027-01-31T19:40:00+01:00",
+      "date": "2027-01-30T19:40:00+01:00",
       "shortName": "ROLEX 24"
      }
     ]
@@ -6901,7 +6901,7 @@
       "title": "Austin E-Prix",
       "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "cota-f1.svg",
-      "date": "2027-02-06T15:00:00-06:00",
+      "date": "2027-02-06T22:00:00+01:00",
       "shortName": "AUSTIN"
      }
     ]
@@ -6931,7 +6931,7 @@
       "title": "Miami E-Prix",
       "time": "RACE: <span class=\"hl\">21:00</span>",
       "track": "miami-fe.svg",
-      "date": "2027-02-20T15:00:00-05:00",
+      "date": "2027-02-20T21:00:00+01:00",
       "shortName": "MIAMI"
      },
      {
@@ -6951,7 +6951,7 @@
       "title": "Rounds 5–6: Portimão",
       "time": "FRI–SUN",
       "track": "portimao.svg",
-      "date": "2027-02-21T12:00:00+00:00",
+      "date": "2027-02-21T13:00:00+01:00",
       "shortName": "PORTIMÃO (R5–6)"
      },
      {
@@ -7063,7 +7063,7 @@
       "title": "São Paulo E-Prix",
       "time": "RACE: <span class=\"hl\">18:00</span>",
       "track": "sao-paulo-fe.svg",
-      "date": "2027-03-13T14:00:00-03:00",
+      "date": "2027-03-13T18:00:00+01:00",
       "shortName": "SÃO PAULO"
      },
      {
@@ -7090,7 +7090,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Suzuka",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">06:30</span>",
       "track": "suzuka.svg",
       "date": "2027-03-14T06:30:00+01:00",
       "shortName": "SUZUKA"
@@ -7278,9 +7278,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "Qatar 1812km",
-      "time": "RACE: <span class=\"hl\">08:00</span>",
+      "time": "RACE: <span class=\"hl\">09:00</span>",
       "track": "lusail.svg",
-      "date": "2027-03-27T11:00:00+03:00",
+      "date": "2027-03-27T09:00:00+01:00",
       "shortName": "LUSAIL 1812KM"
      }
     ]
@@ -7300,7 +7300,7 @@
       "title": "Sanya E-Prix",
       "time": "RACE: <span class=\"hl\">09:00</span>",
       "track": "sanya.svg",
-      "date": "2027-04-03T15:00:00+08:00",
+      "date": "2027-04-03T09:00:00+02:00",
       "shortName": "SANYA"
      },
      {
@@ -7434,7 +7434,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Imola",
-      "time": "RACE: <span class=\"hl\">11:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "imola.svg",
       "date": "2027-04-11T13:00:00+02:00",
       "shortName": "IMOLA 6H"
@@ -7472,7 +7472,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Donington Park (Races 1-3)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "donington.svg",
       "date": "2027-04-11T15:30:00+02:00",
       "shortName": "DONINGTON PARK"
@@ -7499,7 +7499,7 @@
       "title": "Jeddah E-Prix",
       "time": "R1 & R2: <span class=\"hl\">19:00</span>",
       "track": "jeddah-fe.svg",
-      "date": "2027-04-16T20:00:00+03:00",
+      "date": "2027-04-16T19:00:00+02:00",
       "shortName": "JEDDAH",
       "start": "2027-04-16",
       "end": "2027-04-17"
@@ -7537,7 +7537,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Motegi",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">07:30</span>",
       "track": "motegi.svg",
       "date": "2027-04-18T07:30:00+02:00",
       "shortName": "MOTEGI"
@@ -7615,9 +7615,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Silverstone",
-      "time": "RACE: <span class=\"hl\">11:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "silverstone.svg",
-      "date": "2027-04-25T12:00:00+01:00",
+      "date": "2027-04-25T13:00:00+02:00",
       "shortName": "SILVERSTONE 6H"
      },
      {
@@ -7809,7 +7809,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Brands Hatch Indy (Races 4-6)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "brands-hatch.svg",
       "date": "2027-05-09T15:30:00+02:00",
       "shortName": "BRANDS HATCH"
@@ -7834,7 +7834,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Spa",
-      "time": "RACE: <span class=\"hl\">11:00</span>",
+      "time": "RACE: <span class=\"hl\">13:00</span>",
       "track": "spa.svg",
       "date": "2027-05-15T13:00:00+02:00",
       "shortName": "SPA 6H"
@@ -7863,7 +7863,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Autopolis",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">07:30</span>",
       "track": "autopolis.svg",
       "date": "2027-05-16T07:30:00+02:00",
       "shortName": "AUTOPOLIS"
@@ -8023,7 +8023,7 @@
       "title": "Brands Hatch E-Prix",
       "time": "R1 & R2: <span class=\"hl\">16:00</span>",
       "track": "brands-hatch-gp.svg",
-      "date": "2027-05-29T15:00:00+01:00",
+      "date": "2027-05-29T16:00:00+02:00",
       "shortName": "BRANDS HATCH"
      },
      {
@@ -8052,7 +8052,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Snetterton (Races 7-9)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "snetterton.svg",
       "date": "2027-05-30T15:30:00+02:00",
       "shortName": "SNETTERTON"
@@ -8192,7 +8192,7 @@
       "series": "wec",
       "tag": "WEC",
       "title": "24 Hours of Le Mans",
-      "time": "FRI <span class=\"hl\">16:00</span> &rsaquo; SAT <span class=\"hl\">16:00</span>",
+      "time": "SAT <span class=\"hl\">16:00</span> &rsaquo; SUN <span class=\"hl\">16:00</span>",
       "track": "le-mans.svg",
       "date": "2027-06-12T16:00:00+02:00",
       "shortName": "LE MANS 24H"
@@ -8223,7 +8223,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Oulton Park (Races 10-12)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "oulton-park-international.svg",
       "date": "2027-06-13T15:30:00+02:00",
       "shortName": "OULTON PARK"
@@ -8386,7 +8386,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Sugo",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">07:30</span>",
       "track": "sugo.svg",
       "date": "2027-06-27T07:30:00+02:00",
       "shortName": "SUGO"
@@ -8557,7 +8557,7 @@
       "title": "Shanghai E-Prix",
       "time": "R1 & R2: <span class=\"hl\">09:00</span>",
       "track": "shanghai-fe.svg",
-      "date": "2027-07-10T15:00:00+08:00",
+      "date": "2027-07-10T09:00:00+02:00",
       "shortName": "SHANGHAI"
      },
      {
@@ -8573,9 +8573,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of São Paulo",
-      "time": "RACE: <span class=\"hl\">14:30</span>",
+      "time": "RACE: <span class=\"hl\">16:30</span>",
       "track": "interlagos.svg",
-      "date": "2027-07-11T11:30:00-03:00",
+      "date": "2027-07-11T16:30:00+02:00",
       "shortName": "SAO PAULO 6H"
      },
      {
@@ -8684,7 +8684,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Fuji",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">07:30</span>",
       "track": "fuji.svg",
       "date": "2027-07-18T07:30:00+02:00",
       "shortName": "FUJI"
@@ -8742,7 +8742,7 @@
       "title": "Tokyo E-Prix",
       "time": "R1 & R2: <span class=\"hl\">08:00</span>",
       "track": "tokyo.svg",
-      "date": "2027-07-24T15:00:00+09:00",
+      "date": "2027-07-24T08:00:00+02:00",
       "shortName": "TOKYO"
      },
      {
@@ -8787,7 +8787,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Thruxton (Races 13-15)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "thruxton.svg",
       "date": "2027-07-25T15:30:00+02:00",
       "shortName": "THRUXTON"
@@ -8952,7 +8952,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Knockhill (Races 16-18)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "knockhill.svg",
       "date": "2027-08-08T15:30:00+02:00",
       "shortName": "KNOCKHILL"
@@ -8997,7 +8997,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Croft (Races 19-21)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "croft.svg",
       "date": "2027-08-15T15:30:00+02:00",
       "shortName": "CROFT"
@@ -9302,9 +9302,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "Lone Star Le Mans (COTA)",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "cota-f1.svg",
-      "date": "2027-09-12T13:00:00-05:00",
+      "date": "2027-09-12T20:00:00+02:00",
       "shortName": "LONE STAR (COTA)"
      },
      {
@@ -9354,7 +9354,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Donington Park GP (Races 22-24)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "donington-gp.svg",
       "date": "2027-09-12T15:30:00+02:00",
       "shortName": "DONINGTON PARK GP"
@@ -9444,9 +9444,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "6 Hours of Fuji",
-      "time": "RACE: <span class=\"hl\">02:00</span>",
+      "time": "RACE: <span class=\"hl\">04:00</span>",
       "track": "fuji.svg",
-      "date": "2027-09-26T11:00:00+09:00",
+      "date": "2027-09-26T04:00:00+02:00",
       "shortName": "FUJI 6H"
      },
      {
@@ -9502,7 +9502,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Silverstone National (Races 25-27)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "silverstone-national.svg",
       "date": "2027-09-26T15:30:00+02:00",
       "shortName": "SILVERSTONE NATIONAL"
@@ -9668,7 +9668,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Fuji II",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">07:30</span>",
       "track": "fuji.svg",
       "date": "2027-10-10T07:30:00+02:00",
       "shortName": "FUJI FINALE"
@@ -9699,7 +9699,7 @@
       "series": "btcc",
       "tag": "BTCC",
       "title": "Brands Hatch GP (Races 28-30, Finale)",
-      "time": "R1: <span class=\"hl\">11:45</span> • R2: <span class=\"hl\">14:30</span> • R3: <span class=\"hl\">17:15</span>",
+      "time": "R1: <span class=\"hl\">12:45</span> • R2: <span class=\"hl\">15:30</span> • R3: <span class=\"hl\">18:15</span>",
       "track": "brands-hatch-gp.svg",
       "date": "2027-10-10T15:30:00+02:00",
       "shortName": "BRANDS HATCH GP"
@@ -9927,9 +9927,9 @@
       "series": "wec",
       "tag": "WEC",
       "title": "8 Hours of Bahrain",
-      "time": "RACE: <span class=\"hl\">11:00</span>",
+      "time": "RACE: <span class=\"hl\">12:00</span>",
       "track": "bahrain.svg",
-      "date": "2027-11-06T14:00:00+03:00",
+      "date": "2027-11-06T12:00:00+01:00",
       "shortName": "BAHRAIN 8H"
      },
      {
@@ -10052,7 +10052,7 @@
       "series": "sf",
       "tag": "S. FORMULA",
       "title": "Suzuka II",
-      "time": "RACE: <span class=\"hl\">05:30</span>",
+      "time": "RACE: <span class=\"hl\">06:30</span>",
       "track": "suzuka.svg",
       "date": "2027-11-28T06:30:00+01:00",
       "shortName": "SUZUKA FINALE"
