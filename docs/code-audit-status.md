@@ -1,6 +1,6 @@
 # Code Audit Status
 
-_Last updated: 2026-11-19_
+_Last updated: 2026-12-09_
 
 What is still open after the November 2026 code audit. The audit found 95
 issues (F-001 … F-095); 84 are fixed, in the same merge as this file. The full
@@ -15,12 +15,19 @@ Code was not allowed to touch the data, so these wait for a data pass. Each one
 names the exact events in `agent-tasks/out/AUDIT.md`; `agent-tasks/out/audit-data.mjs`
 lists them.
 
-- [ ] **F-057 (high)** `time` and `date` disagree for 190 of the 313 events that
-      show a clock time (31 still to run). `date` is what countdowns, feeds and the
-      newsletter use, so fix `date` first.
-- [ ] **F-058** 45 `date` values carry a UTC offset Paris doesn't have on that day.
-- [ ] **F-059** Rolex 24 (2026, 2027) and Le Mans 2026: `date` is the finish, not
-      the start. Until fixed, the Le Mans 2026 feed entry runs Sunday to Monday.
+- [x] **F-057 (high)** `time` and `date` disagreed for 190 of the 313 events that
+      show a clock time. Fixed 2026-12-09: every 2027 row was checked (WEC and Super
+      Formula `time` had been typed in UTC, the 2027 BTCC times in UK time; `date`
+      was right for all of them). 2026 rows, all already run, were made to agree by
+      rule, not re-researched: a `time` typed in UTC was converted, Porsche Supercup
+      and F1 Academy kept their `time` (their `date` was the F1 race), the rest kept
+      `date`, and multi-race rows moved `date` to the nearest race they list.
+      `npm run check` (`date-paris-time`) now fails when the two disagree.
+- [x] **F-058** 45 `date` values carried a UTC offset Paris doesn't have on that day.
+      Fixed 2026-12-09: all rewritten in Paris time (NASCAR's summer `+01:00` kept its
+      wall clock, circuit offsets kept their instant). Enforced by the same check.
+- [x] **F-059** Rolex 24 (2026, 2027) and Le Mans 2026: `date` was the finish.
+      Fixed 2026-12-09: `date` is now the Saturday start.
 - [ ] **F-090 (data half)** about 152 TBC events in 2027 carry an invented clock
       time in `date`. The code now treats TBC events as all-day. 2026-11-19:
       `npm run times:carry -- --write` filled 112 of the 149 TBC events from their
@@ -42,7 +49,7 @@ lists them.
 - [ ] **F-092** 31 winner names are written two ways (initials, accents, spelling).
 - [ ] **F-060** standings totals disagree with the calendar for six series, and two
       series have tables at different rounds.
-- [ ] Le Mans 2027: `time` says FRI › SAT but `date` is the Saturday start.
+- [x] Le Mans 2027: `time` said FRI › SAT; the race is 12–13 June 2027, now SAT › SUN (fixed 2026-12-09).
 - [x] WRC's blurb in `seriesContent.json` said "five continents"; the 2026 rallies
       span four (Europe, Africa, Asia, South America). Fixed 2026-11-19 (tagline +
       description now say four).
