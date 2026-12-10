@@ -594,6 +594,24 @@ check('teamsSeason', seriesContent.filter(s => s.teamsHeaders), (s) =>
   Number.isInteger(s.teamsSeason) ? null
     : `${s.slug} has a teams table but no integer "teamsSeason" (the season the entry list is for)`);
 
+// ── Next Big Thing banner picks ──────────────────────────────────────────────
+// data/nextBigThing.json names events by "{year}/{slug}". The banner drops a
+// pick that matches no event page, so a renamed event would vanish silently:
+// check that each one resolves and that both background images exist.
+{
+  const picks = readJson('data/nextBigThing.json');
+  const pages = allEvents.filter(({ ev }) => hasEventPage(ev));
+  const slugs = pageSlugs(pages.map(it => ({ year: (it.month.year ?? defaultYear), ev: it.ev })));
+  const urls = new Set(pages.map((it, i) => `${(it.month.year ?? defaultYear)}/${slugs[i]}`));
+  check('next-big-thing', picks, (p) => {
+    if (typeof p.event !== 'string' || !urls.has(p.event)) return `nextBigThing.json: "${p.event}" is not an event page (expected "{year}/{slug}")`;
+    if (typeof p.why !== 'string' || !p.why.trim()) return `nextBigThing.json: "${p.event}" has no "why"`;
+    const missing = ['large', 'mobile'].map(v => `public/assets/next-big-thing/${p.image}--${v}.webp`)
+      .filter(f => !existsSync(resolve(root, f)));
+    return missing.length ? `nextBigThing.json: "${p.event}" has no ${missing.join(', ')}` : null;
+  });
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 if (fail.length) {

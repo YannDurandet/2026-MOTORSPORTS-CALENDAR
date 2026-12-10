@@ -171,6 +171,13 @@
         rgba(8, 12, 16, 0.55) 100%
     );
     --scrim-banner-veil: rgba(8, 12, 16, 0.38);
+    /* Next Big Thing banner: text sits on the left of colourful artwork */
+    --scrim-nbt: linear-gradient(
+        to right,
+        rgba(8, 12, 16, 0.78) 0%,
+        rgba(8, 12, 16, 0.45) 50%,
+        rgba(8, 12, 16, 0) 85%
+    );
     --scrim-event-veil:  rgba(8, 12, 16, 0.45);
     /* Newsletter and thank-you heroes (photography, so dark in both themes) */
     --scrim-hero-soft: linear-gradient(

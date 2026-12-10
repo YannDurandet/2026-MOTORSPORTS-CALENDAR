@@ -1,0 +1,265 @@
+---
+/**
+ * "The Next Big Thing": the home-page banner for the biggest event of the next
+ * four weeks. The list of big events, their artwork and the why-it-matters line
+ * live in data/nextBigThing.json; everything else (date, venue, start time,
+ * map) comes from the event in calendar.json, so a moved race or a published
+ * start time needs no edit here.
+ *
+ * The background is a plain image (public/assets/next-big-thing/{image}--large
+ * and --mobile .webp, 1800x450 and 900x450, Yann's Figma frames). Text, track
+ * map and flag are HTML on top. A rally or a venue with no map shows a large
+ * flag instead.
+ *
+ * Which event shows is decided at build time (the site rebuilds daily); the
+ * script below hides the banner once the event is over, in case a cached page
+ * outlives it, and converts the start time to the visitor's time zone.
+ */
+import picks from '../../data/nextBigThing.json';
+import { ALL_EVENTS, eventRange } from '../lib/events';
+import { venueFor } from '../lib/venues';
+import { countryName, flagSrc, isoCountry } from '../lib/countries';
+import { isTimeTbc } from '../lib/tbc';
+import { dropFixedSize, stripTrackBackground } from '../lib/trackSvg';
+
+/** How far ahead an event starts showing. */
+const WINDOW_DAYS = 28;
+const DAY = 864e5;
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const svgRaw = import.meta.glob('/public/assets/tracks/maps/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+type Pick = { event: string; image: string; why: string; title?: string };
+
+/** When the event is over: the end of its last day or 30 hours after the race
+ *  start (a 24-hour race; Las Vegas starts in Paris on the day after its `end`),
+ *  whichever is later. */
+function finishOf(ev: { date: string; end?: string }): number {
+  const afterRace = Date.parse(ev.date) + 30 * 3600e3;
+  return ev.end ? Math.max(Date.parse(`${ev.end}T23:59:59+01:00`), afterRace) : afterRace;
+}
+
+/** When the event begins: its first day, or the race itself. */
+function startOf(ev: { date: string; start?: string }): number {
+  return ev.start ? Date.parse(`${ev.start}T00:00:00+01:00`) : Date.parse(ev.date);
+}
+
+const now = Date.now();
+const resolved = (picks as Pick[])
+  .map(p => ({ pick: p, ev: ALL_EVENTS.find(e => `${e.year}/${e.slug}` === p.event) }))
+  .filter((r): r is { pick: Pick; ev: NonNullable<typeof r.ev> } => !!r.ev)
+  .sort((a, b) => a.ev.date.localeCompare(b.ev.date));
+
+const current = resolved.find(({ ev }) => finishOf(ev) > now && startOf(ev) - now <= WINDOW_DAYS * DAY);
+
+let view: null | {
+  title: string; why: string; image: string; tag: string; series: string; path: string;
+  range: string; place: string; flag: string; country: string; map: string | null;
+  date: string; tbc: boolean; parisTime: string; finish: number;
+} = null;
+
+if (current) {
+  const { pick, ev } = current;
+  const venue = venueFor(ev);
+  const iso = venue ? String(isoCountry(venue.country)) : '';
+  const country = iso ? countryName(iso) : '';
+  const raw = ev.trackSlug ? svgRaw[`/public/assets/tracks/maps/${ev.trackSvg}`] : undefined;
+  const map = raw
+    ? dropFixedSize(stripTrackBackground(raw)).replace(/<svg\b/, '<svg aria-hidden="true" focusable="false"')
+    : null;
+  const d = new Date(ev.date);
+  const parisTime = d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+    .replace(',', '').toUpperCase();
+  view = {
+    title: pick.title ?? ev.title,
+    why: pick.why,
+    image: pick.image,
+    tag: ev.tag,
+    series: ev.series,
+    path: `${base}${ev.path}`,
+    range: eventRange(ev),
+    place: [venue?.city, country].filter(Boolean).join(', '),
+    flag: iso ? flagSrc(iso, base) : '',
+    country,
+    map,
+    date: ev.date,
+    tbc: isTimeTbc(ev.time),
+    parisTime,
+    finish: finishOf(ev),
+  };
+}
+---
+{view && (
+  <section class="nbt theme-dark" aria-labelledby="nbt-title" data-finish={view.finish}>
+    <picture>
+      <source media="(min-width: 768px)" srcset={`${base}/assets/next-big-thing/${view.image}--large.webp`} width="1800" height="450">
+      <img src={`${base}/assets/next-big-thing/${view.image}--mobile.webp`} alt="" class="nbt-bg" width="900" height="450" loading="eager" decoding="async">
+    </picture>
+    <div class="nbt-scrim" aria-hidden="true"></div>
+
+    <div class="nbt-body">
+      <p class="nbt-kicker">The Next Big Thing</p>
+      <div class="nbt-tagrow">
+        <span class={`tag t-${view.series}`}>{view.tag}</span>
+        {view.map && view.flag && <img class="nbt-flag" src={view.flag} alt={view.country} width="24" height="24">}
+      </div>
+      <h2 id="nbt-title" class="nbt-title">
+        <a href={view.path}>{view.title}</a>
+      </h2>
+      <p class="nbt-meta">
+        <span>{view.range}</span>
+        {view.place && <span>{view.place}</span>}
+        {view.tbc
+          ? <span>Start time TBC</span>
+          : <span>Start <time class="nbt-time" datetime={view.date} data-ts={view.date}>{view.parisTime}</time></span>}
+      </p>
+      <p class="nbt-why">{view.why}</p>
+      {!view.tbc && <p class="nbt-countdown" data-ts={view.date} aria-live="off"></p>}
+    </div>
+
+    {view.map
+      ? <div class="nbt-art nbt-map" aria-hidden="true"><Fragment set:html={view.map} /></div>
+      : view.flag && <div class="nbt-art nbt-bigflag"><img src={view.flag} alt={view.country} width="24" height="24"></div>}
+  </section>
+)}
+
+<script>
+  import { USER_TIMEZONE } from '../client/tz.js';
+
+  const section = document.querySelector<HTMLElement>('.nbt');
+  if (section) {
+    if (Date.now() > Number(section.dataset.finish)) {
+      section.hidden = true;
+    } else {
+      const time = section.querySelector<HTMLElement>('.nbt-time');
+      if (time?.dataset.ts) {
+        const d = new Date(time.dataset.ts);
+        const day = d.toLocaleDateString('en-GB', { timeZone: USER_TIMEZONE, weekday: 'short' }).toUpperCase();
+        const hm = d.toLocaleTimeString('en-GB', { timeZone: USER_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });
+        time.textContent = `${day} ${hm}`;
+      }
+      const cd = section.querySelector<HTMLElement>('.nbt-countdown');
+      const target = cd?.dataset.ts ? Date.parse(cd.dataset.ts) : NaN;
+      const tick = () => {
+        if (!cd || Number.isNaN(target)) return;
+        const diff = target - Date.now();
+        if (diff <= 0) { cd.textContent = 'Under way'; return; }
+        const d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4);
+        cd.textContent = d > 0 ? `In ${d}d ${h}h ${m}m` : `In ${h}h ${m}m`;
+      };
+      tick();
+      setInterval(tick, 30e3);
+    }
+  }
+</script>
+
+<style>
+  .nbt {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-2xl);
+    margin: 24px 0 8px;
+    min-height: 340px;
+    display: flex;
+    color: var(--text-heading);
+    background: var(--brand-blue);
+  }
+  .nbt picture, .nbt-bg, .nbt-scrim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .nbt-bg { object-fit: cover; z-index: -2; }
+  .nbt-scrim { z-index: -1; background: var(--scrim-nbt); }
+
+  .nbt-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 8px;
+    width: 62%;
+    padding: 24px;
+  }
+  .nbt-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-strong);
+  }
+  .nbt-tagrow { display: flex; align-items: center; gap: 10px; }
+  .nbt-tagrow .tag { margin: 0; }
+  .nbt-flag { width: 22px; height: 22px; display: block; }
+  .nbt-title {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: var(--fs-2xl-3);
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+  .nbt-title a { color: inherit; text-decoration: none; }
+  /* The whole banner is the link's hit area. */
+  .nbt-title a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .nbt:has(.nbt-title a:hover) .nbt-title a { text-decoration: underline; text-underline-offset: 4px; }
+  .nbt-title a:focus-visible { outline: none; }
+  .nbt:has(.nbt-title a:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+  .nbt-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    color: var(--text-strong);
+    text-transform: uppercase;
+  }
+  .nbt-why {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.45;
+    color: var(--text-strong);
+  }
+  .nbt-countdown {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--text-heading);
+  }
+  .nbt-countdown:empty { display: none; }
+
+  .nbt-art {
+    position: absolute;
+    right: 6.7%;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .nbt-map { width: 30%; max-width: 300px; }
+  .nbt-map :global(svg) { width: 100%; height: auto; display: block; }
+  .nbt-map :global(path) { vector-effect: non-scaling-stroke; stroke-width: 3px; }
+  .nbt-bigflag { width: 20%; max-width: 200px; }
+  .nbt-bigflag img { width: 100%; height: auto; display: block; }
+
+  @media (max-width: 767px) {
+    .nbt-scrim { background: var(--scrim-banner); }
+    .nbt-body { width: 100%; padding: 20px; justify-content: flex-end; }
+    .nbt-title { font-size: var(--fs-2xl-2); }
+    .nbt-art { top: 20px; right: 20px; transform: none; }
+    .nbt-map { width: 30%; }
+    .nbt-bigflag { width: 22%; }
+    .nbt-body { padding-top: 120px; }
+  }
+  @media (min-width: 768px) {
+    .nbt { min-height: clamp(260px, 22vw, 400px); }
+    .nbt-body { padding: 24px 40px; }
+    .nbt-title { font-size: var(--fs-3xl); }
+  }
+</style>
