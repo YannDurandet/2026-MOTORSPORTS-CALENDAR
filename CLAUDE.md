@@ -12,6 +12,7 @@ Astro static site. All data lives in `data/`. Pages are pre-rendered at build ti
 - `data/tracks.json` — 139 tracks, one object per venue
 - `data/calendar.json` — race calendar, nested month → week → events. Every month carries an explicit `"year"`. `npm run check` fails when a month has none, when an event's date doesn't fit its month's year or its week label, or when two events would share an event-page URL
 - `data/seriesContent.json` — series metadata (name, description, history, socials, teams). A series with a teams table (`teamsHeaders` / `teamsRows`) also says which season the table is for in `teamsSeason`: bump it when you replace the entry list (`npm run check` requires it)
+- `data/venues/{slug}.json` — venue plans from OpenStreetMap (layouts, pit lane, start line, corner names, grandstands, gravel, buildings, parking), in metres from the track's `lat`/`lng`. Written by `npm run venues:fetch`, never by hand (see "Venue maps")
 - `data/series.json` — race date/time index used for countdowns (**generated** — never edit by hand; run `npm run gen:series` after editing `calendar.json`)
 
 ## The season year
@@ -173,6 +174,7 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 | `/events/[year]/[slug]` | `src/pages/events/[year]/[slug].astro` | Event page |
 | `/tracks` | `src/pages/tracks/index.astro` | Track browser (continent + type filter) |
 | `/tracks/[slug]` | `src/pages/tracks/[slug].astro` | Track detail |
+| `/venue-map/[slug].json` | `src/pages/venue-map/[slug].json.ts` | Laps of a venue OSM maps, for the world map |
 | `/map` | `src/pages/map.astro` | World map of every track (`WorldMap.astro`, see "World map") |
 | `/data/series.json` | `src/pages/data/series.json.ts` | Race dates for countdowns |
 | `/data/search.json` | `src/pages/data/search.json.ts` | Search index (tracks, series and events) |
@@ -226,12 +228,19 @@ Each card counts down to the series' next race, or reads OFF SEASON. The rule is
 `src/components/WorldMap.astro` draws a world map at build time: Natural Earth countries (`world-atlas` 1:50m, simplified in `src/lib/worldMap.ts`) as inline SVG, a pin per track from `tracks.json` `lat`/`lng`, and a panel whose country picker lists each country's tracks. It shows without JS; the script adds country click → zoom + list, pan/drag, and zoom buttons. Used on `/map` (every track; tracks with no event in `DEFAULT_CALENDAR_YEAR` are grey) and on both series templates (`seasonMapPoints()` in `src/lib/seriesMap.ts`: numbered pins per round; rally rounds have no coordinates, so their country is tinted instead).
 
 - **Detail on zoom.** The page carries simplified outlines (~45 KB gzipped). Past 2.5× zoom the script fetches the full 1:50m outline of each country in view from `/map-detail/{key}.json` (`src/pages/map-detail/[key].json.ts`, one static file per country) and swaps it in.
-- **Pins, then tracks on the map.** Pins show the track's name on hover. Once a track's lap would be at least ~110 px long on screen, its drawing is placed on the map itself at real size: the SVG's paths (fetched from `/track-svg/{file}`) are scaled so the longest path equals the lap length (`lengthKm`, from the layout the pin draws) and centred on `lat`/`lng`, north up. Clicking a pin zooms straight in on its track. The drawings are stylised, so the shape and size are right but they don't line up exactly with real roads (Phase 3 brings OSM geometry).
+- **Pins, then tracks on the map.** Pins show the track's name on hover. Once a track's lap would be at least ~110 px long on screen, its drawing is placed on the map itself at real size: the SVG's paths (fetched from `/track-svg/{file}`) are scaled so the longest path equals the lap length (`lengthKm`, from the layout the pin draws) and centred on `lat`/`lng`, north up. Clicking a pin zooms straight in on its track. The drawings are stylised, so the shape and size are right but they don't line up exactly with real roads. A track with a venue plan (see "Venue maps") is drawn from its real OSM lap instead.
 - **Preview.** A click on a pin opens its `preview` in the panel (drawing, place, layouts, next events or the season's rounds there, link to the track page) instead of leaving the page; without JS the pin is a plain link.
 - Colours are the `--map-*` tokens: blue gradient ocean, white land, light grey borders, the same in both themes.
 - Every track needs `lat`/`lng` (`npm run check` fails otherwise).
 - Series pages pass `wheelZoom={false}` so the wheel scrolls the page (Ctrl/⌘ + wheel still zooms).
 - The plan for the next phases (track layouts on zoom, interactive venue maps) is in the Claude doc "Interactive track maps plan".
+
+## Venue maps (OpenStreetMap)
+`src/components/VenueMap.astro` draws a track's venue plan on `/tracks/{slug}` (below the specs) from `data/venues/{slug}.json`: every layout OSM maps as a `type=circuit` relation (chips switch them; the one nearest the track's own length opens), pit lane, start/finish line, corner names (overlapping names are dropped), grandstands (names behind the Stands button and in a list), gravel traps, buildings near the track and car parks. Static SVG at real scale; the script adds layout switching, zoom (buttons, double-click, Ctrl/⌘ + wheel) and drag. The world map draws the same lap (from `/venue-map/{slug}.json`) instead of the stylised SVG once zoomed in, and a pin click fits the venue.
+
+- **Fetching.** `npm run venues:fetch -- silverstone monza` (or `--f1` for the season's F1 venues, `--all`) reads the main OSM API (`api.openstreetmap.org`) one request at a time. Re-run a slug to refresh it, and after changing a track's `lat`/`lng` (`npm run check` fails when a file's origin differs from the pin). In a cloud session Node needs `NODE_USE_ENV_PROXY=1` to use the proxy.
+- **Licence.** The data is © OpenStreetMap contributors, ODbL. Every page that draws it shows the credit with a link to openstreetmap.org/copyright; keep it.
+- **Gaps.** Venues with no circuit relation fall back to their `highway=raceway` ways (Portimão, Istanbul, Jeddah, Madrid: those can include link roads). Miami has no racing line in OSM, so it has no file. Sectors and the starting grid aren't in OSM: they would be our own data on top.
 
 ## Global search
 Search index is built at `/data/search.json` from tracks, series and every event. It is fetched lazily on first open. Trigger: click the 🔍 button in nav, or press `/`.
@@ -299,6 +308,7 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run gen:map-status` | Regenerate `docs/track-map-status.md` from the SVGs on disk, `tracks.json` and `calendar.json` |
 | `npm run gen:track-gaps` | Regenerate the "Track data gaps" block in `docs/event-track-pages-status.md` from `tracks.json` |
 | `npm run gen:series` | Regenerate `data/series.json` from `calendar.json` |
+| `npm run venues:fetch -- <slug…>` | Download venue plans from OpenStreetMap into `data/venues/` (`--f1`, `--all`) |
 | `npm run gen:season` | Regenerate `public/manifest.webmanifest` and `public/llms.txt` from the season constant and the series data |
 | `npm run check:season` | Just the season check: no season year typed into `src/` or `workers/` |
 | `npm run gen:icons` | Rebuild favicons + PWA icons from `src/assets/dord-mark.png` |

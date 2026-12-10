@@ -5,7 +5,7 @@
  * Usage: npm run check
  */
 
-import { existsSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
 import { resolve, basename } from 'path';
 import { execFileSync } from 'child_process';
 import { buildSeries } from './gen-series.mjs';
@@ -164,6 +164,22 @@ for (const t of tracksJson) {
   const ok = typeof t.lat === 'number' && typeof t.lng === 'number'
     && Math.abs(t.lat) <= 90 && Math.abs(t.lng) <= 180;
   if (!ok) fail.push(`[tracks.json] ${t.slug} has no valid lat/lng (decimal degrees): the world map can't pin it`);
+}
+
+// ── (d1b) venue plans from OpenStreetMap ──────────────────────────────────────
+// data/venues/{slug}.json (npm run venues:fetch) draws the track page's venue
+// map and the world map's real-size circuit. Each file belongs to a track, is
+// measured from that track's pin, and carries the OSM credit.
+if (existsSync(resolve(ROOT, 'data/venues'))) {
+  for (const f of readdirSync(resolve(ROOT, 'data/venues')).filter((n) => n.endsWith('.json'))) {
+    c.tick();
+    const v = readJson(`data/venues/${f}`);
+    const t = tracksJson.find((x) => x.slug === v.slug);
+    if (`${v.slug}.json` !== f) fail.push(`[venues] ${f}: slug "${v.slug}" does not match the file name`);
+    else if (!t) fail.push(`[venues] ${f}: no track "${v.slug}" in tracks.json`);
+    else if (v.origin?.[0] !== t.lat || v.origin?.[1] !== t.lng) fail.push(`[venues] ${f}: measured from ${v.origin}, but the track's pin is ${t.lat},${t.lng}: run npm run venues:fetch -- ${v.slug}`);
+    if (!/OpenStreetMap/.test(v.attribution ?? '')) fail.push(`[venues] ${f}: no OpenStreetMap attribution (ODbL requires it)`);
+  }
 }
 
 // ── (d2) FIA licence on tracks and layouts ───────────────────────────────────

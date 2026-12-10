@@ -348,6 +348,22 @@
     --map-pin-ring:    #ffffff;
     --map-pin-text:    #ffffff;
 
+    /* ── Venue map (VenueMap.astro) ───────────────────────────────────────
+     * OSM venue plans, the same in both themes like the world map: pale
+     * ground, dark tarmac, sand gravel traps, blue grandstands and pit lane.
+     * Labels are --venue-ink on --venue-ground (14:1).                     */
+    --venue-ground:     #f3f5f8;
+    --venue-ink:        #1b2433;
+    --venue-track:      #1b2433;
+    --venue-track-alt:  #aeb7c6;
+    --venue-pit:        #1556F2;
+    --venue-runoff:     #e6d6a3;
+    --venue-building:   #d5dae3;
+    --venue-stand:      #8fb0ff;
+    --venue-stand-line: #1556F2;
+    --venue-parking:    #e4e8ee;
+    --venue-halo:       #ffffff;
+
     /* ── Monochrome white artwork ─────────────────────────────────────────
      * Nav/social icons and track maps are white-stroke files used as <img>,
      * so they can't take currentColor. Light theme inverts them.           */

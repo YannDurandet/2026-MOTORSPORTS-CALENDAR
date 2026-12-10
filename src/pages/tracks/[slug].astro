@@ -4,6 +4,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import TripPlannerCard from '../../components/TripPlannerCard.astro';
 import GettingThereCard from '../../components/GettingThereCard.astro';
+import VenueMap from '../../components/VenueMap.astro';
 import { accommodationQuery } from '../../lib/affiliates';
 
 // Vite reads these at bundle time — no node:fs needed, works in Cloudflare Workers prerender
@@ -29,6 +30,7 @@ import { breadcrumbJsonLd, fitTitle } from '../../lib/seo';
 import { ogPath } from '../../lib/ogPaths';
 import { jsonForScript } from '../../lib/jsonForScript';
 import { isoCountry } from '../../lib/countries';
+import { venueFor } from '../../lib/venueMap';
 import { escapeHtml } from '../../lib/html';
 import { countryFlag, layoutLabel, weekStartLabel } from '../../lib/format';
 import { dropFixedSize, stripTrackBackground } from '../../lib/trackSvg';
@@ -134,6 +136,7 @@ const activeSeries = [...new Set(allEvents.map(e => e.series))];
 // The map is an OpenStreetMap embed (no API key) centred on the track's lat/lng.
 // Records are reduced to the outright time per category; the roll of honour
 // scans every season in the calendar, not just the ones shown above.
+const venuePlan = venueFor(venue.slug);
 const hasGeo = typeof venue.lat === 'number' && typeof venue.lng === 'number';
 const mapEmbed = hasGeo ? osmEmbedUrl(venue.lat!, venue.lng!) : null;
 const mapLink = hasGeo ? osmLink(venue.lat!, venue.lng!) : null;
@@ -431,6 +434,9 @@ const eventListSchema = (() => {
         })}
       </section>
     )}
+
+    <!-- Venue plan from OpenStreetMap (data/venues/{slug}.json) -->
+    {venuePlan && <VenueMap venue={venuePlan} lengthKm={defaultLayout(venue)?.length ?? venue.length} />}
 
     <!-- Layouts -->
     {venue.layouts && (

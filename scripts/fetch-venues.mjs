@@ -1,0 +1,308 @@
+#!/usr/bin/env node
+// Venue maps from OpenStreetMap → data/venues/{slug}.json
+//
+//   npm run venues:fetch -- silverstone monza     one or more track slugs
+//   npm run venues:fetch -- --f1                  every F1 venue of the season
+//   npm run venues:fetch -- --all                 every track in tracks.json
+//
+// Uses the main OSM API (api.openstreetmap.org, /map and /relation/{id}/full),
+// one request at a time, as its usage policy asks. The data is © OpenStreetMap
+// contributors under the ODbL: every page that draws it credits OSM (see
+// src/components/VenueMap.astro). Re-running a slug overwrites its file.
+//
+// What is kept (local metres from the track's lat/lng, x east, y south, so the
+// file draws straight into an SVG and the track's pin sits at 0,0):
+//   circuits    every OSM `type=circuit` relation (one per layout), its lap and pit lane
+//   track       every other motor-racing `highway=raceway` way (alternative loops, links)
+//   pitLanes    `raceway=pit_lane` ways
+//   start       nodes tagged as the start/finish line
+//   grandstands `building=grandstand` / `leisure=bleachers`, with their names
+//   runoff      gravel and sand traps (`surface=gravel|sand`, `natural=sand`)
+//   buildings   buildings within 150 m of the track (pits, paddock, towers)
+//   parking     `amenity=parking` areas
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { ROOT, readJson, parseArgs, walkCalendar, defaultYear } from './lib.mjs';
+
+const API = 'https://api.openstreetmap.org/api/0.6';
+const UA = 'dord-venue-maps/1.0 (+https://dord.racing)';
+const M_LAT = 110574;                 // metres per degree of latitude
+const NEAR = 150;                     // buildings kept within this many metres of the track
+const MARGIN = 250;                   // metres around the circuits fetched for the venue
+
+/** The English name where OSM has one (Suzuka's circuit is 鈴鹿サーキット, name:en Suzuka Circuit). */
+const nameOf = (t = {}) => t['name:en'] ?? t.name ?? null;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function get(path) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`${API}${path}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (res.ok) return res.json();
+    const body = (await res.text()).slice(0, 200);
+    // 400: too many nodes in the area. The caller splits the box.
+    if (res.status === 400) { const e = new Error(body); e.tooBig = true; throw e; }
+    if (attempt >= 4 || ![429, 500, 502, 503, 504, 509].includes(res.status)) throw new Error(`${res.status} ${path}: ${body}`);
+    await sleep(2000 * attempt);
+  }
+}
+
+/** Every element in a box, splitting it into quarters when the API says it holds too many nodes. */
+async function mapBox([w, s, e, n], depth = 0) {
+  try {
+    await sleep(800);
+    return (await get(`/map.json?bbox=${w.toFixed(5)},${s.toFixed(5)},${e.toFixed(5)},${n.toFixed(5)}`)).elements;
+  } catch (err) {
+    if (!err.tooBig || depth >= 3) throw err;
+    const mx = (w + e) / 2, my = (s + n) / 2;
+    const out = [];
+    for (const b of [[w, s, mx, my], [mx, s, e, my], [w, my, mx, n], [mx, my, e, n]]) out.push(...await mapBox(b, depth + 1));
+    return out;
+  }
+}
+
+// ── geometry ────────────────────────────────────────────────────────────────
+
+function projector(lat0, lng0) {
+  const mLng = M_LAT * Math.cos(lat0 * Math.PI / 180) * 1.00674;   // ≈ 111320·cos φ
+  return {
+    xy: (lat, lng) => [(lng - lng0) * mLng, (lat0 - lat) * M_LAT],
+    ll: (x, y) => [lat0 - y / M_LAT, lng0 + x / mLng],
+  };
+}
+
+/** Douglas–Peucker, tolerance in metres. */
+function simplify(pts, tol = 1) {
+  if (pts.length < 3) return pts;
+  const [f, l] = [pts[0], pts[pts.length - 1]];
+  if (f[0] === l[0] && f[1] === l[1]) {
+    // A closed loop has no chord to measure against: simplify each half.
+    const mid = pts.length >> 1;
+    return simplify(pts.slice(0, mid + 1), tol).concat(simplify(pts.slice(mid), tol).slice(1));
+  }
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, ay] = pts[a], [bx, by] = pts[b];
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    let max = 0, idx = -1;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs(dy * pts[i][0] - dx * pts[i][1] + bx * ay - by * ax) / len;
+      if (d > max) { max = d; idx = i; }
+    }
+    if (max > tol) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+const round = (pts) => pts.map(([x, y]) => [Math.round(x), Math.round(y)]);
+const lineLength = (pts) => pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+
+function pointAlong(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (dist <= seg) { const t = seg ? dist / seg : 0; return [pts[i - 1][0] + t * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + t * (pts[i][1] - pts[i - 1][1])]; }
+    dist -= seg;
+  }
+  return pts[pts.length - 1];
+}
+
+function distToSegment([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+
+/** Join ways that share end points into as few polylines as possible. */
+function chain(lines) {
+  const key = (p) => `${p[0]},${p[1]}`;
+  const pool = lines.map((l) => [...l]);
+  const out = [];
+  while (pool.length) {
+    let cur = pool.shift();
+    for (let grown = true; grown;) {
+      grown = false;
+      for (let i = 0; i < pool.length; i++) {
+        const l = pool[i];
+        const [h, t] = [key(cur[0]), key(cur[cur.length - 1])];
+        const [lh, lt] = [key(l[0]), key(l[l.length - 1])];
+        if (t === lh) cur = cur.concat(l.slice(1));
+        else if (t === lt) cur = cur.concat([...l].reverse().slice(1));
+        else if (h === lt) cur = l.concat(cur.slice(1));
+        else if (h === lh) cur = [...l].reverse().concat(cur.slice(1));
+        else continue;
+        pool.splice(i, 1); grown = true; break;
+      }
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+// ── tags ────────────────────────────────────────────────────────────────────
+
+const NOT_CARS = /kart|motocross|dirt|speedway|bmx|cycling|running|horse/i;
+const isMotorRaceway = (t = {}) => t.highway === 'raceway' && !NOT_CARS.test(t.sport ?? '') && !['dirt', 'unpaved', 'grass', 'sand'].includes(t.surface);
+const isPit = (t = {}) => t.raceway === 'pit_lane' || /pit ?lane/i.test(t.name ?? '');
+const isStart = (t = {}) => /start|finish/i.test(t.raceway ?? '');
+const isStand = (t = {}) => t.building === 'grandstand' || t.leisure === 'bleachers' || t['building:use'] === 'grandstand';
+const isRunoff = (t = {}) => (!t.highway && !t.building && ['gravel', 'sand', 'fine_gravel'].includes(t.surface)) || t.natural === 'sand';
+const isParking = (t = {}) => t.amenity === 'parking';
+
+// ── one venue ───────────────────────────────────────────────────────────────
+
+async function fetchVenue(track) {
+  const { slug, lat, lng } = track;
+  const P = projector(lat, lng);
+  const node = new Map(), way = new Map(), rel = new Map();
+  const add = (els) => {
+    for (const el of els) {
+      if (el.type === 'node') node.set(el.id, el);
+      else if (el.type === 'way') way.set(el.id, el);
+      else if (el.type === 'relation') rel.set(el.id, el);
+    }
+  };
+
+  // 1. Probe ±~2 km around the pin for racing ways and the circuit relations that use them.
+  const d = 0.018, dLng = d / Math.cos(lat * Math.PI / 180);
+  add(await mapBox([lng - dLng, lat - d, lng + dLng, lat + d]));
+  const circuitIds = [...rel.values()]
+    .filter((r) => r.tags?.type === 'circuit' && !NOT_CARS.test(`${r.tags.sport ?? ''} ${r.tags.name ?? ''}`))
+    .map((r) => r.id);
+
+  // 2. Each circuit in full: a long lap (Spa, Le Mans) leaves the probe box.
+  for (const id of circuitIds) { await sleep(800); add((await get(`/relation/${id}/full.json`)).elements); }
+
+  // 3. The venue: everything within MARGIN of the circuits (or of the raceways
+  //    near the pin when OSM has no circuit relation here).
+  const coreWays = circuitIds.length
+    ? circuitIds.flatMap((id) => rel.get(id).members.filter((m) => m.type === 'way').map((m) => way.get(m.ref)).filter(Boolean))
+    : [...way.values()].filter((w) => isMotorRaceway(w.tags));
+  const corePts = coreWays.flatMap((w) => w.nodes.map((id) => node.get(id)).filter(Boolean)).map((n) => P.xy(n.lat, n.lon));
+  if (!corePts.length) throw new Error('no circuit or raceway found in OSM near this pin');
+  const xs = corePts.map((p) => p[0]), ys = corePts.map((p) => p[1]);
+  const box = [Math.min(...xs) - MARGIN, Math.min(...ys) - MARGIN, Math.max(...xs) + MARGIN, Math.max(...ys) + MARGIN];
+  const [n0, w0] = P.ll(box[0], box[1]), [s0, e0] = P.ll(box[2], box[3]);
+  add(await mapBox([w0, s0, e0, n0]));
+
+  const pts = (w) => w.nodes.map((id) => node.get(id)).filter(Boolean).map((n) => P.xy(n.lat, n.lon));
+  const inBox = ([x, y]) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+  const line = (w, tol = 1) => round(simplify(pts(w), tol));
+  // Named lap ways are corners and straights (Copse, Hangar Straight): label each once, at its middle.
+  const cornersOf = (ws) => [...new Map(ws.filter((w) => nameOf(w.tags))
+    .map((w) => { const p = pts(w); return [nameOf(w.tags), { name: nameOf(w.tags), at: round([pointAlong(p, lineLength(p) / 2)])[0] }]; })).values()];
+
+  // Circuits: lap ways and pit ways from each relation.
+  const circuits = circuitIds.map((id) => {
+    const r = rel.get(id);
+    // Members can repeat (Silverstone's GP relation lists half its lap twice): keep each way once.
+    const seen = new Set();
+    const ways = r.members.filter((m) => m.type === 'way' && !seen.has(m.ref) && seen.add(m.ref))
+      .map((m) => ({ role: m.role, w: way.get(m.ref) })).filter((m) => m.w && !['outer', 'inner'].includes(m.role));
+    const lapWays = ways.filter((m) => !/pit/i.test(m.role) && !isPit(m.w.tags)).map((m) => pts(m.w));
+    const pitWays = ways.filter((m) => /pit/i.test(m.role) || isPit(m.w.tags)).map((m) => pts(m.w));
+    const startNodes = r.members.filter((m) => m.type === 'node').map((m) => node.get(m.ref)).filter((n) => n && isStart(n.tags));
+    const lap = chain(lapWays.map(round)).map((l) => round(simplify(l, 0.8)));
+    return {
+      name: nameOf(r.tags),
+      osm: r.id,
+      lengthKm: Math.round(lap.reduce((s, l) => s + lineLength(l), 0)) / 1000,
+      lap,
+      pit: chain(pitWays.map(round)).map((l) => round(simplify(l, 0.8))),
+      start: startNodes.map((n) => round([P.xy(n.lat, n.lon)])[0]),
+      // Named lap ways are corners and straights (Copse, Hangar Straight): label each once, at its middle.
+      corners: cornersOf(ways.filter((m) => !isPit(m.w.tags) && !/pit/i.test(m.role)).map((m) => m.w)),
+    };
+  }).filter((c) => c.lengthKm >= 0.5);   // area relations (role outer) and stubs are not laps   // area relations (role outer) and stubs are not laps
+
+  const ways = [...way.values()];
+  const motor = ways.filter((w) => isMotorRaceway(w.tags) && pts(w).some(inBox));
+  const trackLines = motor.filter((w) => !isPit(w.tags)).map((w) => line(w));
+  const allTrack = [...trackLines, ...circuits.flatMap((c) => c.lap)];
+  const nearTrack = (ring) => ring.some((p) => allTrack.some((l) => l.some((q, i) => i && distToSegment(p, l[i - 1], q) < NEAR)));
+  const area = (w) => w.nodes.length > 3 && w.nodes[0] === w.nodes[w.nodes.length - 1];
+  const rings = (test, extra = () => true) => ways.filter((w) => area(w) && test(w.tags ?? {}) && pts(w).some(inBox)).map((w) => line(w, 0.6)).filter(extra);
+
+  // No circuit relation here (Portimão, Istanbul): the venue's racing ways are the circuit.
+  if (!circuits.length && trackLines.length) {
+    const lap = chain(trackLines);
+    circuits.push({
+      name: null,
+      osm: null,
+      lengthKm: Math.round(lap.reduce((sum, l) => sum + lineLength(l), 0)) / 1000,
+      lap,
+      pit: [],
+      start: [],
+      corners: cornersOf(motor.filter((w) => !isPit(w.tags))),
+    });
+    trackLines.length = 0;
+  }
+
+  const startNodes = [...node.values()].filter((n) => isStart(n.tags)).map((n) => round([P.xy(n.lat, n.lon)])[0]).filter(inBox);
+  const starts = [...new Map([...circuits.flatMap((c) => c.start), ...startNodes].map((p) => [p.join(), p])).values()];
+
+  return {
+    slug,
+    name: track.name,
+    fetched: new Date().toISOString().slice(0, 10),
+    source: 'OpenStreetMap',
+    attribution: '© OpenStreetMap contributors',
+    license: 'ODbL-1.0',
+    origin: [lat, lng],
+    box: box.map(Math.round),
+    circuits,
+    track: trackLines,
+    pitLanes: motor.filter((w) => isPit(w.tags)).map((w) => line(w, 0.8)),
+    start: starts,
+    grandstands: ways.filter((w) => area(w) && isStand(w.tags) && pts(w).some(inBox))
+      .map((w) => ({ name: nameOf(w.tags), ring: line(w, 0.6) })),
+    runoff: rings(isRunoff, nearTrack),
+    buildings: rings((t) => t.building && !isStand(t), nearTrack),
+    parking: rings(isParking),
+  };
+}
+
+/** JSON with one feature per line: point pairs stay inline, so a file reads (and diffs) as features, not numbers. */
+function compact(v) {
+  return JSON.stringify(v, null, 1)
+    .replace(/\[\s*(-?\d+),\s*(-?\d+)\s*\]/g, '[$1,$2]')
+    .replace(/\{\s*"name": ("[^"]*"),\s*"at": (\[-?\d+,-?\d+\])\s*\}/g, '{ "name": $1, "at": $2 }')
+    .replace(/\[\s*((?:\[-?\d+,-?\d+\],?\s*)+)\]/g, (_, inner) => `[${inner.replace(/\s+/g, '')}]`) + '\n';
+}
+
+// ── CLI ─────────────────────────────────────────────────────────────────────
+
+function f1Slugs(tracks) {
+  const bySvg = {};
+  for (const t of tracks) for (const s of [t.browserSvg, ...(t.calendarSvgs ?? []), ...(t.layouts ?? []).flatMap((l) => l.calendarSvgs ?? [])]) bySvg[s] = t.slug;
+  const out = new Set();
+  for (const { ev, month } of walkCalendar(readJson('data/calendar.json'))) {
+    if (ev.series === 'f1' && month.year === defaultYear && bySvg[ev.track]) out.add(bySvg[ev.track]);
+  }
+  return [...out];
+}
+
+const { args, has } = parseArgs();
+const tracks = readJson('data/tracks.json');
+const slugs = has('--all') ? tracks.map((t) => t.slug) : has('--f1') ? f1Slugs(tracks) : args;
+if (!slugs.length) { console.error('usage: npm run venues:fetch -- <slug…> | --f1 | --all'); process.exit(1); }
+
+mkdirSync(resolve(ROOT, 'data/venues'), { recursive: true });
+let failed = 0;
+for (const slug of slugs) {
+  const track = tracks.find((t) => t.slug === slug);
+  if (!track) { console.error(`✗ ${slug}: not in tracks.json`); failed++; continue; }
+  try {
+    const v = await fetchVenue(track);
+    if (!v.circuits.length) throw new Error('OSM has buildings here but no racing line to draw');
+    writeFileSync(resolve(ROOT, `data/venues/${slug}.json`), compact(v));
+    console.log(`✓ ${slug}: ${v.circuits.length} circuits (${v.circuits.map((c) => `${c.name ?? '?'} ${c.lengthKm} km`).join(', ') || 'none'}), ${v.grandstands.length} stands, ${v.runoff.length} run-off, ${v.buildings.length} buildings`);
+  } catch (err) {
+    console.error(`✗ ${slug}: ${err.message}`);
+    failed++;
+  }
+}
+process.exit(failed ? 1 : 0);

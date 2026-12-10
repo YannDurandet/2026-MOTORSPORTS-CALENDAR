@@ -24,6 +24,7 @@
     "gen:track-pngs": "node scripts/export-track-pngs.mjs",
     "gen:map-status": "node scripts/gen-track-map-status.mjs",
     "gen:track-gaps": "node scripts/gen-track-gaps.mjs",
+    "venues:fetch": "node scripts/fetch-venues.mjs",
     "results:gaps": "node scripts/results-sync.mjs gaps",
     "results:brief": "node scripts/results-sync.mjs brief",
     "results:apply": "node scripts/results-sync.mjs apply",

@@ -10,6 +10,7 @@
  */
 import { mapCountries, projectPoint, unitsPerKm, MAP_WIDTH, MAP_HEIGHT, type MapPin, type MapEntry } from '../lib/worldMap';
 import { countryName } from '../lib/countries';
+import { venueFor, defaultCircuit } from '../lib/venueMap';
 
 interface Props {
   id: string;
@@ -39,6 +40,15 @@ const pickerCountries = [...byCountry.keys()]
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const labelled = [...pins, ...entries].some(p => p.label);
+// The venue's extent in map units, for zooming straight onto a circuit OSM maps.
+const venueBox = (p: MapPin & { xy: number[] }) => {
+  const v = venueFor(p.key);
+  if (!v?.circuits.length) return undefined;
+  const k = unitsPerKm(p.lng, p.lat) / 1000;
+  const [x0, y0, x1, y1] = v.box;
+  return [p.xy[0] + x0 * k, p.xy[1] + y0 * k, p.xy[0] + x1 * k, p.xy[1] + y1 * k].map(n => +n.toFixed(5)).join(',');
+};
+const hasVenues = pins.some(p => venueFor(p.key)?.circuits.length);
 const projected = pins
   .map(p => ({ ...p, xy: projectPoint(p.lng, p.lat) }))
   // muted first so active pins draw on top
@@ -72,14 +82,17 @@ const projected = pins
         {projected.map(p => (
           <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
             href={p.href}
-            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg }]}
+            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg || !!venueFor(p.key)?.circuits.length }]}
             data-country={p.country}
             data-key={p.key}
             data-x={p.xy[0]}
             data-y={p.xy[1]}
             data-svg={p.svg ? `${base}/track-svg/${p.svg}` : undefined}
+            data-venue={venueFor(p.key)?.circuits.length ? `${base}/venue-map/${p.key}.json` : undefined}
+            data-circuit={venueFor(p.key)?.circuits.length ? defaultCircuit(venueFor(p.key)!, p.lengthKm) : undefined}
+            data-vbox={venueBox(p)}
             data-len={p.lengthKm}
-            data-ukm={p.svg ? unitsPerKm(p.lng, p.lat) : undefined}
+            data-ukm={p.svg || venueFor(p.key) ? unitsPerKm(p.lng, p.lat) : undefined}
             aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
           >
             <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
@@ -99,7 +112,7 @@ const projected = pins
       <button type="button" class="wm-btn" data-zoom="out" aria-label="Zoom out">−</button>
       <button type="button" class="wm-btn wm-reset" data-zoom="reset" aria-label="Show the whole world">World</button>
     </div>
-    <p class="wm-credit">Map: Natural Earth</p>
+    <p class="wm-credit">Map: Natural Earth{hasVenues && <> · circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
   </div>
 
   <div class="wm-panel">
@@ -211,10 +224,37 @@ const projected = pins
     const NS = 'http://www.w3.org/2000/svg';
     const drawn = new Map<string, SVGGElement | null>();
     const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
+    // A venue OSM maps (data/venues/) is drawn from its real geometry instead:
+    // metres from the pin, so it lands where the circuit really is.
+    const drawVenue = (p: SVGAElement, key: string) => {
+      fetch(p.dataset.venue!).then(r => r.json() as Promise<{ circuits: { lap: number[][][]; pit: number[][][] }[] }>).then(j => {
+        const c = j.circuits[Number(p.dataset.circuit) || 0];
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'wm-track wm-real');
+        g.dataset.key = key;
+        const inner = document.createElementNS(NS, 'g');
+        const d = (lines: number[][][]) => lines.map(l => `M${l.map(q => q.join(' ')).join('L')}`).join('');
+        const lap = document.createElementNS(NS, 'path');
+        lap.setAttribute('d', d(c.lap));
+        inner.appendChild(lap);
+        if (c.pit.length) {
+          const pit = document.createElementNS(NS, 'path');
+          pit.setAttribute('d', d(c.pit));
+          pit.setAttribute('class', 'wm-pit');
+          inner.appendChild(pit);
+        }
+        g.appendChild(inner);
+        trackLayer.appendChild(g);
+        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) scale(${Number(p.dataset.ukm) / 1000})`);
+        drawn.set(key, g);
+        placeTracks();
+      }).catch(() => drawn.delete(key));
+    };
     const drawTrack = (p: SVGAElement) => {
       const key = p.dataset.key!;
       if (drawn.has(key)) return;
       drawn.set(key, null);
+      if (p.dataset.venue) return drawVenue(p, key);
       fetch(p.dataset.svg!).then(r => r.text()).then(text => {
         const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
         const g = document.createElementNS(NS, 'g');
@@ -319,6 +359,13 @@ const projected = pins
       const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
       // Zoom right in on the track (its lap two view widths long: it
       // fills the middle of the map), or close to the pin when it has no drawing.
+      if (pin.dataset.vbox) {
+        // A venue OSM maps: fit its whole plan.
+        const [x0, y0, x1, y1] = pin.dataset.vbox.split(',').map(Number);
+        const w = Math.max(x1 - x0, (y1 - y0) * W / H) * 1.1;
+        go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * H / W) / 2 });
+        return true;
+      }
       const w = pin.dataset.ukm ? lapUnits(pin) / 2 : Math.min(view.w, W / 6);
       go({ w, x: x - w / 2, y: y - (w * H / W) / 2 });
       return true;
@@ -405,7 +452,8 @@ const projected = pins
   @media (max-width: 600px) {
     .wm-controls { top: 0.4rem; right: 0.4rem; gap: 0.2rem; }
     .wm-btn { min-width: 1.6rem; height: 1.6rem; padding: 0 0.3rem; font-size: var(--fs-xs); }
-    .wm-credit { display: none; }
+    .wm-credit a { color: inherit; }
+  .wm-credit { display: none; }
   }
 
   .wm-stage {
@@ -504,6 +552,7 @@ const projected = pins
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
+  .wm-tracks :global(.wm-track path.wm-pit) { stroke-width: 2; stroke-dasharray: 4 3; }
   .wm-pin.wm-selected .wm-dot circle { fill: var(--map-pin-ring); stroke: var(--map-pin); stroke-width: 2.5; }
 
   .wm-controls {
