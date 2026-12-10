@@ -35,3 +35,6 @@ Thumbs.db
 # agent-tasks/ is local scratch (raw agent output, research, SEO reports, reference PDFs).
 # Everything that belongs in git lives in docs/ (index: docs/README.md).
 agent-tasks/
+
+# Search Console exports (analysis input, not part of the site)
+dord.racing-Performance-on-Search-*/
