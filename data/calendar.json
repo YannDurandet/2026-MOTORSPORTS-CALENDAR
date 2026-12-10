@@ -7055,8 +7055,20 @@
     ]
    },
    {
-    "label": "WEEK 09 • FEB 28",
+    "label": "WEEK 09 • FEB 24-28",
     "events": [
+     {
+      "series": "oneoff",
+      "tag": "F1 TESTING",
+      "title": "F1 Pre-Season Testing",
+      "slug": "f1-pre-season-testing-bahrain",
+      "time": "WED 24 > SAT 27 FEB • TIMES TBC",
+      "track": "bahrain.svg",
+      "date": "2027-02-24T08:00:00+01:00",
+      "shortName": "BAHRAIN",
+      "start": "2027-02-24",
+      "end": "2027-02-27"
+     },
      {
       "series": "supercars",
       "tag": "SUPERCARS",

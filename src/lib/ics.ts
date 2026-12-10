@@ -142,7 +142,9 @@ export function generateIcs(targetSlugs: string[], calName?: string): string {
         const timeNote = tbc ? ' Start time TBC.' : '';
         // No "Round N of the season": counted per calendar year it was wrong for
         // series that open in December, and a double-header is one entry but two rounds.
-        const description = `${seriesName}.${location ? ' Venue: ' + location + '.' : ''}${timeNote}`;
+        // The page link goes in the description too: Google Calendar and Outlook
+        // don't show the URL property, so this is the only link most subscribers see.
+        const description = `${seriesName}.${location ? ' Venue: ' + location + '.' : ''}${timeNote}\nTimes in your time zone: ${url}`;
 
         events.push({ uid, summary, dtstart, dtend, sortKey: new Date(ev.date).toISOString(), location, url, description });
       }
