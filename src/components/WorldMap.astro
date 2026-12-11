@@ -169,7 +169,7 @@ const projected = pins
             {byCountry.get(c.code)!.map(p => (
               <li class:list={{ 'wm-muted': 'muted' in p && p.muted }}>
                 {p.label && <span class="wm-round">{p.label}</span>}
-                <a href={p.href}>{p.name}</a>
+                <a href={p.href} data-pin={p.key}>{p.name}</a>
                 {p.detail && <span class="wm-detail">{p.detail}</span>}
               </li>
             ))}
@@ -307,6 +307,11 @@ const projected = pins
       view = clamp(v);
       svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
       svg.style.setProperty('--wm-s', String(view.w / W));
+      // Pins grow as you zoom in (×1 at world view, ×2.2 from 32× zoom on),
+      // so they stay easy to spot and hit once their neighbours are off screen
+      // and before the track itself is drawn.
+      const grow = 1 + 1.2 * Math.min(1, Math.max(0, (Math.log2(W / view.w) - 1) / 4));
+      svg.style.setProperty('--wm-grow', grow.toFixed(3));
       clearTimeout(detailTimer);
       detailTimer = window.setTimeout(settle, 120);
     };
@@ -405,6 +410,14 @@ const projected = pins
     }
     select.addEventListener('change', () => choose(select.value));
 
+    // A track in the country list zooms straight to it, like its pin.
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('.wm-list a[data-pin]')) {
+      a.addEventListener('click', e => {
+        const pin = root.querySelector<SVGAElement>(`.wm-pin[data-key="${a.dataset.pin}"]`);
+        if (pin && openPreview(pin)) e.preventDefault();
+      });
+    }
+
     root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.zoom === 'reset') return choose('');
       go(zoomAt(b.dataset.zoom === 'in' ? 2 : 0.5));
@@ -423,7 +436,13 @@ const projected = pins
       e.preventDefault();
       cancelAnimationFrame(anim);
       const [cx, cy] = toMap(e);
-      apply(zoomAt(Math.exp(-e.deltaY * 0.0015), cx, cy));
+      // A trackpad pinch arrives as Ctrl + small pixel deltas, a mouse wheel as
+      // bigger steps (or lines). Both are scaled so a short gesture covers
+      // several doublings: from the world to a circuit takes a few flicks.
+      const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const rate = e.ctrlKey ? 0.025 : 0.006;
+      const d = Math.max(-1.5, Math.min(1.5, -px * rate));
+      apply(zoomAt(Math.exp(d), cx, cy));
     }, { passive: false });
 
     // Drag to pan. A drag of more than 4 px cancels the click it ends on.
@@ -482,6 +501,7 @@ const projected = pins
     touch-action: none;
     cursor: grab;
     --wm-s: 1;
+    --wm-grow: 1;
   }
   .wm-svg.wm-dragging { cursor: grabbing; }
 
@@ -505,7 +525,7 @@ const projected = pins
   }
 
   .wm-dot {
-    transform: scale(var(--wm-s));
+    transform: scale(calc(var(--wm-s) * var(--wm-grow)));
     transition: opacity 0.15s;
   }
   .wm-dot circle {
