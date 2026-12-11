@@ -1,0 +1,405 @@
+---
+// The venue plan of a track, drawn from OpenStreetMap (data/venues/{slug}.json,
+// see src/lib/venueMap.ts): every layout OSM maps, the pit lane, start/finish,
+// corner names, grandstands, gravel traps, buildings and car parks, at real
+// scale. Static SVG; the script adds layout switching, zoom and pan.
+import { centroid, defaultCircuit, linePath, ringPath, startLine, type Venue } from '../lib/venueMap';
+
+interface Props {
+  venue: Venue;
+  /** The track's own lap length: the layout closest to it opens first. */
+  lengthKm?: number | null;
+}
+const { venue, lengthKm } = Astro.props;
+
+const open = defaultCircuit(venue, lengthKm);
+const [x0, y0, x1, y1] = venue.box;
+const W = x1 - x0, H = y1 - y0;
+// Labels: about 11 px on a 700 px wide plan at the opening zoom, kept that
+// size on screen as the plan zooms (--vm-s).
+const fs = Math.round(Math.max(W, H) / 60);
+
+const circuits = venue.circuits.map((c, i) => {
+  const starts = [...c.start, ...venue.start]
+    .map((p) => startLine(p, c.lap, 14))
+    .filter((s): s is NonNullable<typeof s> => !!s)
+    .slice(0, 1);
+  // Names that would overlap at the opening zoom are dropped (street circuits
+  // name every road), first come first kept.
+  const kept: number[][] = [];
+  const corners = c.corners.filter((k) => {
+    const w = k.name.length * 0.62 * fs, h = fs * 1.3;
+    const b = [k.at[0] - w / 2, k.at[1] - 1.6 * fs, k.at[0] + w / 2, k.at[1] - 1.6 * fs + h];
+    if (kept.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return false;
+    kept.push(b);
+    return true;
+  });
+  return { ...c, i, starts, corners, label: c.name ?? (c.osm ? `Layout ${i + 1}` : 'All mapped track') };
+});
+// Draw the open layout last so it sits on top.
+const ordered = [...circuits.filter((c) => c.i !== open), ...circuits.filter((c) => c.i === open)];
+const stands = venue.grandstands.map((g) => ({ ...g, at: centroid(g.ring) }));
+const namedStands = [...new Set(stands.map((s) => s.name).filter((n): n is string => !!n))].sort();
+const id = `venue-${venue.slug}`;
+const summary = [
+  circuits.length ? `${circuits.length} layout${circuits.length > 1 ? 's' : ''}` : null,
+  venue.pitLanes.length || circuits.some((c) => c.pit.length) ? 'pit lane' : null,
+  stands.length ? `${stands.length} grandstands` : null,
+  venue.runoff.length ? 'gravel traps' : null,
+].filter(Boolean).join(', ');
+---
+
+<section class="vm" data-venue-map aria-labelledby={`${id}-h`}>
+  <div class="vm-head">
+    <div class="section-label" id={`${id}-h`}>VENUE MAP</div>
+    {circuits.length > 1 && (
+      <div class="vm-switch" role="group" aria-label="Choose a layout">
+        {circuits.map((c) => (
+          <button type="button" class:list={['vm-chip', { active: c.i === open }]} data-circuit={c.i} aria-pressed={c.i === open ? 'true' : 'false'}>
+            {c.label}<span class="vm-chip-km"> · {c.lengthKm.toFixed(2)} km</span>
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="vm-stage">
+    <svg
+      class="vm-svg"
+      viewBox={`${x0} ${y0} ${W} ${H}`}
+      data-box={venue.box.join(',')}
+      role="img"
+      aria-label={`Plan of ${venue.name}${summary ? `: ${summary}` : ''}`}
+      style={`--vm-fs: ${fs}px`}
+    >
+      <rect x={x0} y={y0} width={W} height={H} class="vm-ground" />
+      {venue.water.length > 0 && <path class="vm-water" d={ringPath(venue.water)} />}
+      {venue.land.length > 0 && <path class="vm-land" d={ringPath(venue.land)} />}
+      {venue.parking.length > 0 && <path class="vm-parking" d={ringPath(venue.parking)} />}
+      {venue.runoff.length > 0 && <path class="vm-runoff" d={ringPath(venue.runoff)} />}
+      {venue.buildings.length > 0 && <path class="vm-building" d={ringPath(venue.buildings)} />}
+      <g class="vm-stands">
+        {stands.map((s) => <path class="vm-stand" d={ringPath([s.ring])}><title>{s.name ? `${s.name} grandstand` : 'Grandstand'}</title></path>)}
+      </g>
+      {venue.track.length > 0 && <path class="vm-alt" d={linePath(venue.track)} />}
+      {venue.pitLanes.length > 0 && <path class="vm-pit" d={linePath(venue.pitLanes)} />}
+      <g class="vm-circuits">
+        {ordered.map((c) => (
+          <g class:list={['vm-circuit', { 'is-open': c.i === open }]} data-circuit={c.i}>
+            <path class="vm-halo" d={linePath(c.lap)} />
+            <path class="vm-lap" d={linePath(c.lap)} />
+            {c.pit.length > 0 && <path class="vm-pit vm-own" d={linePath(c.pit)} />}
+            {c.starts.map((s) => (
+              <g class="vm-own">
+                <line class="vm-start-a" x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} />
+                <line class="vm-start-b" x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} />
+              </g>
+            ))}
+            <g class="vm-own vm-corners">
+              {c.corners.map((k) => (
+                <g transform={`translate(${k.at[0]} ${k.at[1]})`}>
+                  <g class="vm-lbl"><text text-anchor="middle" dy="-0.9em">{k.name}</text></g>
+                </g>
+              ))}
+            </g>
+          </g>
+        ))}
+      </g>
+      <g class="vm-stand-labels" aria-hidden="true">
+        {stands.filter((s) => s.name).map((s) => (
+          <g transform={`translate(${s.at[0]} ${s.at[1]})`}>
+            <g class="vm-lbl"><text text-anchor="middle" dy="0.35em">{s.name}</text></g>
+          </g>
+        ))}
+      </g>
+    </svg>
+    <div class="vm-controls" hidden>
+      <button type="button" class="vm-btn" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="vm-btn" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" class="vm-btn" data-zoom="reset" aria-label="Show the whole venue">⤢</button>
+      <button type="button" class="vm-btn vm-stands-btn" data-stands aria-pressed="false">Stands</button>
+    </div>
+    <p class="vm-credit">
+      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors
+    </p>
+  </div>
+
+  <ul class="vm-legend" aria-label="Map key">
+    <li><span class="vm-key vm-key-lap" aria-hidden="true"></span>Circuit</li>
+    {(venue.track.length > 0 || circuits.length > 1) && <li><span class="vm-key vm-key-alt" aria-hidden="true"></span>Other layouts</li>}
+    {(venue.pitLanes.length > 0 || circuits.some((c) => c.pit.length)) && <li><span class="vm-key vm-key-pit" aria-hidden="true"></span>Pit lane</li>}
+    {circuits.some((c) => c.starts.length) && <li><span class="vm-key vm-key-start" aria-hidden="true"></span>Start / finish</li>}
+    {stands.length > 0 && <li><span class="vm-key vm-key-stand" aria-hidden="true"></span>Grandstands</li>}
+    {venue.runoff.length > 0 && <li><span class="vm-key vm-key-runoff" aria-hidden="true"></span>Gravel</li>}
+    {venue.buildings.length > 0 && <li><span class="vm-key vm-key-building" aria-hidden="true"></span>Buildings</li>}
+    {venue.parking.length > 0 && <li><span class="vm-key vm-key-parking" aria-hidden="true"></span>Parking</li>}
+    {venue.water.length > 0 && <li><span class="vm-key vm-key-water" aria-hidden="true"></span>Water</li>}
+  </ul>
+
+  {namedStands.length > 0 && (
+    <details class="vm-list">
+      <summary>Grandstands ({namedStands.length})</summary>
+      <p>{namedStands.join(' · ')}</p>
+    </details>
+  )}
+  <p class="vm-note">
+    Drawn from OpenStreetMap (data as of {venue.fetched}). Volunteers map these venues, so a layout or stand can be missing or out of date.
+  </p>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-venue-map]')) {
+    const svg = root.querySelector<SVGSVGElement>('.vm-svg')!;
+    const [bx0, by0, bx1, by1] = svg.dataset.box!.split(',').map(Number);
+    const W = bx1 - bx0, H = by1 - by0;
+    let view = { x: bx0, y: by0, w: W };
+    root.querySelector<HTMLElement>('.vm-controls')!.hidden = false;
+
+    const apply = (v: typeof view) => {
+      const w = Math.min(W, Math.max(W / 12, v.w));
+      const h = w * H / W;
+      view = { w, x: Math.min(bx1 - w, Math.max(bx0, v.x)), y: Math.min(by1 - h, Math.max(by0, v.y)) };
+      svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${h}`);
+      svg.style.setProperty('--vm-s', String(view.w / W));
+    };
+    const zoomAt = (f: number, cx: number, cy: number) => {
+      const w = view.w / f;
+      return { w, x: cx - (cx - view.x) * (w / view.w), y: cy - (cy - view.y) * (w / view.w) };
+    };
+    const centre = () => [view.x + view.w / 2, view.y + view.w * H / W / 2];
+
+    // Layouts
+    const groups = [...root.querySelectorAll<SVGGElement>('.vm-circuit')];
+    const layer = root.querySelector<SVGGElement>('.vm-circuits')!;
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.vm-chip')) {
+      btn.addEventListener('click', () => {
+        const i = btn.dataset.circuit;
+        for (const b of root.querySelectorAll<HTMLButtonElement>('.vm-chip')) {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
+        for (const g of groups) g.classList.toggle('is-open', g.dataset.circuit === i);
+        const g = groups.find((x) => x.dataset.circuit === i);
+        if (g) layer.appendChild(g);
+      });
+    }
+
+    // Grandstand names
+    const standsBtn = root.querySelector<HTMLButtonElement>('[data-stands]')!;
+    if (!root.querySelector('.vm-stand-labels text')) standsBtn.hidden = true;
+    standsBtn.addEventListener('click', () => {
+      const on = standsBtn.getAttribute('aria-pressed') !== 'true';
+      standsBtn.setAttribute('aria-pressed', String(on));
+      root.classList.toggle('vm-show-stands', on);
+    });
+
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
+      btn.addEventListener('click', () => {
+        const [cx, cy] = centre();
+        if (btn.dataset.zoom === 'reset') apply({ x: bx0, y: by0, w: W });
+        else apply(zoomAt(btn.dataset.zoom === 'in' ? 1.6 : 1 / 1.6, cx, cy));
+      });
+    }
+
+    const toMap = (e: { clientX: number; clientY: number }) => {
+      const r = svg.getBoundingClientRect();
+      const s = view.w / r.width;
+      return [view.x + (e.clientX - r.left) * s, view.y + (e.clientY - r.top) * s];
+    };
+    // The plan sits mid-page: the wheel zooms only with Ctrl / ⌘.
+    svg.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const [cx, cy] = toMap(e);
+      apply(zoomAt(Math.exp(-e.deltaY * 0.0015), cx, cy));
+    }, { passive: false });
+    svg.addEventListener('dblclick', (e) => { const [cx, cy] = toMap(e); apply(zoomAt(1.8, cx, cy)); });
+
+    let drag: { x: number; y: number; vx: number; vy: number } | null = null;
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || view.w >= W) return;
+      drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+      svg.setPointerCapture(e.pointerId);
+      svg.classList.add('vm-dragging');
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const s = view.w / svg.getBoundingClientRect().width;
+      apply({ w: view.w, x: drag.vx - (e.clientX - drag.x) * s, y: drag.vy - (e.clientY - drag.y) * s });
+    });
+    const end = () => { drag = null; svg.classList.remove('vm-dragging'); };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+    apply(view);
+  }
+</script>
+
+<style>
+  .vm { margin-top: 1.5rem; }
+  .vm-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+  .vm-head .section-label { margin: 0; }
+  .vm-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .vm-chip {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--line-neutral-2);
+    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.55rem;
+    cursor: pointer;
+  }
+  .vm-chip:hover { color: var(--text-strong); border-color: var(--text-muted); }
+  .vm-chip.active { color: var(--text-strong); background: var(--surface-raised); border-color: var(--accent-bright); }
+  .vm-chip:focus-visible, .vm-btn:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+  .vm-chip-km { font-weight: 400; }
+
+  .vm-stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--line-subtle);
+    background: var(--venue-ground);
+  }
+  .vm-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
+    touch-action: pinch-zoom;
+    cursor: grab;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    --vm-s: 1;
+  }
+  .vm-svg.vm-dragging { cursor: grabbing; }
+
+  .vm-ground { fill: var(--venue-ground); }
+  .vm-water { fill: var(--venue-water); }
+  .vm-land { fill: var(--venue-ground); }
+  .vm-parking { fill: var(--venue-parking); }
+  .vm-runoff { fill: var(--venue-runoff); }
+  .vm-building { fill: var(--venue-building); }
+  .vm-stand { fill: var(--venue-stand); stroke: var(--venue-stand-line); stroke-width: 1.5; }
+  .vm-stand:hover { fill: var(--venue-stand-line); }
+
+  .vm-alt, .vm-halo, .vm-lap, .vm-pit, .vm-start-a, .vm-start-b {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .vm-alt { stroke: var(--venue-track-alt); stroke-width: 9; }
+  .vm-halo { stroke: var(--venue-halo); stroke-width: 21; }
+  .vm-lap { stroke: var(--venue-track); stroke-width: 13; }
+  .vm-pit { stroke: var(--venue-pit); stroke-width: 6; stroke-dasharray: 14 8; stroke-linecap: butt; }
+  .vm-start-a { stroke: var(--venue-halo); stroke-width: 7; stroke-linecap: butt; }
+  .vm-start-b { stroke: var(--venue-ink); stroke-width: 7; stroke-dasharray: 3.5 3.5; stroke-linecap: butt; }
+
+  /* Layouts that are not open: thin grey, without their pit lane, line or names. */
+  .vm-circuit:not(.is-open) .vm-halo { display: none; }
+  .vm-circuit:not(.is-open) .vm-lap { stroke: var(--venue-track-alt); stroke-width: 9; }
+  .vm-circuit:not(.is-open) .vm-own { display: none; }
+
+  .vm-lbl { transform: scale(var(--vm-s)); }
+  .vm-lbl text {
+    font-size: var(--vm-fs);
+    fill: var(--venue-ink);
+    stroke: var(--venue-halo);
+    stroke-width: 0.25em;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .vm-stand-labels { display: none; }
+  .vm-show-stands .vm-stand-labels { display: inline; }
+  .vm-show-stands .vm-stand-labels text { fill: var(--venue-stand-line); }
+
+  .vm-controls {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .vm-controls[hidden], .vm-btn[hidden] { display: none; }
+  .vm-btn {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--map-border);
+    background: var(--map-land);
+    color: var(--map-pin);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .vm-btn:hover, .vm-btn[aria-pressed='true'] { background: var(--map-land-active); }
+  .vm-stands-btn { font-size: var(--fs-xs); }
+
+  .vm-credit {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.35rem;
+    margin: 0;
+    padding: 0.1rem 0.35rem;
+    border-radius: var(--radius-sm);
+    background: var(--venue-halo);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--venue-ink);
+  }
+  .vm-credit a { color: var(--venue-ink); }
+
+  .vm-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    list-style: none;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .vm-legend li { display: flex; align-items: center; gap: 0.4rem; }
+  .vm-key { display: inline-block; width: 1.1rem; height: 0.7rem; border-radius: var(--radius-xs); border: 1px solid var(--line-subtle); }
+  .vm-key-lap { background: var(--venue-track); height: 0.35rem; }
+  .vm-key-alt { background: var(--venue-track-alt); height: 0.3rem; }
+  .vm-key-pit { background: repeating-linear-gradient(90deg, var(--venue-pit) 0 5px, transparent 5px 8px); height: 0.3rem; border: 0; }
+  .vm-key-start { background: repeating-linear-gradient(90deg, var(--venue-ink) 0 3px, var(--venue-halo) 3px 6px); }
+  .vm-key-stand { background: var(--venue-stand); border-color: var(--venue-stand-line); }
+  .vm-key-runoff { background: var(--venue-runoff); }
+  .vm-key-building { background: var(--venue-building); }
+  .vm-key-parking { background: var(--venue-parking); }
+  .vm-key-water { background: var(--venue-water); }
+
+  .vm-list { margin-top: 0.6rem; font-size: var(--fs-sm); color: var(--text-muted); }
+  .vm-list summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-strong);
+  }
+  .vm-list p { margin: 0.4rem 0 0; }
+  .vm-note { margin: 0.5rem 0 0; font-size: var(--fs-xs); color: var(--text-meta); }
+
+  @media (max-width: 600px) {
+    .vm-btn { min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem; }
+  }
+</style>

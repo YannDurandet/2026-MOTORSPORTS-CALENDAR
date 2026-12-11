@@ -145,6 +145,7 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
       <div class="meta">
         {totalVenues} CIRCUITS · {venues.filter(v => v.hasSvg).length} MAPPED · EXCLUDES RALLY STAGES
       </div>
+      <a class="tracks-map-link" href={`${base}/map`}>See every circuit on the world map →</a>
       <Nav activePage="tracks" />
     </div>
   </header>
@@ -333,6 +334,15 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
     padding: 0 24px 80px;
     max-width: var(--w-wide);
     margin: 0 auto;
+  }
+
+  .tracks-map-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--accent);
   }
 
   /* ─── Filter panel ────────────────────────────────────────────────────── */

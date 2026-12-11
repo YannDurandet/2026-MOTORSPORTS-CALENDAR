@@ -18,6 +18,8 @@ import Banner from '../../../components/Banner.astro';
 import Nav from '../../../components/Nav.astro';
 import Footer from '../../../components/Footer.astro';
 import RoundsList from '../../../components/RoundsList.astro';
+import WorldMap from '../../../components/WorldMap.astro';
+import { seasonMapPoints } from '../../../lib/seriesMap';
 import SeriesStandings from '../../../components/SeriesStandings.astro';
 
 import seriesContent from '../../../../data/seriesContent.json';
@@ -138,6 +140,8 @@ const itemList = {
           : <>Select a round for its event page. Times are Paris (CET/CEST) once published.</>}
       </p>
       <RoundsList events={rounds} label={`${series.name} ${year} rounds`} />
+      <h3 class="series-map-title">Where the {year} rounds are</h3>
+      <WorldMap id="series-map" label={`Map of the ${series.name} ${year} rounds`} pickerLabel="Rounds by country" wheelZoom={false} {...seasonMapPoints(slug, year, base)} />
     </section>
 
     {showStandings && <SeriesStandings slug={slug} shownSeason={year} />}

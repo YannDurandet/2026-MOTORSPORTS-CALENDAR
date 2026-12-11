@@ -3443,6 +3443,8 @@
   "city": "Zamárdi",
   "country": "Hungary",
   "continent": "europe",
+  "lat": 47.00806,
+  "lng": 18.19889,
   "browserSvg": "balaton-motogp.svg",
   "calendarSvgs": [
    "balaton-motogp.svg"
@@ -5930,8 +5932,8 @@
     "Tempelhof Airport grounds, Berlin; U-Bahn (U6/U7 Tempelhof), S-Bahn; central Berlin access"
    ]
   },
-  "lat": 52.473611,
-  "lng": 13.401667,
+  "lat": 52.480066,
+  "lng": 13.39291,
   "address": "Tempelhof Airport, Berlin, Germany",
   "opened": 2015,
   "wikipedia": "Tempelhof Airport Street Circuit",
@@ -8867,6 +8869,8 @@
   "city": "Chengdu",
   "country": "China",
   "continent": "asia",
+  "lat": 30.493744,
+  "lng": 104.434147,
   "browserSvg": "chengdu.svg",
   "calendarSvgs": [
    "chengdu.svg"
@@ -9073,6 +9077,8 @@
   "city": "Christchurch",
   "country": "New Zealand",
   "continent": "oceania",
+  "lat": -43.5321,
+  "lng": 172.6362,
   "browserSvg": "christchurch.svg",
   "calendarSvgs": [
    "christchurch.svg"
@@ -10654,6 +10660,8 @@
   "city": "Darwin",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -12.44917,
+  "lng": 130.90694,
   "browserSvg": "darwin.svg",
   "calendarSvgs": [
    "darwin.svg"
@@ -14943,6 +14951,11 @@
   "city": "Surfers Paradise",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -27.988537,
+  "lng": 153.42744,
+  "mapPlacement": {
+   "rotate": 96
+  },
   "browserSvg": "gold-coast.svg",
   "calendarSvgs": [
    "gold-coast.svg"
@@ -19712,6 +19725,8 @@
   "city": "Inje",
   "country": "South Korea",
   "continent": "asia",
+  "lat": 38.00139,
+  "lng": 128.29194,
   "browserSvg": "inje.svg",
   "calendarSvgs": [
    "inje.svg"
@@ -20586,6 +20601,8 @@
   "city": "Ipswich",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -27.69028,
+  "lng": 152.6525,
   "browserSvg": "ipswich.svg",
   "calendarSvgs": [
    "ipswich.svg"
@@ -25649,6 +25666,8 @@
   "city": "London",
   "country": "UK",
   "continent": "europe",
+  "lat": 51.5085,
+  "lng": 0.0295,
   "calendarSvgs": [
    "london.svg"
   ],
@@ -26725,6 +26744,8 @@
   "city": "Macau",
   "country": "Macau",
   "continent": "asia",
+  "lat": 22.19722,
+  "lng": 113.55083,
   "calendarSvgs": [
    "macau.svg"
   ],
@@ -28883,8 +28904,8 @@
     "Taxi/rideshare"
    ]
   },
-  "lat": 43.876667,
-  "lng": -79.263333,
+  "lat": 43.853092,
+  "lng": -79.311171,
   "address": "Markham, Ontario, Canada",
   "records": [
    {
@@ -37225,6 +37246,8 @@
   "city": "Nashville",
   "country": "USA",
   "continent": "north-america",
+  "lat": 36.1665,
+  "lng": -86.7713,
   "browserSvg": "nashville.svg",
   "calendarSvgs": [
    "nashville.svg"
@@ -42273,6 +42296,8 @@
   "city": "Perth",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -31.6653,
+  "lng": 115.7913,
   "calendarSvgs": [
    "perth.svg"
   ],
@@ -48355,22 +48380,22 @@
  },
  {
   "slug": "sandiego",
-  "name": "Streets of San Diego",
-  "city": "San Diego",
+  "name": "Naval Base Coronado Street Course",
+  "city": "Coronado",
   "country": "USA",
   "continent": "north-america",
   "browserSvg": "sandiego.svg",
   "calendarSvgs": [
    "sandiego.svg"
   ],
-  "bio": "The Streets of San Diego circuit runs through downtown San Diego's Embarcadero and harbor district. One of IndyCar's newer street circuits, added to provide a West Coast presence on the calendar.",
+  "bio": "A 3.4-mile, 16-turn temporary course (the Qualcomm Circuit) on Naval Base Coronado, across the bay from downtown San Diego. NASCAR's Cup, O'Reilly and Truck Series raced there for the first time in June 2026 and return in 2027.",
   "type": "street",
   "length": 5.472,
   "turns": 16,
   "website": "https://www.sandiegostreetrace.com",
-  "overview": "Streets of San Diego is a temporary street circuit in San Diego, California, bringing IndyCar racing to America's eighth-largest city and the primary major California market outside the existing Long Beach event. The circuit runs through the downtown waterfront area, adjacent to the San Diego Bay, producing a setting with the Pacific backdrop and the city's mild climate that contrasts with the street circuit venues further inland.",
-  "history": "Streets of San Diego joined the IndyCar calendar as part of the series' California market expansion strategy, aiming to establish IndyCar presence in major Pacific Coast markets. San Diego's position as a large, affluent coastal city with no previous IndyCar history made it an attractive commercial opportunity. The waterfront circuit location links the race to the city's maritime identity and its established tourism infrastructure.",
-  "notable_moments": "IndyCar's arrival in San Diego as a new market for American open-wheel racing. The circuit's waterfront character in America's most consistently pleasant-weather major city.",
+  "overview": "The Naval Base Coronado Street Course is a temporary circuit laid out on the runways, roads and carrier piers of Naval Air Station North Island, on the Coronado peninsula opposite downtown San Diego. Branded the Qualcomm Circuit, it runs 3.4 miles with 16 turns, past moored aircraft carriers and the San Diego skyline across the bay.",
+  "history": "NASCAR brought its Cup, O'Reilly and Truck Series to Naval Base Coronado in June 2026 as part of the Navy's 250th anniversary, the first time a national NASCAR series raced on an active military installation. NASCAR confirmed in August 2026 that the event returns for the 2027 season on a largely unchanged layout.",
+  "notable_moments": "The 2026 debut weekend, with Cup cars racing past USS Carl Vinson at the carrier pier.",
   "logistics": {
    "nearest_airport": "SAN - San Diego International",
    "transport": "SAN is 20 minutes away. The circuit is on an active naval base — entry is through controlled gates with ticketed access only, and organisers run shuttles rather than open on-base parking. The Coronado ferry from downtown San Diego is the practical civilian route.",
@@ -48407,9 +48432,9 @@
     "Travel by car / air / public transport options on sandiegostreetrace.com (Coronado street course, downtown San Diego); SAN airport"
    ]
   },
-  "lat": 32.715,
-  "lng": -117.1625,
-  "address": "San Diego, USA",
+  "lat": 32.70189,
+  "lng": -117.188281,
+  "address": "Naval Base Coronado, Coronado, USA",
   "records": [
    {
     "series": "nascar",
@@ -48527,6 +48552,8 @@
   "city": "Springvale South",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -37.95083,
+  "lng": 145.16722,
   "browserSvg": "sandown.svg",
   "calendarSvgs": [
    "sandown.svg"
@@ -57238,6 +57265,8 @@
   "city": "Eastern Creek",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -33.80417,
+  "lng": 150.87056,
   "browserSvg": "sydney.svg",
   "calendarSvgs": [
    "sydney.svg"
@@ -57485,6 +57514,8 @@
   "city": "Launceston",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -41.65944,
+  "lng": 147.25278,
   "browserSvg": "tasmania.svg",
   "calendarSvgs": [
    "tasmania.svg"
@@ -57522,6 +57553,8 @@
   "city": "Taupo",
   "country": "New Zealand",
   "continent": "oceania",
+  "lat": -38.66556,
+  "lng": 176.14417,
   "browserSvg": "taupo.svg",
   "calendarSvgs": [
    "taupo.svg"
@@ -57563,6 +57596,8 @@
   "city": "Tailem Bend",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -35.30833,
+  "lng": 139.51667,
   "browserSvg": "the-bend.svg",
   "calendarSvgs": [
    "the-bend.svg"
@@ -58107,6 +58142,8 @@
   "city": "Townsville",
   "country": "Australia",
   "continent": "oceania",
+  "lat": -19.27194,
+  "lng": 146.80917,
   "browserSvg": "townsville.svg",
   "calendarSvgs": [
    "townsville.svg"
@@ -58781,6 +58818,8 @@
   "city": "Vila Real",
   "country": "Portugal",
   "continent": "europe",
+  "lat": 41.30028,
+  "lng": -7.73111,
   "browserSvg": "vila-real.svg",
   "calendarSvgs": [
    "vila-real.svg"
@@ -61846,6 +61885,8 @@
   "city": "Zhuzhou",
   "country": "China",
   "continent": "asia",
+  "lat": 27.832483,
+  "lng": 113.054267,
   "browserSvg": "zhuzhou.svg",
   "calendarSvgs": [
    "zhuzhou.svg"
@@ -61887,6 +61928,8 @@
   "city": "Riga",
   "country": "Latvia",
   "continent": "europe",
+  "lat": 56.9664,
+  "lng": 24.2215,
   "browserSvg": "bikernierki.svg",
   "calendarSvgs": [
    "bikernierki.svg"
@@ -61917,6 +61960,8 @@
   "city": "Nyirád",
   "country": "Hungary",
   "continent": "europe",
+  "lat": 46.969224,
+  "lng": 17.419679,
   "calendarSvgs": [
    "nyirad.svg"
   ],
@@ -61951,6 +61996,8 @@
   "city": "Höljes",
   "country": "Sweden",
   "continent": "europe",
+  "lat": 60.90361,
+  "lng": 12.59,
   "browserSvg": "holjes.svg",
   "calendarSvgs": [
    "holjes.svg"
@@ -61984,6 +62031,8 @@
   "city": "Naas",
   "country": "Ireland",
   "continent": "europe",
+  "lat": 53.2575,
+  "lng": -6.745,
   "calendarSvgs": [
    "mondello.svg"
   ],
@@ -62025,6 +62074,8 @@
   "city": "Lohéac",
   "country": "France",
   "continent": "europe",
+  "lat": 47.86417,
+  "lng": -1.89361,
   "calendarSvgs": [
    "loheac.svg"
   ],
@@ -62054,6 +62105,8 @@
   "city": "Lousada",
   "country": "Portugal",
   "continent": "europe",
+  "lat": 41.284,
+  "lng": -8.281,
   "calendarSvgs": [
    "lousada.svg"
   ],
@@ -62084,6 +62137,8 @@
   "city": "Jakarta",
   "country": "Indonesia",
   "continent": "asia",
+  "lat": -6.11833,
+  "lng": 106.858722,
   "calendarSvgs": [
    "jakarta.svg"
   ],
@@ -62727,8 +62782,8 @@
   "type": "street",
   "direction": "clockwise",
   "overview": "The Anhembi Sambadrome Circuit is a temporary Formula E street circuit laid out around the Anhembi convention centre and expo park in the northern Zona Norte district of São Paulo. It brings Formula E racing to Brazil's largest city for the first time, winding through the wide avenues and parking areas around the Anhembi complex with the city skyline as a backdrop.",
-  "history": "São Paulo joins the Formula E calendar for Season 13 (2026–27), marking the series' debut in Brazil. The circuit uses the streets and service roads around the Anhembi Sambadrome — a venue best known as the home of the Rio Carnival parade relocated to São Paulo — offering a dramatic urban setting for electric racing in South America.",
-  "notable_moments": "Season 13 debut — Formula E's first race in Brazil.",
+  "history": "Formula E first raced around the Anhembi complex in March 2023, and the São Paulo E-Prix has stayed on the calendar since. The area hosted IndyCar's São Paulo Indy 300 from 2010 to 2013 on a different layout that used the Sambadrome straight.",
+  "notable_moments": "Formula E's Brazilian debut in 2023; IndyCar's São Paulo Indy 300 (2010–2013) on the earlier Anhembi layout.",
   "logistics": {
    "nearest_airport": "GRU - São Paulo Guarulhos International",
    "transport": "Metro Line 1 (Blue) to Portuguesa-Tietê, then a short walk or shuttle to the Sambadrome — the fastest route in. GRU is 40 minutes by road; Congonhas (CGH) 40 minutes south.",
@@ -62765,8 +62820,11 @@
     "Sao Paulo Sambadrome (Anhembi), central Sao Paulo; metro/train access; event page fiaformulae.com/en/events/2025-26/sao-paulo (2026/27 calendar)"
    ]
   },
-  "lat": -23.55,
-  "lng": -46.633333,
+  "lat": -23.515074,
+  "lng": -46.641741,
+  "mapPlacement": {
+   "rotate": 6
+  },
   "wikipedia": "São Paulo ePrix",
   "wikidata": "Q113128749",
   "records": [
@@ -62867,7 +62925,9 @@
    "title": "Pascal Wehrlein's Stunning Pole Lap! ⚡ | São Paulo E-Prix",
    "series": "fe",
    "verified": "youtube oEmbed author_url matches official series handle @FIAFormulaE (accessed 2026-11-21, cached raw/w2-oembed-lsEBPtBhhTA.json)"
-  }
+  },
+  "length": 2.933,
+  "turns": 11
  },
  {
   "slug": "istanbul-park",
@@ -62928,6 +62988,8 @@
   "city": "Fort Worth",
   "country": "USA",
   "continent": "north-america",
+  "lat": 33.0375,
+  "lng": -97.2847,
   "browserSvg": "texas-oval.svg",
   "calendarSvgs": [
    "texas-oval.svg"

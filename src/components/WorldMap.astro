@@ -1,0 +1,758 @@
+---
+/**
+ * World map with track pins: blue gradient ocean, white countries, light grey
+ * borders (tokens --map-*). Drawn at build time by src/lib/worldMap.ts, so it
+ * shows without JS; the script adds pan/zoom and the country picker.
+ *
+ * Countries that hold a pin (or are listed in `countries`, for rally rounds
+ * that have no coordinates) are buttons: clicking one zooms to it and shows
+ * its tracks in the panel. The panel's <select> does the same by keyboard.
+ */
+import { mapCountries, projectPoint, unitsPerKm, MAP_WIDTH, MAP_HEIGHT, type MapPin, type MapEntry } from '../lib/worldMap';
+import { countryName } from '../lib/countries';
+import { venueFor, worldMapCircuit } from '../lib/venueMap';
+import tracksData from '../../data/tracks.json';
+
+// Hand placement of a stylised drawing (tracks.json `mapPlacement`) for a track
+// OSM doesn't map: degrees clockwise to turn it north-up, and whether to mirror it.
+type Placement = { rotate?: number; flip?: boolean };
+const placement = new Map((tracksData as { slug: string; mapPlacement?: Placement }[])
+  .filter(t => t.mapPlacement).map(t => [t.slug, t.mapPlacement!]));
+
+interface Props {
+  id: string;
+  /** Accessible name of the map. */
+  label: string;
+  pins: MapPin[];
+  entries?: MapEntry[];
+  /** Panel heading above the country picker. */
+  pickerLabel?: string;
+  /** Mouse-wheel zoom without Ctrl. Off on pages where the map sits mid-page
+   *  (series pages), so the wheel keeps scrolling the page. */
+  wheelZoom?: boolean;
+}
+
+const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const countries = mapCountries();
+const byCountry = new Map<string, Array<MapPin | MapEntry>>();
+for (const p of [...pins, ...entries]) {
+  if (!byCountry.has(p.country)) byCountry.set(p.country, []);
+  byCountry.get(p.country)!.push(p);
+}
+const known = new Set(countries.map(c => c.code));
+const pickerCountries = [...byCountry.keys()]
+  .map(code => ({ code, name: countryName(code), count: byCountry.get(code)!.length, onMap: known.has(code) }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const labelled = [...pins, ...entries].some(p => p.label);
+// The venue's extent in map units, for zooming straight onto a circuit OSM maps.
+const lapOf = (p: MapPin) => worldMapCircuit(venueFor(p.key), p.lengthKm);
+const venueBox = (p: MapPin & { xy: number[] }) => {
+  const v = venueFor(p.key);
+  if (!v || lapOf(p) < 0) return undefined;
+  const k = unitsPerKm(p.lng, p.lat) / 1000;
+  const [x0, y0, x1, y1] = v.box;
+  return [p.xy[0] + x0 * k, p.xy[1] + y0 * k, p.xy[0] + x1 * k, p.xy[1] + y1 * k].map(n => +n.toFixed(5)).join(',');
+};
+const hasVenues = pins.some(p => lapOf(p) >= 0);
+const projected = pins
+  .map(p => ({ ...p, xy: projectPoint(p.lng, p.lat) }))
+  // muted first so active pins draw on top
+  .sort((a, b) => Number(!!b.muted) - Number(!!a.muted));
+---
+
+<div class="wm" id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
+  <div class="wm-stage">
+    <svg
+      class:list={['wm-svg', { 'wm-labelled': labelled }]}
+      viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+      role="group"
+      aria-label={label}
+    >
+      <g class="wm-countries">
+        {countries.map(c => byCountry.has(c.code)
+          ? <path
+              class="wm-country wm-has"
+              d={c.d}
+              data-country={c.code}
+              data-key={c.key}
+              data-box={c.box.join(',')}
+              tabindex="0"
+              role="button"
+              aria-label={`${countryName(c.code)}: ${byCountry.get(c.code)!.length} ${labelled ? 'rounds' : 'tracks'}`}
+            />
+          : <path class="wm-country" d={c.d} data-key={c.key} data-box={c.box.join(',')} aria-hidden="true" />)}
+      </g>
+      <g class="wm-tracks" aria-hidden="true"></g>
+      <g class="wm-pins">
+        {projected.map(p => (
+          <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
+            href={p.href}
+            class:list={['wm-pin', { 'wm-muted': p.muted, 'wm-has-track': !!p.svg || lapOf(p) >= 0 }]}
+            data-country={p.country}
+            data-key={p.key}
+            data-x={p.xy[0]}
+            data-y={p.xy[1]}
+            data-svg={p.svg ? `${base}/track-svg/${p.svg}` : undefined}
+            data-venue={lapOf(p) >= 0 ? `${base}/venue-map/${p.key}.json` : undefined}
+            data-circuit={lapOf(p) >= 0 ? lapOf(p) : undefined}
+            data-vbox={venueBox(p)}
+            data-len={p.lengthKm}
+            data-rot={placement.get(p.key)?.rotate}
+            data-flip={placement.get(p.key)?.flip ? '' : undefined}
+            data-ukm={p.svg || lapOf(p) >= 0 ? unitsPerKm(p.lng, p.lat) : undefined}
+            aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
+          >
+            <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
+            <g class="wm-dot">
+              <circle r={p.label ? 7 : 3.6} />
+              {p.label && <text dy="0.35em" text-anchor="middle" font-size="8">{p.label.split(',')[0]}</text>}
+            </g>
+            <g class="wm-tag" aria-hidden="true">
+              <text y={p.label ? -11 : -8} text-anchor="middle" font-size="9">{p.short ?? p.name}</text>
+            </g>
+          </a></g>
+        ))}
+      </g>
+    </svg>
+    <div class="wm-controls" hidden>
+      <button type="button" class="wm-btn" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="wm-btn" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" class="wm-btn wm-reset" data-zoom="reset" aria-label="Show the whole world">World</button>
+    </div>
+    <p class="wm-credit">Map: Natural Earth{hasVenues && <> · circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
+  </div>
+
+  <div class="wm-panel">
+    <label class="wm-picker-label" for={`${id}-country`}>{pickerLabel}</label>
+    <select class="wm-picker" id={`${id}-country`} hidden>
+      <option value="">All countries ({pickerCountries.length})</option>
+      {pickerCountries.map(c => <option value={c.code}>{c.name} ({c.count})</option>)}
+    </select>
+    <p class="wm-hint" hidden>Select a country on the map or in the list to see its {labelled ? 'rounds' : 'tracks'}.</p>
+    <div class="wm-previews">
+      {pins.filter(p => p.preview).map(p => {
+        const pv = p.preview!;
+        return (
+          <article class="wm-preview" data-key={p.key} hidden>
+            <button type="button" class="wm-back">← {labelled ? 'All rounds' : 'All tracks'} in {countryName(p.country)}</button>
+            {p.svg && (
+              <div class="wm-preview-map">
+                <img src={`${base}/track-svg/${p.svg}`} alt={`Layout of ${p.name}`} loading="lazy" width="160" height="160" />
+              </div>
+            )}
+            <h3 class="wm-preview-title" tabindex="-1">{p.name}</h3>
+            <p class="wm-preview-place">{pv.place}</p>
+            {pv.layouts && pv.layouts.length > 1 && (
+              <ul class="wm-preview-layouts" aria-label="Layouts">
+                {pv.layouts.map(l => <li>{l}</li>)}
+              </ul>
+            )}
+            <p class="wm-preview-label">{pv.eventsLabel}</p>
+            {pv.events.length
+              ? <ul class="wm-preview-events">
+                  {pv.events.map(e => <li><a href={e.href}>{e.title}</a><span class="wm-detail">{e.when}</span></li>)}
+                </ul>
+              : <p class="wm-preview-none">{pv.noEvents}</p>}
+            <a class="wm-preview-link" href={pv.link.href}>{pv.link.label} →</a>
+          </article>
+        );
+      })}
+    </div>
+    <div class="wm-lists">
+      {pickerCountries.map(c => (
+        <section class="wm-list" data-country={c.code} aria-label={c.name}>
+          <h3 class="wm-list-title">{c.name}</h3>
+          <ul>
+            {byCountry.get(c.code)!.map(p => (
+              <li class:list={{ 'wm-muted': 'muted' in p && p.muted }}>
+                {p.label && <span class="wm-round">{p.label}</span>}
+                <a href={p.href}>{p.name}</a>
+                {p.detail && <span class="wm-detail">{p.detail}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script>
+  // One handler per map on the page. Zoom = the SVG's viewBox; pins keep their
+  // on-screen size through --wm-s (1 / zoom).
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-world-map]')) {
+    const svg = root.querySelector<SVGSVGElement>('.wm-svg')!;
+    const select = root.querySelector('.wm-picker') as unknown as { value: string; hidden: boolean; addEventListener: HTMLElement['addEventListener'] };
+    const hint = root.querySelector<HTMLElement>('.wm-hint')!;
+    const lists = [...root.querySelectorAll<HTMLElement>('.wm-list')];
+    const shapes = [...root.querySelectorAll<SVGPathElement>('.wm-has')];
+    const W = Number(root.dataset.w), H = Number(root.dataset.h);
+    const MIN_W = 0.04;   // about 1.6 km across: room to see a whole circuit
+    let view = { x: 0, y: 0, w: W };
+    let anim = 0;
+
+    root.querySelector<HTMLElement>('.wm-controls')!.hidden = false;
+    select.hidden = false;
+
+    const clamp = (v: typeof view) => {
+      const w = Math.min(W, Math.max(MIN_W, v.w));
+      const h = w * H / W;
+      return { w, x: Math.min(W - w, Math.max(0, v.x)), y: Math.min(H - h, Math.max(0, v.y)) };
+    };
+    // Detailed outlines: past 2.5× zoom, fetch the full-detail shape of each
+    // country in view (once each) and swap it in.
+    const outlines = [...root.querySelectorAll<SVGPathElement>('.wm-country[data-key]')];
+    const loaded = new Set<string>();
+    let detailTimer = 0;
+    const loadDetail = () => {
+      if (view.w > W / 2.5) return;
+      const vx1 = view.x + view.w, vy1 = view.y + view.w * H / W;
+      for (const el of outlines) {
+        const key = el.dataset.key!;
+        if (loaded.has(key)) continue;
+        const [x0, y0, x1, y1] = el.dataset.box!.split(',').map(Number);
+        if (x1 < view.x || x0 > vx1 || y1 < view.y || y0 > vy1) continue;
+        loaded.add(key);
+        fetch(`${root.dataset.detail}${key}.json`)
+          .then(r => (r.ok ? r.json() : null) as Promise<{ d?: string } | null>)
+          .then(j => { if (j?.d) el.setAttribute('d', j.d); })
+          .catch(() => loaded.delete(key));
+      }
+    };
+    // Tracks on the map: once a track's lap would be at least ~110 px long on
+    // screen (or the pin is clicked), its drawing is placed on the map at its
+    // real size, centred on the pin, like zooming in on a satellite map. The
+    // drawings are the site's own SVGs scaled by the lap length (north up), so
+    // the shape is ours and the size is real.
+    const trackPins = [...root.querySelectorAll<SVGAElement>('.wm-pin.wm-has-track')];
+    const trackLayer = root.querySelector<SVGGElement>('.wm-tracks')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    const drawn = new Map<string, SVGGElement | null>();
+    const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
+    // A venue OSM maps (data/venues/) is drawn from its real geometry instead:
+    // metres from the pin, so it lands where the circuit really is.
+    const drawVenue = (p: SVGAElement, key: string) => {
+      fetch(p.dataset.venue!).then(r => r.json() as Promise<{ circuits: { lap: number[][][]; pit: number[][][] }[] }>).then(j => {
+        const c = j.circuits[Number(p.dataset.circuit) || 0];
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'wm-track wm-real');
+        g.dataset.key = key;
+        const inner = document.createElementNS(NS, 'g');
+        const d = (lines: number[][][]) => lines.map(l => `M${l.map(q => q.join(' ')).join('L')}`).join('');
+        const lap = document.createElementNS(NS, 'path');
+        lap.setAttribute('d', d(c.lap));
+        inner.appendChild(lap);
+        if (c.pit.length) {
+          const pit = document.createElementNS(NS, 'path');
+          pit.setAttribute('d', d(c.pit));
+          pit.setAttribute('class', 'wm-pit');
+          inner.appendChild(pit);
+        }
+        g.appendChild(inner);
+        trackLayer.appendChild(g);
+        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) scale(${Number(p.dataset.ukm) / 1000})`);
+        drawn.set(key, g);
+        placeTracks();
+      }).catch(() => drawn.delete(key));
+    };
+    const drawTrack = (p: SVGAElement) => {
+      const key = p.dataset.key!;
+      if (drawn.has(key)) return;
+      drawn.set(key, null);
+      if (p.dataset.venue) return drawVenue(p, key);
+      fetch(p.dataset.svg!).then(r => r.text()).then(text => {
+        const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'wm-track');
+        g.dataset.key = key;
+        const inner = document.createElementNS(NS, 'g');
+        for (const path of doc.querySelectorAll('path')) {
+          const el = document.createElementNS(NS, 'path');
+          el.setAttribute('d', path.getAttribute('d') ?? '');
+          inner.appendChild(el);
+        }
+        g.appendChild(inner);
+        trackLayer.appendChild(g);
+        // Scale: the longest path is the lap.
+        let lap = 0;
+        for (const el of inner.querySelectorAll('path')) lap = Math.max(lap, el.getTotalLength());
+        const box = inner.getBBox();
+        const k = lap ? lapUnits(p) / lap : 0.001;
+        const rot = Number(p.dataset.rot) || 0, sx = p.dataset.flip !== undefined ? -k : k;
+        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) rotate(${rot}) scale(${sx} ${k}) translate(${-(box.x + box.width / 2)} ${-(box.y + box.height / 2)})`);
+        drawn.set(key, g);
+        placeTracks();
+      }).catch(() => drawn.delete(key));
+    };
+    const placeTracks = () => {
+      const k = svg.getBoundingClientRect().width / view.w;
+      const vh = view.w * H / W;
+      for (const p of trackPins) {
+        const x = Number(p.dataset.x), y = Number(p.dataset.y);
+        const lapPx = lapUnits(p) * k;
+        const near = x >= view.x - view.w * 0.2 && x <= view.x + view.w * 1.2 && y >= view.y - vh * 0.2 && y <= view.y + vh * 1.2;
+        const show = near && lapPx >= 110;
+        if (show) drawTrack(p);
+        p.classList.toggle('wm-drawn', show);
+        drawn.get(p.dataset.key!)?.classList.toggle('wm-shown', show);
+      }
+    };
+    const settle = () => { loadDetail(); placeTracks(); };
+    const apply = (v: typeof view) => {
+      view = clamp(v);
+      svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
+      svg.style.setProperty('--wm-s', String(view.w / W));
+      clearTimeout(detailTimer);
+      detailTimer = window.setTimeout(settle, 120);
+    };
+    const go = (target: typeof view) => {
+      cancelAnimationFrame(anim);
+      const to = clamp(target);
+      if (reduceMotion.matches) return apply(to);
+      const from = { ...view };
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / 380);
+        const e = 1 - Math.pow(1 - k, 3);
+        apply({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e });
+        if (k < 1) anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    };
+    const zoomAt = (factor: number, cx = view.x + view.w / 2, cy = view.y + view.w * H / W / 2) => {
+      const w = Math.min(W, Math.max(MIN_W, view.w / factor));
+      const k = w / view.w;
+      return { w, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k };
+    };
+
+    const previews = [...root.querySelectorAll<HTMLElement>('.wm-preview')];
+    const closePreview = () => {
+      for (const a of previews) a.hidden = true;
+      root.querySelectorAll('.wm-pin.wm-selected').forEach(p => p.classList.remove('wm-selected'));
+    };
+    const choose = (code: string, zoom = true) => {
+      closePreview();
+      select.value = code;
+      for (const s of shapes) s.classList.toggle('wm-active', s.dataset.country === code);
+      root.classList.toggle('wm-focused', !!code);
+      for (const p of root.querySelectorAll<SVGElement>('.wm-pin')) p.classList.toggle('wm-dim', !!code && p.dataset.country !== code);
+      for (const l of lists) l.hidden = l.dataset.country !== code;
+      hint.hidden = !!code;
+      if (!zoom) return;
+      const shape = shapes.find(s => s.dataset.country === code);
+      if (!code || !shape) return go({ x: 0, y: 0, w: W });
+      const [x0, y0, x1, y1] = shape.dataset.box!.split(',').map(Number);
+      const pad = 1.6;
+      const w = Math.max((x1 - x0) * pad, (y1 - y0) * pad * W / H, MIN_W * 2);
+      go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * H / W) / 2 });
+    };
+
+    choose('', false);
+    apply(view);
+
+    // A click on a pin (or its drawing) opens the track's preview in the panel
+    // instead of leaving the page; the preview links on.
+    const openPreview = (pin: SVGAElement) => {
+      const key = pin.dataset.key!;
+      const article = previews.find(a => a.dataset.key === key);
+      if (!article) return false;
+      choose(pin.dataset.country!, false);
+      for (const l of lists) l.hidden = true;
+      hint.hidden = true;
+      article.hidden = false;
+      pin.classList.add('wm-selected');
+      article.querySelector<HTMLElement>('.wm-preview-title')?.focus({ preventScroll: true });
+      const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
+      // Zoom right in on the track (its lap two view widths long: it
+      // fills the middle of the map), or close to the pin when it has no drawing.
+      if (pin.dataset.vbox) {
+        // A venue OSM maps: fit its whole plan.
+        const [x0, y0, x1, y1] = pin.dataset.vbox.split(',').map(Number);
+        const w = Math.max(x1 - x0, (y1 - y0) * W / H) * 1.1;
+        go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * H / W) / 2 });
+        return true;
+      }
+      const w = pin.dataset.ukm ? lapUnits(pin) / 2 : Math.min(view.w, W / 6);
+      go({ w, x: x - w / 2, y: y - (w * H / W) / 2 });
+      return true;
+    };
+    for (const pin of root.querySelectorAll<SVGAElement>('.wm-pin')) {
+      pin.addEventListener('click', e => {
+        if (moved) return;
+        if (openPreview(pin)) e.preventDefault();
+      });
+    }
+    for (const a of previews) {
+      a.querySelector('.wm-back')?.addEventListener('click', () => {
+        const code = select.value;
+        closePreview();
+        for (const l of lists) l.hidden = l.dataset.country !== code;
+        hint.hidden = !!code;
+        root.querySelector<HTMLElement>(`.wm-list[data-country="${code}"] a`)?.focus({ preventScroll: true });
+      });
+    }
+
+    for (const s of shapes) {
+      s.addEventListener('click', () => { if (!moved) choose(s.dataset.country!); });
+      s.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(s.dataset.country!); }
+      });
+    }
+    select.addEventListener('change', () => choose(select.value));
+
+    root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.zoom === 'reset') return choose('');
+      go(zoomAt(b.dataset.zoom === 'in' ? 2 : 0.5));
+    }));
+
+    // Screen px → viewBox units
+    const scale = () => view.w / svg.getBoundingClientRect().width;
+    const toMap = (e: { clientX: number; clientY: number }) => {
+      const r = svg.getBoundingClientRect();
+      const s = scale();
+      return [view.x + (e.clientX - r.left) * s, view.y + (e.clientY - r.top) * s];
+    };
+
+    svg.addEventListener('wheel', e => {
+      if (root.dataset.wheel !== 'on' && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      cancelAnimationFrame(anim);
+      const [cx, cy] = toMap(e);
+      apply(zoomAt(Math.exp(-e.deltaY * 0.0015), cx, cy));
+    }, { passive: false });
+
+    // Drag to pan. A drag of more than 4 px cancels the click it ends on.
+    let drag: { x: number; y: number; vx: number; vy: number } | null = null;
+    let moved = false;
+    svg.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+      moved = false;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved) { moved = true; svg.setPointerCapture?.(e.pointerId); svg.classList.add('wm-dragging'); }
+      cancelAnimationFrame(anim);
+      const s = scale();
+      apply({ w: view.w, x: drag.vx - dx * s, y: drag.vy - dy * s });
+    });
+    const end = () => { drag = null; svg.classList.remove('wm-dragging'); setTimeout(() => { moved = false; }, 0); };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    svg.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+</script>
+
+<style>
+  .wm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 1rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .wm { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .wm-controls { top: 0.4rem; right: 0.4rem; gap: 0.2rem; }
+    .wm-btn { min-width: 1.6rem; height: 1.6rem; padding: 0 0.3rem; font-size: var(--fs-xs); }
+    .wm-credit a { color: inherit; }
+  .wm-credit { display: none; }
+  }
+
+  .wm-stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--map-ocean);
+    border: 1px solid var(--line-subtle);
+  }
+  .wm-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    touch-action: none;
+    cursor: grab;
+    --wm-s: 1;
+  }
+  .wm-svg.wm-dragging { cursor: grabbing; }
+
+  .wm-country {
+    fill: var(--map-land);
+    stroke: var(--map-border);
+    stroke-width: 0.5;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  .wm-has { cursor: pointer; transition: fill 0.15s; }
+  /* Series maps: host countries are tinted, so rally rounds (no pin) show too. */
+  .wm-labelled .wm-has { fill: var(--map-land-hover); }
+  .wm-has:hover, .wm-labelled .wm-has:hover { fill: var(--map-land-hover); }
+  .wm-labelled .wm-has:hover { fill: var(--map-land-active); }
+  .wm-has.wm-active, .wm-labelled .wm-has.wm-active { fill: var(--map-land-active); }
+  .wm-has:focus-visible {
+    outline: none;
+    stroke: var(--map-pin);
+    stroke-width: 2;
+  }
+
+  .wm-dot {
+    transform: scale(var(--wm-s));
+    transition: opacity 0.15s;
+  }
+  .wm-dot circle {
+    fill: var(--map-pin);
+    stroke: var(--map-pin-ring);
+    stroke-width: 1.2;
+  }
+  .wm-dot text {
+    fill: var(--map-pin-text);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .wm-pin.wm-muted .wm-dot circle {
+    fill: var(--map-pin-muted);
+  }
+  .wm-pin:hover .wm-dot circle,
+  .wm-pin:focus-visible .wm-dot circle {
+    stroke: var(--map-pin);
+    fill: var(--map-pin-ring);
+  }
+  .wm-pin:hover .wm-dot text,
+  .wm-pin:focus-visible .wm-dot text { fill: var(--map-pin); }
+  .wm-pin:focus-visible { outline: none; }
+  .wm-pin.wm-dim .wm-dot { opacity: 0.35; }
+
+  /* Name on hover / focus, and under a track drawn on the map. */
+  .wm-tag { display: none; transform: scale(var(--wm-s)); pointer-events: none; }
+  .wm-pin:hover .wm-tag,
+  .wm-pin:focus-visible .wm-tag,
+  .wm-pin.wm-selected .wm-tag,
+  .wm-pin.wm-drawn .wm-tag { display: inline; }
+  .wm-tag text {
+    fill: var(--map-pin-text);
+    stroke: var(--brand-blue);
+    stroke-width: 3.5;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+  /* Once its track is drawn, the pin is just a small marker at its centre. */
+  .wm-pin.wm-drawn .wm-dot { opacity: 0; }
+  .wm-pin.wm-drawn .wm-tag text { transform: translateY(-18px); }
+
+  /* Tracks drawn on the map at real size */
+  /* Built by the script, so outside Astro's scoping: hence :global. */
+  .wm-tracks :global(.wm-track) { display: none; }
+  .wm-tracks :global(.wm-track.wm-shown) { display: inline; }
+  .wm-tracks :global(.wm-track path) {
+    fill: none;
+    stroke: var(--brand-blue);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .wm-tracks :global(.wm-track path.wm-pit) { stroke-width: 2; stroke-dasharray: 4 3; }
+  .wm-pin.wm-selected .wm-dot circle { fill: var(--map-pin-ring); stroke: var(--map-pin); stroke-width: 2.5; }
+
+  .wm-controls {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .wm-controls[hidden] { display: none; }
+  .wm-btn {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--map-border);
+    background: var(--map-land);
+    color: var(--map-pin);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wm-btn:hover { background: var(--map-land-hover); }
+  .wm-btn:focus-visible { outline: 2px solid var(--map-pin-ring); outline-offset: 2px; }
+
+  .wm-credit {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.4rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--map-pin-ring);
+  }
+
+  .wm-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 1rem;
+    max-height: 32rem;
+    overflow-y: auto;
+  }
+  .wm-picker-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+  .wm-picker {
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface-raised);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .wm-picker:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .wm-hint {
+    margin: 0.8rem 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+  .wm-list { margin-top: 0.8rem; }
+  .wm-list-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-heading);
+  }
+  .wm-list ul { list-style: none; margin: 0; padding: 0; }
+  .wm-list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--line-subtle);
+    font-size: var(--fs-base);
+  }
+  .wm-list li > a { grid-column: 2; color: var(--text-main); text-decoration: none; }
+  .wm-list li > a:hover { color: var(--accent); text-decoration: underline; }
+  .wm-list li > a:first-child { grid-column: 1 / -1; }
+  .wm-detail {
+    grid-column: 2;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .wm-list li > a:first-child + .wm-detail { grid-column: 1 / -1; }
+  .wm-round {
+    grid-row: span 2;
+    align-self: start;
+    min-width: 1.6rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: var(--radius-pill);
+    background: var(--map-pin);
+    color: var(--map-pin-text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* Track preview in the panel */
+  .wm-back {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-bottom: 0.7rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+  }
+  .wm-back:hover { text-decoration: underline; }
+  .wm-back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .wm-preview-map {
+    display: flex;
+    justify-content: center;
+    padding: 0.8rem;
+    border-radius: var(--radius-md);
+    background: var(--brand-blue);
+  }
+  .wm-preview-map img { width: 100%; max-width: 10rem; height: auto; }
+  .wm-preview-title {
+    margin: 0.8rem 0 0.1rem;
+    font-size: var(--fs-md);
+    color: var(--text-heading);
+  }
+  .wm-preview-title:focus { outline: none; }
+  .wm-preview-title:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .wm-preview-place {
+    margin: 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .wm-preview-layouts {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+  }
+  .wm-preview-layouts li {
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .wm-preview-label {
+    margin: 0.9rem 0 0.3rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .wm-preview-events { list-style: none; margin: 0; padding: 0; }
+  .wm-preview-events li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--line-subtle);
+    font-size: var(--fs-base);
+  }
+  .wm-preview-events a { color: var(--text-main); text-decoration: none; }
+  .wm-preview-events a:hover { color: var(--accent); text-decoration: underline; }
+  .wm-preview-none { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+  .wm-preview-link {
+    display: inline-block;
+    margin-top: 0.9rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wm-has, .wm-dot { transition: none; }
+  }
+</style>
