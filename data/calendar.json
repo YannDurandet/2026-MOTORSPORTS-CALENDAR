@@ -7972,6 +7972,17 @@
       "end": "2027-05-16"
      },
      {
+      "series": "eurx",
+      "tag": "EURO RX",
+      "title": "Rd 1: Latvia (Biķernieki)",
+      "time": "FRI–SUN • TIMES TBC",
+      "track": "bikernierki.svg",
+      "date": "2027-05-16T14:00:00+02:00",
+      "shortName": "LATVIA",
+      "start": "2027-05-14",
+      "end": "2027-05-16"
+     },
+     {
       "series": "nascar",
       "tag": "NASCAR",
       "title": "Dover Motor Speedway",
@@ -8127,6 +8138,17 @@
       "date": "2027-05-30T14:00:00+02:00",
       "shortName": "ITALY (MUGELLO)",
       "start": "2027-05-28",
+      "end": "2027-05-30"
+     },
+     {
+      "series": "eurx",
+      "tag": "EURO RX",
+      "title": "Rd 2: Hungary (Nyirád)",
+      "time": "SAT–SUN • TIMES TBC",
+      "track": "nyirad.svg",
+      "date": "2027-05-30T14:00:00+02:00",
+      "shortName": "HUNGARY",
+      "start": "2027-05-29",
       "end": "2027-05-30"
      },
      {
@@ -8605,6 +8627,17 @@
       "shortName": "POLAND"
      },
      {
+      "series": "eurx",
+      "tag": "EURO RX",
+      "title": "Rd 3: Sweden (Höljes)",
+      "time": "SAT–SUN • TIMES TBC",
+      "track": "holjes.svg",
+      "date": "2027-07-04T14:00:00+02:00",
+      "shortName": "SWEDEN (HÖLJES)",
+      "start": "2027-07-03",
+      "end": "2027-07-04"
+     },
+     {
       "series": "f1",
       "tag": "FORMULA 1",
       "title": "British GP",
@@ -8890,6 +8923,17 @@
       "date": "2027-07-25T14:00:00+02:00",
       "shortName": "ESTONIA",
       "start": "2027-07-22",
+      "end": "2027-07-25"
+     },
+     {
+      "series": "eurx",
+      "tag": "EURO RX",
+      "title": "Rd 4: Ireland (Mondello)",
+      "time": "SAT–SUN • TIMES TBC",
+      "track": "mondello.svg",
+      "date": "2027-07-25T14:00:00+02:00",
+      "shortName": "IRELAND",
+      "start": "2027-07-24",
       "end": "2027-07-25"
      },
      {
@@ -9424,6 +9468,17 @@
       "track": "nordschleife.svg",
       "date": "2027-09-12T12:00:00+02:00",
       "shortName": "NLS 5 & 6",
+      "start": "2027-09-11",
+      "end": "2027-09-12"
+     },
+     {
+      "series": "eurx",
+      "tag": "EURO RX",
+      "title": "Rd 5: Portugal (Lousada)",
+      "time": "SAT–SUN • TIMES TBC",
+      "track": "lousada.svg",
+      "date": "2027-09-12T14:00:00+02:00",
+      "shortName": "PORTUGAL (LOUSADA)",
       "start": "2027-09-11",
       "end": "2027-09-12"
      },
