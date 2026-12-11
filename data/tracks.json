@@ -14953,7 +14953,9 @@
   "continent": "oceania",
   "lat": -27.988537,
   "lng": 153.42744,
-  "mapPlacement": {"rotate": 96},
+  "mapPlacement": {
+   "rotate": 96
+  },
   "browserSvg": "gold-coast.svg",
   "calendarSvgs": [
    "gold-coast.svg"
@@ -48378,22 +48380,22 @@
  },
  {
   "slug": "sandiego",
-  "name": "Streets of San Diego",
-  "city": "San Diego",
+  "name": "Naval Base Coronado Street Course",
+  "city": "Coronado",
   "country": "USA",
   "continent": "north-america",
   "browserSvg": "sandiego.svg",
   "calendarSvgs": [
    "sandiego.svg"
   ],
-  "bio": "The Streets of San Diego circuit runs through downtown San Diego's Embarcadero and harbor district. One of IndyCar's newer street circuits, added to provide a West Coast presence on the calendar.",
+  "bio": "A 3.4-mile, 16-turn temporary course (the Qualcomm Circuit) on Naval Base Coronado, across the bay from downtown San Diego. NASCAR's Cup, O'Reilly and Truck Series raced there for the first time in June 2026 and return in 2027.",
   "type": "street",
   "length": 5.472,
   "turns": 16,
   "website": "https://www.sandiegostreetrace.com",
-  "overview": "Streets of San Diego is a temporary street circuit in San Diego, California, bringing IndyCar racing to America's eighth-largest city and the primary major California market outside the existing Long Beach event. The circuit runs through the downtown waterfront area, adjacent to the San Diego Bay, producing a setting with the Pacific backdrop and the city's mild climate that contrasts with the street circuit venues further inland.",
-  "history": "Streets of San Diego joined the IndyCar calendar as part of the series' California market expansion strategy, aiming to establish IndyCar presence in major Pacific Coast markets. San Diego's position as a large, affluent coastal city with no previous IndyCar history made it an attractive commercial opportunity. The waterfront circuit location links the race to the city's maritime identity and its established tourism infrastructure.",
-  "notable_moments": "IndyCar's arrival in San Diego as a new market for American open-wheel racing. The circuit's waterfront character in America's most consistently pleasant-weather major city.",
+  "overview": "The Naval Base Coronado Street Course is a temporary circuit laid out on the runways, roads and carrier piers of Naval Air Station North Island, on the Coronado peninsula opposite downtown San Diego. Branded the Qualcomm Circuit, it runs 3.4 miles with 16 turns, past moored aircraft carriers and the San Diego skyline across the bay.",
+  "history": "NASCAR brought its Cup, O'Reilly and Truck Series to Naval Base Coronado in June 2026 as part of the Navy's 250th anniversary, the first time a national NASCAR series raced on an active military installation. NASCAR confirmed in August 2026 that the event returns for the 2027 season on a largely unchanged layout.",
+  "notable_moments": "The 2026 debut weekend, with Cup cars racing past USS Carl Vinson at the carrier pier.",
   "logistics": {
    "nearest_airport": "SAN - San Diego International",
    "transport": "SAN is 20 minutes away. The circuit is on an active naval base — entry is through controlled gates with ticketed access only, and organisers run shuttles rather than open on-base parking. The Coronado ferry from downtown San Diego is the practical civilian route.",
@@ -48430,9 +48432,9 @@
     "Travel by car / air / public transport options on sandiegostreetrace.com (Coronado street course, downtown San Diego); SAN airport"
    ]
   },
-  "lat": 32.715,
-  "lng": -117.1625,
-  "address": "San Diego, USA",
+  "lat": 32.70189,
+  "lng": -117.188281,
+  "address": "Naval Base Coronado, Coronado, USA",
   "records": [
    {
     "series": "nascar",
@@ -62780,8 +62782,8 @@
   "type": "street",
   "direction": "clockwise",
   "overview": "The Anhembi Sambadrome Circuit is a temporary Formula E street circuit laid out around the Anhembi convention centre and expo park in the northern Zona Norte district of São Paulo. It brings Formula E racing to Brazil's largest city for the first time, winding through the wide avenues and parking areas around the Anhembi complex with the city skyline as a backdrop.",
-  "history": "São Paulo joins the Formula E calendar for Season 13 (2026–27), marking the series' debut in Brazil. The circuit uses the streets and service roads around the Anhembi Sambadrome — a venue best known as the home of the Rio Carnival parade relocated to São Paulo — offering a dramatic urban setting for electric racing in South America.",
-  "notable_moments": "Season 13 debut — Formula E's first race in Brazil.",
+  "history": "Formula E first raced around the Anhembi complex in March 2023, and the São Paulo E-Prix has stayed on the calendar since. The area hosted IndyCar's São Paulo Indy 300 from 2010 to 2013 on a different layout that used the Sambadrome straight.",
+  "notable_moments": "Formula E's Brazilian debut in 2023; IndyCar's São Paulo Indy 300 (2010–2013) on the earlier Anhembi layout.",
   "logistics": {
    "nearest_airport": "GRU - São Paulo Guarulhos International",
    "transport": "Metro Line 1 (Blue) to Portuguesa-Tietê, then a short walk or shuttle to the Sambadrome — the fastest route in. GRU is 40 minutes by road; Congonhas (CGH) 40 minutes south.",
@@ -62820,7 +62822,9 @@
   },
   "lat": -23.515074,
   "lng": -46.641741,
-  "mapPlacement": {"rotate": 6},
+  "mapPlacement": {
+   "rotate": 6
+  },
   "wikipedia": "São Paulo ePrix",
   "wikidata": "Q113128749",
   "records": [
@@ -62921,7 +62925,9 @@
    "title": "Pascal Wehrlein's Stunning Pole Lap! ⚡ | São Paulo E-Prix",
    "series": "fe",
    "verified": "youtube oEmbed author_url matches official series handle @FIAFormulaE (accessed 2026-11-21, cached raw/w2-oembed-lsEBPtBhhTA.json)"
-  }
+  },
+  "length": 2.933,
+  "turns": 11
  },
  {
   "slug": "istanbul-park",

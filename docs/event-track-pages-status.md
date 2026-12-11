@@ -60,8 +60,8 @@ From `data/tracks.json` (139 tracks). A field counts as a gap when it is missing
 
 | Field | Missing | Of |
 |---|---|---|
-| `length` | 2 | 139 |
-| `turns` | 6 | 139 |
+| `length` | 1 | 139 |
+| `turns` | 5 | 139 |
 | `direction` | 7 | 139 |
 | `lapRecord` | 38 | 139 |
 | `website` | 13 | 139 |
@@ -77,8 +77,8 @@ From `data/tracks.json` (139 tracks). A field counts as a gap when it is missing
 | `climate` | 29 | 139 |
 
 **Missing, by field**
-- `length` (2): `lousada`, `sao-paulo`
-- `turns` (6): `bikernierki`, `nyirad`, `holjes`, `loheac`, `lousada`, `sao-paulo`
+- `length` (1): `lousada`
+- `turns` (5): `bikernierki`, `nyirad`, `holjes`, `loheac`, `lousada`
 - `direction` (7): `arlington`, `markham`, `sandiego`, `holjes`, `loheac`, `lousada`, `buenos-aires`
 - `lapRecord` (38): `arlington`, `atlanta`, `bristol`, `charlotte`, `chicagoland`, `darlington`, `dover`, `gateway`, `homestead`, `inje`, `iowa`, `kansas`, `knockhill`, `las-vegas`, `las-vegas-strip`, `lausitzring`, `madrid-f1`, `markham`, `michigan`, `milwaukee`, `motegi`, `nashville-oval`, `newhampshire`, `northwilkesboro`, `phoenix`, `pocono`, `richmond`, `sandiego`, `talladega`, `vir`, `bikernierki`, `nyirad`, `holjes`, `loheac`, `lousada`, `sao-paulo`, `texas`, `buenos-aires`
 - `website` (13): `berlin`, `chengdu`, `inje`, `interlagos`, `mandalika`, `markham`, `sanya`, `shanghai`, `vila-real`, `lousada`, `jakarta`, `sao-paulo`, `buenos-aires`
