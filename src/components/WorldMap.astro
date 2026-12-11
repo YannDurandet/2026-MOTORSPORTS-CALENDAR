@@ -307,6 +307,11 @@ const projected = pins
       view = clamp(v);
       svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
       svg.style.setProperty('--wm-s', String(view.w / W));
+      // Pins grow as you zoom in (×1 at world view, ×2.2 from 32× zoom on),
+      // so they stay easy to spot and hit once their neighbours are off screen
+      // and before the track itself is drawn.
+      const grow = 1 + 1.2 * Math.min(1, Math.max(0, (Math.log2(W / view.w) - 1) / 4));
+      svg.style.setProperty('--wm-grow', grow.toFixed(3));
       clearTimeout(detailTimer);
       detailTimer = window.setTimeout(settle, 120);
     };
@@ -496,6 +501,7 @@ const projected = pins
     touch-action: none;
     cursor: grab;
     --wm-s: 1;
+    --wm-grow: 1;
   }
   .wm-svg.wm-dragging { cursor: grabbing; }
 
@@ -519,7 +525,7 @@ const projected = pins
   }
 
   .wm-dot {
-    transform: scale(var(--wm-s));
+    transform: scale(calc(var(--wm-s) * var(--wm-grow)));
     transition: opacity 0.15s;
   }
   .wm-dot circle {
