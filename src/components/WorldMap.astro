@@ -169,7 +169,7 @@ const projected = pins
             {byCountry.get(c.code)!.map(p => (
               <li class:list={{ 'wm-muted': 'muted' in p && p.muted }}>
                 {p.label && <span class="wm-round">{p.label}</span>}
-                <a href={p.href}>{p.name}</a>
+                <a href={p.href} data-pin={p.key}>{p.name}</a>
                 {p.detail && <span class="wm-detail">{p.detail}</span>}
               </li>
             ))}
@@ -405,6 +405,14 @@ const projected = pins
     }
     select.addEventListener('change', () => choose(select.value));
 
+    // A track in the country list zooms straight to it, like its pin.
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('.wm-list a[data-pin]')) {
+      a.addEventListener('click', e => {
+        const pin = root.querySelector<SVGAElement>(`.wm-pin[data-key="${a.dataset.pin}"]`);
+        if (pin && openPreview(pin)) e.preventDefault();
+      });
+    }
+
     root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.zoom === 'reset') return choose('');
       go(zoomAt(b.dataset.zoom === 'in' ? 2 : 0.5));
@@ -423,7 +431,13 @@ const projected = pins
       e.preventDefault();
       cancelAnimationFrame(anim);
       const [cx, cy] = toMap(e);
-      apply(zoomAt(Math.exp(-e.deltaY * 0.0015), cx, cy));
+      // A trackpad pinch arrives as Ctrl + small pixel deltas, a mouse wheel as
+      // bigger steps (or lines). Both are scaled so a short gesture covers
+      // several doublings: from the world to a circuit takes a few flicks.
+      const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const rate = e.ctrlKey ? 0.025 : 0.006;
+      const d = Math.max(-1.5, Math.min(1.5, -px * rate));
+      apply(zoomAt(Math.exp(d), cx, cy));
     }, { passive: false });
 
     // Drag to pan. A drag of more than 4 px cancels the click it ends on.
