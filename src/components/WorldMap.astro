@@ -30,9 +30,11 @@ interface Props {
   /** Mouse-wheel zoom without Ctrl. Off on pages where the map sits mid-page
    *  (series pages), so the wheel keeps scrolling the page. */
   wheelZoom?: boolean;
+  /** On phones, let the map take the whole screen height (the /map page). */
+  fill?: boolean;
 }
 
-const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true } = Astro.props;
+const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true, fill = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const countries = mapCountries();
@@ -63,7 +65,7 @@ const projected = pins
   .sort((a, b) => Number(!!b.muted) - Number(!!a.muted));
 ---
 
-<div class="wm" id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
+<div class:list={['wm', { 'wm--fill': fill }]} id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
   <div class="wm-stage">
     <svg
       class:list={['wm-svg', { 'wm-labelled': labelled }]}
@@ -193,7 +195,20 @@ const projected = pins
     const shapes = [...root.querySelectorAll<SVGPathElement>('.wm-has')];
     const W = Number(root.dataset.w), H = Number(root.dataset.h);
     const MIN_W = 0.04;   // about 1.6 km across: room to see a whole circuit
-    let view = { x: 0, y: 0, w: W };
+    // The stage can be any shape (full-screen and portrait on phones): `ar` is
+    // its height / width, and the viewBox keeps the same shape.
+    let ar = H / W;
+    const measure = () => {
+      const r = svg.getBoundingClientRect();
+      if (r.width && r.height) ar = r.height / r.width;
+    };
+    measure();
+    // "World": the whole map, or on a tall screen the full map height.
+    const home = () => {
+      const w = Math.min(W, H / ar);
+      return { w, x: (W - w) / 2, y: 0 };
+    };
+    let view = home();
     let anim = 0;
 
     root.querySelector<HTMLElement>('.wm-controls')!.hidden = false;
@@ -201,8 +216,9 @@ const projected = pins
 
     const clamp = (v: typeof view) => {
       const w = Math.min(W, Math.max(MIN_W, v.w));
-      const h = w * H / W;
-      return { w, x: Math.min(W - w, Math.max(0, v.x)), y: Math.min(H - h, Math.max(0, v.y)) };
+      const h = w * ar;
+      const y = h >= H ? (H - h) / 2 : Math.min(H - h, Math.max(0, v.y));
+      return { w, x: Math.min(W - w, Math.max(0, v.x)), y };
     };
     // Detailed outlines: past 2.5× zoom, fetch the full-detail shape of each
     // country in view (once each) and swap it in.
@@ -211,7 +227,7 @@ const projected = pins
     let detailTimer = 0;
     const loadDetail = () => {
       if (view.w > W / 2.5) return;
-      const vx1 = view.x + view.w, vy1 = view.y + view.w * H / W;
+      const vx1 = view.x + view.w, vy1 = view.y + view.w * ar;
       for (const el of outlines) {
         const key = el.dataset.key!;
         if (loaded.has(key)) continue;
@@ -291,7 +307,7 @@ const projected = pins
     };
     const placeTracks = () => {
       const k = svg.getBoundingClientRect().width / view.w;
-      const vh = view.w * H / W;
+      const vh = view.w * ar;
       for (const p of trackPins) {
         const x = Number(p.dataset.x), y = Number(p.dataset.y);
         const lapPx = lapUnits(p) * k;
@@ -305,7 +321,7 @@ const projected = pins
     const settle = () => { loadDetail(); placeTracks(); };
     const apply = (v: typeof view) => {
       view = clamp(v);
-      svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
+      svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.w * ar}`);
       svg.style.setProperty('--wm-s', String(view.w / W));
       // Pins grow as you zoom in (×1 at world view, ×2.2 from 32× zoom on),
       // so they stay easy to spot and hit once their neighbours are off screen
@@ -329,7 +345,7 @@ const projected = pins
       };
       anim = requestAnimationFrame(step);
     };
-    const zoomAt = (factor: number, cx = view.x + view.w / 2, cy = view.y + view.w * H / W / 2) => {
+    const zoomAt = (factor: number, cx = view.x + view.w / 2, cy = view.y + view.w * ar / 2) => {
       const w = Math.min(W, Math.max(MIN_W, view.w / factor));
       const k = w / view.w;
       return { w, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k };
@@ -350,11 +366,11 @@ const projected = pins
       hint.hidden = !!code;
       if (!zoom) return;
       const shape = shapes.find(s => s.dataset.country === code);
-      if (!code || !shape) return go({ x: 0, y: 0, w: W });
+      if (!code || !shape) return go(home());
       const [x0, y0, x1, y1] = shape.dataset.box!.split(',').map(Number);
       const pad = 1.6;
-      const w = Math.max((x1 - x0) * pad, (y1 - y0) * pad * W / H, MIN_W * 2);
-      go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * H / W) / 2 });
+      const w = Math.max((x1 - x0) * pad, (y1 - y0) * pad / ar, MIN_W * 2);
+      go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * ar) / 2 });
     };
 
     choose('', false);
@@ -378,12 +394,12 @@ const projected = pins
       if (pin.dataset.vbox) {
         // A venue OSM maps: fit its whole plan.
         const [x0, y0, x1, y1] = pin.dataset.vbox.split(',').map(Number);
-        const w = Math.max(x1 - x0, (y1 - y0) * W / H) * 1.1;
-        go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * H / W) / 2 });
+        const w = Math.max(x1 - x0, (y1 - y0) / ar) * 1.1;
+        go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * ar) / 2 });
         return true;
       }
       const w = pin.dataset.ukm ? lapUnits(pin) / 2 : Math.min(view.w, W / 6);
-      go({ w, x: x - w / 2, y: y - (w * H / W) / 2 });
+      go({ w, x: x - w / 2, y: y - (w * ar) / 2 });
       return true;
     };
     for (const pin of root.querySelectorAll<SVGAElement>('.wm-pin')) {
@@ -445,16 +461,65 @@ const projected = pins
       apply(zoomAt(Math.exp(d), cx, cy));
     }, { passive: false });
 
+    // Keep the viewBox the shape of the stage when it resizes (rotation,
+    // the mobile URL bar), around the same centre.
+    new ResizeObserver(() => {
+      const cx = view.x + view.w / 2, cy = view.y + view.w * ar / 2;
+      measure();
+      apply({ w: view.w, x: cx - view.w / 2, y: cy - view.w * ar / 2 });
+    }).observe(svg);
+
+    // Touch: two fingers pinch-zoom and pan together; one finger drags.
+    const touches = new Map<number, { x: number; y: number }>();
+    let pinch: { d: number; mx: number; my: number; v: typeof view } | null = null;
+    const pinchState = () => {
+      const [a, b] = [...touches.values()];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    };
+    svg.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) {
+        cancelAnimationFrame(anim);
+        pinch = { ...pinchState(), v: { ...view } };
+        drag = null;
+        moved = true;
+      }
+    });
+    window.addEventListener('pointermove', e => {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (!pinch || touches.size < 2) return;
+      const now = pinchState();
+      const r = svg.getBoundingClientRect();
+      const w = Math.min(W, Math.max(MIN_W, pinch.v.w * pinch.d / now.d));
+      // The map point under the fingers' first midpoint stays under their midpoint now.
+      const px = pinch.v.x + (pinch.mx - r.left) * pinch.v.w / r.width;
+      const py = pinch.v.y + (pinch.my - r.top) * pinch.v.w / r.width;
+      apply({ w, x: px - (now.mx - r.left) * w / r.width, y: py - (now.my - r.top) * w / r.width });
+    });
+    const lift = (e: PointerEvent) => {
+      if (!touches.delete(e.pointerId)) return;
+      if (touches.size < 2) pinch = null;
+      // One finger left after a pinch: carry on as a drag from where it is.
+      if (touches.size === 1) {
+        const [t] = [...touches.values()];
+        drag = { x: t.x, y: t.y, vx: view.x, vy: view.y };
+      }
+    };
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
+
     // Drag to pan. A drag of more than 4 px cancels the click it ends on.
     let drag: { x: number; y: number; vx: number; vy: number } | null = null;
     let moved = false;
     svg.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || pinch) return;
       drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
       moved = false;
     });
     window.addEventListener('pointermove', e => {
-      if (!drag) return;
+      if (!drag || pinch) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!moved && Math.hypot(dx, dy) < 4) return;
       if (!moved) { moved = true; svg.setPointerCapture?.(e.pointerId); svg.classList.add('wm-dragging'); }
@@ -462,7 +527,7 @@ const projected = pins
       const s = scale();
       apply({ w: view.w, x: drag.vx - dx * s, y: drag.vy - dy * s });
     });
-    const end = () => { drag = null; svg.classList.remove('wm-dragging'); setTimeout(() => { moved = false; }, 0); };
+    const end = () => { if (touches.size) return; drag = null; svg.classList.remove('wm-dragging'); setTimeout(() => { moved = false; }, 0); };
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     svg.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -480,9 +545,19 @@ const projected = pins
     .wm { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) {
-    .wm-controls { top: 0.4rem; right: 0.4rem; gap: 0.2rem; }
-    .wm-btn { min-width: 1.6rem; height: 1.6rem; padding: 0 0.3rem; font-size: var(--fs-xs); }
+    /* Controls on the left, clear of anything docked on the right edge. */
+    .wm .wm-controls { top: 0.5rem; left: 0.5rem; right: auto; gap: 0.3rem; }
+    .wm .wm-btn { min-width: 2.4rem; height: 2.4rem; padding: 0 0.5rem; }
     .wm-credit a { color: inherit; }
+    /* Full-screen map: edge to edge, as tall as the screen minus a strip
+       to scroll the page by (the map itself takes every touch). */
+    .wm--fill .wm-stage {
+      height: calc(100svh - 4.5rem);
+      margin-inline: -12px;
+      border-radius: 0;
+      border-inline: 0;
+    }
+    .wm--fill .wm-svg { height: 100%; aspect-ratio: auto; }
   .wm-credit { display: none; }
   }
 
