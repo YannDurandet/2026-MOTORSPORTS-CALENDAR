@@ -7104,9 +7104,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Thai Grand Prix",
-      "time": "RACE: <span class=\"hl\">08:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">10:00</span> • RACE: <span class=\"hl\">09:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "10:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "06:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "10:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "09:00"
+       }
+      ],
       "track": "buriram.svg",
-      "date": "2027-03-07T08:00:00+01:00",
+      "date": "2027-03-07T09:00:00+01:00",
       "shortName": "THAILAND",
       "start": "2027-03-05",
       "end": "2027-03-07"
@@ -7213,9 +7236,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Qatar Grand Prix (Lusail)",
-      "time": "RACE: TBC",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">14:00</span> • RACE: <span class=\"hl\">13:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "14:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "10:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "14:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "13:00"
+       }
+      ],
       "track": "lusail.svg",
-      "date": "2027-03-14T17:00:00+01:00",
+      "date": "2027-03-14T13:00:00+01:00",
       "shortName": "QATAR (LUSAIL)",
       "start": "2027-03-12",
       "end": "2027-03-14"
@@ -7432,9 +7478,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Brazilian Grand Prix",
-      "time": "RACE: <span class=\"hl\">18:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">21:00</span> • RACE: <span class=\"hl\">20:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "21:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "17:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "21:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "20:00"
+       }
+      ],
       "track": "goiania.svg",
-      "date": "2027-04-04T18:00:00+02:00",
+      "date": "2027-04-04T20:00:00+02:00",
       "shortName": "BRAZIL",
       "start": "2027-04-02",
       "end": "2027-04-04"
@@ -7562,7 +7631,30 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Argentine Grand Prix (Buenos Aires)",
-      "time": "RACE: TBC",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">21:00</span> • RACE: <span class=\"hl\">20:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "21:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "17:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "21:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "20:00"
+       }
+      ],
       "track": "buenos-aires.svg",
       "date": "2027-04-11T20:00:00+02:00",
       "shortName": "ARGENTINA",
@@ -7714,9 +7806,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Americas Grand Prix",
-      "time": "RACE: <span class=\"hl\">19:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">22:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "23:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "19:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "23:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "22:00"
+       }
+      ],
       "track": "cota-f1.svg",
-      "date": "2027-04-25T19:00:00+02:00",
+      "date": "2027-04-25T22:00:00+02:00",
       "shortName": "AMERICAS (COTA)",
       "start": "2027-04-23",
       "end": "2027-04-25"
@@ -7861,9 +7976,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Spanish Grand Prix (Jerez)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "jerez.svg",
-      "date": "2027-05-09T14:00:00+02:00",
+      "date": "2027-05-09T15:00:00+02:00",
       "shortName": "SPAIN (JEREZ)",
       "start": "2027-05-07",
       "end": "2027-05-09"
@@ -7953,9 +8091,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "French Grand Prix (Le Mans)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "le-mans-bugatti.svg",
-      "date": "2027-05-16T14:00:00+02:00",
+      "date": "2027-05-16T15:00:00+02:00",
       "shortName": "FRANCE (LE MANS)",
       "start": "2027-05-14",
       "end": "2027-05-16"
@@ -8122,9 +8283,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Italian Grand Prix (Mugello)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "mugello.svg",
-      "date": "2027-05-30T14:00:00+02:00",
+      "date": "2027-05-30T15:00:00+02:00",
       "shortName": "ITALY (MUGELLO)",
       "start": "2027-05-28",
       "end": "2027-05-30"
@@ -8309,9 +8493,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Catalan Grand Prix",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "barcelona.svg",
-      "date": "2027-06-13T14:00:00+02:00",
+      "date": "2027-06-13T15:00:00+02:00",
       "shortName": "CATALONIA",
       "start": "2027-06-11",
       "end": "2027-06-13"
@@ -8492,9 +8699,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Dutch TT (Assen)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "assen.svg",
-      "date": "2027-06-27T14:00:00+02:00",
+      "date": "2027-06-27T15:00:00+02:00",
       "shortName": "NETHERLANDS (ASSEN)",
       "start": "2027-06-25",
       "end": "2027-06-27"
@@ -8695,9 +8925,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "German Grand Prix (Sachsenring)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "sachsenring.svg",
-      "date": "2027-07-11T14:00:00+02:00",
+      "date": "2027-07-11T15:00:00+02:00",
       "shortName": "GERMANY",
       "start": "2027-07-09",
       "end": "2027-07-11"
@@ -8806,9 +9059,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Czech Grand Prix (Brno)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "brno.svg",
-      "date": "2027-07-18T14:00:00+02:00",
+      "date": "2027-07-18T15:00:00+02:00",
       "shortName": "CZECH REPUBLIC",
       "start": "2027-07-16",
       "end": "2027-07-18"
@@ -9115,9 +9391,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "British Grand Prix",
-      "time": "RACE: <span class=\"hl\">15:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">17:00</span> • RACE: <span class=\"hl\">16:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "17:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "13:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "17:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "16:00"
+       }
+      ],
       "track": "silverstone.svg",
-      "date": "2027-08-15T15:00:00+02:00",
+      "date": "2027-08-15T16:00:00+02:00",
       "shortName": "GREAT BRITAIN",
       "start": "2027-08-13",
       "end": "2027-08-15"
@@ -9216,9 +9515,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Austrian Grand Prix",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "red-bull-ring-motogp.svg",
-      "date": "2027-08-29T14:00:00+02:00",
+      "date": "2027-08-29T15:00:00+02:00",
       "shortName": "AUSTRIA",
       "start": "2027-08-27",
       "end": "2027-08-29"
@@ -9440,9 +9762,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "San Marino Grand Prix (Misano)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "misano.svg",
-      "date": "2027-09-12T14:00:00+02:00",
+      "date": "2027-09-12T15:00:00+02:00",
       "shortName": "SAN MARINO (MISANO)",
       "start": "2027-09-10",
       "end": "2027-09-12"
@@ -9517,9 +9862,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Aragon Grand Prix",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "aragon.svg",
-      "date": "2027-09-19T14:00:00+02:00",
+      "date": "2027-09-19T15:00:00+02:00",
       "shortName": "ARAGON",
       "start": "2027-09-17",
       "end": "2027-09-19"
@@ -9703,9 +10071,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Portuguese Grand Prix",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">17:00</span> • RACE: <span class=\"hl\">16:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "17:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "13:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "17:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "16:00"
+       }
+      ],
       "track": "portimao.svg",
-      "date": "2027-10-03T14:00:00+02:00",
+      "date": "2027-10-03T16:00:00+02:00",
       "shortName": "PORTUGAL",
       "start": "2027-10-01",
       "end": "2027-10-03"
@@ -9853,9 +10244,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Japanese Grand Prix (Motegi)",
-      "time": "RACE: <span class=\"hl\">07:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">09:00</span> • RACE: <span class=\"hl\">08:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "09:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "05:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "09:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "08:00"
+       }
+      ],
       "track": "motegi.svg",
-      "date": "2027-10-17T07:00:00+02:00",
+      "date": "2027-10-17T08:00:00+02:00",
       "shortName": "JAPAN (MOTEGI)",
       "start": "2027-10-15",
       "end": "2027-10-17"
@@ -9920,9 +10334,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Malaysian Grand Prix (Sepang)",
-      "time": "RACE: <span class=\"hl\">08:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">10:00</span> • RACE: <span class=\"hl\">09:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "10:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "06:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "10:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "09:00"
+       }
+      ],
       "track": "sepang.svg",
-      "date": "2027-10-24T08:00:00+02:00",
+      "date": "2027-10-24T09:00:00+02:00",
       "shortName": "MALAYSIA",
       "start": "2027-10-22",
       "end": "2027-10-24"
@@ -9994,7 +10431,30 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Indonesian Grand Prix",
-      "time": "RACE: <span class=\"hl\">08:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">10:00</span> • RACE: <span class=\"hl\">08:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "10:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "06:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "10:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "08:00"
+       }
+      ],
       "track": "mandalika.svg",
       "date": "2027-10-31T08:00:00+01:00",
       "shortName": "INDONESIA",
@@ -10120,9 +10580,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Australian Grand Prix (Adelaide)",
-      "time": "RACE: TBC",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">06:30</span> • RACE: <span class=\"hl\">05:30</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "06:30"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "02:30"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "06:30"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "05:30"
+       }
+      ],
       "track": "adelaide.svg",
-      "date": "2027-11-14T05:00:00+01:00",
+      "date": "2027-11-14T05:30:00+01:00",
       "shortName": "AUSTRALIA (ADELAIDE)",
       "start": "2027-11-12",
       "end": "2027-11-14"
@@ -10201,9 +10684,32 @@
       "series": "motogp",
       "tag": "MOTOGP",
       "title": "Valencian Community GP (Finale)",
-      "time": "RACE: <span class=\"hl\">14:00</span>",
+      "sprint": true,
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "sessions": [
+       {
+        "day": "FRI",
+        "label": "Sprint Qualifying",
+        "time": "16:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Qualifying",
+        "time": "12:00"
+       },
+       {
+        "day": "SAT",
+        "label": "Sprint",
+        "time": "16:00"
+       },
+       {
+        "day": "SUN",
+        "label": "RACE",
+        "time": "15:00"
+       }
+      ],
       "track": "valencia.svg",
-      "date": "2027-11-28T14:00:00+01:00",
+      "date": "2027-11-28T15:00:00+01:00",
       "shortName": "VALENCIA",
       "start": "2027-11-26",
       "end": "2027-11-28"
