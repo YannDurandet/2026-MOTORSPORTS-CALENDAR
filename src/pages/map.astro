@@ -64,7 +64,7 @@ const description = `All ${pins.length} circuits on one world map. Pick a countr
   <Fragment slot="head">
     <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Track Map', '/map']))} />
   </Fragment>
-  <Banner />
+  <div class="map-banner"><Banner /></div>
   <header>
     <div class="header--left">
       <h1>Track Map</h1>
@@ -75,7 +75,7 @@ const description = `All ${pins.length} circuits on one world map. Pick a countr
   </header>
 
   <main id="main-content" class="map-page">
-    <WorldMap id="world-map" label={`World map of ${pins.length} motorsport circuits`} pins={pins} />
+    <WorldMap id="world-map" label={`World map of ${pins.length} motorsport circuits`} pins={pins} fill />
     <p class="map-legend">
       <span class="map-key map-key--on" aria-hidden="true"></span> Hosts an event in {season}
       <span class="map-key map-key--off" aria-hidden="true"></span> No {season} event
@@ -115,5 +115,7 @@ const description = `All ${pins.length} circuits on one world map. Pick a countr
   .map-key--off { background: var(--map-pin-muted); }
   @media (max-width: 600px) {
     .map-page { padding: 0 12px 60px; }
+    /* On a phone the map is the page: no banner or intro above it. */
+    .map-banner, .header--page-desc, .meta { display: none; }
   }
 </style>
