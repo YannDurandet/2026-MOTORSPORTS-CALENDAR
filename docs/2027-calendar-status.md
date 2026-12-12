@@ -1,6 +1,6 @@
 # 2027 Calendar Integration Status
 
-_Last updated: 2026-12-08_ — the home page's "Not yet available for 2027" note is generated from `calendar.json`: a series leaves it by itself once its 2027 rounds are added.
+_Last updated: 2026-12-11_ — the home page's "Not yet available for 2027" note is generated from `calendar.json`: a series leaves it by itself once its 2027 rounds are added.
 
 Research/enrichment status for the 2027 events and their tracks (data + sources): see [event-track-pages-status.md](event-track-pages-status.md).
 
@@ -32,12 +32,12 @@ Research/enrichment status for the 2027 events and their tracks (data + sources)
 | `erc` | European Rally Championship | 7 (confirmed by FIA 30 Nov 2026; Rally d'Italia Sardegna added, 24-26 Sep) |
 | `f1a` | F1 Academy | 7 (unveiled 9 Nov 2026; Hungaroring debut replacing Zandvoort; times TBC) |
 | `psc` | Porsche Mobil 1 Supercup | 8 (racing.porsche.com; new Portimão, Madrid, Istanbul; times TBC) |
+| `eurx` | FIA European Rallycross Championship | 5 (approved by the FIA WMSC 10 Dec 2026; France dropped, a sixth round still possible; times TBC) |
 
 ## ❌ Still Missing
 
-_Checked 2026-12-08: TCR World Tour has a draft 8-round calendar (not final); Euro RX 2027 is not yet published by the FIA (RallyX has its own separate 2027 calendar)._
+_Checked 2026-12-11: TCR World Tour has named 8 venues (Brands Hatch opener in April; Italy, Spain, Portugal fixed; Mexico, Korea, China, Macau draft) but no dates, and the 10 Dec WMSC did not publish it._
 
 | Slug | Series |
 |------|--------|
-| `eurx` | FIA European Rallycross Championship |
 | `tcr` | TCR World Tour |
