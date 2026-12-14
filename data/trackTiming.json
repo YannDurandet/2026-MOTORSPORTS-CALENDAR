@@ -1,13 +1,27 @@
 {
  "source": "FIA Formula 1 event notes, circuit map (2026 season)",
- "note": "Positions in metres from the track's lat/lng, like data/venues (x east, y south), read off the FIA circuit maps after fitting each map to the OSM lap. The page snaps them onto the lap. control = timing (finish) line, sectors = the S1 and S2 lines, speedTrap = T. Accurate to a few tens of metres.",
+ "note": "Positions in metres from the track's lat/lng, like data/venues (x east, y south), read off the FIA circuit maps after fitting each map to the OSM lap. control = timing (finish) line, sectors = the S1 and S2 lines, speedTrap = T, sectorKm = the sector lengths the FIA prints under the map. With sectorKm the page places S1 and S2 by distance from the timing line (scaled to the OSM lap); without it, by snapping the S1/S2 points. Accurate to a few tens of metres.",
  "tracks": {
-  "yas-marina": { "circuit": "Yas Marina Circuit", "event": "Abu Dhabi GP", "control": [134, -243], "sectors": [[247, -1030], [497, 364]], "speedTrap": [-78, -298] },
-  "sepang": { "circuit": "Sepang International Circuit", "event": "Bahrain GP in Malaysia (Sepang)", "control": [74, -62], "sectors": [[-145, -484], [202, 195]], "speedTrap": [235, 97] },
-  "las-vegas-strip": { "circuit": "Las Vegas Strip Circuit", "event": "Las Vegas GP", "control": [26, 1], "sectors": [[-55, -1080], [-664, -1551]], "speedTrap": [-938, -1] },
-  "mexico-city": { "circuit": "Mexican Grand Prix", "event": "Mexico City GP", "control": [-164, -22], "sectors": [[707, 732], [-1, 243]], "speedTrap": [709, 143] },
-  "interlagos": { "circuit": "Autódromo José Carlos Pace", "event": "São Paulo GP", "control": [-295, 237], "sectors": [[226, 33], [15, -329]], "speedTrap": [-211, 449] },
-  "singapore": { "circuit": "Marina Bay Street Circuit", "event": "Singapore GP", "control": [15, 80], "sectors": [[-751, -64], [-1079, 152]], "speedTrap": [-24, -159] },
-  "cota": { "circuit": "Circuit of the Americas", "event": "United States GP", "control": [-93, -68], "sectors": [[884, -308], [563, -403]], "speedTrap": [616, -566] }
+  "yas-marina": {"circuit": "Yas Marina Circuit", "event": "Abu Dhabi GP", "control": [134, -243], "sectors": [[247, -1030], [497, 364]], "speedTrap": [-78, -298]},
+  "sepang": {"circuit": "Sepang International Circuit", "event": "Bahrain GP in Malaysia (Sepang)", "control": [74, -62], "sectors": [[-145, -484], [202, 195]], "speedTrap": [235, 97]},
+  "las-vegas-strip": {"circuit": "Las Vegas Strip Circuit", "event": "Las Vegas GP", "control": [26, 1], "sectors": [[-55, -1080], [-664, -1551]], "speedTrap": [-938, -1]},
+  "mexico-city": {"circuit": "Mexican Grand Prix", "event": "Mexico City GP", "control": [-164, -22], "sectors": [[707, 732], [-1, 243]], "speedTrap": [709, 143]},
+  "interlagos": {"circuit": "Autódromo José Carlos Pace", "event": "São Paulo GP", "control": [-295, 237], "sectors": [[226, 33], [15, -329]], "speedTrap": [-211, 449]},
+  "singapore": {"circuit": "Marina Bay Street Circuit", "event": "Singapore GP", "control": [15, 80], "sectors": [[-751, -64], [-1079, 152]], "speedTrap": [-24, -159]},
+  "cota": {"circuit": "Circuit of the Americas", "event": "United States GP", "control": [-93, -68], "sectors": [[884, -308], [563, -403]], "speedTrap": [616, -566]},
+  "albert-park": {"circuit": "Albert Park Circuit", "event": "Australian GP", "control": [62, 30], "sectors": [[-143, -1189], [303, -241]], "sectorKm": [1.753, 1.413, 2.112], "speedTrap": [-85, -171]},
+  "baku": {"circuit": "Baku City Circuit", "event": "Azerbaijan GP", "control": [-76, 6], "sectors": [[-903, 309], [-1629, 1019]], "sectorKm": [2.033, 2.025, 1.945], "speedTrap": [-796, 282]},
+  "barcelona": {"circuit": "Grand Prix Circuit With Chicane", "event": "Barcelona-Catalunya GP", "control": [71, -109], "sectors": [[-576, 271], [50, -234]], "sectorKm": [1.619, 1.765, 1.273], "speedTrap": [-268, 375]},
+  "spa": {"circuit": "Spa-Francorchamps Circuit", "event": "Belgian GP", "control": [-348, -565], "sectors": [[348, 485], [-737, 854]], "sectorKm": [2.254, 2.82, 1.93], "speedTrap": [27, -369]},
+  "silverstone": {"circuit": "Silverstone Grand Prix", "event": "British GP", "control": [-509, 287], "sectors": [[-65, -624], [247, 169]], "sectorKm": [1.823, 2.464, 1.604], "speedTrap": [7, 653]},
+  "montreal": {"circuit": "Circuit Gilles Villeneuve", "event": "Canadian GP", "control": [7, 53], "sectors": [[-377, -66], [-416, -1325]], "sectorKm": [1.092, 1.396, 1.873], "speedTrap": [-80, -630]},
+  "shanghai": {"circuit": "Shanghai International Circuit", "event": "Chinese GP", "control": [261, 120], "sectors": [[-355, -220], [159, -506]], "sectorKm": [1.43, 1.569, 2.452], "speedTrap": [602, 130]},
+  "zandvoort": {"circuit": "Dutch Grand Prix", "event": "Dutch GP", "control": [1, -8], "sectors": [[629, 30], [294, 99]], "sectorKm": [1.483, 1.452, 1.324], "speedTrap": [127, -205]},
+  "hungaroring": {"circuit": "Hungaroring", "event": "Hungarian GP", "control": [-177, 399], "sectors": [[-145, -396], [350, 234]], "sectorKm": [1.736, 1.542, 1.103], "speedTrap": [-439, 237]},
+  "monza": {"circuit": "Monza Circuit", "event": "Italian GP", "control": [-692, 459], "sectors": [[-83, -1001], [-151, -437]], "sectorKm": [1.909, 1.823, 2.061], "speedTrap": [-567, -242]},
+  "suzuka": {"circuit": "Suzuka International Racing Course", "event": "Japanese GP", "control": [12, -330], "sectors": [[-462, -231], [-942, -382]], "sectorKm": [2.184, 2.526, 1.097], "speedTrap": [-597, -323]},
+  "miami": {"circuit": "F1 / F1 Academy", "event": "Miami GP", "control": [31, -186], "sectors": [[-409, 186], [846, -258]], "sectorKm": [1.866, 1.73, 1.816], "speedTrap": [-236, -298]},
+  "red-bull-ring": {"circuit": "Red Bull Ring", "event": "Austrian GP", "control": [133, -59], "sectors": [[-638, -618], [-458, -331]], "sectorKm": [1.215, 1.697, 1.414], "speedTrap": [-208, -627]},
+  "monaco": {"circuit": "Circuit de Monaco", "event": "Monaco GP", "control": [61, -31], "sectors": null, "sectorKm": [1.051, 1.419, 0.867]}
  }
 }

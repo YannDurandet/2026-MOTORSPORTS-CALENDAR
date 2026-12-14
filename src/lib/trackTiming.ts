@@ -6,7 +6,7 @@
 import timing from '../../data/trackTiming.json';
 import type { Pt, Venue } from './venueMap';
 
-type Raw = { circuit: string; event: string; control: Pt; sectors: [Pt, Pt]; speedTrap?: Pt };
+type Raw = { circuit: string | null; event: string; control: Pt; sectors: [Pt, Pt] | null; sectorKm?: [number, number, number]; speedTrap?: Pt };
 const TRACKS = timing.tracks as unknown as Record<string, Raw>;
 export const TIMING_SOURCE = timing.source;
 
@@ -119,9 +119,21 @@ export function timingFor(v: Venue, direction?: string, pole?: string): Timing |
   if (direction === 'clockwise' ? !cw : direction === 'counterclockwise' ? cw : false) r = r.reverse();
   const cum = cumulative(r);
   const ctl = snap(r, cum, raw.control);
-  const [s1, s2] = raw.sectors.map((p) => snap(r, cum, p));
   const L = cum[cum.length - 1];
   const fwd = (a: number, b: number) => (((b - a) % L) + L) % L;
+  let s1: { s: number; at: Pt; dir: Pt }, s2: { s: number; at: Pt; dir: Pt };
+  if (raw.sectorKm) {
+    // The FIA's sector lengths, scaled to the OSM lap. A lap more than 8% off
+    // their total is not the F1 lap (OSM joined in a pit lane or link road).
+    const total = raw.sectorKm[0] + raw.sectorKm[1] + raw.sectorKm[2];
+    if (Math.abs(L / 1000 - total) / total > 0.08) return null;
+    const k = L / (total * 1000);
+    const at = (m: number) => ({ s: ctl.s + m * k, ...along(r, cum, ctl.s + m * k) });
+    s1 = at(raw.sectorKm[0] * 1000);
+    s2 = at((raw.sectorKm[0] + raw.sectorKm[1]) * 1000);
+  } else if (raw.sectors) {
+    [s1, s2] = raw.sectors.map((p) => snap(r, cum, p));
+  } else return null;
   // Wrong order means the lap direction is wrong: draw nothing rather than mislabel.
   if (!(fwd(ctl.s, s1.s) < fwd(ctl.s, s2.s))) return null;
 
@@ -143,7 +155,7 @@ export function timingFor(v: Venue, direction?: string, pole?: string): Timing |
   const trap = raw.speedTrap ? snap(r, cum, raw.speedTrap) : null;
   return {
     circuit: ci,
-    sectors: [slice(r, cum, ctl.s, s1.s).map(rp), slice(r, cum, s1.s, s2.s).map(rp), slice(r, cum, s2.s, ctl.s).map(rp)],
+    sectors: [slice(r, cum, ctl.s, s1.s % L).map(rp), slice(r, cum, s1.s % L, s2.s % L).map(rp), slice(r, cum, s2.s % L, ctl.s).map(rp)],
     lines: [
       { ...across(ctl.at, ctl.dir), label: 'Finish' },
       { ...across(s1.at, s1.dir), label: 'S1' },
