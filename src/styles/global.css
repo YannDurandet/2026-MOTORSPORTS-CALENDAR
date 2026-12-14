@@ -1229,7 +1229,7 @@ a {
 
 /* Advanced filters accordion */
 .advanced-filters {
-    flex: 1 1 0;
+    flex: 1 1 100%;
     min-width: 0;
 }
 
@@ -1288,8 +1288,7 @@ a {
     .filter-group::-webkit-scrollbar { display: none; }
     .filter-group legend { min-width: 0; flex: 0 0 auto; margin-right: 4px; }
     .filter-group .filter-btn { flex: 0 0 auto; white-space: nowrap; }
-    .filter-bar .fb-long { display: none; }
-    .filter-bar .cal-subscribe-trigger { font-size: var(--fs-xs); padding: 4px 12px; }
+    .filter-bar .fb-long, .cal-tools .fb-long { display: none; }
 }
 
 /* Individual series color overrides — use border/bg accent + white text for readability */
@@ -1618,20 +1617,36 @@ a {
 }
 
 /* Personal iCal Subscribe */
-.cal-subscribe-bar {
-    margin-left: auto;
-    display: flex;
-    justify-content: flex-end;
-}
-
 .cal-subscribe-trigger {
     display: inline-flex;
     align-items: center;
     gap: 8px;
 }
 
-.filter-bar .cal-subscribe-trigger {
-    padding: 4px 12px;
+/* Row under the filter panel: View past events on the left; the
+   pending-series note and the calendar-app button float right so the
+   summary shares their line. flow-root keeps the float inside the row. */
+.cal-toolbar {
+    display: flow-root;
+    margin-bottom: 16px;
+}
+.cal-tools {
+    float: right;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 12px;
+}
+.cal-tools .season-pending { margin: 0; text-align: right; }
+.cal-tools .cal-subscribe-trigger { padding: 4px 12px; }
+.cal-toolbar .past-events-accordion { margin-bottom: 0; }
+/* Past months open below the whole row */
+.past-events-accordion > :not(summary) { clear: both; }
+@media (max-width: 600px) {
+    /* Phones: note, then the button, then View past events, stacked */
+    .cal-tools { float: none; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+    .cal-tools .season-pending { flex-basis: 100%; text-align: left; }
+    .cal-tools .cal-subscribe-trigger { font-size: var(--fs-xs); }
 }
 
 .ical-link-row {

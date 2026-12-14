@@ -91,7 +91,7 @@ import NewsletterForm from './NewsletterForm.astro';
     font-family: var(--font-title);
     font-size: var(--fs-display);
     font-weight: 900;
-    color: var(--text-soft);
+    color: var(--text-strong);
     line-height: 0.9;
     letter-spacing: -0.01em;
     margin: 0 0 24px;
@@ -100,12 +100,26 @@ import NewsletterForm from './NewsletterForm.astro';
   .nl-body {
     font-family: var(--font-mono);
     font-size: var(--fs-sm-3);
-    color: var(--text-muted);
+    color: var(--text-soft);
     letter-spacing: 0.02em;
     line-height: 1.75;
     margin: 0;
     max-width: 48ch;
   }
+  /* ── Form on the photo: glassy field, outlined button, readable fine print ── */
+  .nl-banner :global(.nl-input) {
+    background: var(--glass-field);
+    border-color: var(--glass-line);
+    color: var(--text-strong);
+  }
+  .nl-banner :global(.nl-input::placeholder) { color: var(--text-muted); }
+  .nl-banner :global(.nl-btn) {
+    border-color: var(--glass-line);
+    color: var(--text-strong);
+    background: var(--glass-field);
+  }
+  .nl-banner :global(.nl-fine) { color: var(--text-muted); }
+
   /* ── Desktop: centered band ──────────────────────────────────────────────── */
   @media (min-width: 769px) {
     .nl-banner {
