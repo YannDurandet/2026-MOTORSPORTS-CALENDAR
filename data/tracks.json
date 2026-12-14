@@ -9073,17 +9073,17 @@
  },
  {
   "slug": "christchurch",
-  "name": "Streets of Christchurch",
+  "name": "Euromarque Motorsport Park (Ruapuna)",
   "city": "Christchurch",
   "country": "New Zealand",
   "continent": "oceania",
-  "lat": -43.5321,
-  "lng": 172.6362,
+  "lat": -43.53093,
+  "lng": 172.4785,
   "browserSvg": "christchurch.svg",
   "calendarSvgs": [
    "christchurch.svg"
   ],
-  "bio": "The Streets of Christchurch temporary circuit runs through the rebuilt central city that emerged from the 2011 earthquake reconstruction. Motorsport returning to Christchurch's streets is part of the broader revitalisation of the city centre.",
+  "bio": "Ruapuna Park, now Euromarque Motorsport Park, is the Canterbury Car Club's permanent circuit at Templeton, about 15 km west of central Christchurch. An old-school, tight and technical track with a fast run into Turn 1, it joined the Supercars calendar in 2026.",
   "type": "permanent",
   "direction": "anti-clockwise",
   "length": 3.33,
@@ -9095,16 +9095,16 @@
    "year": 2026
   },
   "website": "https://www.ruapuna.co.nz",
-  "overview": "The Streets of Christchurch circuit is a temporary street circuit through the central city area of Christchurch, New Zealand's largest South Island city. The circuit brings motorsport racing into the heart of Canterbury's rebuilt CBD — Christchurch spent the decade following the 2011 earthquake rebuilding its city centre, and the streets circuit is part of the revitalised city's event calendar. The Canterbury weather and the flat central city streets create a compact, fast temporary circuit.",
-  "history": "Street circuit events in Christchurch reflect New Zealand's tradition of city-centre motorsport, a format that existed across many New Zealand cities during the country's rich domestic racing era. Christchurch's own motorsport event is part of the broader effort to reestablish the city's identity as a events destination following the earthquake rebuild. The South Island's motorsport culture — traditionally strong in hillclimbs, rallying, and circuit racing — finds expression in the central city streets.",
-  "notable_moments": "Street circuit racing in the rebuilt heart of post-earthquake Christchurch — motorsport as part of a city's revitalisation story. The circuit's role in New Zealand's domestic motorsport scene and its contribution to the broader South Island events calendar.",
+  "overview": "Euromarque Motorsport Park, still known to everyone as Ruapuna, is a purpose-built circuit on the flat Canterbury Plains at Templeton, on Christchurch's western edge. The Canterbury Car Club runs it. Supercars use the full 3.33 km Grand Prix layout: a high-speed run into the first corner, then a tight, technical lap that drivers compare to the old Oran Park.",
+  "history": "Ruapuna has been the home of South Island circuit racing for decades, run by the Canterbury Car Club and used by New Zealand's national championships. In 2026 it became the 36th venue in Australian Touring Car and Supercars history, with the ITM Christchurch Super440 forming the second half of New Zealand's first championship double-header alongside Taupō.",
+  "notable_moments": "The 2026 ITM Christchurch Super440: Supercars' first visit to the South Island, on a circuit most of the field had never driven.",
   "logistics": {
    "nearest_airport": "CHC - Christchurch International",
-   "transport": "CHC is 20 minutes from the city centre. The circuit runs on city streets, so Metro buses and walking cover it from any central hotel.",
-   "accommodation_hub": "Christchurch CBD around Cathedral Square and Victoria Street — walking distance to the circuit perimeter.",
-   "travel_tip": "Christchurch is the South Island gateway, so pick the car up at CHC and build a road trip around the race. Book early — the city's hotel stock is still below pre-earthquake levels.",
+   "transport": "Ruapuna is at Templeton, about 15 minutes' drive from CHC and 25 from the city centre, with no regular public transport to the gate. Drive, or use the event shuttles when the organisers run them.",
+   "accommodation_hub": "Christchurch CBD — the most hotel stock; Hornby and Riccarton are closer to the circuit if you have a car.",
+   "travel_tip": "Pick up a rental car at CHC: the airport sits between the city and the circuit, so it is the easiest base for race days.",
    "affiliate_hooks": [
-    "Hotels in Christchurch CBD",
+    "Hotels in Christchurch",
     "Christchurch car rental",
     "Flights to Christchurch"
    ]
@@ -48645,8 +48645,8 @@
     "Sanya Haitang Bay; Sanya Phoenix Intl Airport (SYX); city transport"
    ]
   },
-  "lat": 18.355,
-  "lng": 109.736944,
+  "lat": 18.356302,
+  "lng": 109.734748,
   "address": "Sanya, China",
   "opened": 2019,
   "wikipedia": "Sanya Street Circuit",
@@ -48699,6 +48699,9 @@
      "note": "April: avg high 31.1°C, avg low 25.0°C — hot, fairly dry (~5.6 rain days)"
     }
    ]
+  },
+  "mapPlacement": {
+   "rotate": 1.5
   }
  },
  {
