@@ -84,9 +84,9 @@
     padding: 1px;
     border-radius: inherit;
     background: var(--row-edge);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask: linear-gradient(var(--mask-fill) 0 0) content-box, linear-gradient(var(--mask-fill) 0 0);
     -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    mask: linear-gradient(var(--mask-fill) 0 0) content-box exclude, linear-gradient(var(--mask-fill) 0 0);
     pointer-events: none;
 }
 .cal-v2 .ev-row::before {
