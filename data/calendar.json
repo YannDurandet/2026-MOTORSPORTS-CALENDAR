@@ -241,17 +241,24 @@
       "track": "sydney.svg",
       "results": [
        {
-        "date": "2026-02-21",
         "race_label": "Race 1",
+        "date": "2026-02-20",
         "winner": "Broc Feeney",
         "team": "Triple Eight Race Engineering",
         "country": "AU"
        },
        {
-        "date": "2026-02-22",
+        "date": "2026-02-21",
         "race_label": "Race 2",
         "winner": "Anton De Pasquale",
         "team": "DEWALT Racing",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-02-22",
+        "winner": "Broc Feeney",
+        "team": "Triple Eight Race Engineering",
         "country": "AU"
        }
       ],
@@ -401,15 +408,29 @@
       "track": "albert-park.svg",
       "results": [
        {
-        "date": "2026-03-07",
         "race_label": "Race 1",
+        "date": "2026-03-05",
         "winner": "Brodie Kostecki",
         "team": "Dick Johnson Racing",
         "country": "AU"
        },
        {
-        "date": "2026-03-08",
         "race_label": "Race 2",
+        "date": "2026-03-06",
+        "winner": "Brodie Kostecki",
+        "team": "Dick Johnson Racing",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-03-07",
+        "winner": "Broc Feeney",
+        "team": "Triple Eight Race Engineering",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 4",
+        "date": "2026-03-08",
         "winner": "Brodie Kostecki",
         "team": "Dick Johnson Racing",
         "country": "AU"
@@ -811,10 +832,10 @@
       "track": "sonoma.svg",
       "results": [
        {
-        "date": "2026-03-29",
+        "date": "2026-03-28",
         "winners": [
-         "Jason Daskalos",
-         "Philip Ellis"
+         "Michai Stephens",
+         "Mikaël Grenier"
         ],
         "team": "JMF Motorsports"
        }
@@ -1565,6 +1586,16 @@
         ],
         "team": "AF Corse",
         "country": "IT"
+       },
+       {
+        "date": "2026-05-03",
+        "race_label": "Race 2",
+        "winners": [
+         "Bastian Buus",
+         "Ricardo Feller"
+        ],
+        "team": "Lionspeed GP",
+        "country": "DK"
        }
       ],
       "date": "2026-05-03T14:45:00+02:00",
@@ -3054,6 +3085,14 @@
       ],
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-07-04",
+        "winner": "Kimi Antonelli",
+        "team": "Mercedes",
+        "country": "IT"
+       },
+       {
+        "race_label": "Race",
         "winner": "Charles Leclerc",
         "team": "Ferrari",
         "country": "MC",
@@ -3322,6 +3361,13 @@
         "winner": "Iker Lecuona",
         "team": "Aruba.it Racing - Ducati",
         "country": "ES"
+       },
+       {
+        "race_label": "Superpole Race",
+        "date": "2026-07-12",
+        "winner": "Nicolò Bulega",
+        "team": "Aruba.it Racing - Ducati",
+        "country": "IT"
        },
        {
         "race_label": "Race 2",
@@ -3672,6 +3718,14 @@
       "track": "tokyo.svg",
       "results": [
        {
+        "race_label": "Race 1",
+        "date": "2026-07-25",
+        "winner": "Dan Ticktum",
+        "team": "Cupra Kiro",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race 2",
         "date": "2026-07-26",
         "winner": "Nyck de Vries",
         "country": "NL",
@@ -3830,10 +3884,25 @@
       "shortName": "PERTH",
       "results": [
        {
-        "date": "2026-08-02",
+        "race_label": "Race 1",
+        "date": "2026-08-01",
+        "winner": "Matt Payne",
+        "team": "Grove Racing",
+        "country": "NZ"
+       },
+       {
+        "race_label": "Race 2",
+        "date": "2026-08-01",
         "winner": "Broc Feeney",
-        "country": "AU",
-        "team": "Triple Eight Race Engineering,"
+        "team": "Triple Eight Race Engineering",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-08-02",
+        "winner": "Matt Payne",
+        "team": "Grove Racing",
+        "country": "NZ"
        }
       ]
      },
@@ -4084,6 +4153,14 @@
       "shortName": "LONDON",
       "results": [
        {
+        "race_label": "Race 1",
+        "date": "2026-08-15",
+        "winner": "Pascal Wehrlein",
+        "team": "Porsche Formula E Team",
+        "country": "DE"
+       },
+       {
+        "race_label": "Race 2",
         "date": "2026-08-16",
         "winner": "Taylor Barnard",
         "country": "GB",
@@ -4172,6 +4249,14 @@
       "shortName": "DUTCH",
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-08-22",
+        "winner": "George Russell",
+        "team": "Mercedes",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race",
         "date": "2026-08-23",
         "winner": "Lando Norris",
         "team": "McLaren",
@@ -4560,6 +4645,13 @@
        {
         "race_label": "Race 1",
         "date": "2026-09-05",
+        "winner": "Nicolò Bulega",
+        "team": "Aruba.it Racing - Ducati",
+        "country": "IT"
+       },
+       {
+        "race_label": "Superpole Race",
+        "date": "2026-09-06",
         "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
@@ -5440,6 +5532,14 @@
       "end": "2026-10-11",
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-10-10",
+        "winner": "Max Verstappen",
+        "team": "Red Bull Racing",
+        "country": "NL"
+       },
+       {
+        "race_label": "Race",
         "date": "2026-10-11",
         "winner": "Max Verstappen",
         "team": "Red Bull Racing",

@@ -58,15 +58,18 @@ lists them.
       rows were removed from 2026 "Atlanta Motor Speedway" (wk 08) and "Goodyear 400
       (Darlington)" (wk 12); the later events keep their own correct copies. The two
       events now show up in `npm run results:gaps` and need their real results.
-- [ ] **F-089** 24 raced events have a different number of results than the races
-      their row announces. 2026-12-14 rescan: most real gaps are missing races in a
-      multi-race weekend: F1 sprints (British, Dutch, Singapore), WorldSBK Superpole
-      races (Donington, Magny-Cours), GTWCE sprint R2 (Brands Hatch, Nürburgring),
-      GTWCA Sonoma and Road America, IndyCar Road America and Mid-Ohio R2, Supercars
-      (Sydney, Melbourne, Taupō, Perth, The Bend, Gold Coast), Formula E Tokyo and
-      London R2. Also check WorldSBK Portimão (3 results, `races` lists 2) and the TCR
-      Korea/Chengdu/Zhuzhou rows (3 results, `time` lists 2 races). Needs official
-      results per race; not done yet.
+- [x] **F-089** 24 raced events had a different number of results than the races
+      their row announces. Fixed 2026-12-14: missing races added (F1 sprints at
+      Silverstone, Zandvoort, Singapore; WorldSBK Superpole races at Donington and
+      Magny-Cours; GTWCE Brands Hatch R2; Formula E Tokyo and London R1; Supercars
+      Sydney R1/R3, Melbourne R1–R4, Perth R1–R3, with corrected dates). GTWCA Sonoma
+      had the wrong winner (now Stephens/Grenier, JMF, 28 Mar). The rest were rows
+      whose `time` promises more races than ran, results already right: GTWCA's 2026
+      rounds are single 3-hour races, GTWCE Nürburgring was one race, IndyCar Road
+      America and Mid-Ohio were single races despite "(R1 & R2)" in the title, Taupō
+      lost Sunday to a cyclone (its race ran in Christchurch, hence 4 there), The Bend
+      is one 500 km race, Gold Coast had two races, TCR's Asian rounds had three.
+      Those `time` strings were left alone (past events).
 - [x] **F-091** 18 result rows were incomplete or the wrong shape for their series.
       Fixed 2026-12-10: missing co-drivers (ERC Andalusia, Scandinavia) and teams
       (PSC Spa, Budapest, NASCAR North Wilkesboro, TCR Korea R2) looked up; rally
@@ -79,18 +82,16 @@ lists them.
       initials written out, two real errors corrected (Graeme → Griffin Peebles,
       Cory → Corey Heim). Left as is: "Manny Perez Companc" (GTWCA Barber), which
       may be Matías Pérez Companc; not confirmed.
-- [ ] **F-060** standings totals disagree with the calendar for six series, and two
+- [x] **F-060** standings totals disagree with the calendar for six series, and two
       series have tables at different rounds. Totals fixed 2026-12-10: MotoGP 22/22,
       Supercup 8/8, ELMS 6/6, WorldSBK 12/12, DTM out of 8, F1 Academy after round 5
       of 6 (Jeddah was cancelled). Final tables 2026-12-14: F1 Academy (f1academy.com),
       IndyCar manufacturers (indycar.com: points were already final, wins/poles note
       corrected to Honda 10/13, Chevrolet 8/5), Super Formula (built from the official
       Rd 11 and Rd 12 classifications and qualifying; the top five match the
-      published ranking exactly). Still open: DTM manufacturers (dtm.com renders the
-      table with JS; Mercedes-AMG won, Porsche second) and GTWCA pro-am drivers and
-      academy (SRO standings page shows only 2027; Washington won pro-am, Yardley the
-      academy, so the current academy table, led by Sargent, is wrong too). Both need
-      a browser that runs the page, e.g. the one on Yann's Mac.
+      published ranking exactly). DTM manufacturers
+      (dtm.com, Mercedes-AMG 440) and GTWCA pro-am drivers and academy (SRO standings,
+      season 2026) done the same day from the official pages.
 - [x] Le Mans 2027: `time` said FRI › SAT; the race is 12–13 June 2027, now SAT › SUN (fixed 2026-12-09).
 - [x] WRC's blurb in `seriesContent.json` said "five continents"; the 2026 rallies
       span four (Europe, Africa, Asia, South America). Fixed 2026-11-19 (tagline +
