@@ -328,6 +328,7 @@
     --shadow-hover-2: 0 8px 24px rgba(0, 0, 0, 0.45);
     --shadow-hover-3: 0 6px 18px rgba(0, 0, 0, 0.4);
     --shadow-panel:   0 24px 60px rgba(0, 0, 0, 0.45);
+    --shadow-row:     0 0 0 transparent;   /* home event rows: none in dark */
 
     /* ── Brand ──────────────────────────────────────────────────────────── */
     --brand-blue: #183878;         /* banner background (placeholder while the image loads) */
@@ -374,11 +375,20 @@
     /* ── Calendar week card (Figma: Theme collection, Dark mode) ──────────
      * The first surfaces ported from the redesign. Names follow the Figma
      * variables so the two stay easy to diff.                             */
-    --wk-bg:            #070b12;   /* bg/app          */
+    --wk-bg:            #0b1018;   /* halfway between --bg and --row-bg */
     --wk-line:          #161e2b;   /* stroke/app      */
     --row-bg:           #0e141e;   /* bg/card         */
     --row-bg-open:      #131c2a;   /* bg/card-focused */
     --row-line:         #1a2231;   /* stroke/card     */
+    /* White sign-up pill on dark photography (newsletter banner) */
+    --cta-light-bg:     #ffffff;
+    --cta-light-hover:  #e8edf4;
+    --cta-light-fg:     #070b12;
+    --cta-light-muted:  #566275;   /* placeholder, 5.9:1 on white */
+    --cta-light-line:   #d5dce6;   /* divider between field and button */
+    --mask-fill:        #000;      /* opaque layer for CSS masks (colour is ignored) */
+    /* Home event-row outline, lit from above: lighter top edge, darker bottom */
+    --row-edge:         linear-gradient(to bottom, #263044, var(--row-line) 50%, #070b12);
     --chip-bg:          #223043;   /* bg/chip         */
     --chip-bg-muted:    #161e2a;   /* bg/chip-muted   */
     --control-line:     #232f41;   /* stroke/control  */
@@ -695,6 +705,7 @@
     --shadow-hover:   0 4px 20px rgba(20, 32, 52, 0.12);
     --shadow-hover-2: 0 8px 24px rgba(20, 32, 52, 0.16);
     --shadow-hover-3: 0 6px 18px rgba(20, 32, 52, 0.14);
+    --shadow-row:     0 1px 2px rgba(20, 32, 52, 0.05), 0 1px 1px rgba(20, 32, 52, 0.03);
 
     /* ── Brand artwork ────────────────────────────────────────────────── */
     --logo-on-surface: #0b121c;
@@ -702,11 +713,12 @@
     --map-filter:  invert(1);
 
     /* ── Calendar week card (Figma Theme collection, Light mode) ──────── */
-    --wk-bg:            #f2f5f9;
+    --wk-bg:            #f9fafc;   /* halfway between --bg and --row-bg */
     --wk-line:          #dde3ec;
     --row-bg:           #ffffff;
     --row-bg-open:      #f1f4f9;
     --row-line:         #e1e6ee;
+    --row-edge:         linear-gradient(var(--row-line), var(--row-line));   /* flat in light */
     --chip-bg:          #dfe7f1;
     --chip-bg-muted:    #edf0f5;
     --control-line:     #d3dae5;

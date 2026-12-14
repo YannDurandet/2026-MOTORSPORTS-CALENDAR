@@ -387,40 +387,12 @@ function revealHashTarget() {
         if (btn && btn.getAttribute('aria-expanded') === 'false') btn.click();
     }
 
-    // If card is hidden by filters (display:none), skip scroll but still return true
-    // so scrollToCurrentWeek is suppressed
+    // A card hidden by filters (display:none) simply doesn't scroll
     requestAnimationFrame(() => {
         el.scrollIntoView({ behavior, block: 'start' });
     });
 
     return true;
-}
-
-// =============================================
-// AUTO-SCROLL
-// =============================================
-function scrollToCurrentWeek() {
-    // dimPastEvents has already moved past months out of #calendar-container
-    // and tagged past weeks of the current month with .past, so the first
-    // remaining visible card is the current/next race week.
-    // Smooth scrolling is skipped by browsers in hidden/background tabs and
-    // unwanted under prefers-reduced-motion — fall back to instant.
-    const behavior = document.visibilityState === 'hidden'
-        || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto' : 'smooth';
-    const cards = document.querySelectorAll('#calendar-container .card');
-    for (const card of cards) {
-        if (card.classList.contains('past')) continue;
-        if (card.style.display === 'none') continue;       // hidden by filters
-        if (inPreview(card)) continue;                     // collapsed preview season
-        const monthHeader = card.closest('.cal-grid')?.previousElementSibling;
-        if (monthHeader && monthHeader.classList.contains('month-header')) {
-            monthHeader.scrollIntoView({ behavior, block: 'start' });
-        } else {
-            card.scrollIntoView({ behavior, block: 'start' });
-        }
-        return;
-    }
 }
 
 // =============================================
@@ -688,10 +660,9 @@ function convertPreRenderedTimes() {
 }
 
 // =============================================
-// CALENDAR EVENT ROWS — expand/collapse, week focus switch, live state
+// CALENDAR EVENT ROWS — expand/collapse, live state
 // =============================================
-// One row per week card is "focused" (expanded) at a time. The ▲/▼ focus
-// switch in the card header steps through the visible rows. On load the next
+// One row per week card is "focused" (expanded) at a time. On load the next
 // upcoming race is focused so the current week opens on something useful.
 const LIVE_WINDOW_MS = 3 * 3600e3;
 
@@ -737,18 +708,6 @@ function initEventRows() {
             btn?.click();
         });
     }
-
-    document.querySelectorAll('.cal-v2 .focus-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const card = btn.closest('.card');
-            const visible = [...card.querySelectorAll('.ev-row')].filter(r => r.style.display !== 'none');
-            if (!visible.length) return;
-            const dir = Number(btn.dataset.dir);
-            const cur = visible.findIndex(r => r.classList.contains('is-open'));
-            const next = cur < 0 ? (dir > 0 ? 0 : visible.length - 1) : (cur + dir + visible.length) % visible.length;
-            focusRow(visible[next]);
-        });
-    });
 
     // Live flag + focus the next race that hasn't finished yet.
     const now = Date.now();
@@ -841,10 +800,11 @@ function setSeriesData(data) {
 
     setupTzPicker();
 
-    // Hash permalink: if a valid week hash is present, reveal & scroll to it;
-    // otherwise fall back to auto-scrolling to the current week.
-    const hasHashTarget = revealHashTarget();
-    if (!hasHashTarget) setTimeout(scrollToCurrentWeek, 100);
+    // Hash permalink: if a valid week hash is present, reveal & scroll to it.
+    // Without one the page stays at the top, so the header banner (The Next
+    // Big Thing) is the first thing a visitor sees: no auto-scroll to the
+    // current week.
+    revealHashTarget();
 
     // React to hash changes (back/forward, clicking week anchors)
     window.addEventListener('hashchange', revealHashTarget);

@@ -171,12 +171,6 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       <div id="this-weekend-grid" class="this-weekend-grid"></div>
     </div>
 
-    {pendingSeries.length > 0 && (
-      <p class="season-pending" role="note">
-        <span class="season-pending-label">Not yet available for {season}:</span> {pendingSeries.join(', ')}
-      </p>
-    )}
-
     <div id="filter-bar" class="filter-bar">
       <fieldset class="filter-group" id="region-filters">
         <legend>Region</legend>
@@ -185,23 +179,12 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
         <legend>Category</legend>
       </fieldset>
       <details class="advanced-filters" id="advanced-filters">
-        <summary>Advanced: Toggle Specific Series</summary>
+        <summary>Advanced<span class="fb-long">: Toggle Specific Series</span></summary>
         <div class="advanced-series-grid" id="series-toggles"></div>
       </details>
       <div class="filter-active-bar" id="filter-active-bar">
         <span class="filter-active-label">Filters active</span>
         <button class="clear-all-btn" id="clear-all-filters">Clear all ×</button>
-      </div>
-      <div class="cal-subscribe-bar">
-        <button
-          id="cal-subscribe-btn"
-          class="subscribe-btn subscribe-btn--ical cal-subscribe-trigger"
-          aria-haspopup="dialog"
-          aria-label="Subscribe to my motorsport calendar"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Subscribe to my calendar
-        </button>
       </div>
     </div>
 
@@ -210,10 +193,10 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       <div class="embed-modal-backdrop" id="ical-modal-backdrop"></div>
       <div class="embed-modal-box">
         <div class="embed-modal-header">
-          <h4 class="embed-modal-title" id="ical-modal-title" aria-level="2">Subscribe to your calendar</h4>
+          <h4 class="embed-modal-title" id="ical-modal-title" aria-level="2">Add to your calendar app</h4>
           <button class="embed-modal-close" id="ical-modal-close" aria-label="Close calendar subscribe modal">&times;</button>
         </div>
-        <p class="embed-modal-desc">Subscribe in your calendar app — events update automatically.</p>
+        <p class="embed-modal-desc">Paste this link into Google Calendar, Apple Calendar or Outlook. The races you picked stay up to date automatically. This is not the newsletter: no email needed.</p>
         <div class="ical-link-row">
           <input
             type="text"
@@ -245,9 +228,29 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       <button id="clear-filters-btn" class="clear-filters-btn">Clear Filters</button>
     </div>
 
-    <details id="past-events-container" class="past-events-accordion cal-v2">
-      <summary id="past-events-summary">View Past Events</summary>
-    </details>
+    <!-- One row: past events (left), the pending-series note and the calendar
+         feed button (floated right, so the summary shares their line). -->
+    <div class="cal-toolbar">
+      <div class="cal-tools">
+        {pendingSeries.length > 0 && (
+          <p class="season-pending" role="note">
+            <span class="season-pending-label">Not yet available for {season}:</span> {pendingSeries.join(', ')}
+          </p>
+        )}
+        <button
+          id="cal-subscribe-btn"
+          class="subscribe-btn subscribe-btn--ical cal-subscribe-trigger"
+          aria-haspopup="dialog"
+          aria-label="Add these races to your calendar app"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Add to calendar<span class="fb-long"> app</span>
+        </button>
+      </div>
+      <details id="past-events-container" class="past-events-accordion cal-v2">
+        <summary id="past-events-summary">View Past Events</summary>
+      </details>
+    </div>
 
     <div id="calendar-container" class="cal-v2" data-season={season}>
       {enrichedCalendar.map((month: any, idx: number) => (
@@ -271,13 +274,6 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
                       ? <a class="week-anchor" href={`#${cardId}`} aria-label={`Link to ${week.label}`}><span class="wk-num">{week.label.split(' • ')[0]}</span><span class="wk-sep"> • </span><span class="wk-dates">{week.label.split(' • ')[1]}</span></a>
                       : week.label}
                   </div>
-                  {week.events.length > 1 && (
-                    <div class="focus-switch" role="group" aria-label={`Step through ${week.label} races`}>
-                      <span class="focus-label" aria-hidden="true">FOCUS</span>
-                      <button class="focus-btn" data-dir="-1" aria-label="Previous race">▲</button>
-                      <button class="focus-btn" data-dir="1" aria-label="Next race">▼</button>
-                    </div>
-                  )}
                 </div>
                 <div class="c-body">
                   {week.events.map((ev: any) => (
