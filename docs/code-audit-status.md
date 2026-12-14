@@ -36,6 +36,15 @@ lists them.
       rounds with no 2026 counterpart, e.g. Turkish GP, the NASCAR playoff rounds)
       plus the 3 in 2026; replace with `npm run times:prompt` / `times:apply` as
       real times are announced.
+      2026-12-14 (Yann's call): every 2027 placeholder that no official source
+      confirms was set back to TBC (136 rows; `date` keeps its clock for ordering).
+      Times with digits in 2027 are now only official ones: F1, MotoGP (standard
+      schedule), FE Mexico City, Rolex 24 (imsa.com: 1:40 PM ET), Daytona 500
+      (nascar.com: 2:30 PM ET), Race of Champions (raceofchampions.com: 19:00 NZDT
+      both days). Not yet published on 14 Dec: NASCAR (beyond Daytona), IndyCar,
+      IMSA (beyond Daytona), FE (beyond Mexico), Bathurst 12h. The WEC and ELMS
+      2027 race pages show race times, but the ELMS ones carry last year's dates,
+      so neither counts as official yet.
 - [ ] **F-021** five rally rounds show another rally's name and town: give them a
       researched `venue` field.
 - [x] **F-088 (data half)** two NASCAR events carry the result of a later race at

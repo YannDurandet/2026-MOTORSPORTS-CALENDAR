@@ -1,6 +1,8 @@
 # 2027 Calendar Integration Status
 
-_Last updated: 2026-12-11_ — the home page's "Not yet available for 2027" note is generated from `calendar.json`: a series leaves it by itself once its 2027 rounds are added.
+_Last updated: 2026-12-14_ — the home page's "Not yet available for 2027" note is generated from `calendar.json`: a series leaves it by itself once its 2027 rounds are added.
+
+**Race times (2026-12-14):** a 2027 row shows a time only when an official source has published it (F1, MotoGP, FE Mexico City, Rolex 24, Daytona 500, Race of Champions); every other row reads TBC. See F-090 in [code-audit-status.md](code-audit-status.md).
 
 Research/enrichment status for the 2027 events and their tracks (data + sources): see [event-track-pages-status.md](event-track-pages-status.md).
 
@@ -20,7 +22,7 @@ Research/enrichment status for the 2027 events and their tracks (data + sources)
 | `h24eu` | 24H Series European Series | 5, provisional (Red Bull Ring replaces the Nürburgring; times TBC) |
 | `igtc` | Intercontinental GT Challenge | 5 (Bathurst subject to agreement; Texas 8 Hour replaces Indianapolis; times TBC) |
 | `imsa` | IMSA WeatherTech SportsCar Championship | 11 |
-| `indycar` | NTT INDYCAR SERIES | 17 races on 16 weekends (Milwaukee R1 & R2 is one entry, as in 2026; times TBC; no NXT support rows yet) |
+| `indycar` | NTT INDYCAR SERIES | 18 races on 17 weekends (Kansas, Sat 8 May, added 2026-12-14 from indycar.com; Milwaukee R1 & R2 is one entry, as in 2026; times TBC; no NXT support rows yet) |
 | `motogp` | MotoGP World Championship | 22, provisional (times TBC; Buenos Aires has no track map yet) |
 | `nascar` | NASCAR Cup Series | 36 + All-Star (times TBC; Texas has no track map yet) |
 | `nls` | Nürburgring Langstrecken-Serie | 8 races on 7 weekends, provisional (no race names published, so listed as Round 1–8; times TBC) |
