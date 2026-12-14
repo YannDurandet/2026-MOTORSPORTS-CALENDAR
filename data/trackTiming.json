@@ -1,0 +1,13 @@
+{
+ "source": "FIA Formula 1 event notes, circuit map (2026 season)",
+ "note": "Positions in metres from the track's lat/lng, like data/venues (x east, y south), read off the FIA circuit maps after fitting each map to the OSM lap. The page snaps them onto the lap. control = timing (finish) line, sectors = the S1 and S2 lines, speedTrap = T. Accurate to a few tens of metres.",
+ "tracks": {
+  "yas-marina": { "circuit": "Yas Marina Circuit", "event": "Abu Dhabi GP", "control": [134, -243], "sectors": [[247, -1030], [497, 364]], "speedTrap": [-78, -298] },
+  "sepang": { "circuit": "Sepang International Circuit", "event": "Bahrain GP in Malaysia (Sepang)", "control": [74, -62], "sectors": [[-145, -484], [202, 195]], "speedTrap": [235, 97] },
+  "las-vegas-strip": { "circuit": "Las Vegas Strip Circuit", "event": "Las Vegas GP", "control": [26, 1], "sectors": [[-55, -1080], [-664, -1551]], "speedTrap": [-938, -1] },
+  "mexico-city": { "circuit": "Mexican Grand Prix", "event": "Mexico City GP", "control": [-164, -22], "sectors": [[707, 732], [-1, 243]], "speedTrap": [709, 143] },
+  "interlagos": { "circuit": "Autódromo José Carlos Pace", "event": "São Paulo GP", "control": [-295, 237], "sectors": [[226, 33], [15, -329]], "speedTrap": [-211, 449] },
+  "singapore": { "circuit": "Marina Bay Street Circuit", "event": "Singapore GP", "control": [15, 80], "sectors": [[-751, -64], [-1079, 152]], "speedTrap": [-24, -159] },
+  "cota": { "circuit": "Circuit of the Americas", "event": "United States GP", "control": [-93, -68], "sectors": [[884, -308], [563, -403]], "speedTrap": [616, -566] }
+ }
+}

@@ -257,6 +257,70 @@ const isRunoff = (t = {}) => (!t.highway && !t.building && ['gravel', 'sand', 'f
 const isParking = (t = {}) => t.amenity === 'parking';
 const isWater = (t = {}) => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse) || t.natural === 'bay';
 
+/**
+ * The loop of racing ways whose length is closest to the track's own (metres),
+ * within 15%: OSM ways split at every junction, then a depth-first search for
+ * simple cycles. Returns its points, the ways it uses (for corner names) and the
+ * ids of the ways it uses whole, or null.
+ */
+function lapLoop(ways, ptsOf, target) {
+  const uses = new Map();
+  for (const w of ways) for (const id of new Set(w.nodes)) uses.set(id, (uses.get(id) ?? 0) + 1);
+  // Edges between junctions (a node shared by two ways, or a way's end).
+  const edges = [];
+  for (const w of ways) {
+    const p = ptsOf(w);
+    if (p.length !== w.nodes.length) continue;               // a node outside the download
+    let from = 0;
+    for (let i = 1; i < w.nodes.length; i++) {
+      if (i === w.nodes.length - 1 || uses.get(w.nodes[i]) > 1) {
+        const seg = p.slice(from, i + 1);
+        edges.push({ a: w.nodes[from], b: w.nodes[i], pts: seg, len: lineLength(seg), w, whole: from === 0 && i === w.nodes.length - 1 });
+        from = i;
+      }
+    }
+  }
+  if (edges.length > 400) return null;
+  const adj = new Map();
+  edges.forEach((e, i) => { for (const n of [e.a, e.b]) { if (!adj.has(n)) adj.set(n, []); adj.get(n).push(i); } });
+  let best = null, budget = 200000;
+  const max = target * 1.15;
+  const walk = (start, node, len, path, seen) => {
+    if (--budget < 0 || len > max) return;
+    for (const i of adj.get(node) ?? []) {
+      if (path.includes(i)) continue;
+      const e = edges[i], next = e.a === node ? e.b : e.a, l = len + e.len;
+      if (next === start) {
+        if (l > max || l < target * 0.85) continue;
+        if (!best || Math.abs(l - target) < Math.abs(best.len - target)) best = { len: l, path: [...path, i], start };
+        continue;
+      }
+      if (seen.has(next)) continue;
+      seen.add(next); path.push(i);
+      walk(start, next, l, path, seen);
+      path.pop(); seen.delete(next);
+    }
+  };
+  for (const n of adj.keys()) walk(n, n, 0, [], new Set([n]));
+  if (!best) return null;
+  // Points around the loop, each edge turned to follow on.
+  const points = [];
+  let at = best.start;
+  for (const i of best.path) {
+    const e = edges[i];
+    const seg = e.a === at ? e.pts : [...e.pts].reverse();
+    points.push(...(points.length ? seg.slice(1) : seg));
+    at = e.a === at ? e.b : e.a;
+  }
+  const used = best.path.map((i) => edges[i]);
+  const partly = new Set(edges.filter((e, i) => !best.path.includes(i)).map((e) => e.w.id));
+  return {
+    points,
+    ways: [...new Set(used.map((e) => e.w))],
+    whole: new Set(used.map((e) => e.w.id).filter((id) => !partly.has(id))),
+  };
+}
+
 // ── one venue ───────────────────────────────────────────────────────────────
 
 async function fetchVenue(track) {
@@ -342,7 +406,37 @@ async function fetchVenue(track) {
   const area = (w) => w.nodes.length > 3 && w.nodes[0] === w.nodes[w.nodes.length - 1];
   const rings = (test, extra = () => true) => ways.filter((w) => area(w) && test(w.tags ?? {}) && pts(w).some(inBox)).map((w) => line(w, 0.6)).filter(extra);
 
-  // No circuit relation here (Portimão, Istanbul): the venue's racing ways are the circuit.
+  // No circuit relation here: look for a loop of racing ways as long as the
+  // track (Ruapuna's GP circuit inside its club layouts, Miami's F1 lap among
+  // its link roads). The ways it leaves out stay as `track`.
+  if (!circuits.length && trackLines.length && track.length) {
+    const loop = lapLoop(motor.filter((w) => !isPit(w.tags)), (w) => pts(w), track.length * 1000);
+    if (loop) {
+      const lap = [round(simplify(loop.points, 0.8))];
+      const km = Math.round(lineLength(lap[0])) / 1000;
+      // Named after the track's layout of that length, when it has layouts.
+      const layout = (track.layouts ?? []).filter((l) => l.length)
+        .sort((a, b) => Math.abs(a.length - km) - Math.abs(b.length - km))[0];
+      circuits.push({
+        name: layout?.label ?? 'Circuit',
+        osm: null,
+        lengthKm: km,
+        lap,
+        pit: [],
+        start: [],
+        corners: cornersOf(loop.ways),
+      });
+      // Frame the plan on that loop: other raceways farther off (Ruapuna's
+      // speedway ovals) would leave it in a corner.
+      const lx = lap[0].map((p) => p[0]), ly = lap[0].map((p) => p[1]);
+      box.splice(0, 4, Math.max(box[0], Math.min(...lx) - MARGIN), Math.max(box[1], Math.min(...ly) - MARGIN),
+        Math.min(box[2], Math.max(...lx) + MARGIN), Math.min(box[3], Math.max(...ly) + MARGIN));
+      trackLines.length = 0;
+      trackLines.push(...motor.filter((w) => !isPit(w.tags) && !loop.whole.has(w.id) && pts(w).some(inBox)).map((w) => line(w)));
+    }
+  }
+
+  // Still none (Portimão, Istanbul): the venue's racing ways are the circuit.
   if (!circuits.length && trackLines.length) {
     const lap = chain(trackLines);
     circuits.push({

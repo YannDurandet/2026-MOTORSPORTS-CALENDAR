@@ -365,6 +365,10 @@
     --venue-parking:    #e4e8ee;
     --venue-water:      #bcd3f5;
     --venue-halo:       #ffffff;
+    /* Sectors over the lap (3:1+ on --venue-ground, labelled S1/S2 too). */
+    --venue-s1:         #c8102e;
+    --venue-s2:         #6b3fd4;
+    --venue-s3:         #a66f00;
 
     /* ── Monochrome white artwork ─────────────────────────────────────────
      * Nav/social icons and track maps are white-stroke files used as <img>,
