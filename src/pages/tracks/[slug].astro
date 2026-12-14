@@ -436,7 +436,7 @@ const eventListSchema = (() => {
     )}
 
     <!-- Venue plan from OpenStreetMap (data/venues/{slug}.json) -->
-    {venuePlan && <VenueMap venue={venuePlan} lengthKm={defaultLayout(venue)?.length ?? venue.length} />}
+    {venuePlan && <VenueMap venue={venuePlan} lengthKm={defaultLayout(venue)?.length ?? venue.length} direction={venue.direction} pole={venue.fia?.pole ?? defaultLayout(venue)?.fia?.pole} />}
 
     <!-- Layouts -->
     {venue.layouts && (

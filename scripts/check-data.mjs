@@ -196,6 +196,23 @@ if (existsSync(resolve(ROOT, 'data/venues'))) {
   }
 }
 
+// ── (d1c) sectors and grid (data/trackTiming.json) ───────────────────────────
+// Our own data over the OSM plans: each entry names a venue file and one of
+// its circuits, and gives the timing line and two sector lines in its metres.
+if (existsSync(resolve(ROOT, 'data/trackTiming.json'))) {
+  const tt = readJson('data/trackTiming.json');
+  const pt = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+  for (const [slug, e] of Object.entries(tt.tracks ?? {})) {
+    c.tick();
+    const f = resolve(ROOT, `data/venues/${slug}.json`);
+    if (!existsSync(f)) { fail.push(`[trackTiming] ${slug}: no data/venues/${slug}.json`); continue; }
+    const v = readJson(`data/venues/${slug}.json`);
+    if (!v.circuits.some((x) => x.name === e.circuit)) fail.push(`[trackTiming] ${slug}: no circuit "${e.circuit}" in its venue plan`);
+    if (!pt(e.control) || !Array.isArray(e.sectors) || e.sectors.length !== 2 || !e.sectors.every(pt) || (e.speedTrap && !pt(e.speedTrap)))
+      fail.push(`[trackTiming] ${slug}: control, sectors (two points) and speedTrap must be [x, y] in metres`);
+  }
+}
+
 // ── (d2) FIA licence on tracks and layouts ───────────────────────────────────
 // Grade is one of the FIA's published grades; pole, when present, is a side. A
 // track with layouts carries `fia` on each layout, never on the track itself

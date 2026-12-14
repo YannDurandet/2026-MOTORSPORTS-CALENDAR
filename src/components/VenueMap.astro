@@ -4,13 +4,19 @@
 // corner names, grandstands, gravel traps, buildings and car parks, at real
 // scale. Static SVG; the script adds layout switching, zoom and pan.
 import { centroid, defaultCircuit, linePath, ringPath, startLine, type Venue } from '../lib/venueMap';
+import { TIMING_SOURCE, timingFor } from '../lib/trackTiming';
 
 interface Props {
   venue: Venue;
   /** The track's own lap length: the layout closest to it opens first. */
   lengthKm?: number | null;
+  /** clockwise / counterclockwise: puts the sectors in driving order. */
+  direction?: string;
+  /** The FIA pole side (Left / Right): the grid is drawn only when it is known. */
+  pole?: string;
 }
-const { venue, lengthKm } = Astro.props;
+const { venue, lengthKm, direction, pole } = Astro.props;
+const timing = timingFor(venue, direction, pole);
 
 const open = defaultCircuit(venue, lengthKm);
 const [x0, y0, x1, y1] = venue.box;
@@ -95,6 +101,24 @@ const summary = [
                 <line class="vm-start-b" x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} />
               </g>
             ))}
+            {timing?.circuit === c.i && (
+              <g class="vm-own vm-timing">
+                {timing.sectors.map((p, k) => <path class:list={['vm-sector', `vm-s${k + 1}`]} d={linePath([p])}><title>{`Sector ${k + 1}`}</title></path>)}
+                {timing.grid.length > 0 && <path class="vm-grid" d={ringPath(timing.grid)}><title>Starting grid (approximate)</title></path>}
+                {timing.speedTrap && <line class="vm-trap" x1={timing.speedTrap.a[0]} y1={timing.speedTrap.a[1]} x2={timing.speedTrap.b[0]} y2={timing.speedTrap.b[1]}><title>Speed trap</title></line>}
+                {timing.lines.map((l) => (
+                  <g>
+                    <line class="vm-tline-a" x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} />
+                    <line class:list={['vm-tline-b', { 'vm-finish': l.label === 'Finish' }]} x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} />
+                  </g>
+                ))}
+                {timing.lines.filter((l) => l.label !== 'Finish').map((l) => (
+                  <g transform={`translate(${l.at[0]} ${l.at[1]})`}>
+                    <g class="vm-lbl vm-tlbl"><text text-anchor="middle" dy="0.35em">{l.label}</text></g>
+                  </g>
+                ))}
+              </g>
+            )}
             <g class="vm-own vm-corners">
               {c.corners.map((k) => (
                 <g transform={`translate(${k.at[0]} ${k.at[1]})`}>
@@ -129,6 +153,10 @@ const summary = [
     {(venue.track.length > 0 || circuits.length > 1) && <li><span class="vm-key vm-key-alt" aria-hidden="true"></span>Other layouts</li>}
     {(venue.pitLanes.length > 0 || circuits.some((c) => c.pit.length)) && <li><span class="vm-key vm-key-pit" aria-hidden="true"></span>Pit lane</li>}
     {circuits.some((c) => c.starts.length) && <li><span class="vm-key vm-key-start" aria-hidden="true"></span>Start / finish</li>}
+    {timing && <li><span class="vm-key vm-key-sectors" aria-hidden="true"></span>Sectors 1 · 2 · 3</li>}
+    {timing && <li><span class="vm-key vm-key-finish" aria-hidden="true"></span>Timing line</li>}
+    {timing?.speedTrap && <li><span class="vm-key vm-key-trap" aria-hidden="true"></span>Speed trap</li>}
+    {timing && timing.grid.length > 0 && <li><span class="vm-key vm-key-grid" aria-hidden="true"></span>Grid (approx.)</li>}
     {stands.length > 0 && <li><span class="vm-key vm-key-stand" aria-hidden="true"></span>Grandstands</li>}
     {venue.runoff.length > 0 && <li><span class="vm-key vm-key-runoff" aria-hidden="true"></span>Gravel</li>}
     {venue.buildings.length > 0 && <li><span class="vm-key vm-key-building" aria-hidden="true"></span>Buildings</li>}
@@ -144,6 +172,7 @@ const summary = [
   )}
   <p class="vm-note">
     Drawn from OpenStreetMap (data as of {venue.fetched}). Volunteers map these venues, so a layout or stand can be missing or out of date.
+    {timing && ` Sectors, timing line and speed trap from the ${TIMING_SOURCE}, placed to within a few tens of metres; the grid is laid out from the FIA pole side, not surveyed.`}
   </p>
 </section>
 
@@ -310,6 +339,19 @@ const summary = [
   .vm-circuit:not(.is-open) .vm-lap { stroke: var(--venue-track-alt); stroke-width: 9; }
   .vm-circuit:not(.is-open) .vm-own { display: none; }
 
+  /* Sectors over the open lap (FIA data, data/trackTiming.json). */
+  .vm-sector { fill: none; stroke-width: 13; stroke-linecap: butt; stroke-linejoin: round; }
+  .vm-s1 { stroke: var(--venue-s1); }
+  .vm-s2 { stroke: var(--venue-s2); }
+  .vm-s3 { stroke: var(--venue-s3); }
+  .vm-tline-a, .vm-tline-b, .vm-trap { fill: none; stroke-linecap: butt; }
+  .vm-tline-a { stroke: var(--venue-halo); stroke-width: 9; }
+  .vm-tline-b { stroke: var(--venue-ink); stroke-width: 4; }
+  .vm-tline-b.vm-finish { stroke-width: 9; stroke-dasharray: 4 4; }
+  .vm-trap { stroke: var(--venue-halo); stroke-width: 4; stroke-dasharray: 3 3; }
+  .vm-grid { fill: var(--venue-halo); stroke: var(--venue-ink); stroke-width: 0.4; }
+  .vm-tlbl text { font-size: calc(var(--vm-fs) * 0.9); }
+
   .vm-lbl { transform: scale(var(--vm-s)); }
   .vm-lbl text {
     font-size: var(--vm-fs);
@@ -380,6 +422,10 @@ const summary = [
   .vm-key-alt { background: var(--venue-track-alt); height: 0.3rem; }
   .vm-key-pit { background: repeating-linear-gradient(90deg, var(--venue-pit) 0 5px, transparent 5px 8px); height: 0.3rem; border: 0; }
   .vm-key-start { background: repeating-linear-gradient(90deg, var(--venue-ink) 0 3px, var(--venue-halo) 3px 6px); }
+  .vm-key-sectors { background: linear-gradient(90deg, var(--venue-s1) 0 33%, var(--venue-s2) 33% 66%, var(--venue-s3) 66%); height: 0.35rem; }
+  .vm-key-finish { background: repeating-linear-gradient(90deg, var(--venue-ink) 0 3px, var(--venue-halo) 3px 6px); width: 0.35rem; }
+  .vm-key-trap { background: repeating-linear-gradient(0deg, var(--venue-track) 0 2px, var(--venue-halo) 2px 4px); width: 0.35rem; }
+  .vm-key-grid { background: var(--venue-halo); border-color: var(--venue-ink); width: 0.4rem; height: 0.7rem; }
   .vm-key-stand { background: var(--venue-stand); border-color: var(--venue-stand-line); }
   .vm-key-runoff { background: var(--venue-runoff); }
   .vm-key-building { background: var(--venue-building); }
