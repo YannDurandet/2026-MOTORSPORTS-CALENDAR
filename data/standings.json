@@ -819,10 +819,10 @@
     },
     "manufacturers": {
       "label": "Manufacturers Championship",
-      "updatedAt": "2026-08-31",
+      "updatedAt": "2026-12-14",
       "roundsComplete": 17,
       "totalRounds": 17,
-      "note": "Honda: 7 wins, 11 poles · Chevrolet: 5 wins, 3 poles",
+      "note": "Honda: 10 wins, 13 poles · Chevrolet: 8 wins, 5 poles",
       "entries": [
         {
           "pos": 1,
@@ -5682,109 +5682,109 @@
   "sf": {
     "drivers": {
       "label": "Drivers Championship",
-      "updatedAt": "2026-10-24",
-      "roundsComplete": 10,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 12,
       "totalRounds": 12,
       "note": "Half-points awarded for qualifying top 3. Drivers listed without a championship position scored 0.",
       "entries": [
         {
           "pos": 1,
           "name": "Kakunoshin Ohta",
-          "points": 122
+          "points": 153
         },
         {
           "pos": 2,
           "name": "Ayumu Iwasa",
-          "points": 89.5
+          "points": 124.5
         },
         {
           "pos": 3,
           "name": "Igor Omura Fraga",
-          "points": 77
+          "points": 79
         },
         {
           "pos": 4,
           "name": "Nirei Fukuzumi",
-          "points": 63
+          "points": 73
         },
         {
           "pos": 5,
-          "name": "Zak O'Sullivan",
-          "points": 54
+          "name": "Tomoki Nojiri",
+          "points": 70.5
         },
         {
           "pos": 6,
           "name": "Tadasuke Makino",
-          "points": 46
+          "points": 60
         },
         {
           "pos": 7,
-          "name": "Sho Tsuboi",
-          "points": 43
+          "name": "Zak O'Sullivan",
+          "points": 54
         },
         {
           "pos": 8,
           "name": "Toshiki Oyu",
-          "points": 43
+          "points": 50
         },
         {
           "pos": 9,
           "name": "Sacha Fenestraz",
-          "points": 40.5
+          "points": 43.5
         },
         {
           "pos": 10,
-          "name": "Tomoki Nojiri",
-          "points": 34.5
+          "name": "Sho Tsuboi",
+          "points": 43
         },
         {
           "pos": 11,
-          "name": "Nobuharu Matsushita",
-          "points": 27
+          "name": "Sena Sakaguchi",
+          "points": 31
         },
         {
           "pos": 12,
-          "name": "Sena Sakaguchi",
+          "name": "Nobuharu Matsushita",
           "points": 27
         },
         {
           "pos": 13,
           "name": "Luke Browning",
-          "points": 20
+          "points": 24
         },
         {
           "pos": 14,
-          "name": "Ren Sato",
-          "points": 11.5
+          "name": "Kamui Kobayashi",
+          "points": 16
         },
         {
           "pos": 15,
           "name": "Syun Koide",
-          "points": 11
+          "points": 15
         },
         {
           "pos": 16,
+          "name": "Ren Sato",
+          "points": 12.5
+        },
+        {
+          "pos": 17,
           "name": "Charlie Wurz",
           "points": 9
         },
         {
-          "pos": 17,
+          "pos": 18,
           "name": "Rikuto Kobayashi",
           "points": 6
         },
         {
-          "pos": 18,
+          "pos": 19,
           "name": "Yuto Nomura",
           "points": 6
         },
         {
-          "pos": 19,
-          "name": "Kenta Yamashita",
-          "points": 5
-        },
-        {
           "pos": 20,
-          "name": "Kamui Kobayashi",
+          "name": "Kenta Yamashita",
           "points": 5
         },
         {
@@ -5815,6 +5815,11 @@
         {
           "pos": 26,
           "name": "Kazuhisa Urabe",
+          "points": 0
+        },
+        {
+          "pos": 27,
+          "name": "Tokiya Suzuki",
           "points": 0
         }
       ]
@@ -6979,34 +6984,34 @@
     },
     "proamdrivers": {
       "label": "Pro-Am — Drivers",
-      "updatedAt": "2026-10-08",
-      "roundsComplete": 6,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 7,
       "totalRounds": 7,
       "entries": [
         {
           "pos": 1,
           "name": "Kyle Washington",
-          "points": 92
+          "points": 142
         },
         {
           "pos": 2,
-          "name": "Tom Sargent",
-          "points": 92
+          "name": "Dave Musial Jr.",
+          "points": 116
         },
         {
           "pos": 3,
-          "name": "Dave Musial Jr.",
-          "points": 86
+          "name": "Ryan Yardley",
+          "points": 116
         },
         {
           "pos": 4,
-          "name": "Ryan Yardley",
-          "points": 86
+          "name": "Aaron Telitz",
+          "points": 82
         },
         {
           "pos": 5,
-          "name": "Jan Heylen",
-          "points": 84
+          "name": "Todd Coleman",
+          "points": 82
         },
         {
           "pos": 6,
@@ -7015,160 +7020,131 @@
         },
         {
           "pos": 7,
+          "name": "Danny Dyszelski",
+          "points": 60
+        },
+        {
+          "pos": 8,
+          "name": "Colin Braun",
+          "points": 50
+        },
+        {
+          "pos": 9,
+          "name": "Michael Clark",
+          "points": 50
+        },
+        {
+          "pos": 10,
+          "name": "Brayton Williams",
+          "points": 48
+        },
+        {
+          "pos": 11,
+          "name": "Daniel Morad",
+          "points": 48
+        },
+        {
+          "pos": 12,
           "name": "JP Martinez",
           "points": 48
         },
         {
-          "pos": 8,
-          "name": "Philip Ellis",
-          "points": 47
-        },
-        {
-          "pos": 9,
-          "name": "Aaron Telitz",
-          "points": 46
-        },
-        {
-          "pos": 10,
-          "name": "Todd Coleman",
-          "points": 46
-        },
-        {
-          "pos": 11,
+          "pos": 13,
           "name": "Therese Lahlouh",
           "points": 44
         },
         {
-          "pos": 12,
-          "name": "Thomas Merrill",
-          "points": 44
-        },
-        {
-          "pos": 13,
-          "name": "Brayton Williams",
-          "points": 40
-        },
-        {
           "pos": 14,
-          "name": "Daniel Morad",
-          "points": 40
+          "name": "Andy Lee",
+          "points": 39
         },
         {
           "pos": 15,
-          "name": "Danny Dyszelski",
-          "points": 36
+          "name": "Slade Stewart",
+          "points": 39
         },
         {
           "pos": 16,
-          "name": "Colin Braun",
+          "name": "Derek DeBoer",
           "points": 30
         },
         {
           "pos": 17,
-          "name": "Michael Clark",
+          "name": "Hampus Eriksson",
           "points": 30
         },
         {
           "pos": 18,
-          "name": "Andy Lee",
-          "points": 27
-        },
-        {
-          "pos": 19,
-          "name": "Slade Stewart",
-          "points": 27
-        },
-        {
-          "pos": 20,
           "name": "Riccardo Agostini",
           "points": 26
         },
         {
-          "pos": 21,
+          "pos": 19,
           "name": "Sebastian Mascaro",
           "points": 26
         },
         {
-          "pos": 22,
+          "pos": 20,
           "name": "Riley Dickinson",
           "points": 24
         },
         {
-          "pos": 23,
+          "pos": 21,
           "name": "Todd Parriott",
           "points": 24
         },
         {
+          "pos": 22,
+          "name": "Mads Siljehaug",
+          "points": 12
+        },
+        {
+          "pos": 23,
+          "name": "Nicolai Elghanayan",
+          "points": 12
+        },
+        {
           "pos": 24,
-          "name": "Lorcan Hanafin",
-          "points": 17
+          "name": "John Gilliland",
+          "points": 11
         },
         {
           "pos": 25,
-          "name": "Derek DeBoer",
-          "points": 14
+          "name": "Loek Hartog",
+          "points": 11
         },
         {
           "pos": 26,
-          "name": "Hampus Eriksson",
-          "points": 14
-        },
-        {
-          "pos": 27,
           "name": "Scott Andrews",
           "points": 10
         },
         {
-          "pos": 28,
+          "pos": 27,
           "name": "Tony Davis",
           "points": 10
         },
         {
-          "pos": 29,
-          "name": "John Gilliland",
-          "points": 9
-        },
-        {
-          "pos": 30,
-          "name": "Loek Hartog",
-          "points": 9
-        },
-        {
-          "pos": 31,
-          "name": "Mads Siljehaug",
-          "points": 8
-        },
-        {
-          "pos": 32,
-          "name": "Nicolai Elghanayan",
-          "points": 8
-        },
-        {
-          "pos": 33,
+          "pos": 28,
           "name": "Frank DePew",
           "points": 2
         },
         {
-          "pos": 34,
+          "pos": 29,
           "name": "Robin Liddell",
           "points": 2
         },
         {
-          "pos": 35,
-          "name": "Will Bamber",
-          "points": 0
-        },
-        {
-          "pos": 36,
+          "pos": 30,
           "name": "Aaron Povoledo",
           "points": 0
         },
         {
-          "pos": 37,
+          "pos": 31,
           "name": "Ross Chouest",
           "points": 0
         }
-      ]
+      ],
+      "note": "Co-drivers share a position in SRO’s table; listed here one per row."
     },
     "amdrivers": {
       "label": "Am — Drivers",
@@ -7215,56 +7191,42 @@
     },
     "academy": {
       "label": "SRO GT Academy — Drivers",
-      "updatedAt": "2026-10-08",
-      "roundsComplete": 5,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 7,
       "totalRounds": 7,
       "entries": [
         {
           "pos": 1,
-          "name": "Tom Sargent",
-          "points": 156
+          "name": "Ryan Yardley",
+          "points": 146
         },
         {
           "pos": 2,
-          "name": "Ryan Yardley",
-          "points": 95
+          "name": "Zachary Vanier",
+          "points": 104
         },
         {
           "pos": 3,
-          "name": "Zachary Vanier",
-          "points": 86
+          "name": "Riley Dickinson",
+          "points": 83
         },
         {
           "pos": 4,
-          "name": "Alex Sedgwick",
-          "points": 57
+          "name": "Hampus Eriksson",
+          "points": 80
         },
         {
           "pos": 5,
-          "name": "Lorcan Hanafin",
-          "points": 56
+          "name": "Matías Pérez Companc",
+          "points": 76
         },
         {
           "pos": 6,
-          "name": "Hampus Eriksson",
-          "points": 44
-        },
-        {
-          "pos": 7,
-          "name": "Riley Dickinson",
-          "points": 41
-        },
-        {
-          "pos": 8,
-          "name": "Matias Perez Companc",
-          "points": 37
-        },
-        {
-          "pos": 9,
           "name": "Justin Rothberg",
-          "points": 25
+          "points": 41
         }
-      ]
+      ],
+      "note": "Final SRO classification. SRO lists Tom Sargent (192 pts), Alex Sedgwick (57) and Lorcan Hanafin (56) after the six classified drivers."
     }
   },
   "gtwce": {
@@ -8169,49 +8131,49 @@
     },
     "manufacturers": {
       "label": "Manufacturers Championship",
-      "updatedAt": "2026-09-15",
-      "roundsComplete": 7,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 8,
       "totalRounds": 8,
       "entries": [
         {
           "pos": 1,
           "name": "Mercedes-AMG",
-          "points": 372
+          "points": 440
         },
         {
           "pos": 2,
           "name": "Porsche",
-          "points": 305
+          "points": 356
         },
         {
           "pos": 3,
           "name": "BMW",
-          "points": 255
+          "points": 293
         },
         {
           "pos": 4,
           "name": "Ferrari",
-          "points": 253
+          "points": 275
         },
         {
           "pos": 5,
           "name": "Lamborghini",
-          "points": 215
+          "points": 258
         },
         {
           "pos": 6,
           "name": "Ford",
-          "points": 191
+          "points": 222
         },
         {
           "pos": 7,
-          "name": "Aston Martin",
-          "points": 173
+          "name": "McLaren",
+          "points": 188
         },
         {
           "pos": 8,
-          "name": "McLaren",
-          "points": 167
+          "name": "Aston Martin",
+          "points": 181
         }
       ]
     }
@@ -8219,45 +8181,45 @@
   "f1a": {
     "drivers": {
       "label": "Drivers Championship",
-      "updatedAt": "2026-11-04",
-      "roundsComplete": 5,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 6,
       "totalRounds": 6,
       "note": "WCD = Wild Card Driver (guest entry, ineligible for championship points).",
       "entries": [
         {
           "pos": 1,
           "name": "A. Palmowski",
-          "points": 172
+          "points": 209
         },
         {
           "pos": 2,
           "name": "N. Gademan",
-          "points": 119
+          "points": 134
         },
         {
           "pos": 3,
           "name": "E. Felbermayr",
-          "points": 113
+          "points": 125
         },
         {
           "pos": 4,
           "name": "A. Larsen",
-          "points": 76
+          "points": 104
         },
         {
           "pos": 5,
           "name": "P. Westcott",
-          "points": 76
+          "points": 82
         },
         {
           "pos": 6,
-          "name": "N. Granada",
-          "points": 58
+          "name": "M. Bruce",
+          "points": 59
         },
         {
           "pos": 7,
-          "name": "M. Bruce",
-          "points": 52
+          "name": "N. Granada",
+          "points": 59
         },
         {
           "pos": 8,
@@ -8272,65 +8234,70 @@
         {
           "pos": 10,
           "name": "M. Paatz",
-          "points": 35
+          "points": 37
         },
         {
           "pos": 11,
+          "name": "R. Ferreira",
+          "points": 30
+        },
+        {
+          "pos": 12,
           "name": "R. Robertson",
           "points": 28
         },
         {
-          "pos": 12,
-          "name": "R. Ferreira",
-          "points": 27
+          "pos": 13,
+          "name": "J. Jacquet",
+          "points": 26
         },
         {
-          "pos": 13,
+          "pos": 14,
           "name": "C. Bättig",
           "points": 22
         },
         {
-          "pos": 14,
+          "pos": 15,
           "name": "K. Countryman",
           "points": 14
         },
         {
-          "pos": 15,
-          "name": "J. Jacquet",
-          "points": 13
+          "pos": 16,
+          "name": "A. Dobson",
+          "points": 14
         },
         {
-          "pos": 16,
+          "pos": 17,
           "name": "E. Kosterman",
           "points": 12
         },
         {
-          "pos": 17,
-          "name": "A. Dobson",
-          "points": 8
-        },
-        {
           "pos": 18,
-          "name": "E. Stevens",
-          "points": 6
+          "name": "L. Fluxa Cross",
+          "points": 10
         },
         {
           "pos": 19,
+          "name": "E. Stevens",
+          "points": 10
+        },
+        {
+          "pos": 20,
           "name": "A. Fisher",
           "points": 0
         },
         {
-          "pos": 20,
+          "pos": 21,
           "name": "Z. Florescu",
           "points": 0
         },
         {
-          "pos": 21,
+          "pos": 22,
           "name": "A. Danielsson",
           "points": 0
         },
         {
-          "pos": 22,
+          "pos": 23,
           "name": "W. Shi",
           "points": 0
         }

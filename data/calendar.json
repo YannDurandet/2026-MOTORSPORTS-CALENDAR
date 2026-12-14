@@ -241,17 +241,24 @@
       "track": "sydney.svg",
       "results": [
        {
-        "date": "2026-02-21",
         "race_label": "Race 1",
+        "date": "2026-02-20",
         "winner": "Broc Feeney",
         "team": "Triple Eight Race Engineering",
         "country": "AU"
        },
        {
-        "date": "2026-02-22",
+        "date": "2026-02-21",
         "race_label": "Race 2",
         "winner": "Anton De Pasquale",
         "team": "DEWALT Racing",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-02-22",
+        "winner": "Broc Feeney",
+        "team": "Triple Eight Race Engineering",
         "country": "AU"
        }
       ],
@@ -401,15 +408,29 @@
       "track": "albert-park.svg",
       "results": [
        {
-        "date": "2026-03-07",
         "race_label": "Race 1",
+        "date": "2026-03-05",
         "winner": "Brodie Kostecki",
         "team": "Dick Johnson Racing",
         "country": "AU"
        },
        {
-        "date": "2026-03-08",
         "race_label": "Race 2",
+        "date": "2026-03-06",
+        "winner": "Brodie Kostecki",
+        "team": "Dick Johnson Racing",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-03-07",
+        "winner": "Broc Feeney",
+        "team": "Triple Eight Race Engineering",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 4",
+        "date": "2026-03-08",
         "winner": "Brodie Kostecki",
         "team": "Dick Johnson Racing",
         "country": "AU"
@@ -797,29 +818,19 @@
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Sonoma Round",
-      "time": "SAT R: <span class=\"hl\">22:00</span> • SUN R: <span class=\"hl\">19:00</span>",
-      "races": [
-       {
-        "label": "R1",
-        "time": "SAT: <span class=\"hl\">22:00</span>"
-       },
-       {
-        "label": "R2",
-        "time": "SUN: <span class=\"hl\">23:00</span>"
-       }
-      ],
+      "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "sonoma.svg",
       "results": [
        {
-        "date": "2026-03-29",
+        "date": "2026-03-28",
         "winners": [
-         "Jason Daskalos",
-         "Philip Ellis"
+         "Michai Stephens",
+         "Mikaël Grenier"
         ],
         "team": "JMF Motorsports"
        }
       ],
-      "date": "2026-03-29T19:00:00+02:00",
+      "date": "2026-03-28T22:00:00+01:00",
       "shortName": "SONOMA"
      },
      {
@@ -933,7 +944,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "ITM Taupō Super440",
-      "time": "FRI R: <span class=\"hl\">04:00</span> • SAT R: <span class=\"hl\">03:00</span> • SUN R: <span class=\"hl\">03:05</span>",
+      "time": "SAT R1 & R2: <span class=\"hl\">03:00</span>",
       "track": "taupo.svg",
       "results": [
        {
@@ -951,7 +962,7 @@
         "country": "NZ"
        }
       ],
-      "date": "2026-04-12T04:00:00+02:00",
+      "date": "2026-04-11T03:00:00+02:00",
       "shortName": "TAUPŌ"
      },
      {
@@ -1148,6 +1159,11 @@
       "title": "Andalusia Rally",
       "time": "FRI > SUN",
       "track": "spain-wrc.svg",
+      "venue": {
+       "name": "Andalusia Rally – Sierra Morena",
+       "city": "Córdoba",
+       "country": "ES"
+      },
       "results": [
        {
         "date": "2026-04-19",
@@ -1560,6 +1576,16 @@
         ],
         "team": "AF Corse",
         "country": "IT"
+       },
+       {
+        "date": "2026-05-03",
+        "race_label": "Race 2",
+        "winners": [
+         "Bastian Buus",
+         "Ricardo Feller"
+        ],
+        "team": "Lionspeed GP",
+        "country": "DK"
        }
       ],
       "date": "2026-05-03T14:45:00+02:00",
@@ -2035,6 +2061,11 @@
       "title": "Royal Rally of Scandinavia",
       "time": "FRI > SUN",
       "track": "sweden-wrc.svg",
+      "venue": {
+       "name": "Royal Rally of Scandinavia",
+       "city": "Karlstad",
+       "country": "SE"
+      },
       "results": [
        {
         "date": "2026-05-24",
@@ -2781,7 +2812,7 @@
      {
       "series": "indycar",
       "tag": "INDYCAR",
-      "title": "Road America (R1 & R2)",
+      "title": "Road America",
       "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "road-america.svg",
       "sub": [
@@ -2800,7 +2831,8 @@
        }
       ],
       "date": "2026-06-20T20:00:00+02:00",
-      "shortName": "ROAD AMERICA"
+      "shortName": "ROAD AMERICA",
+      "slug": "indycar-road-america-r1-and-r2"
      },
      {
       "series": "nascar",
@@ -3044,6 +3076,14 @@
       ],
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-07-04",
+        "winner": "Kimi Antonelli",
+        "team": "Mercedes",
+        "country": "IT"
+       },
+       {
+        "race_label": "Race",
         "winner": "Charles Leclerc",
         "team": "Ferrari",
         "country": "MC",
@@ -3136,6 +3176,11 @@
       "title": "Rally di Roma Capitale",
       "time": "FRI > SUN",
       "track": "italy-wrc.svg",
+      "venue": {
+       "name": "Rally di Roma Capitale",
+       "city": "Rome",
+       "country": "IT"
+      },
       "results": [
        {
         "winner": "Roberto Daprà",
@@ -3196,8 +3241,8 @@
      {
       "series": "indycar",
       "tag": "INDYCAR",
-      "title": "Mid-Ohio (R1 & R2)",
-      "time": "SAT + SUN: <span class=\"hl\">20:00</span>",
+      "title": "Mid-Ohio",
+      "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "midohio.svg",
       "sub": [
        {
@@ -3215,7 +3260,8 @@
        }
       ],
       "date": "2026-07-04T20:00:00+02:00",
-      "shortName": "MID-OHIO"
+      "shortName": "MID-OHIO",
+      "slug": "indycar-mid-ohio-r1-and-r2"
      },
      {
       "series": "nascar",
@@ -3307,6 +3353,13 @@
         "winner": "Iker Lecuona",
         "team": "Aruba.it Racing - Ducati",
         "country": "ES"
+       },
+       {
+        "race_label": "Superpole Race",
+        "date": "2026-07-12",
+        "winner": "Nicolò Bulega",
+        "team": "Aruba.it Racing - Ducati",
+        "country": "IT"
        },
        {
         "race_label": "Race 2",
@@ -3657,6 +3710,14 @@
       "track": "tokyo.svg",
       "results": [
        {
+        "race_label": "Race 1",
+        "date": "2026-07-25",
+        "winner": "Dan Ticktum",
+        "team": "Cupra Kiro",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race 2",
         "date": "2026-07-26",
         "winner": "Nyck de Vries",
         "country": "NL",
@@ -3815,10 +3876,25 @@
       "shortName": "PERTH",
       "results": [
        {
-        "date": "2026-08-02",
+        "race_label": "Race 1",
+        "date": "2026-08-01",
+        "winner": "Matt Payne",
+        "team": "Grove Racing",
+        "country": "NZ"
+       },
+       {
+        "race_label": "Race 2",
+        "date": "2026-08-01",
         "winner": "Broc Feeney",
-        "country": "AU",
-        "team": "Triple Eight Race Engineering,"
+        "team": "Triple Eight Race Engineering",
+        "country": "AU"
+       },
+       {
+        "race_label": "Race 3",
+        "date": "2026-08-02",
+        "winner": "Matt Payne",
+        "team": "Grove Racing",
+        "country": "NZ"
        }
       ]
      },
@@ -4069,6 +4145,14 @@
       "shortName": "LONDON",
       "results": [
        {
+        "race_label": "Race 1",
+        "date": "2026-08-15",
+        "winner": "Pascal Wehrlein",
+        "team": "Porsche Formula E Team",
+        "country": "DE"
+       },
+       {
+        "race_label": "Race 2",
         "date": "2026-08-16",
         "winner": "Taylor Barnard",
         "country": "GB",
@@ -4157,6 +4241,14 @@
       "shortName": "DUTCH",
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-08-22",
+        "winner": "George Russell",
+        "team": "Mercedes",
+        "country": "GB"
+       },
+       {
+        "race_label": "Race",
         "date": "2026-08-23",
         "winner": "Lando Norris",
         "team": "McLaren",
@@ -4389,7 +4481,7 @@
       "series": "gtwce",
       "tag": "GTWCE",
       "title": "Nürburgring Sprint",
-      "time": "R1: <span class=\"hl\">09:15</span> • R2: <span class=\"hl\">13:45</span>",
+      "time": "RACE: <span class=\"hl\">13:45</span>",
       "track": "nurburgring.svg",
       "date": "2026-08-30T13:45:00+02:00",
       "shortName": "NÜRBURGRING",
@@ -4410,7 +4502,7 @@
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Road America Round",
-      "time": "R1: <span class=\"hl\">16:00</span> • R2: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">19:30</span>",
       "track": "road-america.svg",
       "date": "2026-08-30T19:30:00+02:00",
       "shortName": "ROAD AMERICA",
@@ -4545,6 +4637,13 @@
        {
         "race_label": "Race 1",
         "date": "2026-09-05",
+        "winner": "Nicolò Bulega",
+        "team": "Aruba.it Racing - Ducati",
+        "country": "IT"
+       },
+       {
+        "race_label": "Superpole Race",
+        "date": "2026-09-06",
         "winner": "Nicolò Bulega",
         "team": "Aruba.it Racing - Ducati",
         "country": "IT"
@@ -4815,7 +4914,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "AirTouch 500 at The Bend",
-      "time": "FRI R: <span class=\"hl\">06:30</span> • SAT R: <span class=\"hl\">06:30</span> • SUN R: <span class=\"hl\">06:30</span>",
+      "time": "RACE: <span class=\"hl\">06:30</span>",
       "track": "the-bend.svg",
       "date": "2026-09-13T06:30:00+02:00",
       "shortName": "THE BEND",
@@ -5425,6 +5524,14 @@
       "end": "2026-10-11",
       "results": [
        {
+        "race_label": "Sprint",
+        "date": "2026-10-10",
+        "winner": "Max Verstappen",
+        "team": "Red Bull Racing",
+        "country": "NL"
+       },
+       {
+        "race_label": "Race",
         "date": "2026-10-11",
         "winner": "Max Verstappen",
         "team": "Red Bull Racing",
@@ -6066,6 +6173,11 @@
       "title": "Rally Five Cities (Fafe, Finale)",
       "time": "FRI > SUN",
       "track": "portugal-wrc.svg",
+      "venue": {
+       "name": "Rally Six Cities North of Portugal",
+       "city": "Fafe",
+       "country": "PT"
+      },
       "date": "2026-10-25T14:00:00+01:00",
       "shortName": "FAFE",
       "results": [
@@ -7799,6 +7911,11 @@
       "title": "44th Andalusia Rally – Sierra Morena",
       "time": "FRI > SUN",
       "track": "spain-wrc.svg",
+      "venue": {
+       "name": "Andalusia Rally – Sierra Morena",
+       "city": "Córdoba",
+       "country": "ES"
+      },
       "date": "2027-04-25T14:00:00+02:00",
       "shortName": "ANDALUSIA"
      },
@@ -8198,6 +8315,11 @@
       "title": "Royal Rally of Scandinavia",
       "time": "FRI > SUN",
       "track": "sweden-wrc.svg",
+      "venue": {
+       "name": "Royal Rally of Scandinavia",
+       "city": "Karlstad",
+       "country": "SE"
+      },
       "date": "2027-05-23T14:00:00+02:00",
       "shortName": "SCANDINAVIA"
      },
