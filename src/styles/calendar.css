@@ -70,9 +70,24 @@
        --edge var), not a left border: a thick border on a rounded row bends
        into a crescent at the corners. */
     border: 0;
-    box-shadow: inset 0 0 0 1px var(--row-line), var(--shadow-row);
+    box-shadow: var(--shadow-row);
     border-radius: var(--radius-xl);
     transition: background 0.14s ease;
+}
+/* 1px outline drawn from --row-edge (a vertical gradient in dark mode), cut
+   to a ring with a mask so it follows the rounded corners. */
+.cal-v2 .ev-row::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--row-edge);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
 }
 .cal-v2 .ev-row::before {
     content: '';
