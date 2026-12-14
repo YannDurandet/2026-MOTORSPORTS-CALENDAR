@@ -818,17 +818,7 @@
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Sonoma Round",
-      "time": "SAT R: <span class=\"hl\">22:00</span> • SUN R: <span class=\"hl\">19:00</span>",
-      "races": [
-       {
-        "label": "R1",
-        "time": "SAT: <span class=\"hl\">22:00</span>"
-       },
-       {
-        "label": "R2",
-        "time": "SUN: <span class=\"hl\">23:00</span>"
-       }
-      ],
+      "time": "RACE: <span class=\"hl\">22:00</span>",
       "track": "sonoma.svg",
       "results": [
        {
@@ -840,7 +830,7 @@
         "team": "JMF Motorsports"
        }
       ],
-      "date": "2026-03-29T19:00:00+02:00",
+      "date": "2026-03-28T22:00:00+01:00",
       "shortName": "SONOMA"
      },
      {
@@ -954,7 +944,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "ITM Taupō Super440",
-      "time": "FRI R: <span class=\"hl\">04:00</span> • SAT R: <span class=\"hl\">03:00</span> • SUN R: <span class=\"hl\">03:05</span>",
+      "time": "SAT R1 & R2: <span class=\"hl\">03:00</span>",
       "track": "taupo.svg",
       "results": [
        {
@@ -972,7 +962,7 @@
         "country": "NZ"
        }
       ],
-      "date": "2026-04-12T04:00:00+02:00",
+      "date": "2026-04-11T03:00:00+02:00",
       "shortName": "TAUPŌ"
      },
      {
@@ -2822,7 +2812,7 @@
      {
       "series": "indycar",
       "tag": "INDYCAR",
-      "title": "Road America (R1 & R2)",
+      "title": "Road America",
       "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "road-america.svg",
       "sub": [
@@ -2841,7 +2831,8 @@
        }
       ],
       "date": "2026-06-20T20:00:00+02:00",
-      "shortName": "ROAD AMERICA"
+      "shortName": "ROAD AMERICA",
+      "slug": "indycar-road-america-r1-and-r2"
      },
      {
       "series": "nascar",
@@ -3250,8 +3241,8 @@
      {
       "series": "indycar",
       "tag": "INDYCAR",
-      "title": "Mid-Ohio (R1 & R2)",
-      "time": "SAT + SUN: <span class=\"hl\">20:00</span>",
+      "title": "Mid-Ohio",
+      "time": "RACE: <span class=\"hl\">20:00</span>",
       "track": "midohio.svg",
       "sub": [
        {
@@ -3269,7 +3260,8 @@
        }
       ],
       "date": "2026-07-04T20:00:00+02:00",
-      "shortName": "MID-OHIO"
+      "shortName": "MID-OHIO",
+      "slug": "indycar-mid-ohio-r1-and-r2"
      },
      {
       "series": "nascar",
@@ -4489,7 +4481,7 @@
       "series": "gtwce",
       "tag": "GTWCE",
       "title": "Nürburgring Sprint",
-      "time": "R1: <span class=\"hl\">09:15</span> • R2: <span class=\"hl\">13:45</span>",
+      "time": "RACE: <span class=\"hl\">13:45</span>",
       "track": "nurburgring.svg",
       "date": "2026-08-30T13:45:00+02:00",
       "shortName": "NÜRBURGRING",
@@ -4510,7 +4502,7 @@
       "series": "gtwca",
       "tag": "GTWCA",
       "title": "Road America Round",
-      "time": "R1: <span class=\"hl\">16:00</span> • R2: <span class=\"hl\">19:30</span>",
+      "time": "RACE: <span class=\"hl\">19:30</span>",
       "track": "road-america.svg",
       "date": "2026-08-30T19:30:00+02:00",
       "shortName": "ROAD AMERICA",
@@ -4922,7 +4914,7 @@
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "AirTouch 500 at The Bend",
-      "time": "FRI R: <span class=\"hl\">06:30</span> • SAT R: <span class=\"hl\">06:30</span> • SUN R: <span class=\"hl\">06:30</span>",
+      "time": "RACE: <span class=\"hl\">06:30</span>",
       "track": "the-bend.svg",
       "date": "2026-09-13T06:30:00+02:00",
       "shortName": "THE BEND",

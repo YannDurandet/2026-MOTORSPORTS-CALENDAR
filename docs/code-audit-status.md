@@ -69,7 +69,8 @@ lists them.
       America and Mid-Ohio were single races despite "(R1 & R2)" in the title, Taupō
       lost Sunday to a cyclone (its race ran in Christchurch, hence 4 there), The Bend
       is one 500 km race, Gold Coast had two races, TCR's Asian rounds had three.
-      Those `time` strings were left alone (past events).
+      Those `time` strings were corrected the same day (IndyCar titles renamed with
+      their `slug` pinned).
 - [x] **F-091** 18 result rows were incomplete or the wrong shape for their series.
       Fixed 2026-12-10: missing co-drivers (ERC Andalusia, Scandinavia) and teams
       (PSC Spa, Budapest, NASCAR North Wilkesboro, TCR Korea R2) looked up; rally
