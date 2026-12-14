@@ -116,13 +116,22 @@ import NewsletterForm from './NewsletterForm.astro';
   .nl-banner :global(.nl-btn) {
     background: var(--cta-light-bg);
     border-color: var(--cta-light-bg);
-    border-left-color: var(--cta-light-line);
     color: var(--cta-light-fg);
+    position: relative;
+  }
+  /* Divider between field and button, inset top and bottom */
+  .nl-banner :global(.nl-btn)::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 28%;
+    bottom: 28%;
+    width: 1px;
+    background: var(--cta-light-line);
   }
   .nl-banner :global(.nl-btn:hover:not(:disabled)) {
     background: var(--cta-light-hover);
     border-color: var(--cta-light-hover);
-    border-left-color: var(--cta-light-line);
     color: var(--cta-light-fg);
   }
   .nl-banner :global(.nl-fine) { color: var(--text-muted); }
