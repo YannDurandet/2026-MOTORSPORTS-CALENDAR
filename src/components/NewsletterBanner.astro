@@ -106,17 +106,24 @@ import NewsletterForm from './NewsletterForm.astro';
     margin: 0;
     max-width: 48ch;
   }
-  /* ── Form on the photo: glassy field, outlined button, readable fine print ── */
+  /* ── Form on the photo: one white pill (field + button) so it stands out ── */
   .nl-banner :global(.nl-input) {
-    background: var(--glass-field);
-    border-color: var(--glass-line);
-    color: var(--text-strong);
+    background: var(--cta-light-bg);
+    border-color: var(--cta-light-bg);
+    color: var(--cta-light-fg);
   }
-  .nl-banner :global(.nl-input::placeholder) { color: var(--text-muted); }
+  .nl-banner :global(.nl-input::placeholder) { color: var(--cta-light-muted); }
   .nl-banner :global(.nl-btn) {
-    border-color: var(--glass-line);
-    color: var(--text-strong);
-    background: var(--glass-field);
+    background: var(--cta-light-bg);
+    border-color: var(--cta-light-bg);
+    border-left-color: var(--cta-light-line);
+    color: var(--cta-light-fg);
+  }
+  .nl-banner :global(.nl-btn:hover:not(:disabled)) {
+    background: var(--cta-light-hover);
+    border-color: var(--cta-light-hover);
+    border-left-color: var(--cta-light-line);
+    color: var(--cta-light-fg);
   }
   .nl-banner :global(.nl-fine) { color: var(--text-muted); }
 

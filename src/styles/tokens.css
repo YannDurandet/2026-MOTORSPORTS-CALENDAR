@@ -380,9 +380,12 @@
     --row-bg:           #0e141e;   /* bg/card         */
     --row-bg-open:      #131c2a;   /* bg/card-focused */
     --row-line:         #1a2231;   /* stroke/card     */
-    /* Form fields on dark photography (newsletter banner); dark-only areas */
-    --glass-field:      rgba(7, 11, 18, 0.45);
-    --glass-line:       rgba(255, 255, 255, 0.28);
+    /* White sign-up pill on dark photography (newsletter banner) */
+    --cta-light-bg:     #ffffff;
+    --cta-light-hover:  #e8edf4;
+    --cta-light-fg:     #070b12;
+    --cta-light-muted:  #566275;   /* placeholder, 5.9:1 on white */
+    --cta-light-line:   #d5dce6;   /* divider between field and button */
     --mask-fill:        #000;      /* opaque layer for CSS masks (colour is ignored) */
     /* Home event-row outline, lit from above: lighter top edge, darker bottom */
     --row-edge:         linear-gradient(to bottom, #263044, var(--row-line) 50%, #070b12);
