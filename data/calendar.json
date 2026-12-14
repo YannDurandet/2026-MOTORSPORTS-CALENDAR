@@ -1148,6 +1148,11 @@
       "title": "Andalusia Rally",
       "time": "FRI > SUN",
       "track": "spain-wrc.svg",
+      "venue": {
+       "name": "Andalusia Rally – Sierra Morena",
+       "city": "Córdoba",
+       "country": "ES"
+      },
       "results": [
        {
         "date": "2026-04-19",
@@ -2035,6 +2040,11 @@
       "title": "Royal Rally of Scandinavia",
       "time": "FRI > SUN",
       "track": "sweden-wrc.svg",
+      "venue": {
+       "name": "Royal Rally of Scandinavia",
+       "city": "Karlstad",
+       "country": "SE"
+      },
       "results": [
        {
         "date": "2026-05-24",
@@ -3136,6 +3146,11 @@
       "title": "Rally di Roma Capitale",
       "time": "FRI > SUN",
       "track": "italy-wrc.svg",
+      "venue": {
+       "name": "Rally di Roma Capitale",
+       "city": "Rome",
+       "country": "IT"
+      },
       "results": [
        {
         "winner": "Roberto Daprà",
@@ -6066,6 +6081,11 @@
       "title": "Rally Five Cities (Fafe, Finale)",
       "time": "FRI > SUN",
       "track": "portugal-wrc.svg",
+      "venue": {
+       "name": "Rally Six Cities North of Portugal",
+       "city": "Fafe",
+       "country": "PT"
+      },
       "date": "2026-10-25T14:00:00+01:00",
       "shortName": "FAFE",
       "results": [
@@ -7799,6 +7819,11 @@
       "title": "44th Andalusia Rally – Sierra Morena",
       "time": "FRI > SUN",
       "track": "spain-wrc.svg",
+      "venue": {
+       "name": "Andalusia Rally – Sierra Morena",
+       "city": "Córdoba",
+       "country": "ES"
+      },
       "date": "2027-04-25T14:00:00+02:00",
       "shortName": "ANDALUSIA"
      },
@@ -8187,6 +8212,11 @@
       "title": "Royal Rally of Scandinavia",
       "time": "FRI > SUN",
       "track": "sweden-wrc.svg",
+      "venue": {
+       "name": "Royal Rally of Scandinavia",
+       "city": "Karlstad",
+       "country": "SE"
+      },
       "date": "2027-05-23T14:00:00+02:00",
       "shortName": "SCANDINAVIA"
      },

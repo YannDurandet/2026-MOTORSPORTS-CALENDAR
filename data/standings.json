@@ -819,10 +819,10 @@
     },
     "manufacturers": {
       "label": "Manufacturers Championship",
-      "updatedAt": "2026-08-31",
+      "updatedAt": "2026-12-14",
       "roundsComplete": 17,
       "totalRounds": 17,
-      "note": "Honda: 7 wins, 11 poles · Chevrolet: 5 wins, 3 poles",
+      "note": "Honda: 10 wins, 13 poles · Chevrolet: 8 wins, 5 poles",
       "entries": [
         {
           "pos": 1,
@@ -5682,109 +5682,109 @@
   "sf": {
     "drivers": {
       "label": "Drivers Championship",
-      "updatedAt": "2026-10-24",
-      "roundsComplete": 10,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 12,
       "totalRounds": 12,
       "note": "Half-points awarded for qualifying top 3. Drivers listed without a championship position scored 0.",
       "entries": [
         {
           "pos": 1,
           "name": "Kakunoshin Ohta",
-          "points": 122
+          "points": 153
         },
         {
           "pos": 2,
           "name": "Ayumu Iwasa",
-          "points": 89.5
+          "points": 124.5
         },
         {
           "pos": 3,
           "name": "Igor Omura Fraga",
-          "points": 77
+          "points": 79
         },
         {
           "pos": 4,
           "name": "Nirei Fukuzumi",
-          "points": 63
+          "points": 73
         },
         {
           "pos": 5,
-          "name": "Zak O'Sullivan",
-          "points": 54
+          "name": "Tomoki Nojiri",
+          "points": 70.5
         },
         {
           "pos": 6,
           "name": "Tadasuke Makino",
-          "points": 46
+          "points": 60
         },
         {
           "pos": 7,
-          "name": "Sho Tsuboi",
-          "points": 43
+          "name": "Zak O'Sullivan",
+          "points": 54
         },
         {
           "pos": 8,
           "name": "Toshiki Oyu",
-          "points": 43
+          "points": 50
         },
         {
           "pos": 9,
           "name": "Sacha Fenestraz",
-          "points": 40.5
+          "points": 43.5
         },
         {
           "pos": 10,
-          "name": "Tomoki Nojiri",
-          "points": 34.5
+          "name": "Sho Tsuboi",
+          "points": 43
         },
         {
           "pos": 11,
-          "name": "Nobuharu Matsushita",
-          "points": 27
+          "name": "Sena Sakaguchi",
+          "points": 31
         },
         {
           "pos": 12,
-          "name": "Sena Sakaguchi",
+          "name": "Nobuharu Matsushita",
           "points": 27
         },
         {
           "pos": 13,
           "name": "Luke Browning",
-          "points": 20
+          "points": 24
         },
         {
           "pos": 14,
-          "name": "Ren Sato",
-          "points": 11.5
+          "name": "Kamui Kobayashi",
+          "points": 16
         },
         {
           "pos": 15,
           "name": "Syun Koide",
-          "points": 11
+          "points": 15
         },
         {
           "pos": 16,
+          "name": "Ren Sato",
+          "points": 12.5
+        },
+        {
+          "pos": 17,
           "name": "Charlie Wurz",
           "points": 9
         },
         {
-          "pos": 17,
+          "pos": 18,
           "name": "Rikuto Kobayashi",
           "points": 6
         },
         {
-          "pos": 18,
+          "pos": 19,
           "name": "Yuto Nomura",
           "points": 6
         },
         {
-          "pos": 19,
-          "name": "Kenta Yamashita",
-          "points": 5
-        },
-        {
           "pos": 20,
-          "name": "Kamui Kobayashi",
+          "name": "Kenta Yamashita",
           "points": 5
         },
         {
@@ -5815,6 +5815,11 @@
         {
           "pos": 26,
           "name": "Kazuhisa Urabe",
+          "points": 0
+        },
+        {
+          "pos": 27,
+          "name": "Tokiya Suzuki",
           "points": 0
         }
       ]
@@ -8219,45 +8224,45 @@
   "f1a": {
     "drivers": {
       "label": "Drivers Championship",
-      "updatedAt": "2026-11-04",
-      "roundsComplete": 5,
+      "updatedAt": "2026-12-14",
+      "roundsComplete": 6,
       "totalRounds": 6,
       "note": "WCD = Wild Card Driver (guest entry, ineligible for championship points).",
       "entries": [
         {
           "pos": 1,
           "name": "A. Palmowski",
-          "points": 172
+          "points": 209
         },
         {
           "pos": 2,
           "name": "N. Gademan",
-          "points": 119
+          "points": 134
         },
         {
           "pos": 3,
           "name": "E. Felbermayr",
-          "points": 113
+          "points": 125
         },
         {
           "pos": 4,
           "name": "A. Larsen",
-          "points": 76
+          "points": 104
         },
         {
           "pos": 5,
           "name": "P. Westcott",
-          "points": 76
+          "points": 82
         },
         {
           "pos": 6,
-          "name": "N. Granada",
-          "points": 58
+          "name": "M. Bruce",
+          "points": 59
         },
         {
           "pos": 7,
-          "name": "M. Bruce",
-          "points": 52
+          "name": "N. Granada",
+          "points": 59
         },
         {
           "pos": 8,
@@ -8272,65 +8277,70 @@
         {
           "pos": 10,
           "name": "M. Paatz",
-          "points": 35
+          "points": 37
         },
         {
           "pos": 11,
+          "name": "R. Ferreira",
+          "points": 30
+        },
+        {
+          "pos": 12,
           "name": "R. Robertson",
           "points": 28
         },
         {
-          "pos": 12,
-          "name": "R. Ferreira",
-          "points": 27
+          "pos": 13,
+          "name": "J. Jacquet",
+          "points": 26
         },
         {
-          "pos": 13,
+          "pos": 14,
           "name": "C. Bättig",
           "points": 22
         },
         {
-          "pos": 14,
+          "pos": 15,
           "name": "K. Countryman",
           "points": 14
         },
         {
-          "pos": 15,
-          "name": "J. Jacquet",
-          "points": 13
+          "pos": 16,
+          "name": "A. Dobson",
+          "points": 14
         },
         {
-          "pos": 16,
+          "pos": 17,
           "name": "E. Kosterman",
           "points": 12
         },
         {
-          "pos": 17,
-          "name": "A. Dobson",
-          "points": 8
-        },
-        {
           "pos": 18,
-          "name": "E. Stevens",
-          "points": 6
+          "name": "L. Fluxa Cross",
+          "points": 10
         },
         {
           "pos": 19,
+          "name": "E. Stevens",
+          "points": 10
+        },
+        {
+          "pos": 20,
           "name": "A. Fisher",
           "points": 0
         },
         {
-          "pos": 20,
+          "pos": 21,
           "name": "Z. Florescu",
           "points": 0
         },
         {
-          "pos": 21,
+          "pos": 22,
           "name": "A. Danielsson",
           "points": 0
         },
         {
-          "pos": 22,
+          "pos": 23,
           "name": "W. Shi",
           "points": 0
         }

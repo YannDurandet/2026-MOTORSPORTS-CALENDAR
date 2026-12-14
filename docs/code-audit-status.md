@@ -1,6 +1,6 @@
 # Code Audit Status
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-14_
 
 What is still open after the November 2026 code audit. The audit found 95
 issues (F-001 … F-095); 84 are fixed, in the same merge as this file. The full
@@ -36,15 +36,28 @@ lists them.
       rounds with no 2026 counterpart, e.g. Turkish GP, the NASCAR playoff rounds)
       plus the 3 in 2026; replace with `npm run times:prompt` / `times:apply` as
       real times are announced.
-- [ ] **F-021** five rally rounds show another rally's name and town: give them a
-      researched `venue` field.
+- [ ] **F-021** ERC rounds share a flag file with a WRC round, so they showed the
+      WRC rally's name and town. 2026-12-14: `venue` added to six rows from official
+      sources: Andalusia 2026 + 2027 (Córdoba, FIA calendar), Royal Rally of
+      Scandinavia 2026 + 2027 (Karlstad service park, ercroyalrally.com), Rally di Roma
+      Capitale 2026 (HQ at EUR, Rome, rallydiromacapitale.it), Portugal 2026 (HQ and
+      service park in Fafe, the rally's supplementary regulations). Still open, no
+      official base town yet: ERC 2027 "Rally Six Cities North of Portugal" (shows WRC
+      Portugal's Matosinhos) and ERC 2027 Rally d'Italia Sardegna (shows Alghero).
 - [x] **F-088 (data half)** two NASCAR events carry the result of a later race at
       the same track, so `/results` lists two races twice. Fixed 2026-11-19: the wrong
       rows were removed from 2026 "Atlanta Motor Speedway" (wk 08) and "Goodyear 400
       (Darlington)" (wk 12); the later events keep their own correct copies. The two
       events now show up in `npm run results:gaps` and need their real results.
 - [ ] **F-089** 24 raced events have a different number of results than the races
-      their row announces.
+      their row announces. 2026-12-14 rescan: most real gaps are missing races in a
+      multi-race weekend: F1 sprints (British, Dutch, Singapore), WorldSBK Superpole
+      races (Donington, Magny-Cours), GTWCE sprint R2 (Brands Hatch, Nürburgring),
+      GTWCA Sonoma and Road America, IndyCar Road America and Mid-Ohio R2, Supercars
+      (Sydney, Melbourne, Taupō, Perth, The Bend, Gold Coast), Formula E Tokyo and
+      London R2. Also check WorldSBK Portimão (3 results, `races` lists 2) and the TCR
+      Korea/Chengdu/Zhuzhou rows (3 results, `time` lists 2 races). Needs official
+      results per race; not done yet.
 - [x] **F-091** 18 result rows were incomplete or the wrong shape for their series.
       Fixed 2026-12-10: missing co-drivers (ERC Andalusia, Scandinavia) and teams
       (PSC Spa, Budapest, NASCAR North Wilkesboro, TCR Korea R2) looked up; rally
@@ -60,9 +73,15 @@ lists them.
 - [ ] **F-060** standings totals disagree with the calendar for six series, and two
       series have tables at different rounds. Totals fixed 2026-12-10: MotoGP 22/22,
       Supercup 8/8, ELMS 6/6, WorldSBK 12/12, DTM out of 8, F1 Academy after round 5
-      of 6 (Jeddah was cancelled). Still open: final tables for F1 Academy, Super
-      Formula, DTM manufacturers, GTWCA pro-am drivers and academy, IndyCar
-      manufacturers (`npm run standings:stale` lists them).
+      of 6 (Jeddah was cancelled). Final tables 2026-12-14: F1 Academy (f1academy.com),
+      IndyCar manufacturers (indycar.com: points were already final, wins/poles note
+      corrected to Honda 10/13, Chevrolet 8/5), Super Formula (built from the official
+      Rd 11 and Rd 12 classifications and qualifying; the top five match the
+      published ranking exactly). Still open: DTM manufacturers (dtm.com renders the
+      table with JS; Mercedes-AMG won, Porsche second) and GTWCA pro-am drivers and
+      academy (SRO standings page shows only 2027; Washington won pro-am, Yardley the
+      academy, so the current academy table, led by Sargent, is wrong too). Both need
+      a browser that runs the page, e.g. the one on Yann's Mac.
 - [x] Le Mans 2027: `time` said FRI › SAT; the race is 12–13 June 2027, now SAT › SUN (fixed 2026-12-09).
 - [x] WRC's blurb in `seriesContent.json` said "five continents"; the 2026 rallies
       span four (Europe, Africa, Asia, South America). Fixed 2026-11-19 (tagline +
