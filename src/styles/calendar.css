@@ -70,7 +70,7 @@
        --edge var), not a left border: a thick border on a rounded row bends
        into a crescent at the corners. */
     border: 0;
-    box-shadow: inset 0 0 0 1px var(--row-line);
+    box-shadow: inset 0 0 0 1px var(--row-line), var(--shadow-row);
     border-radius: var(--radius-xl);
     transition: background 0.14s ease;
 }
