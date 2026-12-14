@@ -208,8 +208,10 @@ if (existsSync(resolve(ROOT, 'data/trackTiming.json'))) {
     if (!existsSync(f)) { fail.push(`[trackTiming] ${slug}: no data/venues/${slug}.json`); continue; }
     const v = readJson(`data/venues/${slug}.json`);
     if (!v.circuits.some((x) => x.name === e.circuit)) fail.push(`[trackTiming] ${slug}: no circuit "${e.circuit}" in its venue plan`);
-    if (!pt(e.control) || !Array.isArray(e.sectors) || e.sectors.length !== 2 || !e.sectors.every(pt) || (e.speedTrap && !pt(e.speedTrap)))
-      fail.push(`[trackTiming] ${slug}: control, sectors (two points) and speedTrap must be [x, y] in metres`);
+    const sectorsOk = e.sectors == null || (Array.isArray(e.sectors) && e.sectors.length === 2 && e.sectors.every(pt));
+    const kmOk = e.sectorKm == null || (Array.isArray(e.sectorKm) && e.sectorKm.length === 3 && e.sectorKm.every((n) => n > 0));
+    if (!pt(e.control) || !sectorsOk || !kmOk || (e.sectors == null && e.sectorKm == null) || (e.speedTrap && !pt(e.speedTrap)))
+      fail.push(`[trackTiming] ${slug}: needs control [x, y], and sectors (two [x, y]) or sectorKm (three lengths); speedTrap is [x, y]`);
   }
 }
 
