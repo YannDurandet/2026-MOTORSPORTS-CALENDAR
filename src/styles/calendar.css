@@ -34,7 +34,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 12px 14px 12px 16px;
+    /* Inset from the card's sides so the separator line doesn't run edge to edge */
+    margin: 0 14px 0 16px;
+    padding: 12px 0;
     border-bottom: 1px solid var(--wk-line);
 }
 .cal-v2 .c-head {
@@ -50,38 +52,8 @@
 /* The bullet stays in the text (main.js parses the label) but reads as a gap. */
 .cal-v2 .wk-sep { color: transparent; }
 
-.focus-switch {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius-pill);
-    background: var(--row-bg);
-    overflow: hidden;
-}
-.focus-label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--text-chip-muted);
-    padding: 0 8px 0 10px;
-}
-.focus-btn {
-    min-width: 28px;
-    min-height: 24px;
-    border: 0;
-    border-left: 1px solid var(--control-line);
-    background: none;
-    color: var(--text-chip-muted);
-    font-size: var(--fs-xs);
-    cursor: pointer;
-}
-.focus-btn:hover { color: var(--btn-hover-fg); background-color: var(--btn-hover-bg); background-image: var(--btn-hover-wash); }
-.focus-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-
 .cal-v2 .c-body {
-    padding: 10px 12px 12px;
+    padding: 12px 12px 12px;
     gap: 6px;
 }
 

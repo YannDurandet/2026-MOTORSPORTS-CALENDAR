@@ -185,7 +185,7 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
         <legend>Category</legend>
       </fieldset>
       <details class="advanced-filters" id="advanced-filters">
-        <summary>Advanced: Toggle Specific Series</summary>
+        <summary>Advanced<span class="fb-long">: Toggle Specific Series</span></summary>
         <div class="advanced-series-grid" id="series-toggles"></div>
       </details>
       <div class="filter-active-bar" id="filter-active-bar">
@@ -200,7 +200,7 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
           aria-label="Subscribe to my motorsport calendar"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Subscribe to my calendar
+          Subscribe<span class="fb-long"> to my calendar</span>
         </button>
       </div>
     </div>
@@ -271,13 +271,6 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
                       ? <a class="week-anchor" href={`#${cardId}`} aria-label={`Link to ${week.label}`}><span class="wk-num">{week.label.split(' • ')[0]}</span><span class="wk-sep"> • </span><span class="wk-dates">{week.label.split(' • ')[1]}</span></a>
                       : week.label}
                   </div>
-                  {week.events.length > 1 && (
-                    <div class="focus-switch" role="group" aria-label={`Step through ${week.label} races`}>
-                      <span class="focus-label" aria-hidden="true">FOCUS</span>
-                      <button class="focus-btn" data-dir="-1" aria-label="Previous race">▲</button>
-                      <button class="focus-btn" data-dir="1" aria-label="Next race">▼</button>
-                    </div>
-                  )}
                 </div>
                 <div class="c-body">
                   {week.events.map((ev: any) => (

@@ -1110,26 +1110,33 @@ a {
 ========================================= */
 /* ---- Filter Bar ---- */
 .filter-bar {
+    /* Compact panel: each label sits on its chips' row, and Advanced and
+       Subscribe share the last row. */
     display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin: 24px 0;
-    padding: 18px 20px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 12px;
+    row-gap: 8px;
+    margin: 16px 0 12px;
+    padding: 10px 14px;
     background: var(--row-bg);
     border: 1px solid var(--row-line);
     border-radius: var(--radius-2xl);
 }
 
 .filter-group {
+    flex: 1 1 100%;
+    min-width: 0;          /* a fieldset is min-content wide by default */
     border: none;
     padding: 0;
     margin: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 }
 
+/* A floated legend is laid out as the first flex item, inline with the chips */
 .filter-group legend {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
@@ -1137,9 +1144,9 @@ a {
     color: var(--text-meta);
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    margin-bottom: 8px;
     float: left;
-    width: 100%;
+    min-width: 6.5em;
+    padding: 0;
 }
 
 .filter-btn {
@@ -1147,8 +1154,8 @@ a {
     font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
-    min-height: 30px;
-    padding: 5px 12px;
+    min-height: 24px;
+    padding: 2px 10px;
     border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
     background: transparent;
@@ -1200,7 +1207,7 @@ a {
 
 /* Region pill styling */
 .filter-region {
-    padding: 5px 12px;
+    padding: 2px 10px;
 }
 
 .filter-region.active {
@@ -1222,7 +1229,8 @@ a {
 
 /* Advanced filters accordion */
 .advanced-filters {
-    margin-top: 4px;
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .advanced-filters summary {
@@ -1234,7 +1242,9 @@ a {
     color: var(--text-muted);
     cursor: pointer;
     user-select: none;
-    padding: 6px 0;
+    display: flex;
+    align-items: center;
+    min-height: 28px;
     list-style: none;
 }
 
@@ -1258,7 +1268,28 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 10px 0 4px;
+    padding: 6px 0 2px;
+}
+
+/* Phones: each chip group is one row that scrolls sideways (the label
+   scrolls with it), and Advanced / Subscribe show their short labels. */
+@media (max-width: 600px) {
+    .filter-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        /* the row runs to the panel's right edge, with room for focus rings */
+        padding: 3px 14px 3px 2px;
+        margin: -3px -14px -3px -2px;
+        -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+        mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+    }
+    .filter-group::-webkit-scrollbar { display: none; }
+    .filter-group legend { min-width: 0; flex: 0 0 auto; margin-right: 4px; }
+    .filter-group .filter-btn { flex: 0 0 auto; white-space: nowrap; }
+    .filter-bar .fb-long { display: none; }
+    .filter-bar .cal-subscribe-trigger { font-size: var(--fs-xs); padding: 4px 12px; }
 }
 
 /* Individual series color overrides — use border/bg accent + white text for readability */
@@ -1476,7 +1507,7 @@ a {
 
 /* Past Events Accordion */
 .past-events-accordion {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .past-events-accordion summary {
@@ -1492,7 +1523,7 @@ a {
     background: var(--row-bg);
     border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
-    padding: 8px 16px;
+    padding: 4px 12px;
     cursor: pointer;
     text-decoration: none;
     transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
@@ -1588,7 +1619,7 @@ a {
 
 /* Personal iCal Subscribe */
 .cal-subscribe-bar {
-    margin-top: 12px;
+    margin-left: auto;
     display: flex;
     justify-content: flex-end;
 }
@@ -1597,6 +1628,10 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+}
+
+.filter-bar .cal-subscribe-trigger {
+    padding: 4px 12px;
 }
 
 .ical-link-row {
@@ -2217,6 +2252,9 @@ a {
 }
 
 .filter-active-bar.has-filters { display: flex; }
+
+/* In the filter panel it takes a row of its own, after Advanced + Subscribe */
+.filter-bar .filter-active-bar { order: 1; flex-basis: 100%; }
 
 .filter-active-label {
     font-family: var(--font-mono);
