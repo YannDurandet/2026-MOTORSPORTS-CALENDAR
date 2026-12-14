@@ -370,6 +370,15 @@
     --venue-s2:         #6b3fd4;
     --venue-s3:         #a66f00;
 
+    /* ── Rally stage map (RallyStages.astro) ──────────────────────────────
+     * Same pale ground as the venue map. One colour per rally day, each at
+     * least 3:1 on --venue-ground as a UI line; labels stay --venue-ink.    */
+    --stage-day-1:      #1556F2;
+    --stage-day-2:      #d9480f;
+    --stage-day-3:      #2b8a3e;
+    --stage-day-4:      #c2255c;
+    --stage-place:      #8b95a7;
+
     /* ── Monochrome white artwork ─────────────────────────────────────────
      * Nav/social icons and track maps are white-stroke files used as <img>,
      * so they can't take currentColor. Light theme inverts them.           */

@@ -1,0 +1,157 @@
+---
+import { projectRaw, unitsPerKm, mapCountryDetails } from '../lib/worldMap';
+// A rally's special stages on one plan: every stage as a line on the roads it
+// uses (traced on OpenStreetMap, data/rallies/{year}-{slug}.json), coloured by
+// day, with its SS numbers at the start and the service park. Static SVG; the
+// script only links the list and the map on hover/focus.
+interface Stage { ss: number[]; day: string; name: string; km: number; line: [number, number][] }
+interface Rally {
+  service?: { name: string; lat: number; lng: number };
+  places?: [string, number, number][];
+  stages: Stage[];
+}
+interface Props { rally: Rally; title?: string }
+const { rally } = Astro.props;
+
+const DAYS = ['WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const days = [...new Set(rally.stages.map((s) => s.day))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
+const DAY_NAME: Record<string, string> = { WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday' };
+
+// Drawn in the world map's projection, so the countries' outlines (sea,
+// borders) come straight from it.
+const all = rally.stages.flatMap((s) => s.line);
+if (rally.service) all.push([rally.service.lat, rally.service.lng]);
+for (const [, lat, lng] of rally.places ?? []) all.push([lat, lng]);
+const xy = ([lat, lng]: [number, number]) => projectRaw(lng, lat);
+const pts = all.map(xy);
+const c0 = all[0];
+const pad = 10 * unitsPerKm(c0[1], c0[0]);
+const x0 = Math.min(...pts.map((p) => p[0])) - pad, x1 = Math.max(...pts.map((p) => p[0])) + pad;
+const y0 = Math.min(...pts.map((p) => p[1])) - pad, y1 = Math.max(...pts.map((p) => p[1])) + pad;
+const W = x1 - x0, H = y1 - y0;
+const P = (ll: [number, number]) => { const [x, y] = xy(ll); return [+(x - x0).toFixed(4), +(y - y0).toFixed(4)]; };
+const details = mapCountryDetails();
+const lands = ['france', 'italy', 'monaco', 'switzerland', 'spain'].map((k) => details.get(k)).filter((d): d is string => !!d);
+const fs = Math.max(W, H) / 55;        // label size in km units
+const ssLabel = (s: Stage) => `SS${s.ss.join('/')}`;
+
+const stages = rally.stages.map((s, i) => {
+  const line = s.line.map(P);
+  return { ...s, i, d: 'M' + line.map((p) => p.join(',')).join('L'), start: line[0], end: line[line.length - 1], dayIdx: days.indexOf(s.day) + 1 };
+});
+const places = (rally.places ?? [])
+  .map(([name, lat, lng]) => ({ name, at: P([lat, lng]) }))
+  .filter((p) => p.at[0] > 0 && p.at[0] < W && p.at[1] > 0 && p.at[1] < H)
+  .filter((p) => !rally.service || Math.hypot(p.at[0] - P([rally.service.lat, rally.service.lng])[0], p.at[1] - P([rally.service.lat, rally.service.lng])[1]) > fs);
+const service = rally.service && { ...rally.service, at: P([rally.service.lat, rally.service.lng]) };
+const total = rally.stages.reduce((a, s) => a + s.km * s.ss.length, 0);
+const count = rally.stages.reduce((a, s) => a + s.ss.length, 0);
+---
+
+<section class="rs" data-rally-stages aria-labelledby="rs-h">
+  <div class="rs-head">
+    <h2 class="section-label" id="rs-h">STAGE MAP</h2>
+    <span class="rs-sum">{count} stages · {total.toFixed(2)} km</span>
+  </div>
+  <div class="rs-stage">
+    <svg class="rs-svg" viewBox={`0 0 ${W.toFixed(3)} ${H.toFixed(3)}`} role="img" aria-label={`Map of ${count} special stages`} style={`--rs-fs:${fs.toFixed(3)}px`}>
+      <rect class="rs-sea" x="0" y="0" width={W.toFixed(3)} height={H.toFixed(3)} />
+      <g transform={`translate(${(-x0).toFixed(4)} ${(-y0).toFixed(4)})`}>
+        {lands.map((d) => <path class="rs-land" d={d} />)}
+      </g>
+      {places.map((p) => (
+        <g class="rs-place">
+          <circle cx={p.at[0]} cy={p.at[1]} r={fs * 0.22} />
+          {p.at[0] > W * 0.85
+            ? <text x={p.at[0] - fs * 0.45} y={p.at[1] + fs * 0.35} text-anchor="end">{p.name}</text>
+            : <text x={p.at[0] + fs * 0.45} y={p.at[1] + fs * 0.35}>{p.name}</text>}
+        </g>
+      ))}
+      {stages.map((s) => <path class="rs-halo" d={s.d} data-stage={s.i} />)}
+      {stages.map((s) => <path class={`rs-line rs-d${s.dayIdx}`} d={s.d} data-stage={s.i}><title>{`${ssLabel(s)} ${s.name}, ${s.km.toFixed(2)} km`}</title></path>)}
+      {stages.map((s) => (
+        <g class={`rs-flag rs-d${s.dayIdx}`} data-stage={s.i}>
+          <rect x={s.end[0] - fs * 0.25} y={s.end[1] - fs * 0.25} width={fs * 0.5} height={fs * 0.5} class="rs-end" />
+          <rect x={s.start[0] - fs * 1.7} y={s.start[1] - fs * 1.9} width={fs * 3.4} height={fs * 1.25} rx={fs * 0.3} class="rs-badge" />
+          <circle cx={s.start[0]} cy={s.start[1]} r={fs * 0.3} class="rs-start" />
+          <text x={s.start[0]} y={s.start[1] - fs * 0.95} text-anchor="middle">{ssLabel(s)}</text>
+        </g>
+      ))}
+      {service && (
+        <g class="rs-service">
+          <rect x={service.at[0] - fs * 0.45} y={service.at[1] - fs * 0.45} width={fs * 0.9} height={fs * 0.9} rx={fs * 0.15} />
+          <text x={service.at[0] + fs * 0.75} y={service.at[1] + fs * 0.35}>{service.name}</text>
+        </g>
+      )}
+    </svg>
+  </div>
+  <ol class="rs-list">
+    {days.map((day, di) => (
+      <li class="rs-day">
+        <div class={`rs-day-h rs-d${di + 1}`}><span class="rs-swatch" aria-hidden="true"></span>{DAY_NAME[day] ?? day}</div>
+        <ul>
+          {stages.filter((s) => s.day === day).map((s) => (
+            <li><button type="button" class="rs-item" data-stage={s.i}><span class="rs-ss">{ssLabel(s)}</span><span class="rs-name">{s.name}</span><span class="rs-km">{s.km.toFixed(2)} km</span></button></li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ol>
+  <p class="rs-credit">Stage roads traced on <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a> from the organiser's stage maps. Lines are approximate.</p>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-rally-stages]')) {
+    const set = (i: string | null) => {
+      root.classList.toggle('rs-focus', i !== null);
+      for (const el of root.querySelectorAll<SVGElement | HTMLElement>('[data-stage]')) el.classList.toggle('is-on', el.dataset.stage === i);
+    };
+    for (const el of root.querySelectorAll<HTMLElement>('.rs-item, .rs-line')) {
+      const i = el.getAttribute('data-stage');
+      el.addEventListener('mouseenter', () => set(i));
+      el.addEventListener('mouseleave', () => set(null));
+      el.addEventListener('focus', () => set(i));
+      el.addEventListener('blur', () => set(null));
+    }
+  }
+</script>
+
+<style>
+  .rs { margin-top: 1.5rem; }
+  .rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+  .rs-head .section-label { margin: 0; }
+  .rs-sum { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
+  .rs-stage { border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line-subtle); background: var(--venue-ground); }
+  .rs-svg { display: block; width: 100%; height: auto; font-family: var(--font-mono); }
+  .rs-sea { fill: var(--venue-water); }
+  .rs-land { fill: var(--venue-ground); stroke: var(--map-border); stroke-width: calc(var(--rs-fs) * 0.12); }
+  .rs-place circle { fill: var(--stage-place); }
+  .rs-place text { fill: var(--venue-ink); font-size: calc(var(--rs-fs) * 0.85); opacity: 0.75; }
+  .rs-halo, .rs-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .rs-halo { stroke: var(--venue-halo); stroke-width: calc(var(--rs-fs) * 0.55); }
+  .rs-line { stroke-width: calc(var(--rs-fs) * 0.34); cursor: pointer; }
+  .rs-d1 { --rs-c: var(--stage-day-1); }
+  .rs-d2 { --rs-c: var(--stage-day-2); }
+  .rs-d3 { --rs-c: var(--stage-day-3); }
+  .rs-d4 { --rs-c: var(--stage-day-4); }
+  .rs-line { stroke: var(--rs-c); }
+  .rs-badge { fill: var(--rs-c); }
+  .rs-start { fill: var(--venue-halo); stroke: var(--rs-c); stroke-width: calc(var(--rs-fs) * 0.15); }
+  .rs-end { fill: var(--venue-ink); }
+  .rs-flag text { fill: var(--venue-halo); font-size: calc(var(--rs-fs) * 0.8); font-weight: 700; }
+  .rs-service rect { fill: var(--venue-ink); }
+  .rs-service text { fill: var(--venue-ink); font-size: calc(var(--rs-fs) * 0.9); font-weight: 700; }
+  .rs-focus .rs-line:not(.is-on), .rs-focus .rs-flag:not(.is-on) { opacity: 0.25; }
+  .rs-line.is-on { stroke-width: calc(var(--rs-fs) * 0.45); }
+  .rs-list { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.9rem; }
+  .rs-list ul { list-style: none; margin: 0; padding: 0; }
+  .rs-day-h { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.3rem; }
+  .rs-swatch { width: 0.9rem; height: 0.25rem; border-radius: var(--radius-sm); background: var(--rs-c); }
+  .rs-item { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 4.6rem 1fr auto; gap: 0.5rem; width: 100%; padding: 0.3rem 0.4rem; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-sm); color: var(--text-strong); }
+  .rs-item:hover, .rs-item.is-on { background: var(--surface-raised); }
+  .rs-item:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+  .rs-ss, .rs-km { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); align-self: center; }
+  .rs-credit { margin: 0.6rem 0 0; font-size: var(--fs-xs); color: var(--text-meta); }
+  .rs-credit a { color: inherit; }
+  @media (prefers-reduced-motion: no-preference) { .rs-line, .rs-flag { transition: opacity 0.15s; } }
+</style>

@@ -201,6 +201,11 @@ export function unitsPerKm(lng: number, lat: number): number {
   return Number(Math.sqrt(ux * uy).toPrecision(5));
 }
 
+/** [x, y] in the map's viewBox, unrounded: for drawings at road scale (rally stages). */
+export function projectRaw(lng: number, lat: number): [number, number] {
+  return rawPoint(lng, lat);
+}
+
 function rawPoint(lng: number, lat: number): [number, number] {
   built ??= build();
   return built.projection([lng, lat]) ?? [0, 0];

@@ -18,6 +18,7 @@ import Footer from '../../../components/Footer.astro';
 import GettingThereCard from '../../../components/GettingThereCard.astro';
 import TripPlannerCard from '../../../components/TripPlannerCard.astro';
 import NewsletterForm from '../../../components/NewsletterForm.astro';
+import RallyStages from '../../../components/RallyStages.astro';
 
 import tracksData from '../../../../data/tracks.json';
 import bigEvents from '../../../../data/nextBigThing.json';
@@ -66,6 +67,9 @@ const venue = venueFor(ev);
 // Rallies have a base town and stages, not a circuit; their venues carry ISO
 // country codes (rallyLocations / inline venue), so spell those out.
 const isRally = ev.series === 'wrc' || ev.series === 'erc';
+// Special stages traced on OSM roads, where we have them (data/rallies/{year}-{slug}.json).
+const rallyFiles = import.meta.glob('../../../../data/rallies/*.json', { eager: true, import: 'default' }) as Record<string, any>;
+const rally = isRally ? rallyFiles[`../../../../data/rallies/${ev.year}-${ev.slug}.json`] : undefined;
 const venueCountry = venue ? (venue.country.length === 2 ? countryName(venue.country) : venue.country) : '';
 
 const series = (seriesContentData as any[]).find(s => s.slug === ev.series);
@@ -369,6 +373,8 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
           <h2 class="section-label" id="ev-overview-h">OVERVIEW</h2>
           <p>{overview.join(' ')}</p>
         </section>
+
+        {rally && <RallyStages rally={rally} />}
 
         <section class="ev-block" aria-labelledby="ev-sessions-h">
           <h2 class="section-label" id="ev-sessions-h">SESSION TIMES · PARIS (CET/CEST)</h2>
