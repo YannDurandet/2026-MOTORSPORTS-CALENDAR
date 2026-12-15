@@ -3,6 +3,7 @@ import logoRaw from '../assets/dord-logo.svg?raw';
 import { EVENT_YEARS } from '../lib/events';
 import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
 import { KOFI_URL } from '../lib/support';
+import SupportCard from './SupportCard.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const logo = logoRaw
   .replace('<svg ', '<svg class="footer--logo-svg" aria-hidden="true" focusable="false" ')
@@ -10,6 +11,7 @@ const logo = logoRaw
   .replace('fill="#F5F5F5"', 'fill="currentColor"');
 const year = new Date().getFullYear();
 ---
+<SupportCard />
 <footer>
   <picture class="footer--bg">
     <source media="(min-width: 768px)" srcset={`${base}/assets/brand/footer-bg--large.webp`} width="1800" height="450" />

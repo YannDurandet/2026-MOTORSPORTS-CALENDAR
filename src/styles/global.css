@@ -3070,7 +3070,8 @@ a {
 .gt-value,
 .legal-page p,
 .legal-page li,
-.feeds-intro {
+.feeds-intro,
+.support-card--body {
     max-width: var(--w-prose);
 }
 
