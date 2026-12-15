@@ -2,6 +2,8 @@
 import logoRaw from '../assets/dord-logo.svg?raw';
 import { EVENT_YEARS } from '../lib/events';
 import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
+import { KOFI_URL } from '../lib/support';
+import SupportCard from './SupportCard.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const logo = logoRaw
   .replace('<svg ', '<svg class="footer--logo-svg" aria-hidden="true" focusable="false" ')
@@ -9,6 +11,7 @@ const logo = logoRaw
   .replace('fill="#F5F5F5"', 'fill="currentColor"');
 const year = new Date().getFullYear();
 ---
+<SupportCard />
 <footer>
   <picture class="footer--bg">
     <source media="(min-width: 768px)" srcset={`${base}/assets/brand/footer-bg--large.webp`} width="1800" height="450" />
@@ -29,6 +32,14 @@ const year = new Date().getFullYear();
             <a href="https://www.instagram.com/dord.racing/" class="footer--link" target="_blank" rel="noopener">Instagram @dord.racing</a>
           </div>
         </div>
+        {KOFI_URL && (
+          <div class="footer--social-group">
+            <div class="footer--social-label">Support DORD</div>
+            <div class="footer--socials">
+              <a href={KOFI_URL} class="footer--link" target="_blank" rel="noopener">Buy us a coffee on Ko-fi</a>
+            </div>
+          </div>
+        )}
         <div class="footer--byline">
           <div class="footer--byline-label">Designed &amp; Built by</div>
           <a href="https://durandet.studio" class="footer--byline-link" target="_blank" rel="noopener">Durandet Studio</a>
