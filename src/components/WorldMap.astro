@@ -250,28 +250,73 @@ const projected = pins
     const NS = 'http://www.w3.org/2000/svg';
     const drawn = new Map<string, SVGGElement | null>();
     const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
-    // A venue OSM maps (data/venues/) is drawn from its real geometry instead:
-    // metres from the pin, so it lands where the circuit really is.
+    // A venue OSM maps (data/venues/) is drawn from its real geometry instead,
+    // with its whole plan around the lap (the same layers as the track page's
+    // VenueMap): metres from the pin, so it lands where the circuit really is.
+    type Ln = number[][][];
+    type VenueJson = {
+      circuits: { lap: Ln; pit: Ln; start: { a: number[]; b: number[] } | null; corners: { name: string; at: number[] }[] }[];
+      plan?: { water: Ln; land: Ln; parking: Ln; runoff: Ln; buildings: Ln; stands: { name: string | null; ring: number[][] }[]; track: Ln; pitLanes: Ln };
+    };
     const drawVenue = (p: SVGAElement, key: string) => {
-      fetch(p.dataset.venue!).then(r => r.json() as Promise<{ circuits: { lap: number[][][]; pit: number[][][] }[] }>).then(j => {
+      fetch(p.dataset.venue!).then(r => r.json() as Promise<VenueJson>).then(j => {
         const c = j.circuits[Number(p.dataset.circuit) || 0];
         const g = document.createElementNS(NS, 'g');
         g.setAttribute('class', 'wm-track wm-real');
         g.dataset.key = key;
         const inner = document.createElementNS(NS, 'g');
-        const d = (lines: number[][][]) => lines.map(l => `M${l.map(q => q.join(' ')).join('L')}`).join('');
-        const lap = document.createElementNS(NS, 'path');
-        lap.setAttribute('d', d(c.lap));
-        inner.appendChild(lap);
-        if (c.pit.length) {
-          const pit = document.createElementNS(NS, 'path');
-          pit.setAttribute('d', d(c.pit));
-          pit.setAttribute('class', 'wm-pit');
-          inner.appendChild(pit);
+        const line = (lines: Ln) => lines.map(l => `M${l.map(q => q.join(' ')).join('L')}`).join('');
+        const ring = (rings: Ln) => rings.map(r => `M${r.map(q => q.join(' ')).join('L')}Z`).join('');
+        const add = (d: string, cls: string, title?: string) => {
+          if (!d) return;
+          const el = document.createElementNS(NS, 'path');
+          el.setAttribute('d', d);
+          el.setAttribute('class', cls);
+          if (title) {
+            const t = document.createElementNS(NS, 'title');
+            t.textContent = title;
+            el.appendChild(t);
+          }
+          inner.appendChild(el);
+        };
+        const plan = j.plan;
+        if (plan) {
+          add(ring(plan.water), 'wm-v-water');
+          add(ring(plan.land), 'wm-v-land');
+          add(ring(plan.parking), 'wm-v-parking');
+          add(ring(plan.runoff), 'wm-v-runoff');
+          add(ring(plan.buildings), 'wm-v-building');
+          for (const s of plan.stands) add(ring([s.ring]), 'wm-v-stand', s.name ? `${s.name} grandstand` : 'Grandstand');
+          add(line(plan.track), 'wm-v-alt');
+          add(line(plan.pitLanes), 'wm-pit');
+        }
+        add(line(c.lap), 'wm-v-halo');
+        add(line(c.lap), 'wm-v-lap');
+        add(line(c.pit), 'wm-pit');
+        if (c.start) {
+          add(line([[c.start.a, c.start.b]]), 'wm-v-start-a');
+          add(line([[c.start.a, c.start.b]]), 'wm-v-start-b');
         }
         g.appendChild(inner);
+        // Corner names: in map units, outside the metre scale, so they keep
+        // their size on screen like the pins' names.
+        const x = Number(p.dataset.x), y = Number(p.dataset.y), m = Number(p.dataset.ukm) / 1000;
+        for (const k of c.corners ?? []) {
+          const at = document.createElementNS(NS, 'g');
+          at.setAttribute('transform', `translate(${x + k.at[0] * m} ${y + k.at[1] * m})`);
+          const lbl = document.createElementNS(NS, 'g');
+          lbl.setAttribute('class', 'wm-v-lbl');
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('dy', '-0.9em');
+          t.setAttribute('font-size', '6');
+          t.textContent = k.name;
+          lbl.appendChild(t);
+          at.appendChild(lbl);
+          g.appendChild(at);
+        }
         trackLayer.appendChild(g);
-        inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) scale(${Number(p.dataset.ukm) / 1000})`);
+        inner.setAttribute('transform', `translate(${x} ${y}) scale(${m})`);
         drawn.set(key, g);
         placeTracks();
       }).catch(() => drawn.delete(key));
@@ -317,6 +362,7 @@ const projected = pins
         p.classList.toggle('wm-drawn', show);
         drawn.get(p.dataset.key!)?.classList.toggle('wm-shown', show);
       }
+      svg.classList.toggle('wm-close', [...drawn.values()].some(g => g?.classList.contains('wm-real') && g.classList.contains('wm-shown')));
     };
     const settle = () => { loadDetail(); placeTracks(); };
     const apply = (v: typeof view) => {
@@ -548,7 +594,6 @@ const projected = pins
     /* Controls on the left, clear of anything docked on the right edge. */
     .wm .wm-controls { top: 0.5rem; left: 0.5rem; right: auto; gap: 0.3rem; }
     .wm .wm-btn { min-width: 2.4rem; height: 2.4rem; padding: 0 0.5rem; }
-    .wm-credit a { color: inherit; }
     /* Full-screen map: edge to edge, as tall as the screen minus a strip
        to scroll the page by (the map itself takes every touch). */
     .wm--fill .wm-stage {
@@ -593,6 +638,8 @@ const projected = pins
   .wm-has:hover, .wm-labelled .wm-has:hover { fill: var(--map-land-hover); }
   .wm-labelled .wm-has:hover { fill: var(--map-land-active); }
   .wm-has.wm-active, .wm-labelled .wm-has.wm-active { fill: var(--map-land-active); }
+  /* Zoomed onto a venue plan: plain land, so the plan's colours read. */
+  .wm-close .wm-has, .wm-close .wm-has:hover, .wm-close .wm-has.wm-active { fill: var(--map-land); }
   .wm-has:focus-visible {
     outline: none;
     stroke: var(--map-pin);
@@ -659,6 +706,30 @@ const projected = pins
     vector-effect: non-scaling-stroke;
   }
   .wm-tracks :global(.wm-track path.wm-pit) { stroke-width: 2; stroke-dasharray: 4 3; }
+  /* A venue OSM maps: its plan, in the track page's venue colours. */
+  .wm-tracks :global(.wm-real path[class^='wm-v-']) { stroke: none; }
+  .wm-tracks :global(.wm-real .wm-v-water) { fill: var(--map-water); }
+  .wm-tracks :global(.wm-real .wm-v-land) { fill: var(--map-land); }
+  .wm-tracks :global(.wm-real .wm-v-parking) { fill: var(--venue-parking); }
+  .wm-tracks :global(.wm-real .wm-v-runoff) { fill: var(--venue-runoff); }
+  .wm-tracks :global(.wm-real .wm-v-building) { fill: var(--venue-building); }
+  .wm-tracks :global(.wm-real path.wm-v-stand) { fill: var(--venue-stand); stroke: var(--venue-stand-line); stroke-width: 1; }
+  .wm-tracks :global(.wm-real path.wm-v-alt) { fill: none; stroke: var(--venue-track-alt); stroke-width: 3; }
+  .wm-tracks :global(.wm-real path.wm-v-halo) { fill: none; stroke: var(--venue-halo); stroke-width: 7; }
+  .wm-tracks :global(.wm-real path.wm-v-lap) { fill: none; stroke: var(--venue-track); stroke-width: 4; }
+  .wm-tracks :global(.wm-real path.wm-pit) { stroke: var(--venue-pit); }
+  .wm-tracks :global(.wm-real path.wm-v-start-a) { fill: none; stroke: var(--venue-halo); stroke-width: 3; stroke-linecap: butt; }
+  .wm-tracks :global(.wm-real path.wm-v-start-b) { fill: none; stroke: var(--venue-ink); stroke-width: 3; stroke-dasharray: 1.5 1.5; stroke-linecap: butt; }
+  .wm-tracks :global(.wm-v-lbl) { transform: scale(var(--wm-s)); pointer-events: none; }
+  .wm-tracks :global(.wm-v-lbl text) {
+    fill: var(--venue-ink);
+    stroke: var(--venue-halo);
+    stroke-width: 2.5;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
   .wm-pin.wm-selected .wm-dot circle { fill: var(--map-pin-ring); stroke: var(--map-pin); stroke-width: 2.5; }
 
   .wm-controls {
@@ -693,8 +764,13 @@ const projected = pins
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    color: var(--map-pin-ring);
+    /* On a chip: the map under it can be ocean or white land (venue plans). */
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
+    background: var(--map-land);
+    color: var(--venue-ink);
   }
+  .wm-credit a { color: var(--venue-pit); }
 
   .wm-panel {
     background: var(--card-bg);
