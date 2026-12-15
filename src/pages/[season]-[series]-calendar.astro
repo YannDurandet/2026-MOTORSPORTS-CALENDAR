@@ -1,0 +1,363 @@
+---
+/**
+ * /{season}-{series}-calendar — e.g. /2027-f1-calendar, /2027-motogp-calendar,
+ * /2027-wec-calendar. Landing pages for "{season} {series} calendar /
+ * schedule / calendar download" searches: every round in one table with the
+ * race start once it is official (TBC otherwise), the pre-season dates, a
+ * one-click calendar feed and a short FAQ built from the data.
+ *
+ * Which pages exist: src/lib/landing.ts (data/landingPages.json). They are
+ * permanent, and each is its own canonical URL. The full season page
+ * (/series/{slug}/{season}) and the hub stay as they are; the two link to
+ * each other.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Banner from '../components/Banner.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import CalendarSubscribe from '../components/CalendarSubscribe.astro';
+import FoundingSponsor from '../components/FoundingSponsor.astro';
+
+import seriesContent from '../../data/seriesContent.json';
+import { eventRange, type CalendarEvent } from '../lib/events';
+import { landingCalendars, raceStart } from '../lib/landing';
+import { seasonRounds, seriesSeasonPath } from '../lib/seriesSeasons';
+import { seriesShort } from '../lib/seriesShort';
+import { venueFor } from '../lib/venues';
+import { preseasonItems, preseasonVenue, trackerPath, KIND_LABEL } from '../lib/preseason';
+import { ogPath } from '../lib/ogPaths';
+import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
+import { jsonForScript } from '../lib/jsonForScript';
+
+export function getStaticPaths() {
+  return landingCalendars().map(({ series, season }) => ({ params: { season: String(season), series } }));
+}
+
+const slug = Astro.params.series!;
+const season = Number(Astro.params.season);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const SITE = 'https://dord.racing';
+
+const series = (seriesContent as any[]).find(s => s.slug === slug)!;
+const short = seriesShort(slug, series.name);
+const rounds = seasonRounds(slug, season);
+const n = rounds.length;
+const first = rounds[0];
+const last = rounds[n - 1];
+const sprints = rounds.filter(r => r.hasSprint).length;
+const starts = rounds.map(raceStart);
+const officialTimes = starts.filter(s => s.official).length;
+const preseason = preseasonItems(season, slug);
+const tracker = trackerPath(season);
+const seasonPage = seriesSeasonPath(slug, season);
+
+const ownPath = `/${season}-${slug}-calendar`;
+const ownUrl = `${SITE}${ownPath}`;
+
+const pageTitle = fitTitle([
+  `${short} ${season} Calendar: All ${n} Races, Dates & Times | DORD`,
+  `${short} ${season} Calendar & Schedule: ${n} Races | DORD`,
+  `${short} ${season} Calendar & Schedule | DORD`,
+  `${short} ${season} Calendar | DORD`,
+]);
+const description = `The full ${season} ${series.name} calendar: all ${n} rounds from ${eventRange(first)} to ${eventRange(last)}, `
+  + `with circuits, race start times as soon as they are official, and a free calendar download for Apple, Google and Outlook.`;
+
+const iso = (d: string) => d.slice(0, 10);
+const startDate = (ev: CalendarEvent, official: boolean) => official && !ev.start ? ev.date : (ev.start ?? iso(ev.date));
+const endDate = (ev: CalendarEvent, official: boolean) => ev.end ?? (official ? ev.date : iso(ev.date));
+
+const placeOf = (ev: CalendarEvent) => {
+  const v = venueFor(ev);
+  return v ? {
+    '@type': 'Place',
+    name: v.name,
+    address: { '@type': 'PostalAddress', addressLocality: v.city, addressCountry: v.country },
+  } : undefined;
+};
+
+// EventSeries with every round as a SportsEvent. A round's start carries a
+// time only once the race start is official; otherwise it is a date.
+const eventSeries = {
+  '@context': 'https://schema.org',
+  '@type': 'EventSeries',
+  name: `${series.name} ${season} season`,
+  url: ownUrl,
+  description,
+  startDate: first.start ?? iso(first.date),
+  endDate: last.end ?? iso(last.date),
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  eventStatus: 'https://schema.org/EventScheduled',
+  subEvent: rounds.map((ev, i) => ({
+    '@type': 'SportsEvent',
+    name: `${ev.title} ${season}`,
+    url: `${SITE}${ev.path}`,
+    startDate: startDate(ev, starts[i].official),
+    endDate: endDate(ev, starts[i].official),
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    sport: 'Motorsport',
+    location: placeOf(ev),
+    image: ogPath(`events/${ev.year}/${ev.slug}`),
+  })),
+};
+
+// FAQ: every answer is computed from the calendar, so it can't go stale.
+const firstVenue = venueFor(first);
+const lastVenue = venueFor(last);
+const firstTest = preseason.find(p => p.kind === 'test');
+const firstTestVenue = firstTest ? preseasonVenue(firstTest) : null;
+const faq: { q: string; a: string }[] = [
+  {
+    q: `When does the ${season} ${short} season start?`,
+    a: `The ${season} ${series.name} season starts with the ${first.title}${firstVenue ? ` at ${firstVenue.name}` : ''}, ${eventRange(first)}.`
+      + (firstTest && firstTestVenue ? ` Before that, the ${firstTest.title} runs at ${firstTestVenue.name}, ${eventRange({ weekLabel: '', start: firstTest.start, end: firstTest.end })}.` : ''),
+  },
+  {
+    q: `How many races are on the ${season} ${short} calendar?`,
+    a: `${n} rounds${sprints ? `, ${sprints} of them sprint weekends` : ''}. The last one is the ${last.title}${lastVenue ? ` at ${lastVenue.name}` : ''}, ${eventRange(last)}.`,
+  },
+  {
+    q: `Are the ${season} ${short} race start times confirmed?`,
+    a: officialTimes === n
+      ? `Yes, ${series.name} has published the start time of every ${season} race. The table shows them in Paris time and at the circuit.`
+      : officialTimes === 0
+        ? `Not yet. ${series.name} has not published ${season} start times, so every race reads TBC here until it does. Subscribe to the calendar and the times appear by themselves.`
+        : `${officialTimes} of the ${n} race start times are official. The others read TBC until ${series.name} publishes them; a subscribed calendar picks them up by itself.`,
+  },
+  {
+    q: `Can I download the ${season} ${short} calendar?`,
+    a: `Yes, free and without an account. Add it to Apple Calendar, Google Calendar or Outlook with one tap, or download the .ics file. The subscribed feed shows every session in your own time zone and updates when a race moves.`,
+  },
+];
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+const breadcrumb = breadcrumbJsonLd([series.name, `/series/${slug}`], [`${season} Calendar`, ownPath]);
+
+// Other landing calendars of the same season, for the links at the bottom.
+const siblings = landingCalendars().filter(p => p.season === season && p.series !== slug)
+  .map(p => ({ href: `/${p.season}-${p.series}-calendar`, label: `${seriesShort(p.series)} ${p.season} calendar` }));
+---
+<BaseLayout title={pageTitle} description={description} canonicalUrl={ownUrl} ogImage={ogPath(`series/${slug}/${season}`)}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumb)} />
+    <script type="application/ld+json" set:html={jsonForScript(eventSeries)} />
+    <script type="application/ld+json" set:html={jsonForScript(faqLd)} />
+  </Fragment>
+
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1>{short} {season}<br><span class="h1-sub">Calendar &amp; Schedule</span></h1>
+      <p class="header--page-desc">{series.name} · {n} rounds · {eventRange(first)} – {eventRange(last)}{sprints ? ` · ${sprints} sprints` : ''}</p>
+      <Nav activePage="series" />
+    </div>
+  </header>
+  <FoundingSponsor placement={`${slug}-calendar`} />
+
+  <main id="main-content" class="main-section main-section--content">
+    <CalendarSubscribe
+      series={[slug]}
+      name={short}
+      heading={`Add the ${short} ${season} calendar`}
+      intro={`Every ${short} session in your calendar app, at your local time. Start times fill in as ${series.name} confirms them.`}
+    />
+
+    <section class="series-section" aria-labelledby="lc-rounds">
+      <h2 class="series-section-title" id="lc-rounds">{season} race calendar</h2>
+      <p class="lc-note">
+        Race start in Paris time (CET/CEST) and at the circuit.
+        {officialTimes < n && <>TBC means {series.name} hasn't published it yet: we only show official times.</>}
+      </p>
+      <div class="lc-table-wrap">
+        <table class="lc-table">
+          <caption class="sr-only">{series.name} {season} calendar: {n} rounds</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rd</th>
+              <th scope="col">Dates</th>
+              <th scope="col">Race</th>
+              <th scope="col">Circuit</th>
+              <th scope="col">Race start</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rounds.map((ev, i) => {
+              const v = venueFor(ev);
+              const s = starts[i];
+              return (
+                <tr>
+                  <td class="lc-rd">{String(i + 1).padStart(2, '0')}</td>
+                  <td class="lc-date">{eventRange(ev)}</td>
+                  <th scope="row" class="lc-race">
+                    <a href={`${base}${ev.path}`}>{ev.title}</a>
+                    {ev.hasSprint && <span class="lc-chip">SPRINT</span>}
+                  </th>
+                  <td class="lc-venue">
+                    {v ? (v.trackSlug ? <a href={`${base}/tracks/${v.trackSlug}`}>{v.name}</a> : v.name) : 'TBC'}
+                    {v?.country && <span class="lc-country">{v.country}</span>}
+                  </td>
+                  <td class="lc-time">
+                    {s.official
+                      ? <><span class="lc-paris">{s.parisDay.split(' ')[0]} {s.parisTime} Paris</span>{s.localTime && <span class="lc-local">{s.localTime} local</span>}</>
+                      : <span class="lc-tbc">TBC</span>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {preseason.length > 0 && (
+      <section class="series-section" aria-labelledby="lc-pre">
+        <h2 class="series-section-title" id="lc-pre">Before the season</h2>
+        <ul class="lc-pre">
+          {preseason.map(p => {
+            const v = preseasonVenue(p);
+            return (
+              <li>
+                <span class="lc-chip">{KIND_LABEL[p.kind]}</span>
+                <span class="lc-date">{eventRange({ weekLabel: '', start: p.start, end: p.end })}</span>
+                <span class="lc-pre-title">
+                  {p.event ? <a href={`${base}/events/${p.event}`}>{p.title}</a> : p.title}
+                  {v && <span class="lc-country"> · {v.name}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {tracker && <p class="lc-note"><a href={`${base}${tracker}`}>Every test and launch date, all series →</a></p>}
+      </section>
+    )}
+
+    <section class="series-section" aria-labelledby="lc-faq">
+      <h2 class="series-section-title" id="lc-faq">{short} {season} calendar: questions</h2>
+      <dl class="lc-faq">
+        {faq.map(f => (<><dt>{f.q}</dt><dd>{f.a}</dd></>))}
+      </dl>
+    </section>
+
+    <nav class="lc-more" aria-label="More calendars">
+      <a href={`${base}${seasonPage}`}>{short} {season}: map, standings and season notes →</a>
+      {siblings.map(s => <a href={`${base}${s.href}`}>{s.label} →</a>)}
+      <a href={`${base}/events/${season}`}>All {season} events across every series →</a>
+      <a href={`${base}/calendars`}>Every calendar feed →</a>
+    </nav>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .lc-note {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .lc-note a, .lc-faq a { color: var(--accent-bright); }
+  .lc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--row-line);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+  }
+  .lc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .lc-table th, .lc-table td {
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-top: 1px solid var(--row-line);
+  }
+  .lc-table thead th {
+    border-top: 0;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+  }
+  .lc-rd { color: var(--text-meta); }
+  .lc-date { color: var(--text-secondary); white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-sm); }
+  .lc-race { font-weight: 700; }
+  .lc-race a, .lc-venue a, .lc-pre a { color: var(--text-strong); text-decoration: none; }
+  .lc-race a:hover, .lc-venue a:hover, .lc-pre a:hover { text-decoration: underline; }
+  .lc-race a:focus-visible, .lc-venue a:focus-visible, .lc-pre a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .lc-venue { color: var(--text-soft); }
+  .lc-country { display: block; color: var(--text-meta); font-size: var(--fs-xs); }
+  .lc-pre .lc-country { display: inline; }
+  .lc-time { white-space: nowrap; }
+  .lc-paris { display: block; color: var(--text-strong); font-weight: 700; }
+  .lc-local { display: block; color: var(--text-meta); font-size: var(--fs-xs); }
+  .lc-tbc { color: var(--text-meta); font-weight: 700; }
+  .lc-chip {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .lc-pre {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .lc-pre li {
+    display: grid;
+    grid-template-columns: 7.5em 9em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+  .lc-pre .lc-chip { margin-left: 0; justify-self: start; }
+  .lc-faq { margin: 0; }
+  .lc-faq dt {
+    font-family: var(--font-body);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+    margin: 16px 0 6px;
+  }
+  .lc-faq dd {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .lc-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 24px 0 32px;
+  }
+  .lc-more a {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .lc-more a:hover { color: var(--text-strong); text-decoration: underline; }
+  .lc-more a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .lc-pre li { grid-template-columns: 1fr; }
+  }
+</style>

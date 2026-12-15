@@ -22,6 +22,7 @@ import { formatIn } from '../lib/timezones';
 import { seriesShort } from '../lib/seriesShort';
 import { renderCard, seriesPaint, trackMapDataUri, type Card } from '../lib/og';
 import { winnerName } from '../lib/format';
+import { PRESEASON_SEASONS, preseasonItems } from '../lib/preseason';
 
 const NOW = Date.now();
 const series = seriesContent as any[];
@@ -100,6 +101,19 @@ function trackCard(t: any): Card {
   };
 }
 
+function preseasonCard(season: number): Card {
+  const items = preseasonItems(season);
+  const slugs = [...new Set(items.map(i => i.series))].sort((a, b) => Number(b === 'f1') - Number(a === 'f1'));
+  const f1 = items.find(i => i.series === 'f1' && i.kind === 'test');
+  return {
+    badges: slugs.map(s => badge(s)),
+    title: `${season} Testing & Car Launches`,
+    meta: f1 ? `F1 TEST · ${eventRange({ weekLabel: '', start: f1.start, end: f1.end })}` : `${items.length} DATES`,
+    list: items.slice(0, 5).map(i => ({ left: eventRange({ weekLabel: '', start: i.start, end: i.end }), right: i.title })),
+    footer: 'Every official test & launch date',
+  };
+}
+
 function allCards(): { path: string; card: () => Card }[] {
   const out: { path: string; card: () => Card }[] = [];
   for (const ev of ALL_EVENTS) out.push({ path: `events/${ev.year}/${ev.slug}`, card: () => eventCard(ev) });
@@ -107,6 +121,7 @@ function allCards(): { path: string; card: () => Card }[] {
   // One card per season page: every season of every series that has rounds.
   for (const { series: s, season: y } of allSeriesSeasons()) out.push({ path: `series/${s}/${y}`, card: () => seasonCard(s, y) });
   for (const t of tracks) out.push({ path: `tracks/${t.slug}`, card: () => trackCard(t) });
+  for (const y of PRESEASON_SEASONS) out.push({ path: `preseason/${y}`, card: () => preseasonCard(y) });
   return out;
 }
 

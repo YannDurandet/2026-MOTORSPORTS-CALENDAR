@@ -1,0 +1,117 @@
+---
+/**
+ * One-click calendar export: Apple/iCal, Google, Outlook and a plain .ics
+ * download, for one series or a chosen set of series.
+ *
+ * - `series` is what the buttons point at on first paint (and without JS).
+ * - `options`, when given, adds checkboxes; the inline script rebuilds every
+ *   button URL from the ticked series, through feedUrls() in src/lib/feeds.ts
+ *   (one series = the static /ical/{slug}.ics feed, several = /api/ical).
+ *
+ * Zero layout shift: the buttons are in the HTML; the script only swaps hrefs.
+ */
+import { feedUrls } from '../lib/feeds';
+
+interface Props {
+  /** Series slugs the buttons subscribe to by default. */
+  series: string[];
+  /** Name shown in Outlook and used in labels, e.g. "F1". */
+  name: string;
+  /** Series the visitor can add or remove. */
+  options?: { slug: string; name: string }[];
+  /** Heading level text; omit for no heading. */
+  heading?: string;
+  /** Short line under the heading. */
+  intro?: string;
+}
+
+const { series, name, options, heading, intro } = Astro.props;
+const u = feedUrls(series, `DORD ${name}`);
+const file = series.length === 1 ? `dord-${series[0]}.ics` : 'dord-calendar.ics';
+const id = `cs-${series.join('-')}`;
+---
+<section class="cal-sub series-section" data-cal-sub data-name={name} aria-labelledby={heading ? `${id}-h` : undefined} aria-label={heading ? undefined : `Add ${name} to your calendar`}>
+  {heading && <h2 class="series-section-title" id={`${id}-h`}>{heading}</h2>}
+  {intro && <p class="cal-sub-intro">{intro}</p>}
+  {options && options.length > 1 && (
+    <fieldset class="cal-sub-pick">
+      <legend class="cal-sub-legend">Series in your calendar</legend>
+      {options.map(o => (
+        <label class="cal-sub-opt">
+          <input type="checkbox" value={o.slug} checked={series.includes(o.slug)} />
+          <span>{o.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  )}
+  <div class="subscribe-actions">
+    <a data-feed="webcal" href={u.webcal} class="subscribe-btn" aria-label={`Subscribe to ${name} in Apple Calendar or another iCal app`}>Apple / iCal</a>
+    <a data-feed="google" href={u.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${name} in Google Calendar`}>Google</a>
+    <a data-feed="outlook" href={u.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${name} in Outlook`}>Outlook</a>
+    <a data-feed="https" href={u.https} class="subscribe-btn" download={file} aria-label={`Download the ${name} calendar as an .ics file`}>Download .ics</a>
+  </div>
+  <p class="cal-sub-note">Subscribed calendars update by themselves when a race moves or a start time is published. The .ics download is a one-time copy.</p>
+</section>
+
+<script>
+  import { feedUrls } from '../lib/feeds';
+  for (const box of document.querySelectorAll<HTMLElement>('[data-cal-sub]')) {
+    const inputs = [...box.querySelectorAll<HTMLInputElement>('.cal-sub-pick input')];
+    if (!inputs.length) continue;
+    const name = box.dataset.name ?? 'DORD';
+    const update = () => {
+      const picked = inputs.filter(i => i.checked).map(i => i.value);
+      const urls = feedUrls(picked.length ? picked : ['all'], `DORD ${name}`);
+      for (const a of box.querySelectorAll<HTMLAnchorElement>('a[data-feed]')) {
+        a.href = urls[a.dataset.feed as keyof typeof urls];
+        if (a.dataset.feed === 'https') a.download = picked.length === 1 ? `dord-${picked[0]}.ics` : 'dord-calendar.ics';
+      }
+    };
+    inputs.forEach(i => i.addEventListener('change', update));
+  }
+</script>
+
+<style>
+  .cal-sub-intro,
+  .cal-sub-note {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .cal-sub-note {
+    font-size: var(--fs-sm);
+    color: var(--text-meta);
+    margin: 10px 0 0;
+  }
+  .cal-sub-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    border: 0;
+    padding: 0;
+    margin: 0 0 12px;
+  }
+  .cal-sub-legend {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .cal-sub-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .cal-sub-opt input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .cal-sub .subscribe-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+</style>

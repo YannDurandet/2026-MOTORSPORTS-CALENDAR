@@ -13,6 +13,7 @@
  */
 import { findEvent } from '../lib/events';
 import { winnerName } from '../lib/format';
+import PartnerLinks from './PartnerLinks.astro';
 
 interface SubRace { badge: string; label: string; detail: string; round?: string; day?: string; time?: string }
 interface Race { label: string; time: string }
@@ -172,6 +173,7 @@ const finished = !!results?.length;
       {eventPath && <a href={`${base}${eventPath}`}>Event page →</a>}
       {trackHref && <a href={trackHref}>Circuit guide →</a>}
     </div>
+    {!finished && <PartnerLinks series={series} placement={`home-${eventPath?.split('/').pop() ?? series}`} />}
   </div>
 
   {track && <img class:list={["ev-ghost", mapImgClass]} src={`${base}/assets/tracks/maps/${track}`} alt="" aria-hidden="true" loading="lazy" width="96" height="96" />}
