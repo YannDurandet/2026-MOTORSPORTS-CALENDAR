@@ -1,0 +1,65 @@
+---
+/**
+ * "Where to watch / Tickets" partner buttons for one event (VPN and ticket
+ * partners from data/partners.json, see src/lib/partners.ts).
+ *
+ * Renders nothing while no partner covers the series, so it can sit in every
+ * event row at no cost. Plain links: no script, no images, no third-party
+ * requests until a visitor clicks. Each carries rel="sponsored" and a visible
+ * "Partner" mark.
+ */
+import { partnerLinks } from '../lib/partners';
+
+interface Props {
+  series: string;
+  /** Placement tag prefix, e.g. "home-f1-bahrain-gp". */
+  placement: string;
+}
+const { series, placement } = Astro.props;
+const links = partnerLinks(series, placement);
+---
+{links.length > 0 && (
+  <div class="partner-links" role="group" aria-label="Where to watch and tickets (partner links)">
+    {links.map(l => (
+      <a class:list={['partner-link', `partner-link--${l.kind}`]} href={l.href} target="_blank" rel="sponsored noopener noreferrer"
+         aria-label={`${l.label} with ${l.name} (partner link, opens in a new tab)`}>
+        {l.label}
+        <span class="partner-kind" aria-hidden="true">{l.name}</span>
+      </a>
+    ))}
+    <span class="partner-mark" aria-hidden="true">Partner</span>
+  </div>
+)}
+
+<style>
+  .partner-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 8px;
+  }
+  .partner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+  }
+  .partner-link:hover { color: var(--text-strong); border-color: var(--accent-bright); }
+  .partner-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .partner-kind { color: var(--text-meta); font-weight: 500; }
+  .partner-mark {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+</style>

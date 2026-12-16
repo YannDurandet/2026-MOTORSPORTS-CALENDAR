@@ -1,0 +1,100 @@
+{
+ "2027": {
+  "checked": "2026-12-15",
+  "items": [
+   {
+    "id": "motogp-sepang-shakedown",
+    "series": "motogp",
+    "kind": "shakedown",
+    "title": "MotoGP Shakedown Test",
+    "note": "Test riders and rookies only",
+    "start": "2027-01-29",
+    "end": "2027-01-30",
+    "trackSlug": "sepang",
+    "source": { "name": "MotoGP.com", "url": "https://www.motogp.com/en/news/2026/09/02/2027-motogp-pre-season-dates-confirmed/1088122" }
+   },
+   {
+    "id": "motogp-sepang-test",
+    "series": "motogp",
+    "kind": "test",
+    "title": "MotoGP Sepang Test",
+    "note": "First official test for the full grid on the new 850cc bikes",
+    "start": "2027-01-31",
+    "end": "2027-02-01",
+    "trackSlug": "sepang",
+    "source": { "name": "MotoGP.com", "url": "https://www.motogp.com/en/news/2026/09/02/2027-motogp-pre-season-dates-confirmed/1088122" }
+   },
+   {
+    "id": "motogp-buriram-test",
+    "series": "motogp",
+    "kind": "test",
+    "title": "MotoGP Buriram Test",
+    "note": "Second and last official test, at the venue of the season opener",
+    "start": "2027-02-06",
+    "end": "2027-02-07",
+    "trackSlug": "buriram",
+    "source": { "name": "MotoGP.com", "url": "https://www.motogp.com/en/news/2026/09/02/2027-motogp-pre-season-dates-confirmed/1088122" }
+   },
+   {
+    "id": "f1-live-milan",
+    "series": "f1",
+    "kind": "launch",
+    "title": "F1 Live Milan: season launch",
+    "note": "Three-day fan event in Milan. F1 The Show, the season launch night, is on 18 February",
+    "start": "2027-02-18",
+    "end": "2027-02-20",
+    "venue": { "name": "Milan", "city": "Milan", "country": "Italy" },
+    "source": { "name": "Formula1.com", "url": "https://www.formula1.com/en/latest/article/f1-live-to-return-in-2027-with-unmissable-three-day-fan-event-in-milan.wf1XGQ4qkl3Md7Q7o7sX1" }
+   },
+   {
+    "id": "motogp-season-launch",
+    "series": "motogp",
+    "kind": "launch",
+    "title": "MotoGP Season Launch",
+    "start": "2027-02-21",
+    "end": "2027-02-21",
+    "venue": { "name": "Botafogo Beach", "city": "Rio de Janeiro", "country": "Brazil" },
+    "source": { "name": "MotoGP.com", "url": "https://www.motogp.com/en/news/2026/09/02/2027-motogp-pre-season-dates-confirmed/1088122" }
+   },
+   {
+    "id": "f1-bahrain-test",
+    "series": "f1",
+    "kind": "test",
+    "title": "F1 Pre-Season Testing",
+    "note": "The only official F1 test before the season opener",
+    "start": "2027-02-24",
+    "end": "2027-02-27",
+    "trackSlug": "bahrain",
+    "event": "2027/f1-pre-season-testing-bahrain",
+    "source": { "name": "Formula1.com", "url": "https://www.formula1.com/en/racing/2027.html" }
+   },
+   {
+    "id": "wec-prologue",
+    "series": "wec",
+    "kind": "test",
+    "title": "WEC Official Prologue",
+    "note": "Two-day group test before the Qatar 1812km",
+    "start": "2027-03-21",
+    "end": "2027-03-22",
+    "trackSlug": "lusail",
+    "source": { "name": "FIAWEC.com", "url": "https://www.fiawec.com/en/news/fia-wec-reveals-nine-round-2027-calendar-as-series-expands/13598" }
+   }
+  ],
+  "carLaunches": {
+   "series": "f1",
+   "teams": [
+    { "team": "McLaren" },
+    { "team": "Ferrari" },
+    { "team": "Red Bull Racing" },
+    { "team": "Mercedes-AMG" },
+    { "team": "Aston Martin" },
+    { "team": "Williams" },
+    { "team": "Alpine" },
+    { "team": "Racing Bulls" },
+    { "team": "Haas" },
+    { "team": "Audi" },
+    { "team": "Cadillac" }
+   ]
+  }
+ }
+}

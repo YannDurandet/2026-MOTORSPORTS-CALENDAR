@@ -30,6 +30,7 @@ import { seriesShort } from '../../../lib/seriesShort';
 import { ogPath } from '../../../lib/ogPaths';
 import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
 import { jsonForScript } from '../../../lib/jsonForScript';
+import { landingCalendarPath } from '../../../lib/landing';
 
 export function getStaticPaths() {
   return allSeriesSeasons().map(({ series, season }) => ({ params: { slug: series, year: String(season) } }));
@@ -53,6 +54,7 @@ const toRun = rounds.filter(r => new Date(r.date).getTime() > now).length;
 const finished = toRun === 0;
 const showStandings = standingsSeason(slug) === year;
 const otherSeasons = seriesSeasons(slug).filter(s => s !== year);
+const landingPath = landingCalendarPath(slug, year);
 
 const first = rounds[0];
 const last = rounds[rounds.length - 1];
@@ -162,6 +164,7 @@ const itemList = {
     )}
 
     <nav class="season-more" aria-label="More calendars">
+      {landingPath && <a href={`${base}${landingPath}`}>{short} {year} schedule: race times &amp; calendar download →</a>}
       {otherSeasons.map(s => (
         <a href={`${base}${s === hubSeason ? `/series/${slug}` : `/series/${slug}/${s}`}`}>{short} {s} {s < year ? 'season' : 'calendar'} →</a>
       ))}

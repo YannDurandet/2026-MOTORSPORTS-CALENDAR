@@ -7,6 +7,7 @@ import EventRow from '../components/EventRow.astro';
 import NewsletterBanner from '../components/NewsletterBanner.astro';
 import FAQ from '../components/FAQ.astro';
 import NextBigThing from '../components/NextBigThing.astro';
+import FoundingSponsor from '../components/FoundingSponsor.astro';
 import Footer from '../components/Footer.astro';
 
 // Import data at build time
@@ -163,6 +164,7 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
       )}
     </div>
   </header>
+  <FoundingSponsor placement="home" />
 
 
   <main id="main-content" class="main-section">

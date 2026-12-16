@@ -1,0 +1,81 @@
+---
+/**
+ * The founding sponsor strip, right below the page header: one sponsor,
+ * 100% share of voice, from `sponsor` in data/partners.json
+ * (src/lib/partners.ts).
+ *
+ * Renders nothing when no sponsor is configured or its dates don't cover the
+ * build day. When it shows, it is static HTML with a fixed-size logo (width
+ * and height set, lazy-decoded), so it adds no script and no layout shift.
+ */
+import { activeSponsor, sponsorHref } from '../lib/partners';
+import { DEFAULT_CALENDAR_YEAR as season } from '../lib/season';
+
+interface Props {
+  /** Where the strip is shown, for the sponsor's analytics: "home", "f1-calendar"… */
+  placement: string;
+}
+const { placement } = Astro.props;
+const s = activeSponsor();
+const href = s ? sponsorHref(s, season, placement) : '';
+---
+{s && (
+  <aside class="founding-sponsor" aria-label={`${season} founding sponsor`}>
+    <a class="fs-link" href={href} target="_blank" rel="sponsored noopener noreferrer">
+      <span class="fs-label">{season} Founding Sponsor</span>
+      {s.logo
+        ? <img class="fs-logo" src={s.logo} alt={s.name} width={s.logoWidth ?? 120} height={s.logoHeight ?? 32} decoding="async" />
+        : <span class="fs-name">{s.name}</span>}
+      <span class="fs-headline">{s.headline}</span>
+      <span class="fs-cta">{s.cta ?? `Visit ${s.name}`} <span aria-hidden="true">→</span></span>
+    </a>
+  </aside>
+)}
+
+<style>
+  .founding-sponsor {
+    margin: 0 2% 16px;
+  }
+  .fs-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 1px solid var(--row-line);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+    text-decoration: none;
+    color: var(--text-soft);
+  }
+  .fs-link:hover { border-color: var(--accent-bright); }
+  .fs-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .fs-label {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+  }
+  .fs-logo { height: 32px; width: auto; }
+  .fs-name {
+    font-family: var(--font-mono);
+    font-size: var(--fs-base);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .fs-headline {
+    flex: 1 1 240px;
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    color: var(--text-muted);
+  }
+  .fs-cta {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--accent-bright);
+  }
+</style>

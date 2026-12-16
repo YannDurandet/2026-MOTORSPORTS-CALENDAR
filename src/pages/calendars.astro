@@ -15,20 +15,15 @@ import seriesContent from '../../data/seriesContent.json';
 import { jsonForScript } from '../lib/jsonForScript';
 import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
 import { DEFAULT_CALENDAR_YEAR as season } from '../lib/season';
+import { feedUrls } from '../lib/feeds';
+import { trackerPath } from '../lib/preseason';
+
+const tracker = trackerPath(season);
+const pre = feedUrls('preseason', 'DORD pre-season');
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 type Feed = { slug: string; name: string };
-const feedUrls = (slug: string) => {
-  const https = `https://dord.racing/ical/${slug}.ics`;
-  const webcal = `webcal://dord.racing/ical/${slug}.ics`;
-  return {
-    https,
-    webcal,
-    google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
-    outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent('DORD')}`,
-  };
-};
 
 // Category order: the big championships first, the one-offs last.
 const CATEGORY_ORDER = ['Open Wheel', 'Endurance', 'GT / Sports Car', 'Touring', 'Bike', 'Rally', 'Special Events'];
@@ -89,6 +84,20 @@ const pageTitle = fitTitle([
         </div>
       </div>
     </section>
+
+    {tracker && (
+      <section class="series-section" aria-labelledby="feeds-pre">
+        <h2 class="series-section-title" id="feeds-pre">Pre-season</h2>
+        <div class="feed-row">
+          <a class="feed-name" href={`${base}${tracker}`}>Testing &amp; launch dates (F1, MotoGP, WEC)</a>
+          <div class="subscribe-actions">
+            <a href={pre.webcal} class="subscribe-btn" aria-label="Add pre-season testing and launch dates to Apple Calendar or another iCal app">Apple / iCal</a>
+            <a href={pre.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add pre-season testing and launch dates to Google Calendar">Google</a>
+            <a href={pre.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add pre-season testing and launch dates to Outlook">Outlook</a>
+          </div>
+        </div>
+      </section>
+    )}
 
     {categories.map(cat => (
       <section class="series-section" aria-label={`${cat} calendar feeds`}>

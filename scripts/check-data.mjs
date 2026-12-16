@@ -671,6 +671,60 @@ check('teamsSeason', seriesContent.filter(s => s.teamsHeaders), (s) =>
   });
 }
 
+// ── Pre-season tracker, landing calendars, partner slots ─────────────────────
+// data/preseason.json feeds the testing & car launch tracker: only announced
+// dates, each with a source. data/landingPages.json names the series that get
+// a /{season}-{series}-calendar page. data/partners.json holds the sponsor and
+// partner slots (empty until a deal is signed); see src/lib/partners.ts.
+{
+  const isoDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+  const seriesSlugs = new Set(seriesContent.map(s => s.slug));
+  const trackSlugs = new Set(tracksJson.map(t => t.slug));
+  const pre = readJson('data/preseason.json');
+  const KINDS = new Set(['test', 'shakedown', 'launch']);
+  for (const [season, d] of Object.entries(pre)) {
+    c.tick(/^\d{4}$/.test(season) ? null : `preseason.json: key "${season}" is not a season`);
+    c.tick(isoDay(d.checked) ? null : `preseason.json ${season}: "checked" must be YYYY-MM-DD`);
+    const ids = new Set();
+    check('preseason', d.items ?? [], (it) => {
+      const where = `preseason.json ${season} "${it.id}"`;
+      if (!it.id || ids.has(it.id)) return `${where}: missing or duplicate id`;
+      ids.add(it.id);
+      if (!seriesSlugs.has(it.series)) return `${where}: unknown series "${it.series}"`;
+      if (!KINDS.has(it.kind)) return `${where}: kind must be test, shakedown or launch`;
+      if (!it.title) return `${where}: no title`;
+      if (!isoDay(it.start) || !isoDay(it.end) || it.end < it.start) return `${where}: start/end must be YYYY-MM-DD with end ≥ start`;
+      if (!it.trackSlug && !it.venue) return `${where}: needs trackSlug or venue`;
+      if (it.trackSlug && !trackSlugs.has(it.trackSlug)) return `${where}: trackSlug "${it.trackSlug}" is not in tracks.json`;
+      if (!it.source?.name || !/^https:\/\//.test(it.source?.url ?? '')) return `${where}: needs source { name, url } (official dates only)`;
+      return null;
+    });
+    check('preseason', d.carLaunches?.teams ?? [], (t) => {
+      if (!t.team) return `preseason.json ${season}: a car-launch row has no team`;
+      if (t.launch && !isoDay(t.launch)) return `preseason.json ${season} ${t.team}: launch must be YYYY-MM-DD`;
+      if (t.launch && !t.source?.url) return `preseason.json ${season} ${t.team}: an announced launch needs its source`;
+      return null;
+    });
+  }
+  const landing = readJson('data/landingPages.json');
+  c.tick(Number.isInteger(landing.firstSeason) ? null : 'landingPages.json: firstSeason must be a year');
+  check('landing', landing.calendars ?? [], (s) => seriesSlugs.has(s) ? null : `landingPages.json: unknown series "${s}"`);
+  const partners = readJson('data/partners.json');
+  if (partners.sponsor) {
+    const s = partners.sponsor;
+    c.tick(s.name && s.headline && /^https:\/\//.test(s.url ?? '') ? null : 'partners.json: sponsor needs name, headline and an https url');
+    c.tick(!s.logo || existsSync(resolve(root, 'public' + s.logo)) ? null : `partners.json: sponsor logo ${s.logo} not found under public/`);
+  }
+  for (const kind of ['watch', 'tickets']) {
+    check('partners', partners[kind] ?? [], (p) => {
+      if (!p.id || !p.name || !p.label) return `partners.json ${kind}: each partner needs id, name and label`;
+      if (!/^https:\/\//.test(p.url ?? '')) return `partners.json ${kind} "${p.id}": url must be https`;
+      if (p.series !== 'all' && !(Array.isArray(p.series) && p.series.every(x => seriesSlugs.has(x)))) return `partners.json ${kind} "${p.id}": series must be "all" or known slugs`;
+      return null;
+    });
+  }
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 if (fail.length) {

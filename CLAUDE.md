@@ -170,6 +170,8 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 | `/series` | `src/pages/series/index.astro` | Series grid |
 | `/series/[slug]` | `src/pages/series/[slug].astro` | Series hub: teams, standings, how to watch, and the calendar of the season that series is in (chosen per series, see "Series pages and seasons") |
 | `/series/[slug]/[year]` | `src/pages/series/[slug]/[year].astro` | One season of a series, permanent: `/series/f1/2027`, `/series/imsa/2026`. One page per season that has rounds |
+| `/[season]-[series]-calendar` | `src/pages/[season]-[series]-calendar.astro` | Search landing pages: `/2027-f1-calendar`, `/2027-motogp-calendar`, `/2027-wec-calendar` (see "Landing pages") |
+| `/[season]-f1-testing-car-launches` | `src/pages/[season]-f1-testing-car-launches.astro` | Winter tracker: tests, launches, F1 car launches (see "Landing pages") |
 | `/events/[year]` | `src/pages/events/[year]/index.astro` | Every event of a season, by month. A search landing page (Bing's most-clicked): keep its URL, title and H1 |
 | `/events/[year]/[slug]` | `src/pages/events/[year]/[slug].astro` | Event page |
 | `/tracks` | `src/pages/tracks/index.astro` | World map of every track (`WorldMap.astro`, see "World map"), then the track browser (continent + type filter). `/map` redirects here |
@@ -247,6 +249,12 @@ Each card counts down to the series' next race, or reads OFF SEASON. The rule is
 
 ## Global search
 Search index is built at `/data/search.json` from tracks, series and every event. It is fetched lazily on first open. Trigger: click the 🔍 button in nav, or press `/`.
+
+## Landing pages, pre-season tracker, sponsor slots
+- **Calendar landing pages** (`/{season}-{series}-calendar`): built for every season from `firstSeason` on that has rounds, for the series listed in `data/landingPages.json`. Permanent and self-canonical; rules in `src/lib/landing.ts`. A race start shows only when official (`raceStart()`: the `time` string's race clock equals `date` in Paris), else TBC. JSON-LD: `EventSeries` with one `SportsEvent` per round, `FAQPage` (answers computed from the calendar), breadcrumb. The season page links to it and back.
+- **Pre-season tracker** (`/{season}-f1-testing-car-launches`): `data/preseason.json`, keyed by season. Only announced dates, each with `source`; a team's car launch stays TBC until the team names a date (add `launch`, `what`, `source`). Re-check `checked` when you update it. Also feeds `/ical/preseason.ics` and the share card `og/preseason/{season}.png`. Validated by `npm run check` (`preseason`).
+- **Calendar export**: `CalendarSubscribe.astro` (Apple/iCal, Google, Outlook, .ics download; optional series checkboxes). URLs come from `src/lib/feeds.ts` (one series = `/ical/{slug}.ics`, several = `/api/ical?series=`).
+- **Sponsor and partner slots**: `data/partners.json` (shape in `src/lib/partners.ts`). Empty = nothing rendered. `FoundingSponsor.astro` sits right below the header (home, landing pages, tracker); `PartnerLinks.astro` adds Where to watch / Tickets buttons in each upcoming home event row. Links are `rel="sponsored"` and marked "Partner". Before filling either, update section 6 of `src/pages/legal/privacy.astro`.
 
 ## Where to watch / visitor country
 The broadcaster list on `/watch` and in each series' "How to Watch" block follows the **visitor's chosen country**, never the browser language (en-US used to put US broadcasters in front of English-speaking Europeans).

@@ -1,0 +1,365 @@
+---
+/**
+ * /{season}-f1-testing-car-launches — the winter tracker: every official
+ * pre-season test, shakedown and launch event (F1, MotoGP, WEC), plus the F1
+ * car-launch list, on one page made to be shared on Instagram and X.
+ *
+ * Data: data/preseason.json through src/lib/preseason.ts. Only dates a series
+ * or team has announced go in, each linked to its source; a team with no
+ * announced launch reads TBC. One page per season in the file, permanent.
+ *
+ * Sharing: the page's share card (og/preseason/{season}.png, written by
+ * src/integrations/og.ts) is what X and Instagram link previews show; the
+ * share bar offers X, the phone's own share sheet (Instagram stories, DMs),
+ * copy link and the card image itself for a post or story.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Banner from '../components/Banner.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import CalendarSubscribe from '../components/CalendarSubscribe.astro';
+import FoundingSponsor from '../components/FoundingSponsor.astro';
+
+import seriesContent from '../../data/seriesContent.json';
+import { eventRange } from '../lib/events';
+import { PRESEASON_SEASONS, preseasonFor, preseasonItems, preseasonVenue, KIND_LABEL, type PreseasonItem } from '../lib/preseason';
+import { landingCalendarPath } from '../lib/landing';
+import { seriesShort } from '../lib/seriesShort';
+import { MONTHS_LONG } from '../lib/format';
+import { ogPath } from '../lib/ogPaths';
+import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
+import { jsonForScript } from '../lib/jsonForScript';
+
+export function getStaticPaths() {
+  return PRESEASON_SEASONS.map(season => ({ params: { season: String(season) } }));
+}
+
+const season = Number(Astro.params.season);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const SITE = 'https://dord.racing';
+const data = preseasonFor(season)!;
+const items = preseasonItems(season);
+const launches = data.carLaunches;
+const announced = launches?.teams.filter(t => t.launch).sort((a, b) => a.launch!.localeCompare(b.launch!)) ?? [];
+const pending = launches?.teams.filter(t => !t.launch) ?? [];
+// F1 first: it's the page's headline series.
+const seriesIn = [...new Set(items.map(i => i.series))].sort((a, b) => Number(b === 'f1') - Number(a === 'f1'));
+const nameOf = (slug: string) => (seriesContent as any[]).find(s => s.slug === slug)?.name ?? slug.toUpperCase();
+const shortOf = (slug: string) => seriesShort(slug, nameOf(slug));
+
+const ownPath = `/${season}-f1-testing-car-launches`;
+const ownUrl = `${SITE}${ownPath}`;
+const shareImage = ogPath(`preseason/${season}`);
+
+const range = (i: { start: string; end: string }) => eventRange({ weekLabel: '', start: i.start, end: i.end });
+const checkedLabel = new Date(`${data.checked}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+const f1Test = items.find(i => i.series === 'f1' && i.kind === 'test');
+const pageTitle = fitTitle([
+  `F1 ${season} Testing & Car Launch Dates: Every Team | DORD`,
+  `F1 ${season} Testing & Car Launches Tracker | DORD`,
+  `F1 ${season} Testing & Car Launches | DORD`,
+]);
+const description = `Every official ${season} pre-season date in one place: F1 testing${f1Test ? ` (${range(f1Test)}, ${preseasonVenue(f1Test)?.name ?? ''})` : ''}, `
+  + `team car launches, MotoGP tests and the WEC Prologue. Updated as teams announce them.`;
+
+// Grouped by month of the start date.
+const byMonth = new Map<string, PreseasonItem[]>();
+for (const it of items) {
+  const k = it.start.slice(0, 7);
+  byMonth.set(k, [...(byMonth.get(k) ?? []), it]);
+}
+const monthName = (k: string) => `${MONTHS_LONG[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`;
+
+const googleAdd = (it: PreseasonItem) => {
+  const v = preseasonVenue(it);
+  const d = (s: string) => s.replaceAll('-', '');
+  const endExcl = new Date(`${it.end}T00:00:00Z`);
+  endExcl.setUTCDate(endExcl.getUTCDate() + 1);
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: it.title,
+    dates: `${d(it.start)}/${endExcl.toISOString().slice(0, 10).replaceAll('-', '')}`,
+    details: `${it.note ? `${it.note}. ` : ''}${ownUrl}#${it.id}`,
+    location: v ? [v.name, v.city, v.country].filter(Boolean).join(', ') : '',
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
+};
+
+const shareText = `Every official ${season} F1, MotoGP & WEC testing and launch date in one place`;
+const xHref = `https://x.com/intent/post?${new URLSearchParams({ text: shareText, url: ownUrl })}`;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `${season} pre-season testing and launch dates`,
+  numberOfItems: items.length,
+  itemListElement: items.map((it, i) => {
+    const v = preseasonVenue(it);
+    return {
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': it.kind === 'launch' ? 'Event' : 'SportsEvent',
+        name: `${it.title} ${season}`,
+        url: `${ownUrl}#${it.id}`,
+        startDate: it.start,
+        endDate: it.end,
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        eventStatus: 'https://schema.org/EventScheduled',
+        location: v ? { '@type': 'Place', name: v.name, address: { '@type': 'PostalAddress', addressLocality: v.city, addressCountry: v.country } } : undefined,
+      },
+    };
+  }),
+};
+const breadcrumb = breadcrumbJsonLd([`${season} Testing & Car Launches`, ownPath]);
+---
+<BaseLayout title={pageTitle} description={description} canonicalUrl={ownUrl} ogImage={shareImage}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumb)} />
+    <script type="application/ld+json" set:html={jsonForScript(itemList)} />
+  </Fragment>
+
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1>{season} Testing <br><span class="h1-sub">&amp; Car Launches</span></h1>
+      <p class="header--page-desc">Every official pre-season date for {seriesIn.map(shortOf).join(', ')}, in one place</p>
+      <Nav activePage="calendar" />
+    </div>
+  </header>
+  <FoundingSponsor placement="preseason" />
+
+  <main id="main-content" class="main-section main-section--content">
+    <section class="series-section pt-next" data-pt-next aria-live="polite" hidden>
+      <span class="pt-next-label">Next up</span>
+      <a class="pt-next-title" href="#"></a>
+      <span class="pt-next-when"></span>
+    </section>
+
+    <div class="pt-share" role="group" aria-label="Share this page">
+      <a class="subscribe-btn" href={xHref} target="_blank" rel="noopener noreferrer">Post on X</a>
+      <button type="button" class="subscribe-btn" data-pt-native hidden data-title={pageTitle} data-text={shareText} data-url={ownUrl}>Share…</button>
+      <button type="button" class="subscribe-btn" data-pt-copy data-url={ownUrl}>Copy link</button>
+      <a class="subscribe-btn" href={shareImage} download={`dord-${season}-preseason.png`}>Share image</a>
+      <span class="pt-share-status" data-pt-status role="status"></span>
+    </div>
+
+    <section class="series-section" aria-labelledby="pt-dates">
+      <h2 class="series-section-title" id="pt-dates">Tests &amp; launch events</h2>
+      <p class="pt-note">Official dates only, each with its source. Checked {checkedLabel}.</p>
+      {[...byMonth].map(([k, list]) => (
+        <>
+          <h3 class="pt-month">{monthName(k)}</h3>
+          <ol class="pt-list">
+            {list.map(it => {
+              const v = preseasonVenue(it);
+              return (
+                <li class="pt-item" id={it.id} data-start={it.start} data-end={it.end} data-title={it.title}>
+                  <span class="pt-when">{range(it)}</span>
+                  <span class="pt-body">
+                    <span class="pt-tags">
+                      <span class={`tag t-${it.series}`}>{shortOf(it.series).toUpperCase()}</span>
+                      <span class="pt-kind">{KIND_LABEL[it.kind]}</span>
+                    </span>
+                    <span class="pt-title">
+                      {it.event ? <a href={`${base}/events/${it.event}`}>{it.title}</a> : it.title}
+                    </span>
+                    {v && (
+                      <span class="pt-venue">
+                        {v.trackSlug ? <a href={`${base}/tracks/${v.trackSlug}`}>{v.name}</a> : v.name}
+                        {v.city && v.city !== v.name && ` · ${v.city}`}
+                      </span>
+                    )}
+                    {it.note && <span class="pt-item-note">{it.note}</span>}
+                    <span class="pt-links">
+                      <a href={it.source.url} target="_blank" rel="noopener noreferrer">Source: {it.source.name}</a>
+                      <a href={googleAdd(it)} target="_blank" rel="noopener noreferrer" aria-label={`Add ${it.title} to Google Calendar`}>+ Google Calendar</a>
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ))}
+    </section>
+
+    {launches && (
+      <section class="series-section" aria-labelledby="pt-launches">
+        <h2 class="series-section-title" id="pt-launches">F1 {season} car launches</h2>
+        <p class="pt-note">
+          {announced.length === 0
+            ? <>No team has announced its {season} launch date yet (checked {checkedLabel}). Dates go in as each team confirms one.</>
+            : <>{announced.length} of {launches.teams.length} teams have announced a date. The rest read TBC until they do.</>}
+        </p>
+        <div class="pt-table-wrap">
+          <table class="pt-table">
+            <caption class="sr-only">F1 {season} car launch dates by team</caption>
+            <thead><tr><th scope="col">Team</th><th scope="col">Launch</th><th scope="col">What</th></tr></thead>
+            <tbody>
+              {[...announced, ...pending].map(t => (
+                <tr>
+                  <th scope="row">{t.team}</th>
+                  <td class="pt-date">{t.launch ? range({ start: t.launch, end: t.launch }) : <span class="pt-tbc">TBC</span>}</td>
+                  <td>
+                    {t.what ?? (t.launch ? '' : '—')}
+                    {t.source && <> · <a href={t.source.url} target="_blank" rel="noopener noreferrer">{t.source.name}</a></>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <CalendarSubscribe
+      series={['preseason']}
+      name={`${season} pre-season`}
+      heading="Put the whole winter in your calendar"
+      intro="Every test and launch above as all-day events. New dates appear by themselves when we add them."
+    />
+
+    <nav class="pt-more" aria-label="Season calendars">
+      {seriesIn.map(s => {
+        const p = landingCalendarPath(s, season);
+        return p && <a href={`${base}${p}`}>{shortOf(s)} {season} calendar →</a>;
+      })}
+      <a href={`${base}/events/${season}`}>All {season} events →</a>
+      <a href={`${base}/newsletter`}>Get new dates by email every Monday →</a>
+    </nav>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  // Next up: the first item that hasn't finished, with a day countdown.
+  const box = document.querySelector<HTMLElement>('[data-pt-next]');
+  const today = new Date().toISOString().slice(0, 10);
+  const next = [...document.querySelectorAll<HTMLElement>('.pt-item')].find(el => (el.dataset.end ?? '') >= today);
+  if (box && next) {
+    const days = Math.round((Date.parse(`${next.dataset.start}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400e3);
+    const link = box.querySelector<HTMLAnchorElement>('.pt-next-title')!;
+    link.href = `#${next.id}`;
+    link.textContent = next.dataset.title ?? '';
+    box.querySelector('.pt-next-when')!.textContent = days > 1 ? `in ${days} days` : days === 1 ? 'tomorrow' : 'on now';
+    box.hidden = false;
+  }
+
+  // Share bar.
+  const status = document.querySelector<HTMLElement>('[data-pt-status]');
+  const native = document.querySelector<HTMLButtonElement>('[data-pt-native]');
+  if (native && 'share' in navigator) {
+    native.hidden = false;
+    native.addEventListener('click', () => {
+      navigator.share({ title: native.dataset.title, text: native.dataset.text, url: native.dataset.url }).catch(() => {});
+    });
+  }
+  document.querySelector<HTMLButtonElement>('[data-pt-copy]')?.addEventListener('click', async (e) => {
+    const url = (e.currentTarget as HTMLButtonElement).dataset.url ?? location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (status) status.textContent = 'Link copied';
+    } catch {
+      if (status) status.textContent = url;
+    }
+  });
+</script>
+
+<style>
+  .pt-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--row-line);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+  }
+  .pt-next-label, .pt-kind {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+  }
+  .pt-next-title {
+    font-family: var(--font-body);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+  .pt-next-when { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 700; color: var(--accent-bright); }
+  .pt-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 24px; }
+  .pt-share .subscribe-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .pt-share-status { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-muted); }
+  .pt-note {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .pt-month {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-meta);
+    margin: 20px 0 8px;
+  }
+  .pt-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--row-line);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+    overflow: hidden;
+  }
+  .pt-item {
+    display: grid;
+    grid-template-columns: 9em minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 14px 16px;
+    border-top: 1px solid var(--row-line);
+    scroll-margin-top: 80px;
+  }
+  .pt-item:first-child { border-top: 0; }
+  .pt-item:target { background: var(--row-bg-open); box-shadow: inset 3px 0 0 var(--focus-ring); }
+  .pt-when, .pt-date { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+  .pt-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .pt-tags { display: flex; align-items: center; gap: 8px; }
+  .pt-title { font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700; color: var(--text-strong); }
+  .pt-title a, .pt-venue a { color: inherit; text-decoration: none; }
+  .pt-title a:hover, .pt-venue a:hover { text-decoration: underline; }
+  .pt-venue { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-soft); }
+  .pt-item-note { font-family: var(--font-body); font-size: var(--fs-base); color: var(--text-muted); }
+  .pt-links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--font-mono); font-size: var(--fs-xs); }
+  .pt-links a, .pt-table a { color: var(--text-muted); }
+  .pt-links a:hover, .pt-table a:hover { color: var(--text-strong); }
+  .pt-body a:focus-visible, .pt-table a:focus-visible, .pt-next-title:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .pt-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--row-line);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+  }
+  .pt-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-soft); }
+  .pt-table th, .pt-table td { text-align: left; padding: 10px 14px; border-top: 1px solid var(--row-line); }
+  .pt-table thead th { border-top: 0; font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-meta); }
+  .pt-table tbody th { color: var(--text-strong); }
+  .pt-tbc { color: var(--text-meta); }
+  .pt-more { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 24px 0 32px; }
+  .pt-more a { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); text-decoration: none; }
+  .pt-more a:hover { color: var(--text-strong); text-decoration: underline; }
+  .pt-more a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .pt-item { grid-template-columns: 1fr; }
+  }
+</style>
