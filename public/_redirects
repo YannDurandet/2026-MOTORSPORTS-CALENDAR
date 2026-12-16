@@ -37,6 +37,9 @@
 /pit-wall/* /newsletter 301
 /stats /results 301
 /stats/ /results 301
+# The world map moved onto the track browser in December 2026.
+/map /tracks 301
+/map/ /tracks 301
 # Formula E moved the December 2026 Jeddah E-Prix to April 2027.
 /events/2026/fe-jeddah-e-prix-dec /events/2027/fe-jeddah-e-prix 301
 /:a/:b/:c/ /:a/:b/:c 301

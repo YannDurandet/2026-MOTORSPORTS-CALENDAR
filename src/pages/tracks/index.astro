@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Banner from '../../components/Banner.astro';
 import Footer from '../../components/Footer.astro';
+import WorldMap from '../../components/WorldMap.astro';
 
 // SVGs are served as cleaned files by /track-svg/[file].svg and loaded as
 // lazy <img>s — inlining all ~130 maps made tracks.html ~640 KB. The glob is
@@ -18,6 +19,10 @@ import { DEFAULT_CALENDAR_YEAR as season, showOnTrackPages } from '../../lib/sea
 import { jsonForScript } from '../../lib/jsonForScript';
 import { layoutLabel, weekStartLabel } from '../../lib/format';
 import { breadcrumbJsonLd } from '../../lib/seo';
+import { eventsForTrack } from '../../lib/events';
+import { mapCountryCode, type MapPin } from '../../lib/worldMap';
+import { countryName } from '../../lib/countries';
+import { fmtDate } from '../../lib/format';
 
 // --- Build event lookup: calendarSvgFilename → [{series, tag, title, week}] ---
 type CalEvent = { series: string; tag: string; title: string; week: string };
@@ -114,6 +119,43 @@ const continentLabels: Record<string, string> = {
 const totalVenues = venues.length;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+// --- World map pins: every track, raced this season or not (those without a
+// round this season are drawn quieter). ---
+const now = Date.now();
+const pins: MapPin[] = (tracksRaw as any[])
+  .filter(t => typeof t.lat === 'number' && typeof t.lng === 'number')
+  .map(t => {
+    const n = eventsForTrack(t.slug, season).length;
+    const code = mapCountryCode(t.country);
+    const next = eventsForTrack(t.slug)
+      .filter(ev => Date.parse(ev.date) >= now)
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+      .slice(0, 3);
+    return {
+      key: t.slug,
+      name: t.name,
+      href: `${base}/tracks/${t.slug}`,
+      country: code,
+      lat: t.lat,
+      lng: t.lng,
+      detail: `${t.city} · ${n ? `${n} event${n > 1 ? 's' : ''} in ${season}` : `no ${season} event`}`,
+      muted: n === 0,
+      svg: t.browserSvg,
+      lengthKm: t.length ?? undefined,
+      short: t.city,
+      preview: {
+        place: `${t.city}, ${countryName(code)}`,
+        layouts: (t.layouts ?? []).map((l: any) => l.label),
+        eventsLabel: 'Next events',
+        events: next.map(ev => ({ title: ev.title, href: `${base}${ev.path}`, when: `${fmtDate(ev.date.slice(0, 10))}, ${ev.year}` })),
+        noEvents: 'Nothing on the calendar yet.',
+        link: { href: `${base}/tracks/${t.slug}`, label: 'Track page' },
+      },
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+const countryCount = new Set(pins.map(p => p.country)).size;
+
 // Type filter data
 const TYPE_ORDER = ['permanent', 'street', 'oval', 'mixed'] as const;
 const TYPE_LABELS: Record<string, string> = {
@@ -141,19 +183,27 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
   <header>
     <div class="header--left">
       <h1>{season} Track Browser</h1>
-      <p class="header--page-desc">Browse every circuit on the {season} motorsport calendar. Filter by continent, see which series race where, and explore track layouts.</p>
+      <p class="header--page-desc">Every circuit we cover, on a world map and as cards. Click a country or zoom in on the map, or filter the cards by continent and type to see which series race where.</p>
       <div class="meta">
-        {totalVenues} CIRCUITS · {venues.filter(v => v.hasSvg).length} MAPPED · EXCLUDES RALLY STAGES
+        {totalVenues} CIRCUITS · {countryCount} COUNTRIES · {venues.filter(v => v.hasSvg).length} MAPPED · EXCLUDES RALLY STAGES
       </div>
-      <a class="tracks-map-link" href={`${base}/map`}>See every circuit on the world map →</a>
       <Nav activePage="tracks" />
     </div>
   </header>
 
   <main id="main-content" class="tracks-page">
 
+    <section class="tracks-map" aria-label="World map">
+      <WorldMap id="world-map" label={`World map of ${pins.length} motorsport circuits`} pins={pins} wheelZoom={false} tall />
+      <p class="map-legend">
+        <span class="map-key map-key--on" aria-hidden="true"></span> Hosts an event in {season}
+        <span class="map-key map-key--off" aria-hidden="true"></span> No {season} event
+        · <a href="#track-list">All {totalVenues} tracks as cards ↓</a>
+      </p>
+    </section>
+
     <!-- Filters -->
-    <div class="filter-panel">
+    <div class="filter-panel" id="track-list">
       <div class="filter-row" id="continent-filter" role="group" aria-label="Filter by continent">
         <span class="filter-dim">Region</span>
         <div class="filter-btns">
@@ -336,14 +386,29 @@ const availableTypes = TYPE_ORDER.filter(t => typeCounts[t] > 0);
     margin: 0 auto;
   }
 
-  .tracks-map-link {
-    display: inline-block;
-    margin-top: 8px;
+  /* ─── World map ───────────────────────────────────────────────────────── */
+  .tracks-map { margin-bottom: 2rem; }
+  .map-legend {
+    margin: 0.8rem 0 0;
+    color: var(--text-muted);
     font-family: var(--font-mono);
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--accent);
+    font-size: var(--fs-xs);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
   }
+  .map-legend a { color: var(--accent); }
+  .map-key {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: var(--radius-round);
+    border: 1px solid var(--line);
+    margin-left: 0.4rem;
+  }
+  .map-key--on { background: var(--map-pin); }
+  .map-key--off { background: var(--map-pin-muted); }
 
   /* ─── Filter panel ────────────────────────────────────────────────────── */
   .filter-panel {
