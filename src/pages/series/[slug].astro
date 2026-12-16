@@ -163,7 +163,7 @@ const pageDescription = seriesSeasonDescription(slug!, year, short, rounds, seri
       </section>
     )}
 
-    {series.tier === 1 && series.teamsHeaders && (
+    {((series.teamsRows as string[][] | undefined)?.length ?? 0) > 0 && (
       <section class="series-section">
         <h2 class="series-section-title">Teams &amp; Drivers — {teamsSeason}</h2>
         {series.seasonNotes && <p class="series-season-notes">{series.seasonNotes}</p>}
