@@ -19,7 +19,7 @@ import NewsletterForm from './NewsletterForm.astro';
         <p class="nl-body">A weekly briefing from The Department of Racing Drivers. What's on, where it is, and why the next three days are going to be chaos.</p>
       </div>
 
-      <NewsletterForm />
+      <NewsletterForm onPhoto />
     </div>
   </div>
 </section>
@@ -106,36 +106,6 @@ import NewsletterForm from './NewsletterForm.astro';
     margin: 0;
     max-width: 48ch;
   }
-  /* ── Form on the photo: one white pill (field + button) so it stands out ── */
-  .nl-banner :global(.nl-input) {
-    background: var(--cta-light-bg);
-    border-color: var(--cta-light-bg);
-    color: var(--cta-light-fg);
-  }
-  .nl-banner :global(.nl-input::placeholder) { color: var(--cta-light-muted); }
-  .nl-banner :global(.nl-btn) {
-    background: var(--cta-light-bg);
-    border-color: var(--cta-light-bg);
-    color: var(--cta-light-fg);
-    position: relative;
-  }
-  /* Divider between field and button, inset top and bottom */
-  .nl-banner :global(.nl-btn)::before {
-    content: '';
-    position: absolute;
-    left: -1px;
-    top: 28%;
-    bottom: 28%;
-    width: 1px;
-    background: var(--cta-light-line);
-  }
-  .nl-banner :global(.nl-btn:hover:not(:disabled)) {
-    background: var(--cta-light-hover);
-    border-color: var(--cta-light-hover);
-    color: var(--cta-light-fg);
-  }
-  .nl-banner :global(.nl-fine) { color: var(--text-muted); }
-
   /* ── Desktop: centered band ──────────────────────────────────────────────── */
   @media (min-width: 769px) {
     .nl-banner {
