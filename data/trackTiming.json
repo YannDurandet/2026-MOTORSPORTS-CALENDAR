@@ -21,7 +21,7 @@
   "monza": {"circuit": "Monza Circuit", "event": "Italian GP", "control": [-692, 459], "sectors": [[-83, -1001], [-151, -437]], "sectorKm": [1.909, 1.823, 2.061], "speedTrap": [-567, -242]},
   "suzuka": {"circuit": "Suzuka International Racing Course", "event": "Japanese GP", "control": [12, -330], "sectors": [[-462, -231], [-942, -382]], "sectorKm": [2.184, 2.526, 1.097], "speedTrap": [-597, -323]},
   "miami": {"circuit": "F1 / F1 Academy", "event": "Miami GP", "control": [31, -186], "sectors": [[-409, 186], [846, -258]], "sectorKm": [1.866, 1.73, 1.816], "speedTrap": [-236, -298]},
-  "red-bull-ring": {"circuit": "Red Bull Ring", "event": "Austrian GP", "control": [133, -59], "sectors": [[-638, -618], [-458, -331]], "sectorKm": [1.215, 1.697, 1.414], "speedTrap": [-208, -627]},
+  "red-bull-ring": {"circuit": "GP Layout (F1 / DTM)", "event": "Austrian GP", "control": [133, -59], "sectors": [[-638, -618], [-458, -331]], "sectorKm": [1.215, 1.697, 1.414], "speedTrap": [-208, -627]},
   "monaco": {"circuit": "Circuit de Monaco", "event": "Monaco GP", "control": [61, -31], "sectors": null, "sectorKm": [1.051, 1.419, 0.867]}
  }
 }
