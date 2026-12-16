@@ -7,6 +7,7 @@
 import { eventRange, plainTime, type CalendarEvent } from '../lib/events';
 import { venueFor } from '../lib/venues';
 import { winnerName } from '../lib/format';
+import { formatIn } from '../lib/timezones';
 
 interface Props {
   events: CalendarEvent[];
@@ -18,14 +19,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const winnerOf = (ev: CalendarEvent): string | null => winnerName(ev.results?.[0]) || null;
 
-/** "QUALI: 11:00 • RACE: 09:00" → "RACE 09:00"; "RACE: TBC" → "TIME TBC". */
+/** "QUALI: 11:00 • RACE: 09:00" → "RACE 09:00"; "RACE: TBC" → "TIME TBC";
+ *  a 24-hour race ("SAT 19:40 › SUN 19:40") → "START SAT 19:40". */
 function raceTime(ev: CalendarEvent): string {
-  const t = plainTime(ev.time);
+  const t = plainTime(ev.time).replace(/&rsaquo;|›/g, '›');
   if (/TBC/.test(t)) return 'TIME TBC';
   const race = t.match(/RACE[S]?:\s*(\d\d:\d\d)/);
   if (race) return `RACE ${race[1]}`;
+  const span = t.match(/^([A-Z]{3})\s+(\d\d:\d\d)\s*›/);
+  if (span) return `START ${span[1]} ${span[2]}`;
   const parts = t.split('•').map(s => s.trim()).filter(Boolean);
   return (parts[parts.length - 1] ?? '').replace(/:\s*/, ' ');
+}
+
+/** The race's exact start, when the chip shows it: then the page script
+ *  (src/client/seriesTimes.js) can rewrite it in the visitor's timezone. */
+function chipTs(ev: CalendarEvent, chip: string): string | undefined {
+  const hhmm = chip.match(/(\d\d:\d\d)$/)?.[1];
+  return hhmm && hhmm === formatIn(ev.date, 'Europe/Paris').time ? ev.date : undefined;
 }
 
 const now = Date.now();
@@ -54,7 +65,7 @@ const nextIdx = events.findIndex(e => !e.results?.length && new Date(e.date).get
           {ev.hasSprint && <span class="rd-chip rd-chip--sprint">SPRINT</span>}
           {winner
             ? <span class="rd-winner"><span class="rd-winner-label">WINNER</span> {winner}</span>
-            : <span class="rd-chip">{raceTime(ev)}</span>}
+            : <span class="rd-chip" data-race-ts={chipTs(ev, raceTime(ev))}>{raceTime(ev)}</span>}
         </span>
       </li>
     );
