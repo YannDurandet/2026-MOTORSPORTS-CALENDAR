@@ -13,6 +13,7 @@ Astro static site. All data lives in `data/`. Pages are pre-rendered at build ti
 - `data/calendar.json` — race calendar, nested month → week → events. Every month carries an explicit `"year"`. `npm run check` fails when a month has none, when an event's date doesn't fit its month's year or its week label, or when two events would share an event-page URL
 - `data/seriesContent.json` — series metadata (name, description, history, socials, teams). A series with a teams table (`teamsHeaders` / `teamsRows`) also says which season the table is for in `teamsSeason`: bump it when you replace the entry list (`npm run check` requires it)
 - `data/venues/{slug}.json` — venue plans from OpenStreetMap (layouts, pit lane, start line, corner names, grandstands, gravel, buildings, parking), in metres from the track's `lat`/`lng`. Written by `npm run venues:fetch`, never by hand (see "Venue maps")
+- `data/recaps/{season}/week-{n}.json` — the weekly results articles (`/results/{season}/week-{n}`): headline, intro, and per event the podium, a short story and its sources. Winners come from `calendar.json`. Written each Monday by a scheduled Claude task following `docs/queues/weekly-recap.md`; `npm run check` (`check-recaps.mjs`) validates them
 - `data/series.json` — race date/time index used for countdowns (**generated** — never edit by hand; run `npm run gen:series` after editing `calendar.json`)
 
 ## The season year
@@ -181,7 +182,8 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 | `/data/search.json` | `src/pages/data/search.json.ts` | Search index (tracks, series and events) |
 | `/data/calendar.json`, `/data/tracks.json` | `src/pages/data/*.json.ts` | The data files as served; the newsletter worker reads them |
 | `/watch` | `src/pages/watch.astro` | This weekend's sessions and broadcasters (visitor's country) |
-| `/results` | `src/pages/results.astro` | Winners by month |
+| `/results` | `src/pages/results.astro` | The latest weekend wraps, then winners by month |
+| `/results/[season]/week-[n]` | `src/pages/results/[season]/[week].astro` | Weekly results article ("Weekend wrap"), one per file in `data/recaps/`. Permanent |
 | `/newsletter`, `/newsletter/thank-you` | `src/pages/newsletter.astro`, `src/pages/newsletter/thank-you.astro` | Sign-up |
 | `/legal/privacy`, `/legal/tos` | `src/pages/legal/*.astro` | Privacy policy, terms |
 | `/embed/[series]` | `src/pages/embed/[series].astro` | Calendar widget other sites frame (own styles, `?theme=light`, `?limit=`) |
@@ -325,6 +327,8 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run gen:icons` | Rebuild favicons + PWA icons from `src/assets/dord-mark.png` |
 | `npm run gen:series-images` | Build the 640px-wide `*-640w.webp` variants of the `/series` grid images |
 | `npm run gen:track-pngs` | Export track SVGs to PNGs |
+| `npm run recap:brief` | Skeleton of the next weekly results article (`-- 2026 49` for a given week) |
+| `npm run check:recaps` | Just the weekly-article check |
 | `npm run results:gaps` | List past events still missing results (`results-sync.mjs gaps`) |
 | `npm run results:brief` | Emit a JSON skeleton for every raced event with no result |
 | `npm run results:apply <file>` | Validate + merge a filled skeleton into `calendar.json` |

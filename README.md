@@ -52,6 +52,9 @@ npm run results:apply b.json    # validated merge into data/calendar.json
 npm run gen:series && npm run check
 ```
 
+The weekly results article (`/results/{season}/week-{n}`) is written by a
+scheduled task every Monday: `docs/queues/weekly-recap.md`.
+
 Same pattern for standings (`standings:stale` / `standings:apply`), race times
 (`times:prompt` / `times:apply`) and session timetables (`sessions:apply`).
 All commands are listed in `scripts/README.md` and in `CLAUDE.md`.

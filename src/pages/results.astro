@@ -16,6 +16,7 @@ import {
 import { flagSrc, countryName } from '../lib/countries';
 import { fmtDate, monthLabel, shortMonthLabel } from '../lib/format';
 import { breadcrumbJsonLd } from '../lib/seo';
+import { RECAPS } from '../lib/recaps';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -55,6 +56,11 @@ const allSeries = [...new Set(flat.map(r => r.series))].sort();
 // site presents as current: right after a rollover, before the first round of
 // the new season, the list still holds last season's winners.
 const season = newest ? Number(newest.slice(0, 4)) : DEFAULT_CALENDAR_YEAR;
+
+// Weekly articles (data/recaps/): the latest few as cards, the rest as links.
+const WRAP_CARDS = 4;
+const wrapCards = RECAPS.slice(0, WRAP_CARDS);
+const wrapOlder = RECAPS.slice(WRAP_CARDS);
 ---
 
 <BaseLayout
@@ -77,6 +83,32 @@ const season = newest ? Number(newest.slice(0, 4)) : DEFAULT_CALENDAR_YEAR;
   </header>
 
   <main id="main-content" class="main-section">
+    {wrapCards.length > 0 && (
+      <section class="wraps" aria-labelledby="wraps-heading">
+        <h2 class="res-sidebar-label" id="wraps-heading">Weekend wraps</h2>
+        <ul class="wraps-list">
+          {wrapCards.map(r => (
+            <li class="wraps-card">
+              <a href={`${base}${r.path}`}>
+                <span class="wraps-week">Week {r.week} · {r.span} {r.season}</span>
+                <span class="wraps-headline">{r.headline}</span>
+                <span class="wraps-series">
+                  {r.items.map(i => <span class={`tag t-${i.series}`}>{seriesBadge[i.series] ?? i.series.toUpperCase()}</span>)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {wrapOlder.length > 0 && (
+          <details class="wraps-older">
+            <summary>Older weeks</summary>
+            <ul>
+              {wrapOlder.map(r => <li><a href={`${base}${r.path}`}>Week {r.week}, {r.season}: {r.headline}</a></li>)}
+            </ul>
+          </details>
+        )}
+      </section>
+    )}
     <div class="res-layout">
 
       <!-- Sidebar -->
@@ -162,6 +194,72 @@ const season = newest ? Number(newest.slice(0, 4)) : DEFAULT_CALENDAR_YEAR;
 </BaseLayout>
 
 <style>
+  /* ── Weekend wraps (weekly articles) ── */
+  .wraps {
+    --res-side: 220px;
+    --res-gap: 40px;
+    /* as wide as the results layout below */
+    max-width: calc(var(--res-side) + var(--res-gap) + var(--w-content));
+    margin-bottom: 40px;
+  }
+  .wraps-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .wraps-card a {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    text-decoration: none;
+    transition: border-color 0.13s;
+  }
+  .wraps-card a:hover { border-color: var(--class-line); }
+  .wraps-card a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .wraps-week {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .wraps-headline {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: var(--text-strong);
+    line-height: 1.4;
+  }
+  .wraps-series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: auto;
+  }
+  .wraps-older {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .wraps-older summary { cursor: pointer; }
+  .wraps-older a { color: var(--text-muted); }
+  .wraps-older a:hover { color: var(--text-strong); }
+  @media (prefers-reduced-motion: reduce) {
+    .wraps-card a { transition: none; }
+  }
+
   /* ── Two-column layout ── */
   .res-layout {
     --res-side: 220px;
