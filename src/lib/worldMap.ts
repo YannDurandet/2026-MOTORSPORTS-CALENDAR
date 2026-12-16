@@ -76,7 +76,17 @@ export type MapPreview = {
 };
 
 /** A panel row with no pin of its own (a rally round): its country is highlighted. */
-export type MapEntry = { key: string; name: string; href: string; country: string; detail?: string; label?: string };
+export type MapEntry = {
+  key: string; name: string; href: string; country: string; detail?: string; label?: string;
+  /** A rally's special stages, drawn on the map once zoomed in (built by rallyLayer() in src/lib/rallyStages.ts). */
+  stages?: MapStages;
+};
+
+/** Special stages in map units: the box they fill, and one path (or point) per stage. */
+export type MapStages = {
+  box: [number, number, number, number];
+  stages: { label: string; title: string; day: number; d?: string; at: [number, number] }[];
+};
 
 export type MapCountry = {
   /** ISO 3166-1 alpha-2 when known, else the Natural Earth id. */

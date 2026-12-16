@@ -4,22 +4,16 @@ import { projectRaw, unitsPerKm, mapCountryDetails } from '../lib/worldMap';
 // uses (traced on OpenStreetMap, data/rallies/{year}-{slug}.json), coloured by
 // day, with its SS numbers at the start and the service park. Static SVG; the
 // script only links the list and the map on hover/focus.
-interface Stage { ss: number[]; day: string; name: string; km: number; line: [number, number][] }
-interface Rally {
-  service?: { name: string; lat: number; lng: number };
-  places?: [string, number, number][];
-  stages: Stage[];
-}
-interface Props { rally: Rally; title?: string }
+import { rallyDays, ssLabel, type Rally } from '../lib/rallyStages';
+interface Props { rally: Rally }
 const { rally } = Astro.props;
 
-const DAYS = ['WED', 'THU', 'FRI', 'SAT', 'SUN'];
-const days = [...new Set(rally.stages.map((s) => s.day))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
+const days = rallyDays(rally);
 const DAY_NAME: Record<string, string> = { WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday' };
 
 // Drawn in the world map's projection, so the countries' outlines (sea,
 // borders) come straight from it.
-const all = rally.stages.flatMap((s) => s.line);
+const all = rally.stages.flatMap((s) => s.line ?? [s.point!]);
 if (rally.service) all.push([rally.service.lat, rally.service.lng]);
 for (const [, lat, lng] of rally.places ?? []) all.push([lat, lng]);
 const xy = ([lat, lng]: [number, number]) => projectRaw(lng, lat);
@@ -33,11 +27,10 @@ const P = (ll: [number, number]) => { const [x, y] = xy(ll); return [+(x - x0).t
 const details = mapCountryDetails();
 const lands = ['france', 'italy', 'monaco', 'switzerland', 'spain'].map((k) => details.get(k)).filter((d): d is string => !!d);
 const fs = Math.max(W, H) / 55;        // label size in km units
-const ssLabel = (s: Stage) => `SS${s.ss.join('/')}`;
 
 const stages = rally.stages.map((s, i) => {
-  const line = s.line.map(P);
-  return { ...s, i, d: 'M' + line.map((p) => p.join(',')).join('L'), start: line[0], end: line[line.length - 1], dayIdx: days.indexOf(s.day) + 1 };
+  const line = (s.line ?? [s.point!]).map(P);
+  return { ...s, i, d: s.line ? 'M' + line.map((p) => p.join(',')).join('L') : undefined, start: line[0], end: line[line.length - 1], dayIdx: days.indexOf(s.day) + 1 };
 });
 const places = (rally.places ?? [])
   .map(([name, lat, lng]) => ({ name, at: P([lat, lng]) }))
@@ -67,13 +60,15 @@ const count = rally.stages.reduce((a, s) => a + s.ss.length, 0);
             : <text x={p.at[0] + fs * 0.45} y={p.at[1] + fs * 0.35}>{p.name}</text>}
         </g>
       ))}
-      {stages.map((s) => <path class="rs-halo" d={s.d} data-stage={s.i} />)}
-      {stages.map((s) => <path class={`rs-line rs-d${s.dayIdx}`} d={s.d} data-stage={s.i}><title>{`${ssLabel(s)} ${s.name}, ${s.km.toFixed(2)} km`}</title></path>)}
+      {stages.map((s) => s.d && <path class="rs-halo" d={s.d} data-stage={s.i} />)}
+      {stages.map((s) => s.d
+        ? <path class={`rs-line rs-d${s.dayIdx}`} d={s.d} data-stage={s.i}><title>{`${ssLabel(s)} ${s.name}, ${s.km.toFixed(2)} km`}</title></path>
+        : <circle class={`rs-line rs-spot rs-d${s.dayIdx}`} cx={s.start[0]} cy={s.start[1]} r={fs * 0.45} data-stage={s.i}><title>{`${ssLabel(s)} ${s.name}, ${s.km.toFixed(2)} km`}</title></circle>)}
       {stages.map((s) => (
         <g class={`rs-flag rs-d${s.dayIdx}`} data-stage={s.i}>
-          <rect x={s.end[0] - fs * 0.25} y={s.end[1] - fs * 0.25} width={fs * 0.5} height={fs * 0.5} class="rs-end" />
+          {s.d && <rect x={s.end[0] - fs * 0.25} y={s.end[1] - fs * 0.25} width={fs * 0.5} height={fs * 0.5} class="rs-end" />}
           <rect x={s.start[0] - fs * 1.7} y={s.start[1] - fs * 1.9} width={fs * 3.4} height={fs * 1.25} rx={fs * 0.3} class="rs-badge" />
-          <circle cx={s.start[0]} cy={s.start[1]} r={fs * 0.3} class="rs-start" />
+          {s.d && <circle cx={s.start[0]} cy={s.start[1]} r={fs * 0.3} class="rs-start" />}
           <text x={s.start[0]} y={s.start[1] - fs * 0.95} text-anchor="middle">{ssLabel(s)}</text>
         </g>
       ))}
@@ -142,6 +137,7 @@ const count = rally.stages.reduce((a, s) => a + s.ss.length, 0);
   .rs-service rect { fill: var(--venue-ink); }
   .rs-service text { fill: var(--venue-ink); font-size: calc(var(--rs-fs) * 0.9); font-weight: 700; }
   .rs-focus .rs-line:not(.is-on), .rs-focus .rs-flag:not(.is-on) { opacity: 0.25; }
+  .rs-spot { fill: var(--venue-halo); stroke: var(--rs-c); }
   .rs-line.is-on { stroke-width: calc(var(--rs-fs) * 0.45); }
   .rs-list { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.9rem; }
   .rs-list ul { list-style: none; margin: 0; padding: 0; }
