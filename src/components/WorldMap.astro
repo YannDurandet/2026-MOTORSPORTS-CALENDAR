@@ -30,11 +30,12 @@ interface Props {
   /** Mouse-wheel zoom without Ctrl. Off on pages where the map sits mid-page
    *  (series pages), so the wheel keeps scrolling the page. */
   wheelZoom?: boolean;
-  /** On phones, let the map take the whole screen height (the /map page). */
-  fill?: boolean;
+  /** A taller stage (the /tracks page): 16:10 on wide screens, most of the
+   *  screen height on phones. */
+  tall?: boolean;
 }
 
-const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true, fill = false } = Astro.props;
+const { id, label, pins, entries = [], pickerLabel = 'Country', wheelZoom = true, tall = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const countries = mapCountries();
@@ -65,7 +66,7 @@ const projected = pins
   .sort((a, b) => Number(!!b.muted) - Number(!!a.muted));
 ---
 
-<div class:list={['wm', { 'wm--fill': fill }]} id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
+<div class:list={['wm', { 'wm--tall': tall }]} id={id} data-world-map data-w={MAP_WIDTH} data-h={MAP_HEIGHT} data-wheel={wheelZoom ? 'on' : 'ctrl'} data-detail={`${base}/map-detail/`}>
   <div class="wm-stage">
     <svg
       class:list={['wm-svg', { 'wm-labelled': labelled }]}
@@ -203,9 +204,11 @@ const projected = pins
       if (r.width && r.height) ar = r.height / r.width;
     };
     measure();
-    // "World": the whole map, or on a tall screen the full map height.
+    // "World": the whole map, ocean above and below on a stage a bit taller
+    // than the map; on a much taller one (portrait phones) the full map
+    // height, cropping the sides.
     const home = () => {
-      const w = Math.min(W, H / ar);
+      const w = ar <= 0.8 ? W : Math.min(W, H / ar);
       return { w, x: (W - w) / 2, y: 0 };
     };
     let view = home();
@@ -594,15 +597,15 @@ const projected = pins
     /* Controls on the left, clear of anything docked on the right edge. */
     .wm .wm-controls { top: 0.5rem; left: 0.5rem; right: auto; gap: 0.3rem; }
     .wm .wm-btn { min-width: 2.4rem; height: 2.4rem; padding: 0 0.5rem; }
-    /* Full-screen map: edge to edge, as tall as the screen minus a strip
-       to scroll the page by (the map itself takes every touch). */
-    .wm--fill .wm-stage {
-      height: calc(100svh - 4.5rem);
+    /* Tall map: edge to edge, most of the screen, leaving a strip to scroll
+       the page by (the map itself takes every touch). */
+    .wm--tall .wm-stage {
+      height: 70svh;
       margin-inline: -12px;
       border-radius: 0;
       border-inline: 0;
     }
-    .wm--fill .wm-svg { height: 100%; aspect-ratio: auto; }
+    .wm--tall .wm-svg { height: 100%; aspect-ratio: auto; }
   .wm-credit { display: none; }
   }
 
@@ -623,6 +626,7 @@ const projected = pins
     --wm-s: 1;
     --wm-grow: 1;
   }
+  .wm--tall .wm-svg { aspect-ratio: 16 / 10; }
   .wm-svg.wm-dragging { cursor: grabbing; }
 
   .wm-country {
