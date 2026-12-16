@@ -1,0 +1,28 @@
+{
+  "season": 2026,
+  "week": 49,
+  "published": "2026-12-08",
+  "headline": "Verstappen steals the Abu Dhabi finale, Kristoffersson wins in Jakarta",
+  "intro": "The last F1 weekend of 2026 ended with a pass on the penultimate lap, and rallycross took its first FIA World Cup to Asia.",
+  "items": [
+    {
+      "series": "f1",
+      "title": "Abu Dhabi GP",
+      "podium": ["Max Verstappen", "Oscar Piastri", "Kimi Antonelli"],
+      "story": "Isack Hadjar put the second Red Bull on pole for the first time, but it was Max Verstappen who won from fourth on the grid. He led briefly during a Mercedes pit-stop mix-up, dropped to sixth on mediums, then came back on softs and took the lead from Oscar Piastri with a move on the penultimate lap, winning by 1.672 seconds. New champion Kimi Antonelli completed the podium; Lando Norris finished fifth after a five-second penalty.",
+      "sources": [
+        "https://www.formula1.com/en/latest/article/verstappen-storms-to-sensational-victory-over-piastri-in-abu-dhabi-thriller.4tjWMYdxUNZVi4Rh1DttkW",
+        "https://formula1.com/en/results/2026/races/1302/abu-dhabi/race-result"
+      ]
+    },
+    {
+      "series": "eurx",
+      "title": "World Cup: Jakarta",
+      "podium": ["Johan Kristoffersson", "Kevin Hansen", "Sébastien Loeb"],
+      "story": "The first FIA Rallycross World Cup, and the first FIA rallycross event in Asia, ran at Ancol in Jakarta. Johan Kristoffersson won the RX1 final ahead of Kevin Hansen. Sébastien Loeb, fourth across the line after a turbo problem in his semi-final, was promoted to third when Ole Christian Veiby was black-flagged for a first-lap clash with Patrick O'Donovan.",
+      "sources": [
+        "https://www.carmudi.co.id/journal/siapa-juara-fia-rallycross-world-cup-indonesia-2026-ini-hasil-lengkapnya/"
+      ]
+    }
+  ]
+}

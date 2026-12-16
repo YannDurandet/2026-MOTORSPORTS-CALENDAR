@@ -21,6 +21,7 @@ data/calendar.json  ── the single source of truth (hand-edited + patched by 
 |---|---|
 | `check-data.mjs` | The big one: calendar ↔ series.json ↔ tracks.json ↔ standings.json consistency, event URLs stable, flags/SVGs on disk, sessions vs `time`, redirects unique |
 | `check-support-series.mjs` | `data/supportSeries.json` catalog + `status`/`source` on session rows |
+| `check-recaps.mjs` | The weekly articles in `data/recaps/`: each item is a real event of that week with a result, P1 = the calendar's winner, sources are https |
 | `check-tokens.mjs` | No colour/font/size/radius literals in site CSS — tokens only |
 | `check-season.mjs` | No season year typed as a literal in `src/` or `workers/` (rollover = one constant) |
 | `check-architecture.mjs` | Module graph rules: no import cycles, layer direction (lib/client/ui/workers), browser-safety of client-side imports, canonical `jsonResponse()` (ADR-0001). Rules documented in `docs/governance/ARCHITECTURE.md` |
@@ -63,6 +64,7 @@ times with `node scripts/tz.mjs "YYYY-MM-DD HH:MM" <IANA zone>`.
 | Command | File | Patches |
 |---|---|---|
 | `npm run results:gaps` / `results:brief` / `results:apply <file>` | `results-sync.mjs` | `calendar.json` `event.results` |
+| `npm run recap:brief [-- <year> <week>]` | `recap-brief.mjs` | prints the skeleton of a weekly article for `data/recaps/` (validated by `check-recaps.mjs`) |
 | `npm run standings:stale` / `standings:apply <file>` | `standings-sync.mjs` | `data/standings.json` |
 | `npm run times:prompt` → `times:apply <file>` | `gen-time-prompt.mjs` → `apply-times.mjs` | TBC race times + `date` in `calendar.json` |
 | `npm run times:carry [-- --write]` | `carry-times-forward.mjs` | next season's TBC times copied from this season (placeholder, not research) |

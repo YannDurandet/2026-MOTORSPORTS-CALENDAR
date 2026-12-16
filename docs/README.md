@@ -58,6 +58,7 @@ See the Affiliate links section of CLAUDE.md.
 |---|---|
 | Project rules, data shapes, commands | `CLAUDE.md`, `scripts/README.md` |
 | Weekly results/times/standings loop | `README.md` → "The weekly loop" |
+| Weekly results article (Monday scheduled task) | `docs/queues/weekly-recap.md` |
 | Newsletter (Turso + Resend today; CF-native option parked — see `CLAUDE.md` → Deployment) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |
 | Event/track page UI | `docs/pages-ui-status.md` |

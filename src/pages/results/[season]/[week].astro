@@ -1,0 +1,222 @@
+---
+/**
+ * /results/{season}/week-{n} — the weekly results article ("weekend wrap").
+ * One page per file in data/recaps/; data and rules in src/lib/recaps.ts.
+ * Permanent: never remove or redirect one.
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Banner from '../../../components/Banner.astro';
+import Nav from '../../../components/Nav.astro';
+import Footer from '../../../components/Footer.astro';
+import { RECAPS, findRecap, winnersOf } from '../../../lib/recaps';
+import { seriesBadge } from '../../../lib/results';
+import { flagSrc, countryName } from '../../../lib/countries';
+import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
+import { jsonForScript } from '../../../lib/jsonForScript';
+import { fmtDate } from '../../../lib/format';
+
+export function getStaticPaths() {
+  return RECAPS.map(r => ({ params: { season: String(r.season), week: `week-${r.week}` } }));
+}
+
+const season = Number(Astro.params.season);
+const week = Number(Astro.params.week!.replace('week-', ''));
+const recap = findRecap(season, week)!;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const idx = RECAPS.indexOf(recap);
+const newer = RECAPS[idx - 1];
+const older = RECAPS[idx + 1];
+
+const names = recap.items.map(i => i.event.shortName ?? i.event.title);
+const title = fitTitle([
+  `Weekend Wrap: ${names.join(', ')} — ${recap.span} ${season}`,
+  `Weekend Wrap ${season} Week ${week}: ${names.join(', ')}`,
+  `Motorsport Results — Week ${week}, ${season}`,
+]);
+const description = `${recap.headline}. Every result from week ${week} of ${season}: ${recap.items.map(i => seriesBadge[i.series] ?? i.series).join(', ')}.`;
+const canonical = `https://dord.racing${recap.path}`;
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: recap.headline,
+  datePublished: recap.published,
+  url: canonical,
+  publisher: { '@type': 'Organization', name: 'DORD', url: 'https://dord.racing' },
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonical}
+  ogImage="https://dord.racing/assets/og/og-results.webp"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonForScript(articleLd)} />
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Results', '/results'], [`Week ${week}, ${season}`, recap.path]))} />
+  </Fragment>
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1>Weekend <br>Wrap</h1>
+      <p class="header--page-desc">{recap.headline}</p>
+      <div class="meta">Week {week} · {recap.span} {season}</div>
+      <Nav activePage="results" />
+    </div>
+  </header>
+
+  <main id="main-content" class="main-section main-section--content">
+    <article class="wrap">
+      {recap.intro && <p class="wrap-intro">{recap.intro}</p>}
+
+      {recap.items.map(item => {
+        const ev = item.event;
+        return (
+          <section class="wrap-item" style={`--acc: var(--${item.series})`}>
+            <div class="wrap-item-head">
+              <a href={`${base}/series/${item.series}`} class={`tag t-${item.series}`}>{seriesBadge[item.series] ?? item.series.toUpperCase()}</a>
+              <span class="wrap-date">{fmtDate((ev.end ?? ev.date).slice(0, 10))}</span>
+            </div>
+            <h2 class="wrap-title"><a href={`${base}${ev.path}`}>{ev.title}</a></h2>
+
+            {winnersOf(ev).map(w => (
+              <p class="wrap-winner">
+                {w.country && <img class="wrap-flag" src={flagSrc(w.country, base)} alt={countryName(w.country)} width="20" height="20" loading="lazy" />}
+                <span class="wrap-winner-label">{w.label ? `${w.label} winner` : 'Winner'}</span>
+                <strong>{w.names}</strong>
+                {w.team && <span class="wrap-team">{w.team}</span>}
+              </p>
+            ))}
+
+            {item.podium && item.podium.length > 1 && (
+              <ol class="wrap-podium" aria-label="Rest of the podium">
+                {item.podium.slice(1).map((p, i) => <li><span class="wrap-pos">P{i + 2}</span> {p}</li>)}
+              </ol>
+            )}
+
+            <p class="wrap-story">{item.story}</p>
+
+            <p class="wrap-sources">
+              Sources: {item.sources.map((s, i) => (
+                <>{i > 0 && ', '}<a href={s} rel="noopener" target="_blank">{new URL(s).hostname.replace(/^www\./, '')}</a></>
+              ))}
+            </p>
+          </section>
+        );
+      })}
+
+      <nav class="wrap-nav" aria-label="Other weeks">
+        {older ? <a href={`${base}${older.path}`}>← Week {older.week}, {older.season}</a> : <span />}
+        <a href={`${base}/results`}>All results</a>
+        {newer ? <a href={`${base}${newer.path}`}>Week {newer.week}, {newer.season} →</a> : <span />}
+      </nav>
+    </article>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .wrap {
+    max-width: var(--w-prose);
+    margin-bottom: 48px;
+  }
+  .wrap-intro {
+    font-family: var(--font-body);
+    font-size: var(--fs-md);
+    color: var(--text-main);
+    line-height: 1.6;
+    margin: 0 0 32px;
+  }
+  .wrap-item {
+    border-left: 3px solid var(--acc, var(--line));
+    padding: 4px 0 4px 18px;
+    margin-bottom: 36px;
+  }
+  .wrap-item-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wrap-date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .wrap-title {
+    font-family: var(--font-mono);
+    font-size: var(--fs-lg);
+    margin: 10px 0 12px;
+  }
+  .wrap-title a {
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+  .wrap-title a:hover { text-decoration: underline; }
+  .wrap-winner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-base);
+    color: var(--text-strong);
+    margin: 0 0 8px;
+  }
+  .wrap-winner-label,
+  .wrap-pos {
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .wrap-team {
+    color: var(--text-muted);
+  }
+  .wrap-flag {
+    border-radius: var(--radius-round);
+  }
+  .wrap-podium {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 0;
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+  .wrap-story {
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    color: var(--text-main);
+    line-height: 1.65;
+    margin: 0 0 10px;
+  }
+  .wrap-sources {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    margin: 0;
+  }
+  .wrap-sources a { color: var(--text-muted); }
+  .wrap-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .wrap-nav a { color: var(--text-muted); }
+  .wrap-nav a:hover { color: var(--text-strong); }
+  .wrap a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+</style>
