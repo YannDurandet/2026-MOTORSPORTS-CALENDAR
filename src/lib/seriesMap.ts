@@ -5,6 +5,7 @@
  * Rendered by WorldMap.astro on /series/{slug} and /series/{slug}/{season}.
  */
 import tracksData from '../../data/tracks.json';
+import { rallyFor, rallyLayer } from './rallyStages';
 import { seasonRounds } from './seriesSeasons';
 import { venueFor } from './venues';
 import { mapCountryCode, type MapEntry, type MapPin } from './worldMap';
@@ -61,6 +62,7 @@ export function seasonMapPoints(series: string, season: number, base: string): {
       country: mapCountryCode(v.country),
       label: round,
       detail: v.city,
+      stages: (() => { const r = rallyFor(ev.year, ev.slug); return r ? rallyLayer(r) : undefined; })(),
     });
   });
   return { pins: [...pins.values()], entries };

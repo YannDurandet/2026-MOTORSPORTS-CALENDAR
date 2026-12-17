@@ -19,6 +19,7 @@ import GettingThereCard from '../../../components/GettingThereCard.astro';
 import TripPlannerCard from '../../../components/TripPlannerCard.astro';
 import NewsletterForm from '../../../components/NewsletterForm.astro';
 import RallyStages from '../../../components/RallyStages.astro';
+import { rallyFor } from '../../../lib/rallyStages';
 
 import tracksData from '../../../../data/tracks.json';
 import bigEvents from '../../../../data/nextBigThing.json';
@@ -67,9 +68,8 @@ const venue = venueFor(ev);
 // Rallies have a base town and stages, not a circuit; their venues carry ISO
 // country codes (rallyLocations / inline venue), so spell those out.
 const isRally = ev.series === 'wrc' || ev.series === 'erc';
-// Special stages traced on OSM roads, where we have them (data/rallies/{year}-{slug}.json).
-const rallyFiles = import.meta.glob('../../../../data/rallies/*.json', { eager: true, import: 'default' }) as Record<string, any>;
-const rally = isRally ? rallyFiles[`../../../../data/rallies/${ev.year}-${ev.slug}.json`] : undefined;
+// Special stages traced on OSM roads, where we have them (data/rallies/).
+const rally = isRally ? rallyFor(ev.year, ev.slug) : undefined;
 const venueCountry = venue ? (venue.country.length === 2 ? countryName(venue.country) : venue.country) : '';
 
 const series = (seriesContentData as any[]).find(s => s.slug === ev.series);
