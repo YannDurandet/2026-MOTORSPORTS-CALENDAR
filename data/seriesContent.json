@@ -1827,19 +1827,19 @@
       [
         "Toyota Racing (GR Celica)",
         "Elfyn Evans",
-        "TBC",
+        "Scott Martin",
         "Full season"
       ],
       [
         "Toyota Racing (GR Celica)",
         "Oliver Solberg",
-        "TBC",
+        "Elliott Edmondson",
         "Full season"
       ],
       [
         "Toyota Racing (GR Celica)",
         "Sami Pajari",
-        "TBC",
+        "Marko Salminen",
         "Full season"
       ],
       [
@@ -1851,7 +1851,7 @@
       [
         "Gazoo Racing (GR Yaris)",
         "Takamoto Katsuta",
-        "TBC",
+        "Aaron Johnston",
         "Full season"
       ],
       [
@@ -1871,6 +1871,36 @@
         "Nikolay Gryazin",
         "TBC",
         "TBC"
+      ],
+      [
+        "Ford Racing M-Sport (Ford)",
+        "Josh McErlean",
+        "Eoin Treacy",
+        "TBC"
+      ],
+      [
+        "Ford Racing M-Sport (Ford)",
+        "Jon Armstrong",
+        "Conor Mohan",
+        "TBC"
+      ],
+      [
+        "Ford Racing M-Sport (Ford)",
+        "Robert Virves",
+        "Jakko Viilo",
+        "Partial (10 rounds)"
+      ],
+      [
+        "Ford Racing M-Sport (Ford)",
+        "Mārtiņš Sesks",
+        "Renārs Francis",
+        "Partial (from Rally Sweden)"
+      ],
+      [
+        "Ford Racing M-Sport (Ford)",
+        "Romet Jürgenson",
+        "Aleks Lesk",
+        "Partial"
       ]
     ],
     "socials": {
@@ -1879,7 +1909,7 @@
       "x": "https://x.com/OfficialWRC",
       "yt": "https://youtube.com/@wrc"
     },
-    "teamsNote": "Confirmed crews only; co-drivers marked TBC have not been announced for 2027. Hyundai is leaving as a works team (any i20 N will be run by private teams) and M-Sport Ford has not announced its 2027 crews. Sébastien Ogier may share the third Gazoo Racing car."
+    "teamsNote": "Confirmed crews only; anything marked TBC has not been announced for 2027. Hyundai is leaving as a works team (any i20 N will be run by private teams). M-Sport's new Ford Fiesta Rally2 kit car debuts at Monte-Carlo; Siim Oja co-drives Romet Jürgenson there. Sébastien Ogier may share the third Gazoo Racing car."
   },
   {
     "slug": "indycar",
@@ -2215,7 +2245,7 @@
       ],
       [
         "18",
-        "TBC",
+        "Alex Dunne",
         "Dale Coyne Racing",
         "Honda"
       ],
@@ -2244,7 +2274,7 @@
         "Chevrolet"
       ]
     ],
-    "teamsNote": "Full-time entries as of mid-December 2026. Juncos Hollinger has not announced its two drivers. Indy 500 only: Colton Herta in a fourth Penske (#22) and Takuma Sato in a second Dreyer & Reinbold car."
+    "teamsNote": "Full-time entries as of mid-December 2026. Juncos Hollinger has not announced its two drivers: Rinus VeeKay and Nolan Siegel are reported to be named once the split between its owners is settled. Indy 500 only: Colton Herta in a fourth Penske (#22) and Takuma Sato in a second Dreyer & Reinbold car."
   },
   {
     "slug": "nascar",
@@ -2528,7 +2558,7 @@
         "Izan Guevara"
       ]
     ],
-    "teamsNote": "First season of the 850cc / Pirelli rules. Ducati's second seat is open after Marc Márquez retired at the end of 2026: Raúl Fernández is reported close to a deal, which would free his Trackhouse seat.",
+    "teamsNote": "First season of the 850cc / Pirelli rules. Ducati's second seat is open after Marc Márquez retired at the end of 2026: Ducati CEO Claudio Domenicali said on 16 December that talks with Raúl Fernández are \"very close\", which would free his Trackhouse seat.",
     "socials": {
       "web": "https://www.motogp.com",
       "ig": "https://instagram.com/motogp",
@@ -3337,6 +3367,70 @@
     "tagline": "Australia's premier motorsport series, featuring high-powered V8 touring cars and the iconic Bathurst 1000.",
     "description": "The Repco Supercars Championship is Australia's premier motorsport series, featuring high-powered V8 touring cars racing at circuits across Australia and New Zealand. Its crown jewel, the Bathurst 1000, is one of the most celebrated endurance races in the world.",
     "history": "The Australian Touring Car Championship began in 1960 and evolved through various technical formats before settling into the iconic 'V8 Supercars' identity in the 1990s. The series has been shaped by intense rivalries between Ford and Holden/Chevrolet loyalists — a battle with deep cultural roots in Australia. The arrival of Toyota's GR Supra in 2026 marks a historic shift in the manufacturer landscape. Gen3 regulations (introduced in 2023) brought the current Ford Mustang and Chevrolet Camaro platforms. Chaz Mostert is the defending Drivers' Champion; 2026 sees a record 14 rounds and 37 races, from Auckland to Adelaide.",
+    "teamsSeason": 2027,
+    "teamsHeaders": ["Team", "Car", "Drivers"],
+    "teamsRows": [
+      [
+        "Grove Racing",
+        "Ford Mustang",
+        "Matt Payne / Kai Allen"
+      ],
+      [
+        "Triple Eight Race Engineering",
+        "Ford Mustang",
+        "Broc Feeney / Will Brown"
+      ],
+      [
+        "Tickford Racing",
+        "Ford Mustang",
+        "Cam Waters / Thomas Randle"
+      ],
+      [
+        "Walkinshaw TWG Racing",
+        "Toyota Supra",
+        "Chaz Mostert / Ryan Wood"
+      ],
+      [
+        "Dick Johnson Racing",
+        "Ford Mustang",
+        "Brodie Kostecki / David Reynolds"
+      ],
+      [
+        "Team 18",
+        "Chevrolet Camaro",
+        "Anton De Pasquale / Harri Jones"
+      ],
+      [
+        "Brad Jones Racing",
+        "Toyota Supra",
+        "André Heimgartner / Cameron Hill / Macauley Jones"
+      ],
+      [
+        "Matt Stone Racing",
+        "Chevrolet Camaro",
+        "Jack Le Brocq / Zach Bates"
+      ],
+      [
+        "PremiAir Racing",
+        "Chevrolet Camaro",
+        "Cooper Murray / Jayden Ojeda"
+      ],
+      [
+        "Blanchard Racing Team",
+        "Ford Mustang",
+        "James Golding / Aaron Cameron"
+      ],
+      [
+        "Erebus Motorsport",
+        "Chevrolet Camaro",
+        "Lochie Dalton / Jarrod Hughes"
+      ],
+      [
+        "Triple Eight / SCT Motorsport",
+        "Ford Mustang",
+        "Jackson Walls"
+      ]
+    ],
     "socials": {
       "web": "https://www.supercars.com",
       "ig": "https://instagram.com/supercarschampionship",
@@ -3486,7 +3580,8 @@
           "note": "Official, outside Australia and New Zealand"
         }
       ]
-    }
+    },
+    "teamsNote": "The 24 full-time entries from Supercars' 2027 grid update of 16 December 2026. David Reynolds replaces Rylan Gray at Dick Johnson Racing; Harri Jones, Lochie Dalton and Jarrod Hughes are rookies."
   },
   {
     "slug": "elms",
