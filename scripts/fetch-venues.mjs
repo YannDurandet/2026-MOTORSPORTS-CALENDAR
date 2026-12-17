@@ -409,7 +409,12 @@ async function fetchVenue(track) {
   // No circuit relation here: look for a loop of racing ways as long as the
   // track (Ruapuna's GP circuit inside its club layouts, Miami's F1 lap among
   // its link roads). The ways it leaves out stay as `track`.
-  if (!circuits.length && trackLines.length && track.length) {
+  // Also when the relations OSM has are none of them the track's lap (Croft's
+  // relation is an old 4 km layout, Red Bull Ring's runs the outer loop): the
+  // loop is added beside them and, being nearest the track's length, opens.
+  const hasLap = circuits.some((c) => track.length && Math.abs(c.lengthKm - track.length) / track.length <= 0.15);
+  if (!hasLap && trackLines.length && track.length) {
+    const alone = !circuits.length;
     const loop = lapLoop(motor.filter((w) => !isPit(w.tags)), (w) => pts(w), track.length * 1000);
     if (loop) {
       const lap = [round(simplify(loop.points, 0.8))];
@@ -429,7 +434,7 @@ async function fetchVenue(track) {
       // Frame the plan on that loop: other raceways farther off (Ruapuna's
       // speedway ovals) would leave it in a corner.
       const lx = lap[0].map((p) => p[0]), ly = lap[0].map((p) => p[1]);
-      box.splice(0, 4, Math.max(box[0], Math.min(...lx) - MARGIN), Math.max(box[1], Math.min(...ly) - MARGIN),
+      if (alone) box.splice(0, 4, Math.max(box[0], Math.min(...lx) - MARGIN), Math.max(box[1], Math.min(...ly) - MARGIN),
         Math.min(box[2], Math.max(...lx) + MARGIN), Math.min(box[3], Math.max(...ly) + MARGIN));
       trackLines.length = 0;
       trackLines.push(...motor.filter((w) => !isPit(w.tags) && !loop.whole.has(w.id) && pts(w).some(inBox)).map((w) => line(w)));
