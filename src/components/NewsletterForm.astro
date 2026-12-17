@@ -2,9 +2,13 @@
 // NewsletterForm.astro — the ONE newsletter sign-up form.
 // Used by newsletter.astro and NewsletterBanner.astro (F-068): markup, styles
 // and submit script live here only. Posts to /api/subscribe (src/pages/api/subscribe.ts).
+// `onPhoto`: the form sits on the newsletter photo (home banner, event pages):
+// field and button become one white pill so they stand out.
+interface Props { onPhoto?: boolean }
+const { onPhoto = false } = Astro.props;
 ---
 
-<div class="nl-form-wrap">
+<div class:list={['nl-form-wrap', { 'nl-form-wrap--photo': onPhoto }]}>
   <form class="nl-form" id="nl-form" novalidate>
     <div class="nl-row">
       <label for="nl-email" class="sr-only">Email address</label>
@@ -106,6 +110,36 @@
     letter-spacing: 0.06em;
     margin: 12px 0 0;
   }
+
+  /* ── On the photo: one white pill (field + button) so it stands out ── */
+  .nl-form-wrap--photo .nl-input {
+    background: var(--cta-light-bg);
+    border-color: var(--cta-light-bg);
+    color: var(--cta-light-fg);
+  }
+  .nl-form-wrap--photo .nl-input::placeholder { color: var(--cta-light-muted); }
+  .nl-form-wrap--photo .nl-btn {
+    background: var(--cta-light-bg);
+    border-color: var(--cta-light-bg);
+    color: var(--cta-light-fg);
+    position: relative;
+  }
+  /* Divider between field and button, inset top and bottom */
+  .nl-form-wrap--photo .nl-btn::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 28%;
+    bottom: 28%;
+    width: 1px;
+    background: var(--cta-light-line);
+  }
+  .nl-form-wrap--photo .nl-btn:hover:not(:disabled) {
+    background: var(--cta-light-hover);
+    border-color: var(--cta-light-hover);
+    color: var(--cta-light-fg);
+  }
+  .nl-form-wrap--photo .nl-fine { color: var(--text-muted); }
 
   @media (min-width: 769px) {
     .nl-form-wrap { max-width: 460px; }
