@@ -139,7 +139,7 @@ const itemList = {
       <p class="series-cal-note">
         {finished
           ? <>All {n} rounds of the season. Select a round for its event page.</>
-          : <>Select a round for its event page. Times are Paris (CET/CEST) once published.</>}
+          : <>Select a round for its event page. Times are <span data-tz-label>Paris (CET/CEST)</span> once published.</>}
       </p>
       <RoundsList events={rounds} label={`${series.name} ${year} rounds`} />
       <h3 class="series-map-title">Where the {year} rounds are</h3>
@@ -175,6 +175,11 @@ const itemList = {
   </main>
   <Footer />
 </BaseLayout>
+
+<script>
+  import { localiseSeriesPage } from '../../../client/seriesTimes.js';
+  localiseSeriesPage();
+</script>
 
 <style>
   .season-summary {
