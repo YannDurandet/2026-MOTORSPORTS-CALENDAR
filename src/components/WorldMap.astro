@@ -60,6 +60,8 @@ const venueBox = (p: MapPin & { xy: number[] }) => {
   return [p.xy[0] + x0 * k, p.xy[1] + y0 * k, p.xy[0] + x1 * k, p.xy[1] + y1 * k].map(n => +n.toFixed(5)).join(',');
 };
 const hasVenues = pins.some(p => lapOf(p) >= 0);
+// Rally rounds whose special stages we have traced (data/rallies/).
+const rallies = entries.filter(e => e.stages);
 const projected = pins
   .map(p => ({ ...p, xy: projectPoint(p.lng, p.lat) }))
   // muted first so active pins draw on top
@@ -89,6 +91,28 @@ const projected = pins
           : <path class="wm-country" d={c.d} data-key={c.key} data-box={c.box.join(',')} aria-hidden="true" />)}
       </g>
       <g class="wm-tracks" aria-hidden="true"></g>
+      {rallies.length > 0 && (
+        <g class="wm-rallies">
+          {rallies.map(r => (
+            <g class="wm-rally" data-key={r.key} data-box={r.stages!.box.join(',')}>
+              {r.stages!.stages.map(s => s.d && <path class={`wm-stage-halo`} d={s.d} />)}
+              {r.stages!.stages.map(s => s.d
+                ? <path class={`wm-stage-line wm-sd${s.day}`} d={s.d}><title>{s.title}</title></path>
+                : null)}
+              {r.stages!.stages.map(s => (
+                <g transform={`translate(${s.at[0]} ${s.at[1]})`}>
+                  <g class={`wm-ss wm-sd${s.day}`}>
+                    <title>{s.title}</title>
+                    <rect x={-s.label.length * 2.9 - 3} y="-16" width={s.label.length * 5.8 + 6} height="11" rx="2.5" />
+                    <text y="-7.6" text-anchor="middle" font-size="8">{s.label}</text>
+                    <circle r="2.2" />
+                  </g>
+                </g>
+              ))}
+            </g>
+          ))}
+        </g>
+      )}
       <g class="wm-pins">
         {projected.map(p => (
           <g transform={`translate(${p.xy[0]} ${p.xy[1]})`}><a
@@ -125,7 +149,7 @@ const projected = pins
       <button type="button" class="wm-btn" data-zoom="out" aria-label="Zoom out">−</button>
       <button type="button" class="wm-btn wm-reset" data-zoom="reset" aria-label="Show the whole world">World</button>
     </div>
-    <p class="wm-credit">Map: Natural Earth{hasVenues && <> · circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
+    <p class="wm-credit">Map: Natural Earth{(hasVenues || rallies.length > 0) && <> · {hasVenues ? 'circuits' : 'rally stages'} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
   </div>
 
   <div class="wm-panel">
@@ -250,6 +274,7 @@ const projected = pins
     // the shape is ours and the size is real.
     const trackPins = [...root.querySelectorAll<SVGAElement>('.wm-pin.wm-has-track')];
     const trackLayer = root.querySelector<SVGGElement>('.wm-tracks')!;
+    const rallyGroups = [...root.querySelectorAll<SVGGElement>('.wm-rally')];
     const NS = 'http://www.w3.org/2000/svg';
     const drawn = new Map<string, SVGGElement | null>();
     const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
@@ -364,6 +389,11 @@ const projected = pins
         if (show) drawTrack(p);
         p.classList.toggle('wm-drawn', show);
         drawn.get(p.dataset.key!)?.classList.toggle('wm-shown', show);
+      }
+      for (const g of rallyGroups) {
+        const [x0, y0, x1, y1] = g.dataset.box!.split(',').map(Number);
+        const near = x1 >= view.x && x0 <= view.x + view.w && y1 >= view.y && y0 <= view.y + vh;
+        g.classList.toggle('wm-shown', near && Math.max(x1 - x0, y1 - y0) * k >= 90);
       }
       svg.classList.toggle('wm-close', [...drawn.values()].some(g => g?.classList.contains('wm-real') && g.classList.contains('wm-shown')));
     };
@@ -480,6 +510,19 @@ const projected = pins
       a.addEventListener('click', e => {
         const pin = root.querySelector<SVGAElement>(`.wm-pin[data-key="${a.dataset.pin}"]`);
         if (pin && openPreview(pin)) e.preventDefault();
+        // A rally round with traced stages: the first click fits them in
+        // the view, the next one opens the event page.
+        const rally = rallyGroups.find(g => g.dataset.key === a.dataset.pin);
+        if (rally) {
+          const [x0, y0, x1, y1] = rally.dataset.box!.split(',').map(Number);
+          const w = Math.max((x1 - x0) * 1.3, (y1 - y0) * 1.3 / ar, MIN_W * 2);
+          const fitted = rally.classList.contains('wm-shown') && view.w <= w * 1.5
+            && x0 >= view.x && x1 <= view.x + view.w && y0 >= view.y && y1 <= view.y + view.w * ar;
+          if (!fitted) {
+            e.preventDefault();
+            go({ w, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * ar) / 2 });
+          }
+        }
       });
     }
 
@@ -699,6 +742,19 @@ const projected = pins
 
   /* Tracks drawn on the map at real size */
   /* Built by the script, so outside Astro's scoping: hence :global. */
+  .wm-rally { display: none; }
+  .wm-rally.wm-shown { display: inline; }
+  .wm-stage-halo, .wm-stage-line { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+  .wm-stage-halo { stroke: var(--map-pin-ring); stroke-width: 6; }
+  .wm-stage-line { stroke: var(--wm-sc); stroke-width: 3; }
+  .wm-sd1 { --wm-sc: var(--stage-day-1); }
+  .wm-sd2 { --wm-sc: var(--stage-day-2); }
+  .wm-sd3 { --wm-sc: var(--stage-day-3); }
+  .wm-sd4 { --wm-sc: var(--stage-day-4); }
+  .wm-ss { transform: scale(var(--wm-s)); }
+  .wm-ss rect { fill: var(--wm-sc); }
+  .wm-ss circle { fill: var(--map-pin-ring); stroke: var(--wm-sc); stroke-width: 1.4; }
+  .wm-ss text { fill: var(--map-pin-text); font-family: var(--font-mono); font-weight: 700; }
   .wm-tracks :global(.wm-track) { display: none; }
   .wm-tracks :global(.wm-track.wm-shown) { display: inline; }
   .wm-tracks :global(.wm-track path) {
