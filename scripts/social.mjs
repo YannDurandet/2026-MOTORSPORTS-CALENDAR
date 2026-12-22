@@ -523,7 +523,8 @@ if (race) {
   const times = CITIES.map((c) => `${c.name}: ${clock(ev, c)} ${dayIn(ev, c.zone)}`);
   caption(ev.title.toUpperCase(), race.post, video ? `${raceId}-reel.mp4 on Instagram and X` : 'no video made',
     `${race.caption}\n\n${times.join('\n')}\n\n${tags([ev])} #Rolex24\n\n${credits}`,
-    fitX(race.x, [], `Your start time: ${link(`events/${ev.path}`)}`),
+    // The licence wants the credit wherever the photos show, so X gets it too.
+    fitX(race.x, [], `Your start time: ${link(`events/${ev.path}`)}\n\n📷 ${[...new Set(race.photos.map((p) => p.credit))].join('; ')}, edited: ${race.photos.map((p) => p.page).join(' ')}`),
     `${race.lines.hook} ${race.lines.story} ${race.lines.traffic} ${race.lines.night}`);
   writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
   console.log('  ✓ captions.txt');
