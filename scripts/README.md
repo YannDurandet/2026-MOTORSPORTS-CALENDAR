@@ -65,6 +65,7 @@ times with `node scripts/tz.mjs "YYYY-MM-DD HH:MM" <IANA zone>`.
 | Command | File | Patches |
 |---|---|---|
 | `npm run results:gaps` / `results:brief` / `results:apply <file>` | `results-sync.mjs` | `calendar.json` `event.results` |
+| `npm run social [-- <day>]` | `social.mjs` | the week's social images, videos and captions in `social/` (not in git); see `docs/social-posts.md`. Its gradients come from `social-gradients.mjs`, its photos from `social-photos.mjs`, the videos from `social-video.mjs`, their voice from `social-voice.mjs`, and an article's route map (`-- --article`) from `social-route.mjs` |
 | `npm run trip:ideas [-- <year> <days> <km>]` | `trip-ideas.mjs` | lists pairs of races close enough to combine, for a road-trip article |
 | `npm run recap:brief [-- <year> <week>]` | `recap-brief.mjs` | prints the skeleton of a weekly article for `data/recaps/` (validated by `check-recaps.mjs`) |
 | `npm run standings:stale` / `standings:apply <file>` | `standings-sync.mjs` | `data/standings.json` |

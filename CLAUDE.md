@@ -333,6 +333,7 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run gen:series-images` | Build the 640px-wide `*-640w.webp` variants of the `/series` grid images |
 | `npm run gen:track-pngs` | Export track SVGs to PNGs |
 | `npm run recap:brief` | Skeleton of the next weekly results article (`-- 2026 49` for a given week) |
+| `npm run social` | The week's Instagram and X posts (images, two short videos with a voice-over and never music, captions) into `social/{monday}/`, not in git (`-- 2027-01-25` for another week, `-- --article` for the newest blog article). How-to: `docs/social-posts.md` |
 | `npm run check:recaps` | Just the weekly-article check |
 | `npm run trip:ideas` | Races close enough in place and time to make a road trip (`-- 2027 9 450`: season, max days, max km) |
 | `npm run check:blog` | Just the blog check |

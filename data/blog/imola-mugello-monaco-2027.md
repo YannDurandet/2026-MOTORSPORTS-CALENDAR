@@ -5,6 +5,10 @@ description: "GT World Challenge at Imola, MotoGP at Mugello and F1 at Monaco fa
 published: "2026-12-22"
 image: "ducati-museum"
 imageCredit: "jimmyweee, CC BY 2.0"
+reel:
+  hook: "This is the Italian Job. Three races in seventeen days, nearly all of it by train."
+  story: "Ducati and Ferrari in between, and Monaco qualifying from a hillside, for a hundred euros."
+  list: "First, GT cars at Imola. Then MotoGP at Mugello, where fans rev chainsaws for fun. And last, Formula 1 in Monaco."
 stops:
   - event: "2027/gtwce-3-hours-of-imola"
     name: "Imola"

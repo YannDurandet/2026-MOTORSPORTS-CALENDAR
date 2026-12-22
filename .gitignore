@@ -38,3 +38,6 @@ agent-tasks/
 
 # Search Console exports (analysis input, not part of the site)
 dord.racing-Performance-on-Search-*/
+
+# Weekly social posts (npm run social): made fresh each week, never committed
+social/

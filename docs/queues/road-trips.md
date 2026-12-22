@@ -48,3 +48,7 @@ The `##` headings become the chapter list beside the text: keep them short.
 ## Log
 
 - 2026-12-22: `imola-mugello-monaco-2027`, written by hand as the first article.
+
+## The reel
+
+`npm run social -- --article` turns the newest article into an Instagram reel and an image for X (`docs/social-posts.md`). It works without help, but write its three lines while you are at it, in the front matter: `reel:` with `hook` (say the title), `story` and `list` (name every stop, in order, as in its `name`). Short sentences that sound like a Top Gear or Grand Tour episode, and only facts that are in the article.
