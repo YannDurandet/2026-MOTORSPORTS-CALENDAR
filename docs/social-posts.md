@@ -34,6 +34,29 @@ npm run social
 
 For another week, give any day in it: `npm run social -- 2027-01-25`. For images only: `npm run social -- --no-video`
 
+## When a blog article goes live
+
+```
+npm run social -- --article
+```
+
+That makes the posts for the newest article in `data/blog/`, in `social/blog-{slug}/`. For another one, add its file name: `npm run social -- --article=imola-mugello-monaco-2027`. Schedule them only once the article is on the site, so the link works.
+
+- `article-reel.mp4` (Instagram): the title, one line about the trip, the route drawing itself from race to race, then the address.
+- `article.png` (X): the route map, the title and the races with their dates.
+- `captions.txt`: both captions, with the credit of the article's photos.
+
+Everything comes from the article's file and the calendar: the stops, the route, the dates, where to sleep, the photos. Photos from Wikimedia Commons are fetched in a larger size and saved in the folder as `photo-1.jpg`, `photo-2.jpg`: to use another, replace the file, and its credit in the caption. The voice reads the title, the subtitle, the description and the stops. To give it better lines, add any of these to the article's front matter, and name every stop in `list`, because the map waits for the names:
+
+```
+reel:
+  hook: "This is the Italian Job. Three races in seventeen days, nearly all of it by train."
+  story: "Ducati and Ferrari in between, and Monaco qualifying from a hillside, for a hundred euros."
+  list: "First, GT cars at Imola. Then MotoGP at Mugello. And last, Formula 1 in Monaco."
+```
+
+The weekly results article needs no post of its own: the results post already links to it.
+
 ## What gets skipped
 
 - **Results:** when last week has no results in the calendar.

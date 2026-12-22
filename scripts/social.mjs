@@ -9,6 +9,7 @@
  *   npm run social -- --photo=3      → the posts with photo 3 behind them
  *   npm run social -- --gradient=neon → that gradient behind this week's posts
  *   npm run social -- --voice=af_heart → another voice (--no-voice for a silent video)
+ *   npm run social -- --article=imola-mugello-monaco-2027 → the posts for a blog article (--article alone: the newest one)
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
  * Two posts a week, written to social/{monday}/ (not in git):
@@ -16,6 +17,9 @@
  *   preview.png, preview-times.png,           what is on this week, and the big race's start time in
  *   preview-reel.mp4                          7 cities              (no times while they are TBC)
  *   captions.txt                              the words for both, for Instagram and for X
+ *
+ * For an article (data/blog/), written to social/blog-{slug}/:
+ *   article.png, article-reel.mp4, captions.txt
  *
  * Behind each post: the photo you picked for it (docs/social-posts.md), else the
  * race's Next Big Thing artwork, else a gradient from social-gradients.mjs.
@@ -37,9 +41,10 @@ import { isMultiDay, parisDateStr } from '../src/lib/weekend.js';
 import { venueTimeZone } from '../src/lib/timezones.ts';
 import { isoCountry, countryName } from '../src/lib/countries.ts';
 import { PALETTES, gradient, gradientFor } from './social-gradients.mjs';
-import { findPhotos, download } from './social-photos.mjs';
+import { findPhotos, download, commonsPhoto } from './social-photos.mjs';
 import { speak } from './social-voice.mjs';
 import { film, PICTURE } from './social-video.mjs';
+import { routeMap, travelled, pathOf } from './social-route.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
 
@@ -175,7 +180,24 @@ const recap = (() => {
   return null;
 })();
 
-const out = resolve(ROOT, 'social', monday);
+/** The blog article to post about, with the calendar's event for each stop. */
+const article = await (async () => {
+  if (!has('--article') && option('article') === undefined) return null;
+  const { readBlogMeta } = await import('../src/lib/blogFiles.ts');
+  const all = readBlogMeta().sort((a, b) => b.published.localeCompare(a.published));
+  const meta = option('article') ? all.find((a) => a.slug === option('article')) : all[0];
+  if (!meta) { console.error(`No such article. There are: ${all.map((a) => a.slug).join(', ')}`); process.exit(1); }
+  const stops = meta.stops.map((s) => {
+    const ev = events.find((e) => e.path === s.event);
+    if (!ev?.venueInfo?.lat) { console.error(`${meta.slug}: no event with a track for "${s.event}"`); process.exit(1); }
+    const { lat, lng } = ev.venueInfo;
+    // Without published dates, a race weekend is the race day and the two days before it.
+    return { ...s, ev, lat, lng, first: ev.start ?? isoDay(Date.parse(ev.last) - 2 * DAY), last: ev.last };
+  });
+  return { ...meta, stops, body: readText(`data/blog/${meta.slug}.md`).replace(/\r\n/g, '\n').replace(/^---[\s\S]*?\n---\n/, '') };
+})();
+
+const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : monday);
 mkdirSync(out, { recursive: true });
 
 // ═══ Drawing ═════════════════════════════════════════════════════════════════
@@ -248,8 +270,8 @@ async function art(ev, photo, top) {
 const titleSize = (t) => (t.length <= 14 ? 84 : t.length <= 22 ? 70 : t.length <= 34 ? 58 : 48);
 
 /** Every post is this frame: artwork and title on top, rows below, address at the bottom. */
-async function post(name, { artEvent, photo, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing' }) {
-  const top = photo ? Math.min(940, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 2 ? 940 : rows.length === 3 ? 820 : badge || rows.length <= 5 ? 560 : 466;
+async function post(name, { artEvent, photo, picture, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing' }) {
+  const top = picture ? 860 : photo ? Math.min(940, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 2 ? 940 : rows.length === 3 ? 820 : badge || rows.length <= 5 ? 560 : 466;
   const tree = col({ width: W, height: H, fontFamily: 'Inter' },
     col({ boxSizing: 'border-box', height: top, flexShrink: 0, padding: `${PAD}px ${PAD}px 24px`, justifyContent: 'space-between' },
       box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), mono(26, COLOR.white, kicker, { letterSpacing: 2 })),
@@ -264,7 +286,7 @@ async function post(name, { artEvent, photo, kicker, badge, title, sub, side, ro
       box({ fontSize: 26, color: COLOR.soft }, footer), mono(28, COLOR.white, address)));
   const svg = await satori(tree, { width: W, height: H, fonts });
   await sharp({ create: { width: W, height: H, channels: 3, background: COLOR.bg } })
-    .composite([{ input: await art(artEvent, photo, top), left: 0, top: 0 }, { input: Buffer.from(svg), left: 0, top: 0 }])
+    .composite([{ input: picture ?? await art(artEvent, photo, top), left: 0, top: 0 }, { input: Buffer.from(svg), left: 0, top: 0 }])
     .png().toFile(resolve(out, name));
   console.log(`  ✓ ${name}`);
 }
@@ -273,11 +295,11 @@ const row = (ev, ...children) => box({ alignItems: 'center', minHeight: 100, pad
   box({ width: 8, height: 60, margin: '0 20px 0 16px', borderRadius: 8, ...paint(paints[ev.series]?.edge ?? '#334455') }), ...children);
 
 const place = (ev) => ev.venueInfo ? [ev.venueInfo.city, countryName(isoCountry(ev.venueInfo.country))].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : '';
-const eventRow = (ev) => row(ev,
+const eventRow = (ev, date = when(ev)) => row(ev,
   col({ flex: 1, gap: 8 },
     box({ alignItems: 'center', gap: 14 }, tag(ev, 20), box({ fontSize: 22, color: COLOR.dim }, place(ev))),
     box({ fontWeight: 700, fontSize: ev.title.length > 30 ? 28 : 34, color: COLOR.white }, ev.title)),
-  mono(26, COLOR.white, when(ev), { padding: '10px 16px', borderRadius: 10, backgroundColor: COLOR.chip }));
+  mono(26, COLOR.white, date, { padding: '10px 16px', borderRadius: 10, backgroundColor: COLOR.chip }));
 
 /** Second and third, once the weekly article is written. */
 function podium(ev) {
@@ -369,15 +391,79 @@ const lit = (tree) => ({ ...tree, props: { ...tree.props, style: { ...tree.props
 const headOf = (kicker, title) => col({ width: W, height: 240, padding: '0 60px', justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }),
   box({ fontFamily: 'Title', fontWeight: 900, fontSize: titleSize(title) - 8, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, title));
 
-async function reel(name, { artEvent, photo, lines, ...rest }) {
+async function reel(name, { artEvent, photo, pictures, lines, ...rest }) {
   if (!canVideo) return false;
   const said = Object.values(lines).filter(Boolean);
   const voice = has('--no-voice') ? null : await speak(said, option('voice') ?? VOICE).catch((e) => { console.error(e.message); process.exit(1); });
-  const { image } = backdrop(artEvent, photo, PICTURE.width, PICTURE.height);
-  if (!photo && artEvent?.pick && !forced) image.blur(8);   // a banner stretched this tall turns grainy
-  await film(resolve(out, name), { kit, picture: await image.removeAlpha().raw().toBuffer(), bright: photo ? 1 : 0.9, lines, voice, ...rest });
+  if (!pictures) {
+    const { image } = backdrop(artEvent, photo, PICTURE.width, PICTURE.height);
+    if (!photo && artEvent?.pick && !forced) image.blur(8);   // a banner stretched this tall turns grainy
+    pictures = [await image.removeAlpha().raw().toBuffer()];
+  }
+  await film(resolve(out, name), { kit, pictures, bright: rest.cover ? 0.9 : photo ? 1 : 0.9, lines, voice, ...rest });
   console.log(`  ✓ ${name}${voice ? `, saying:\n${said.map((l) => `      ${l}`).join('\n')}` : ', silent'}`);
   return true;
+}
+
+// ═══ A blog article ══════════════════════════════════════════════════════════
+
+if (article) {
+  const { title, subtitle, description, stops, body, slug } = article;
+  console.log(`Posts for "${title}", in social/blog-${slug}/`);
+  const dates = (s) => range(s.first, s.last), whole = range(stops[0].first, stops.at(-1).last), year = stops.at(-1).last.slice(0, 4);
+
+  // The article's own photos, in a larger copy when they come from Wikimedia Commons. Kept in the folder: swap one and run it again.
+  const pictures = [], credits = [];
+  for (const [, src, caption] of body.matchAll(/<img src="([^"]+)"[\s\S]*?<figcaption>([\s\S]*?)<\/figcaption>/g)) {
+    const saved = resolve(out, `photo-${pictures.length + 1}.jpg`), page = caption.match(/https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+/)?.[0];
+    if (!existsSync(saved) && page) await commonsPhoto(page).then((large) => sharp(large).rotate().jpeg({ quality: 92 }).toFile(saved)).catch((e) => console.log(`  – using the article's smaller copy of ${src}: ${e.message}`));
+    pictures.push(await sharp(existsSync(saved) ? saved : resolve(ROOT, `public${src}`)).resize(PICTURE.width, PICTURE.height).removeAlpha().raw().toBuffer());
+    credits.push(`📷 ${plain(caption.split('Photo: ')[1] ?? '').replace(/(, cropped)?\.?\s*$/, '')}, edited${page ? `: ${page}` : ''}`);
+  }
+  if (!pictures.length) pictures.push(gradient(PICTURE.width, PICTURE.height, forced ?? gradientFor(slug), slug).data);
+
+  // Image: the finished route over the title and the stops.
+  const mapHeight = 680, still = await routeMap(stops, W, mapHeight, { x: 0.13, y: 0.27, w: 0.66, h: 0.5 }), same = (p) => p;
+  const beside = (at, side = 'below', room, size, text, color) => {
+    const width = text.length * size * 0.6 + 20, height = size + 14, [x, y] = at;
+    const left = side === 'left' ? x - room - width : side === 'right' ? x + room : x - width / 2, topAt = side === 'above' ? y - room - height : side === 'below' ? y + room : y - height / 2;
+    return mono(size, color, text, { position: 'absolute', left, top: topAt, width, height, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: 'rgba(7,10,16,.8)' });
+  };
+  const marks = await satori(box({ position: 'relative', width: W, height: mapHeight },
+    still.towns.map((p) => beside(p.at, p.label, 12, 18, p.name, COLOR.soft)),
+    still.pins.map((p) => beside(p.at, p.label, 28, 26, p.name, COLOR.white)),
+    still.pins.map((p, i) => box({ position: 'absolute', left: p.at[0] - 22, top: p.at[1] - 22, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.nextDay, border: '3px solid #fff', fontFamily: 'Mono', fontWeight: 700, fontSize: 22, color: COLOR.bg }, String(i + 1)))),
+  { width: W, height: mapHeight, fonts });
+  const way = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${mapHeight}"><path d="${still.legs.map((l) => pathOf(travelled(l, 1), same)).join('')}" fill="none" stroke="${COLOR.nextDay}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  const picture = await sharp(still.px, { raw: { width: W, height: mapHeight, channels: 3 } }).composite([{ input: Buffer.from(way) }, { input: Buffer.from(marks) }]).png().toBuffer();
+  await post('article.png', {
+    picture, kicker: `${whole} ${year}`.toUpperCase(), title, sub: subtitle, address: 'dord.racing/blog',
+    rows: stops.map((s) => eventRow(s.ev, dates(s))), footer: 'The full route, day by day',
+  });
+
+  const from = (s, before) => `${before} ${s.name} for ${s.ev.series === 'oneoff' ? s.ev.title : s.ev.tag}.`;
+  const card = (s, i) => col({ flex: 1, justifyContent: 'center', gap: 16, padding: '0 34px', backgroundColor: COLOR.row, border: `3px solid ${COLOR.nextDay}`, borderRadius: 24 },
+    box({ alignItems: 'center', justifyContent: 'space-between' }, tag(s.ev, 30), mono(32, COLOR.white, dates(s), { padding: '10px 18px', borderRadius: 12, backgroundColor: COLOR.chip })),
+    box({ fontFamily: 'Title', fontWeight: 900, fontSize: s.name.length > 14 ? 52 : 68, color: COLOR.white, textTransform: 'uppercase' }, `${i + 1}. ${s.name}`),
+    box({ fontSize: 32, color: COLOR.soft }, `Sleep in ${s.stay}`));
+  const video = await reel('article-reel.mp4', {
+    pictures, cover: { kicker: `ROAD TRIP · ${whole} ${year}`.toUpperCase(), title }, flyby: [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1]).filter((h) => h.length <= 34),
+    route: { map: await routeMap(stops, 2376, 4224, { x: 0.12, y: 0.2, w: 0.68, h: 0.36 }), cards: stops.map(card) },
+    // An article can bring its own words, in `reel:` in its front matter.
+    lines: script('article', {
+      hook: `${title}. ${subtitle}.`, story: description.match(/^.*?[.!?](?= |$)/)?.[0] ?? description,
+      list: stops.map((s, i) => from(s, !i ? 'Start at' : i === stops.length - 1 ? 'Finish at' : 'Then')).join(' '),
+      end: 'The full route, day by day, at dord dot racing.', ...article.reel,
+    }),
+  });
+  const lines = stops.map((s, i) => `${i + 1}. ${s.name}, ${s.ev.series === 'oneoff' ? s.ev.title : s.ev.tag}: ${dates(s)}`);
+  caption(title.toUpperCase(), 'once the article is live on the site', `${video ? 'article-reel.mp4 on Instagram, ' : ''}article.png on X`,
+    `${title} 🏁\n\n${description}\n\n${lines.join('\n')}\n\nThe full route is on the blog: link in bio.\n\n${tags(stops.map((s) => s.ev))}${credits.length ? `\n\n${credits.join('\n')}` : ''}`,
+    fitX(`${title} 🏁\n${subtitle}`, lines, `The full route: ${link(`blog/${slug}`)}`),
+    `Route map: ${stops.map((s) => `${s.name}, ${dates(s)}`).join('; ')}.`);
+  writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
+  console.log('  ✓ captions.txt');
+  process.exit(0);
 }
 
 // ═══ Finding a photo ═════════════════════════════════════════════════════════
@@ -448,7 +534,7 @@ if (week.length) {
   const lines = shown.map((ev) => `${when(ev)}: ${named(ev)}`);
   await post('preview.png', {
     artEvent: headline ?? topOf(week)[0], photo: photos.preview, kicker: range(monday, sunday).toUpperCase(), title: 'This week in motorsport', sub: headline?.pick?.why,
-    rows: shown.map(eventRow),
+    rows: shown.map((ev) => eventRow(ev)),
     footer: more > 0 ? `+ ${more} more, in your time zone` : 'Start times in your time zone',
   });
   if (headline) {

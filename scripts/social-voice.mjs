@@ -16,7 +16,7 @@ import { ROOT } from './lib.mjs';
 const SAY = {
   dord: 'D O R D,', DORD: 'D O R D,',
   GP: 'Grand Prix', IMSA: 'Imsuh', MOTOGP: 'MotoGP', WSBK: 'World Superbike', INDYCAR: 'IndyCar', SUPERCARS: 'Supercars',
-  IGTC: 'Intercontinental GT', 'S. FORMULA': 'Super Formula', 'EURO RX': 'Euro Rallycross', 'PORSCHE SC': 'Porsche Supercup', 'ASIAN LMS': 'Asian Le Mans',
+  IGTC: 'Intercontinental GT', GTWCE: 'GT World Challenge Europe', 'S. FORMULA': 'Super Formula', 'EURO RX': 'Euro Rallycross', 'PORSCHE SC': 'Porsche Supercup', 'ASIAN LMS': 'Asian Le Mans',
   Bagnaia: 'Ban-yah-yah', Bezzecchi: 'Bet-zekky', Bottas: 'Bott-us', Bulega: 'Boo-layga', Coulthard: 'Cool-tard',
   Hocevar: 'Hoe-sevar', Leclerc: 'Le Clair', Neuville: 'Noo-veel', Ogier: 'Ozhiay', Palou: 'Pa-low',
   Piastri: 'Pee-astree', Wehrlein: 'Vairline',

@@ -4,8 +4,10 @@
  * tools.
  *
  *   hook   the question, each word lighting up as it is said, over a spinning clock or a racing flag
+ *          (an article: its title, with the words under it)
  *   story  one line about the race, a few big words at a time, a new camera angle for each
  *   list   the start times (or the winners), each row lighting up when the voice reaches it
+ *          (an article: the route drawing itself from stop to stop)
  *   end    other cities fly past, then D-O-R-D lands letter by letter
  *
  * Every word and row is drawn once, then moved, scaled and faded into place
@@ -17,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
+import { pathOf, travelled } from './social-route.mjs';
 
 const FPS = 30, W = 1080, H = 1920, SIDE = 60;
 const ACCENT = '#ffb454';
@@ -46,11 +49,14 @@ function stamp(frame, { x, y, w, h, px }, { alpha = 1, dx = 0, dy = 0, scale = 1
   }
 }
 
-/** The camera: a window on the picture around (cx, cy), darkened by `light` (one value per line of the screen). */
-function shootPicture(frame, px, { cx, cy, zoom }, light) {
-  const { width: iw, height: ih } = PICTURE, size = Math.max(W / iw, H / ih) * zoom;
-  const vw = W / size, vh = H / size;
-  const left = clamp((cx * iw - vw / 2) / (iw - vw)) * (iw - vw), up = clamp((cy * ih - vh / 2) / (ih - vh)) * (ih - vh);
+/** What the camera sees of a picture: a window around (cx, cy), kept inside its edges. */
+function windowOn({ width: iw, height: ih }, { cx, cy, zoom }) {
+  const size = Math.max(W / iw, H / ih) * zoom, roomX = iw - W / size, roomY = ih - H / size;
+  return { size, left: Math.min(roomX, Math.max(0, cx * iw - W / size / 2)), up: Math.min(roomY, Math.max(0, cy * ih - H / size / 2)) };
+}
+
+/** Films that window, darkened by `light` (one value per line of the screen). */
+function shootPicture(frame, { px, width: iw, height: ih }, { size, left, up }, light) {
   const xs = new Int32Array(W), fx = new Float32Array(W);
   for (let X = 0; X < W; X++) { const s = Math.min(iw - 2, left + X / size); xs[X] = Math.floor(s) * 3; fx[X] = s - Math.floor(s); }
   for (let Y = 0, to = 0; Y < H; Y++) {
@@ -100,15 +106,17 @@ function saidAt(words, name) {
 /**
  * Films the reel and saves it as `path`.
  *   kit      satori helpers and settings from social.mjs: { box, col, mono, fonts, COLOR, logo }
- *   picture  raw RGB pixels, PICTURE in size · bright: how much of its light to keep, 0–1
+ *   pictures raw RGB pixels, each PICTURE in size; the cuts share them out · bright: how much of their light to keep, 0–1
  *   lines    { hook, story?, list, end } · voice: the same lines from speak(), or null for a silent reel
  *   clock    the hour and minute the hook's clock stops at, or null for the flag
  *   drawing  the track map as an image box, drawn in over the story, or null
  *   rows     [{ plain, lit, roll?, name, hide? }]: the row, the row lit up, the texts that roll into its right-hand
  *            side, the word that lights it, and whether to keep it hidden until then
  *   flyby    lines that fly past before the address
+ *   cover    an article's title and the small line over it, { kicker, title }: shown instead of the clock or the flag
+ *   route    an article's map from routeMap() with a card per stop, { map, cards }: shown instead of the rows
  */
-export async function film(path, { kit, picture, bright, lines, voice, clock, drawing, head, rows, rowHeight, zoom = 1, flyby = [] }) {
+export async function film(path, { kit, pictures, bright, lines, voice, clock, drawing, head, rows = [], rowHeight = 0, zoom = 1, flyby = [], cover, route }) {
   const { box, col, mono, fonts, COLOR, logo } = kit;
 
   /** Draws boxes, then trims them to what is visible. */
@@ -151,15 +159,25 @@ export async function film(path, { kit, picture, bright, lines, voice, clock, dr
   keys.forEach((k, i) => {
     const words = clips[i].words.map((w) => ({ ...w, at: now + w.at, parts: w.parts.map((p) => now + p) }));
     part[k] = { from: i ? now - 0.12 : 0, voiceAt: now, end: now + clips[i].length, words };
-    now += clips[i].length + (k === 'list' ? 0.75 : 0.32);
+    now += clips[i].length + (k !== 'list' ? 0.32 : route ? 1.5 : 0.75);
   });
   const total = part.end.end + 1.3;
 
   // ── Everything on screen, drawn once. ──
-  const hookTop = 330, hookWords = await bigWords(hookTop, 740, lines.hook.split(/\s+/), 122);
-  const story = part.story ? await Promise.all(phrases(part.story.words).map(async (words) => ({ words, art: await bigWords(drawing ? 420 : 560, 700, words.map((w) => w.text.replace(/[,.:;]$/, '')), 168) }))) : [];
+  const spokenBig = (words, top, height, most) => Promise.all(phrases(words).map(async (group) => ({ words: group, art: await bigWords(top, height, group.map((w) => w.text.replace(/[,.:;]$/, '')), most) })));
+  const hookWords = cover ? [] : await bigWords(330, 740, lines.hook.split(/\s+/), 122);
+  const title = cover ? await bigWords(430, 560, cover.title.split(/\s+/), 190) : [], kicker = cover && await layer(330, 60, box({ width: W, justifyContent: 'center' }, mono(34, ACCENT, cover.kicker, { letterSpacing: 3 })));
+  // The voice says the title too: those words light up in the title instead of showing twice.
+  const titled = cover && saidAt(part.hook.words, cover.title), inTitle = (w) => titled && w.at >= titled.at && w.at <= titled.end;
+  const underTitle = cover ? await spokenBig(part.hook.words.filter((w) => !inTitle(w)), 1060, 420, 104) : [];
+  const story = part.story ? await spokenBig(part.story.words, drawing ? 420 : 560, 700, 168) : [];
+  /** The phrase being said, its words popping in one by one. */
+  const showPhrase = (frame, list, t) => {
+    const p = list[list.findLastIndex((s, i) => !i || t >= s.words[0].at - 0.05)];
+    p.words.forEach((w, i) => showWord(frame, p.art[i], t, w.at, p.words[i + 1]?.at ?? Infinity));
+  };
   const logoLayer = await layer(190, 64, box({ width: W, justifyContent: 'center' }, logo));
-  const headLayer = await layer(290, 260, head);
+  const headLayer = head && await layer(290, 260, head);
   const gap = 14, listTop = Math.max(590, Math.round(1080 - (rows.length * (rowHeight + gap)) / 2));
   const drawRow = (tree, i) => layer(listTop + i * (rowHeight + gap), rowHeight, col({ padding: `0 ${SIDE / zoom}px`, height: rowHeight / zoom }, tree), zoom);
   const strips = await Promise.all(rows.map(async (r, i) => ({
@@ -183,10 +201,57 @@ export async function film(path, { kit, picture, bright, lines, voice, clock, dr
   const dotAt = part.end.words[part.end.words.indexOf(address) + 1]?.at ?? landAt + 0.8;
   const lead = part.end.words.filter((w) => w.at < landAt);
   const leadArt = lead.length ? await bigWords(330, 300, lead.map((w) => w.text), 66) : [];
-  const title = (size, color, texts, n) => box({ width: W, justifyContent: 'center', fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1 }, texts.map((t, i) => box({ color: i === n ? color : 'transparent' }, t)));
-  const letters = await Promise.all([0, 1, 2, 3].map((n) => layer(740, 330, title(272, COLOR.white, ['D', 'O', 'R', 'D'], n))));
-  const dotRacing = await layer(1050, 170, title(126, ACCENT, ['.RACING'], 0));
+  const stencil = (size, color, texts, n) => box({ width: W, justifyContent: 'center', fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1 }, texts.map((t, i) => box({ color: i === n ? color : 'transparent' }, t)));
+  const letters = await Promise.all([0, 1, 2, 3].map((n) => layer(740, 330, stencil(272, COLOR.white, ['D', 'O', 'R', 'D'], n))));
+  const dotRacing = await layer(1050, 170, stencil(126, ACCENT, ['.RACING'], 0));
   const promise = await layer(1270, 60, box({ width: W, justifyContent: 'center' }, mono(34, COLOR.soft, 'FREE, NO SIGN-UP', { letterSpacing: 3 })));
+
+  // ── An article's route: pins and names drawn once, the line and the camera follow the voice. ──
+  let showRoute;
+  if (route) {
+    const { map, cards } = route, stops = map.pins.length;
+    const words = part.list.words, step = (part.list.end - part.list.voiceAt) / stops;
+    const reach = map.pins.map((p, i) => saidAt(words, p.name)?.at ?? part.list.voiceAt + i * step);
+    const tag = async (text, { size, color, back }) => layer(0, 90, box({ width: W, height: 90, alignItems: 'center', justifyContent: 'center' }, mono(size, color, text, { padding: '4px 14px', borderRadius: 10, backgroundColor: back })));
+    const dots = await Promise.all(map.pins.map((_, i) => layer(0, 90, box({ width: W, height: 90, alignItems: 'center', justifyContent: 'center' },
+      box({ width: 66, height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center', backgroundColor: ACCENT, border: '5px solid #fff', fontFamily: 'Mono', fontWeight: 700, fontSize: 34, color: COLOR.bg }, String(i + 1))))));
+    const names = await Promise.all(map.pins.map((p) => tag(p.name, { size: 40, color: COLOR.white, back: 'rgba(7,10,16,.82)' })));
+    const towns = await Promise.all(map.towns.map((p) => tag(p.name, { size: 27, color: COLOR.soft, back: 'rgba(7,10,16,.6)' })));
+    const panels = await Promise.all(cards.map((c) => layer(1240, 330, box({ boxSizing: 'border-box', width: W, height: 330, padding: `0 ${SIDE}px` }, c))));
+    /** Puts a layer's middle at (x, y), or beside that point. */
+    const put = (frame, l, [x, y], side, room, how) => {
+      const dx = side === 'left' ? -room - l.w / 2 : side === 'right' ? room + l.w / 2 : 0, dy = side === 'above' ? -room - l.h / 2 : side === 'below' ? room + l.h / 2 : 0;
+      stamp(frame, l, { ...how, dx: x + dx - l.x - l.w / 2, dy: y + dy - l.y - l.h / 2 });
+    };
+    const both = (t) => t * t * (3 - 2 * t);
+    showRoute = async (frame, t) => {
+      // Legs travelled so far: each one arrives as the voice names its stop.
+      const next = reach.findIndex((at) => t < at), leg = next < 0 ? stops - 1 : Math.max(0, next - 1);
+      const gone = next < 1 ? (next < 0 ? stops - 1 : 0) : leg + both(clamp((t - reach[leg] - 0.35) / (reach[next] - reach[leg] - 0.35)));
+      const ways = map.legs.slice(0, Math.ceil(gone)).map((l, i) => travelled(l, gone - i));
+      const head = ways.length ? ways.at(-1).at(-1) : map.pins[0].at;
+      // Close to the line while it travels, the whole route before and after.
+      const close = both(clamp((t - part.list.from) / 0.9)) * (1 - both(clamp((t - reach.at(-1) - 0.4) / 0.9)));
+      const wide = { cx: 0.5, cy: 0.5 }, near = { cx: head[0] / map.width, cy: head[1] / map.height + 0.045 };
+      const view = windowOn(map, { cx: wide.cx + (near.cx - wide.cx) * close, cy: wide.cy + (near.cy - wide.cy) * close, zoom: 1.02 + 0.75 * close });
+      const place = ([x, y]) => [(x - view.left) * view.size, (y - view.up) * view.size];
+      shootPicture(frame, map, view, mapLight);
+      if (ways.length) {
+        const d = ways.map((w) => pathOf(w, place)).join(''), [hx, hy] = place(head), pulse = 20 + 9 * Math.sin(t * 9);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="1300"><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="${COLOR.bg}" stroke-width="20"/><path d="${d}" stroke="${ACCENT}" stroke-width="10"/></g><circle cx="${hx}" cy="${hy}" r="${pulse}" fill="${ACCENT}" fill-opacity=".35"/><circle cx="${hx}" cy="${hy}" r="13" fill="#fff"/></svg>`;
+        stamp(frame, { x: 0, y: 0, w: W, h: 1300, px: await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer() });
+      }
+      map.towns.forEach((p, i) => put(frame, towns[i], place(p.at), p.label ?? 'below', 22, { alpha: clamp((gone - p.reached) * 12) }));
+      reach.forEach((at, i) => {
+        const k = clamp((t - at) / 0.3);
+        if (!k) return;
+        put(frame, dots[i], place(map.pins[i].at), null, 0, { alpha: clamp(k * 3), scale: 1 + 1.2 * (1 - land(k)) });
+        put(frame, names[i], place(map.pins[i].at), map.pins[i].label ?? 'below', 46, { alpha: k });
+        const gone = i + 1 < stops ? clamp((t - reach[i + 1]) / 0.25) : 0;
+        stamp(frame, panels[i], { dx: W * (1 - land((t - at) / 0.42)) - W * gone ** 2 });
+      });
+    };
+  }
 
   const face = clock && Array.from({ length: 12 }, (_, i) => `<line x1="230" y1="30" x2="230" y2="${i % 3 ? 48 : 64}" stroke="#fff" stroke-width="${i % 3 ? 5 : 10}" stroke-linecap="round" transform="rotate(${i * 30} 230 230)"/>`).join('');
   async function clockAt(minutes) {
@@ -197,6 +262,8 @@ export async function film(path, { kit, picture, bright, lines, voice, clock, dr
 
   // ── The camera: one angle per phrase, always pushing in, with a jolt on every cut. ──
   const ANGLES = [[0.5, 0.5, 1.02], [0.3, 0.55, 1.3], [0.7, 0.45, 1.36], [0.45, 0.62, 1.55], [0.62, 0.35, 1.25], [0.36, 0.42, 1.45]];
+  const pictureOf = (cut, scene) => pictures[scene === 'end' ? pictures.length - 1 : scene === 'story' ? Math.min(pictures.length - 1, Math.floor(((cut - 1) / story.length) * pictures.length)) : 0];
+  const mapLight = new Float32Array(H).fill(1), endLight = new Float32Array(H).fill(0.45);
   const cuts = [0, ...story.map((p, i) => (i ? p.words[0].at - 0.05 : part.story.from)), part.list.from, part.end.from];
   const LIGHT = { hook: [0.62, 0.42], story: [0.75, 0.5], list: [0.4, 0.14], end: [0.42, 0.2] };
   const light = Object.fromEntries(Object.entries(LIGHT).map(([k, [high, low]]) => [k, Float32Array.from({ length: H }, (_, y) => (high + (low - high) * clamp(y / (H * 0.7))) * bright)]));
@@ -217,9 +284,17 @@ export async function film(path, { kit, picture, bright, lines, voice, clock, dr
     const t = f / FPS, frame = Buffer.alloc(W * H * 3);
     const scene = keys.findLast((k) => t >= part[k].from), cut = cuts.findLastIndex((c) => t >= c), since = t - cuts[cut];
     const [cx, cy, near] = ANGLES[cut % ANGLES.length];
-    shootPicture(frame, picture, { cx: cx + since * 0.012 * (cut % 2 ? 1 : -1), cy, zoom: near + since * 0.035 + (cut ? 0.16 * (1 - ease(since / 0.35)) : 0) }, light[scene]);
+    if (route && scene === 'end') shootPicture(frame, route.map, windowOn(route.map, { cx: 0.5, cy: 0.5, zoom: 1.02 + since * 0.04 }), endLight);
+    else if (scene !== 'list' || !route) shootPicture(frame, { px: pictureOf(cut, scene), ...PICTURE }, windowOn(PICTURE, { cx: cx + since * 0.012 * (cut % 2 ? 1 : -1), cy, zoom: near + since * 0.035 + (cut ? 0.16 * (1 - ease(since / 0.35)) : 0) }), light[scene]);
 
-    if (scene === 'hook') {
+    if (scene === 'hook' && cover) {
+      const breath = 1 + 0.02 * Math.sin(t * 2.2);
+      stamp(frame, kicker);
+      const saying = titled && t >= titled.at && t < titled.end + 0.6;
+      title.forEach((word) => stamp(frame, saying ? word.lit : word.white, { scale: breath + (saying ? 0.05 * ease((t - titled.at) / 0.15) : 0) }));
+      const after = titled && underTitle.find((p) => p.words[0].at > titled.end)?.words[0].at;
+      if (underTitle.length && !(titled && t >= titled.at && t < (after ?? Infinity) - 0.05)) showPhrase(frame, underTitle, t);
+    } else if (scene === 'hook') {
       // Every word is there from the first frame, which is also the cover; the one being said jumps.
       const { words } = part.hook, latest = words.findLastIndex((w) => t >= w.at);
       hookWords.forEach((word, i) => {
@@ -229,10 +304,10 @@ export async function film(path, { kit, picture, bright, lines, voice, clock, dr
       if (clock) stamp(frame, await clockAt(clock[0] * 60 + clock[1] - 1500 * (1 - ease(t / (part.hook.end - 0.1)))));
       else flagWave(frame, t, 1);
     } else if (scene === 'story') {
-      const p = story[story.findLastIndex((s, i) => !i || t >= s.words[0].at - 0.05)];
-      p.words.forEach((w, i) => showWord(frame, p.art[i], t, w.at, p.words[i + 1]?.at ?? Infinity));
+      showPhrase(frame, story, t);
       if (drawn) { const done = clamp((t - part.story.from) / (part.story.end - part.story.from - 0.4)); stamp(frame, drawn, { seen: (i) => angle[i] <= done }); }
-    } else if (scene === 'list') {
+    } else if (scene === 'list' && route) await showRoute(frame, t);
+    else if (scene === 'list') {
       const s0 = t - part.list.from;
       stamp(frame, headLayer, { alpha: clamp(s0 / 0.2), dy: -50 * (1 - ease(s0 / 0.35)) });
       strips.forEach((s, i) => {

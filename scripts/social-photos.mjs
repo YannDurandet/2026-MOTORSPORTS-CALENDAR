@@ -56,3 +56,12 @@ export async function findPhotos(searches, max = 12) {
 }
 
 export const download = async (url) => Buffer.from(await (await get(url)).arrayBuffer());
+
+/** A large copy of one Commons photo, from the link to its page: https://commons.wikimedia.org/wiki/File:… */
+export async function commonsPhoto(page) {
+  const api = new URL('https://commons.wikimedia.org/w/api.php');
+  api.search = new URLSearchParams({ action: 'query', format: 'json', titles: decodeURIComponent(page.split('/wiki/')[1]).replace(/_/g, ' '), prop: 'imageinfo', iiprop: 'url|size', iiurlwidth: '500' });
+  const answer = await (await get(api)).json(), info = Object.values(answer.query?.pages ?? {})[0]?.imageinfo?.[0];
+  if (!info) throw new Error(`Wikimedia Commons has no photo at ${page}`);
+  return download(info.width > 1920 ? info.thumburl.replace(/\/\d+px-/, '/1920px-') : info.url);
+}
