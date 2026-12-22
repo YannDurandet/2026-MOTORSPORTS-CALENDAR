@@ -52,6 +52,9 @@ self.addEventListener('fetch', event => {
 
   const path = url.pathname;
 
+  // Video is left to the browser and its HTTP cache: no copy in the service worker.
+  if (/\.(mp4|webm)$/.test(path)) return;
+
   // Fonts and immutable static assets → Cache-First
   if (
     path.startsWith('/assets/fonts/') ||

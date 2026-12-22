@@ -48,6 +48,9 @@
 /assets/flags/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/assets/footer/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /assets/icons/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
