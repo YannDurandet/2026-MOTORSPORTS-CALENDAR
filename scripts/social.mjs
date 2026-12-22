@@ -1,0 +1,410 @@
+#!/usr/bin/env node
+/**
+ * social.mjs — the week's Instagram and X posts, made from the calendar.
+ *
+ *   npm run social                   → the posts for this week
+ *   npm run social -- 2027-01-25     → the posts for the week holding that day
+ *   npm run social -- --no-video     → images and captions only (a few seconds)
+ *
+ * Two posts a week, written to social/{monday}/ (not in git):
+ *   results.png, results-reel.mp4             last week's winners   (skipped when no results are in)
+ *   preview.png, preview-times.png,           what is on this week, and the big race's start time in
+ *   preview-reel.mp4                          7 cities              (no times while they are TBC)
+ *   captions.txt                              the words for both, for Instagram and for X
+ *
+ * It only reads data/. It posts nothing and the website never loads it.
+ * To change words, cities, hashtags or colours, edit the SETTINGS block.
+ * satori turns the boxes into SVG and sharp saves the PNG, as for the site's
+ * share cards (src/lib/og.ts). The videos need ffmpeg on the computer; without
+ * it everything else is still made.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import satori from 'satori';
+import sharp from 'sharp';
+import { ROOT, readJson, readText, walkCalendar, parseArgs, parisClock, stripHtml, utcDay } from './lib.mjs';
+import { pageSlugs, hasEventPage } from '../src/lib/eventSlugs.js';
+import { isMultiDay, parisDateStr } from '../src/lib/weekend.js';
+import { venueTimeZone } from '../src/lib/timezones.ts';
+import { isoCountry, countryName } from '../src/lib/countries.ts';
+
+// ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
+
+/** Rows of the start-time post, west to east. clock: 12 = "1:40 PM", 24 = "19:40". */
+const CITIES = [
+  { name: 'Los Angeles', flag: 'US', zone: 'America/Los_Angeles', clock: 12 },
+  { name: 'New York',    flag: 'US', zone: 'America/New_York',    clock: 12 },
+  { name: 'London',      flag: 'GB', zone: 'Europe/London',       clock: 12 },
+  { name: 'Paris',       flag: 'FR', zone: 'Europe/Paris',        clock: 24 },
+  { name: 'Tokyo',       flag: 'JP', zone: 'Asia/Tokyo',          clock: 24 },
+  { name: 'Sydney',      flag: 'AU', zone: 'Australia/Sydney',    clock: 12 },
+  { name: 'Auckland',    flag: 'NZ', zone: 'Pacific/Auckland',    clock: 12 },
+];
+
+/** Biggest first: picks the headline race, and what stays when a week has too many. */
+const SERIES_ORDER = ['f1', 'oneoff', 'motogp', 'wec', 'imsa', 'indycar', 'nascar', 'wrc', 'fe',
+  'supercars', 'wsbk', 'igtc', 'dtm', 'gtwce', 'elms', 'f1a', 'sf', 'btcc'];
+
+/** A series not listed here gets no hashtag. */
+const HASHTAGS = {
+  f1: '#F1', motogp: '#MotoGP', wec: '#WEC', imsa: '#IMSA', indycar: '#IndyCar', nascar: '#NASCAR',
+  wrc: '#WRC', fe: '#FormulaE', supercars: '#Supercars', wsbk: '#WorldSBK', dtm: '#DTM',
+  f1a: '#F1Academy', sf: '#SuperFormula', btcc: '#BTCC', elms: '#ELMS', erc: '#ERC',
+};
+
+const COLOR = { bg: '#070a10', row: '#0f141d', line: '#1e2632', white: '#ffffff', soft: '#c3ccd8', dim: '#8d99a8', chip: '#223044', nextDay: '#ffb454' };
+const MAX_ROWS = 6;
+
+// ═══ The calendar ════════════════════════════════════════════════════════════
+
+const DAY = 86_400_000;
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const plain = (html) => stripHtml(html).replace(/&rsaquo;/g, '>').replace(/&amp;/g, '&');
+const rank = (ev) => { const i = SERIES_ORDER.indexOf(ev.series); return i < 0 ? 99 : i; };
+
+const tracks = readJson('data/tracks.json');
+const paints = readJson('data/seriesColors.json');
+const picks = new Map(readJson('data/nextBigThing.json').map((p) => [p.event, p]));
+
+const events = [...walkCalendar(readJson('data/calendar.json'))].map(({ ev, year }) => ({ ...ev, year }));
+const paged = events.filter(hasEventPage);
+const slugs = pageSlugs(paged.map((ev) => ({ year: ev.year, ev })));
+paged.forEach((ev, i) => { ev.path = `${ev.year}/${slugs[i]}`; });
+
+for (const ev of events) {
+  const track = tracks.find((t) => [...(t.calendarSvgs ?? []), ...(t.layouts ?? []).flatMap((l) => l.calendarSvgs)].includes(ev.track));
+  ev.venueInfo = track ? { ...track, trackSlug: track.slug } : ev.venue ?? null;
+  ev.zone = venueTimeZone(ev.venueInfo && { trackSlug: track?.slug, country: countryName(isoCountry(ev.venueInfo.country)) })
+    ?? venueTimeZone(ev.venueInfo && { trackSlug: track?.slug, country: ev.venueInfo.country }) ?? 'Europe/Paris';
+  // The day at the circuit: a Sunday-night race in the US is already Monday in Paris.
+  const raceDay = new Intl.DateTimeFormat('en-CA', { timeZone: ev.zone, dateStyle: 'short' }).format(new Date(ev.date));
+  ev.first = ev.start ?? raceDay;
+  ev.last = ev.end ?? raceDay;
+  // Same rule as the site: a start time is official when `time` and `date` agree and nothing is TBC.
+  ev.official = !/TBC/.test(ev.time) && plain(ev.time).includes(parisClock(ev.date).hhmm);
+  ev.pick = picks.get(ev.path);
+}
+
+const inZone = (ev, timeZone, opts) => new Intl.DateTimeFormat('en-GB', { timeZone, ...opts }).format(new Date(ev.date));
+const shortDate = (iso, opts = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts }).format(new Date(`${iso}T12:00:00Z`));
+
+/** "25–31 Jan", "28 Dec – 3 Jan" */
+function range(a, b) {
+  if (a === b) return shortDate(a);
+  return a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8))}–${shortDate(b)}` : `${shortDate(a)} – ${shortDate(b)}`;
+}
+
+/** When an event is on: its days for a rally or a 24-hour race, else race day at the circuit. */
+function when(ev) {
+  if (isMultiDay(plain(ev.time))) {
+    if (ev.start && ev.end) return range(ev.start, ev.end);
+    const days = plain(ev.time).match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\b/g) ?? [];
+    if (days.length > 1) return `${days[0]}–${days.at(-1)}`.replace(/[A-Z]{3}/g, (d) => d[0] + d.slice(1).toLowerCase());
+  }
+  // A TBC race carries a placeholder clock, which can land on the wrong side of midnight at the circuit.
+  if (!ev.official && ev.end && inZone(ev, ev.zone, { dateStyle: 'short' }) !== shortDate(ev.end, { dateStyle: 'short' }))
+    return shortDate(ev.end, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  return inZone(ev, ev.zone, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+}
+
+/** "Phillip Island Round (WSBK)" */
+const named = (ev) => (ev.series === 'oneoff' ? ev.title : `${ev.title} (${ev.tag})`);
+
+const { args: [dayArg], has } = parseArgs();
+if (dayArg && !/^\d{4}-\d{2}-\d{2}$/.test(dayArg)) { console.error('Give the day as 2027-01-25'); process.exit(1); }
+const today = utcDay(dayArg ?? parisDateStr(Date.now()));
+const mondayMs = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+const [monday, sunday, lastMonday, lastSunday] = [0, 6, -7, -1].map((d) => isoDay(mondayMs + d * DAY));
+
+const byDate = (a, b) => Date.parse(a.date) - Date.parse(b.date);
+const topOf = (list) => [...list].sort((a, b) => !!b.pick - !!a.pick || rank(a) - rank(b) || byDate(a, b));
+
+const week = events.filter((ev) => ev.first <= sunday && ev.last >= monday);
+const shown = topOf(week).slice(0, MAX_ROWS).sort(byDate);
+const more = week.length - shown.length;
+const next = shown.length < 4 ? events.filter((ev) => ev.first > sunday).sort(byDate).slice(0, 4 - shown.length) : [];
+const headline = topOf(week.filter((ev) => ev.official && ev.path))[0];
+const raced = events.filter((ev) => ev.results?.length && ev.last >= lastMonday && ev.last <= lastSunday);
+const winners = topOf(raced).slice(0, MAX_ROWS);
+
+/** The weekly article about these races (data/recaps), once it is written. */
+const recap = (() => {
+  for (const year of new Set(winners.map((ev) => ev.year))) {
+    const dir = `data/recaps/${year}`;
+    if (!existsSync(resolve(ROOT, dir))) continue;
+    for (const name of readdirSync(resolve(ROOT, dir))) {
+      const article = readJson(`${dir}/${name}`);
+      if (article.items.some((i) => winners.some((ev) => i.series === ev.series && i.title === ev.title))) return article;
+    }
+  }
+  return null;
+})();
+
+// ═══ Drawing ═════════════════════════════════════════════════════════════════
+
+const file = (p) => readFileSync(resolve(ROOT, p));
+const font = (name, weight, p) => ({ name, weight, style: 'normal', data: file(`node_modules/@fontsource/${p}-normal.woff`) });
+const fonts = [
+  font('Inter', 400, 'inter/files/inter-latin-400'), font('Inter', 700, 'inter/files/inter-latin-700'),
+  font('Inter', 400, 'inter/files/inter-latin-ext-400'), font('Inter', 700, 'inter/files/inter-latin-ext-700'),
+  font('Mono', 700, 'jetbrains-mono/files/jetbrains-mono-latin-700'),
+  font('Title', 900, 'orbitron/files/orbitron-latin-900'),
+];
+
+const W = 1080, H = 1350, PAD = 64;
+const box = (style, ...children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.flat().filter(Boolean) } });
+const col = (style, ...children) => box({ flexDirection: 'column', ...style }, ...children);
+const mono = (size, color, text, extra) => box({ fontFamily: 'Mono', fontWeight: 700, fontSize: size, color, whiteSpace: 'nowrap', ...extra }, text);
+const img = (src, width, height, extra) => ({ type: 'img', props: { src, width, height, style: { width, height, ...extra } } });
+const svgUri = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+const paint = (value) => (value.includes('gradient') ? { backgroundImage: value } : { backgroundColor: value });
+
+const LOGO = svgUri(readText('src/assets/dord-logo.svg'));
+const flag = (country, size) => {
+  const p = `public/assets/flags/${isoCountry(country ?? '')}.svg`;
+  return existsSync(resolve(ROOT, p)) ? img(svgUri(readText(p)), size, size) : null;
+};
+function map(ev, size) {
+  if (/^tb[cd]\.svg$|-wrc\.svg$/.test(ev.track)) return null;
+  const svg = readText(`public/assets/tracks/maps/${ev.track}`)
+    .replace(/<defs>[\s\S]*?<\/defs>/g, '').replace(/<rect[^>]*fill-opacity[^>]*\/?>/g, '')
+    .replace(/(\s)width="\d+"/, `$1width="${size}"`).replace(/(\s)height="\d+"/, `$1height="${size}"`);
+  return img(svgUri(svg), size, size);
+}
+const tag = (ev, size = 24) => {
+  const p = paints[ev.series] ?? { bg: '#334455', fg: '#fff' };
+  return mono(size, p.fg, ev.tag, { padding: '5px 12px', borderRadius: 8, ...paint(p.bg) });
+};
+/** The Next Big Thing artwork of the race (or the DORD banner), fading into the background colour. */
+async function art(ev, height) {
+  const p = ev?.pick ? `public/assets/next-big-thing/${ev.pick.image}--mobile.webp` : 'public/assets/brand/banner-bg--mobile--v2.webp';
+  const veil = ev?.pick ? 0.25 : 0;                       // the brand blue stays pure; busy artwork is dimmed for the logo
+  const fade = `<svg width="${W}" height="${height}"><defs><linearGradient id="f" x2="0" y2="1">
+    <stop offset="0" stop-color="${COLOR.bg}" stop-opacity="${veil}"/><stop offset=".55" stop-color="${COLOR.bg}" stop-opacity="${veil + 0.15}"/><stop offset="1" stop-color="${COLOR.bg}"/>
+    </linearGradient></defs><rect width="100%" height="100%" fill="url(#f)"/></svg>`;
+  return sharp(file(p)).resize(W, height).composite([{ input: Buffer.from(fade) }]).toBuffer();
+}
+const titleSize = (t) => (t.length <= 14 ? 84 : t.length <= 22 ? 70 : t.length <= 34 ? 58 : 48);
+
+/** Every post is this frame: artwork and title on top, rows below, address at the bottom. */
+async function post(name, { artEvent, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing' }) {
+  const top = rows.length <= 3 ? 760 : badge || rows.length <= 5 ? 560 : 466;
+  const tree = col({ width: W, height: H, fontFamily: 'Inter' },
+    col({ boxSizing: 'border-box', height: top, flexShrink: 0, padding: `${PAD}px ${PAD}px 24px`, justifyContent: 'space-between' },
+      box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), mono(26, COLOR.white, kicker, { letterSpacing: 2 })),
+      box({ justifyContent: 'space-between', alignItems: 'flex-end' },
+        col({ flex: 1 },
+          badge && box({ marginBottom: 20 }, badge),
+          box({ fontFamily: 'Title', fontWeight: 900, fontSize: titleSize(title), lineHeight: 1.08, color: COLOR.white, textTransform: 'uppercase' }, title),
+          sub && box({ marginTop: 18, fontSize: 30, lineHeight: 1.3, color: COLOR.white }, sub)),
+        side && box({ marginLeft: 32 }, side))),
+    col({ flex: 1, padding: `8px ${PAD}px 0`, gap: 12 }, rows),
+    box({ height: 100, flexShrink: 0, padding: `0 ${PAD}px`, alignItems: 'center', justifyContent: 'space-between' },
+      box({ fontSize: 26, color: COLOR.soft }, footer), mono(28, COLOR.white, address)));
+  const svg = await satori(tree, { width: W, height: H, fonts });
+  await sharp({ create: { width: W, height: H, channels: 3, background: COLOR.bg } })
+    .composite([{ input: await art(artEvent, top), left: 0, top: 0 }, { input: Buffer.from(svg), left: 0, top: 0 }])
+    .png().toFile(resolve(out, name));
+  console.log(`  ✓ ${name}`);
+}
+
+const row = (ev, ...children) => box({ alignItems: 'center', minHeight: 100, padding: '6px 20px 6px 0', backgroundColor: COLOR.row, border: `2px solid ${COLOR.line}`, borderRadius: 16 },
+  box({ width: 8, height: 60, margin: '0 20px 0 16px', borderRadius: 8, ...paint(paints[ev.series]?.edge ?? '#334455') }), ...children);
+
+const place = (ev) => ev.venueInfo ? [ev.venueInfo.city, countryName(isoCountry(ev.venueInfo.country))].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : '';
+const eventRow = (ev, dim) => row(ev,
+  col({ flex: 1, gap: 8, opacity: dim ? 0.6 : 1 },
+    box({ alignItems: 'center', gap: 14 }, tag(ev, 20), box({ fontSize: 22, color: COLOR.dim }, place(ev))),
+    box({ fontWeight: 700, fontSize: ev.title.length > 30 ? 28 : 34, color: COLOR.white }, ev.title)),
+  mono(26, dim ? COLOR.dim : COLOR.white, when(ev), { padding: '10px 16px', borderRadius: 10, backgroundColor: dim ? COLOR.row : COLOR.chip }));
+
+/** Second and third, once the weekly article is written. */
+function podium(ev) {
+  const item = recap?.items.find((i) => i.series === ev.series && i.title === ev.title);
+  return item?.podium?.length === 3 ? `2nd ${item.podium[1]}   3rd ${item.podium[2]}` : null;
+}
+
+const mainResult = (ev) => ev.results.at(-1);
+const winner = (r) => r.winner ?? r.winners.join(' / ');
+const resultRow = (ev) => {
+  const r = mainResult(ev), name = winner(r), others = winners.length <= 3 && podium(ev);
+  return row(ev,
+    col({ flex: 1, gap: others ? 12 : 8, padding: others ? '14px 0' : 0 },
+      box({ alignItems: 'center', gap: 14 }, tag(ev, 20), box({ fontSize: 22, color: COLOR.dim }, ev.title)),
+      box({ alignItems: 'center', gap: 14 }, flag(r.country, 34), box({ fontWeight: 700, fontSize: name.length > 32 ? 26 : 36, color: COLOR.white }, name)),
+      others && box({ fontSize: 24, color: COLOR.soft, whiteSpace: 'pre' }, others)),
+    r.team && box({ fontSize: 24, color: COLOR.soft, marginLeft: 16 }, r.team));
+};
+
+const clock = (ev, c) => new Intl.DateTimeFormat(c.clock === 12 ? 'en-US' : 'en-GB', { timeZone: c.zone, hour: c.clock === 12 ? 'numeric' : '2-digit', minute: '2-digit', hour12: c.clock === 12 }).format(new Date(ev.date)).replace(/\s/g, ' ');
+const dayIn = (ev, zone) => inZone(ev, zone, { weekday: 'short' });
+const cityRow = (ev) => (c) => {
+  const other = dayIn(ev, c.zone) !== dayIn(ev, ev.zone);
+  return box({ flex: 1, alignItems: 'center', padding: '0 24px', backgroundColor: COLOR.row, border: `2px solid ${COLOR.line}`, borderRadius: 16 },
+    flag(c.flag, 40),
+    box({ flex: 1, marginLeft: 20, fontWeight: 700, fontSize: 34, color: COLOR.white }, c.name),
+    mono(26, other ? COLOR.nextDay : COLOR.dim, inZone(ev, c.zone, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''), { marginRight: 28 }),
+    mono(38, COLOR.white, clock(ev, c), { width: 200, justifyContent: 'flex-end' }));
+};
+
+// ═══ Captions ════════════════════════════════════════════════════════════════
+
+const link = (path) => `https://dord.racing/${path}?utm_source=twitter&utm_medium=social`;
+const tags = (list) => [...new Set(list.map((ev) => HASHTAGS[ev.series]).filter(Boolean))].slice(0, 5).join(' ');
+/** X counts any link as 23 characters and an emoji as 2. */
+const xLength = (t) => [...t.replace(/https:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => n + c.length, 0);
+/** Drops list lines from the end until the post fits X's 280 characters. */
+function fitX(top, lines, bottom) {
+  const text = (n) => [top, lines.slice(0, n).join('\n'), bottom].filter(Boolean).join('\n\n');
+  let n = lines.length;
+  while (n > 1 && xLength(text(n)) > 280) n--;
+  return text(n);
+}
+const captions = [];
+const caption = (name, when, files, instagram, x, alt) => captions.push(
+  `════ ${name} ════\nPost: ${when}\nFiles: ${files}\n\n── INSTAGRAM ──\n${instagram}\n\n── X (${xLength(x)}/280) ──\n${x}\n\n── ALT TEXT ──\n${alt}\n`);
+
+// ═══ Videos: 1080 × 1920, about 10 seconds, no sound ═════════════════════════
+// Hook → the rows arrive one by one → "dord.racing". Every part is drawn once,
+// then slid and faded into place frame by frame and handed to ffmpeg.
+
+const FPS = 30, VH = 1920, BAND = 1060;
+const canVideo = !has('--no-video') && spawnSync('ffmpeg', ['-version']).status === 0;
+
+/** Draws boxes to raw pixels. `y` is where the layer sits on the video. */
+async function layer(y, height, tree, zoom = 1) {
+  const size = { width: Math.round(W / zoom), height: Math.round(height / zoom) };
+  const svg = await satori(col({ ...size, fontFamily: 'Inter' }, tree), { ...size, fonts });
+  return { y, height, px: await sharp(Buffer.from(svg), { density: 72 * zoom }).resize(W, height, { fit: 'fill' }).ensureAlpha().raw().toBuffer() };
+}
+
+/** Lays a layer over the frame, `dy` pixels lower and `alpha` visible (0–1). */
+function blend(frame, { y, height, px }, alpha, dy = 0) {
+  if (alpha <= 0) return;
+  const top = Math.round(y + dy);
+  for (let row = Math.max(0, -top); row < height && top + row < VH; row++) {
+    let from = row * W * 4, to = (top + row) * W * 3;
+    for (let x = 0; x < W; x++, from += 4, to += 3) {
+      if (!px[from + 3]) continue;
+      const a = (px[from + 3] / 255) * alpha;
+      for (let c = 0; c < 3; c++) frame[to + c] += (px[from + c] - frame[to + c]) * a;
+    }
+  }
+}
+
+async function reel(name, { artEvent, hook, side, kicker, title, rows, rowHeight, zoom = 1, reveal = 'down', end }) {
+  if (!canVideo) return false;
+  const p = artEvent?.pick ? `public/assets/next-big-thing/${artEvent.pick.image}--mobile.webp` : 'public/assets/brand/banner-bg--mobile--v2.webp';
+  const wide = BAND * 2;                                  // the artwork is 2:1 and drifts sideways
+  const band = await sharp(file(p)).resize(wide, BAND).removeAlpha().raw().toBuffer();
+  const [br, bg, bb] = COLOR.bg.match(/\w\w/g).map((h) => parseInt(h, 16));
+  const big = (text, size) => box({ fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, text);
+
+  const logo = await layer(240, 60, box({ padding: `0 ${PAD}px`, justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 236, 56)));
+  const hookLayer = await layer(520, 1000, col({ padding: `0 ${PAD}px`, gap: 56 }, big(hook, 92), side && box({ alignSelf: 'center' }, side)));
+  const head = await layer(420, 240, col({ height: 240, padding: `0 ${PAD}px`, justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }), big(title, titleSize(title) - 8)));
+  const strips = await Promise.all(rows.map((r, i) => layer(690 + i * (rowHeight + 14), rowHeight, col({ padding: `0 ${PAD / zoom}px`, height: rowHeight / zoom }, r), zoom)));
+  const endLayer = await layer(620, 700, col({ padding: `0 ${PAD}px`, gap: 36, alignItems: 'center', textAlign: 'center' },
+    box({ fontSize: 46, lineHeight: 1.35, color: COLOR.soft, textAlign: 'center', justifyContent: 'center' }, end), big('dord.racing', 104), mono(30, COLOR.dim, 'FREE, NO SIGN-UP', { letterSpacing: 2 })));
+
+  const light = artEvent?.pick ? 0.72 : 1;
+  const HOOK = 1.9, STEP = rows.length > 5 ? 0.45 : 0.75, listAt = HOOK + 0.1;
+  const endAt = listAt + 0.4 + rows.length * STEP + 2.4, total = endAt + 2.2;
+  const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${VH}`, '-r', String(FPS), '-i', '-',
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', resolve(out, name)], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const closed = new Promise((ok, no) => ffmpeg.on('close', (code) => (code ? no(new Error(`ffmpeg stopped (${code}) on ${name}`)) : ok())));
+
+  for (let f = 0; f < total * FPS; f++) {
+    const t = f / FPS, frame = Buffer.alloc(W * VH * 3);
+    for (let i = 0; i < frame.length; i += 3) { frame[i] = br; frame[i + 1] = bg; frame[i + 2] = bb; }
+    const shift = Math.round((t / total) * (wide - W));
+    for (let y = 0; y < BAND; y++) {
+      const keep = y < BAND * 0.45 ? light : light * (1 - (y - BAND * 0.45) / (BAND * 0.55));
+      let from = (y * wide + shift) * 3, to = y * W * 3;
+      for (let x = 0; x < W; x++, from += 3, to += 3) {
+        frame[to] = br + (band[from] - br) * keep; frame[to + 1] = bg + (band[from + 1] - bg) * keep; frame[to + 2] = bb + (band[from + 2] - bb) * keep;
+      }
+    }
+    blend(frame, logo, 1);
+    // The hook is on screen from the first frame: that frame is also the cover.
+    const hookOut = ease((t - HOOK) / 0.25);
+    blend(frame, hookLayer, 1 - hookOut, -60 * hookOut);
+    const listOut = ease((t - endAt) / 0.25);
+    blend(frame, head, ease((t - listAt) / 0.3) * (1 - listOut));
+    strips.forEach((strip, i) => {
+      const turn = reveal === 'up' ? strips.length - 1 - i : i;
+      const k = ease((t - listAt - 0.3 - turn * STEP) / 0.35);
+      blend(frame, strip, k * (1 - listOut), 50 * (1 - k));
+    });
+    const e = ease((t - endAt - 0.15) / 0.35);
+    blend(frame, endLayer, e, 40 * (1 - e));
+    if (!ffmpeg.stdin.write(frame)) await new Promise((ok) => ffmpeg.stdin.once('drain', ok));
+  }
+  ffmpeg.stdin.end();
+  await closed;
+  console.log(`  ✓ ${name}`);
+  return true;
+}
+
+// ═══ The two posts ═══════════════════════════════════════════════════════════
+
+const out = resolve(ROOT, 'social', monday);
+mkdirSync(out, { recursive: true });
+console.log(`Posts for ${range(monday, sunday)}, in social/${monday}/`);
+
+if (winners.length) {
+  const lines = winners.map((ev) => `${winner(mainResult(ev))} · ${named(ev)}`);
+  const artEvent = winners.find((ev) => ev.pick);
+  const page = recap ? `results/${recap.season}/week-${recap.week}` : 'results';
+  const promise = recap ? 'How they won it, race by race' : 'Every winner, every series';
+  await post('results.png', {
+    artEvent, kicker: range(lastMonday, lastSunday).toUpperCase(), title: 'Who won this weekend', sub: recap?.headline,
+    rows: winners.map(resultRow), footer: promise, address: 'dord.racing/results',
+  });
+  const video = await reel('results-reel.mp4', {
+    artEvent, hook: 'Who won this weekend?', kicker: range(lastMonday, lastSunday).toUpperCase(), title: 'Weekend winners',
+    rows: winners.map(resultRow), ...(winners.length <= 3 ? { rowHeight: 270, zoom: 1.3 } : { rowHeight: 130 }), reveal: 'up', end: `${promise}:`,
+  });
+  caption('RESULTS', 'Monday or Tuesday', `${video ? 'results-reel.mp4 on Instagram, ' : ''}results.png on X`,
+    `${recap ? `${recap.headline} 🏁\n\n${recap.intro}` : 'Who won this weekend 🏁'}\n\n${lines.join('\n')}\n\n${promise}: link in bio.\n\n${tags(winners)} #motorsport`,
+    fitX(recap ? `${recap.headline} 🏁` : 'Who won this weekend 🏁', lines, `${promise}: ${link(page)}`),
+    `Winners, ${range(lastMonday, lastSunday)}. ${lines.join('. ')}.`);
+} else console.log(`  – no results post: none in the calendar for ${range(lastMonday, lastSunday)}`);
+
+if (week.length) {
+  const lines = shown.map((ev) => `${when(ev)}: ${named(ev)}`);
+  await post('preview.png', {
+    artEvent: headline ?? topOf(week)[0], kicker: range(monday, sunday).toUpperCase(), title: 'This week in motorsport', sub: headline?.pick?.why,
+    rows: [...shown.map((ev) => eventRow(ev)), next.length && mono(24, COLOR.dim, 'COMING UP', { marginTop: 14, letterSpacing: 2 }), ...next.map((ev) => eventRow(ev, true))].filter(Boolean),
+    footer: more > 0 ? `+ ${more} more, in your time zone` : 'Start times in your time zone',
+  });
+  if (headline) {
+    const ev = headline, title = ev.pick?.title ?? ev.title;
+    const times = CITIES.map((c) => `${c.name}: ${clock(ev, c)} ${dayIn(ev, c.zone)}`);
+    const others = shown.filter((o) => o !== ev).map((o) => `${named(o)}, ${when(o)}`);
+    await post('preview-times.png', {
+      artEvent: ev, kicker: 'WHAT TIME IS IT FOR YOU?', badge: tag(ev, 26), title, sub: place(ev), side: map(ev, 300),
+      rows: CITIES.map(cityRow(ev)), footer: 'Your city, and a live countdown',
+    });
+    const video = await reel('preview-reel.mp4', {
+      artEvent: ev, hook: `What time is the ${ev.title.replace(/^The /, '')} for you?`, side: map(ev, 520), kicker: 'YOUR START TIME', title: ev.title,
+      rows: CITIES.map(cityRow(ev)), rowHeight: 112, end: 'Not your city? Find yours at',
+    });
+    caption('PREVIEW', 'Thursday', `${video ? 'preview-reel.mp4 on Instagram, ' : ''}preview.png and preview-times.png on X`,
+      `${ev.title}, ${inZone(ev, ev.zone, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}. What time is that for you?\n\n${ev.pick ? `${ev.pick.why}\n\n` : ''}${times.join('\n')}\n\n${others.length ? `Also this week: ${others.join(' · ')}.\n\n` : ''}Not your city? Every race in your time zone: link in bio.\n\n${tags(topOf(shown))} #motorsport`,
+      fitX(`${ev.title}: what time is it for you?`, times, `Your city: ${link(`events/${ev.path}`)}`),
+      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}. Start time of ${ev.title}: ${times.join(', ')}.`);
+  } else {
+    console.log('  – no start-time image or video: no official start time this week yet');
+    caption('PREVIEW', 'Thursday', 'preview.png',
+      `This week in motorsport 👇\n\n${lines.join('\n')}${more > 0 ? `\n+ ${more} more on the site` : ''}\n\nEvery start time in your own time zone: link in bio.\n\n${tags(topOf(shown))} #motorsport`,
+      fitX('This week in motorsport 👇', lines, `All of it in your time zone: ${link('')}`),
+      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}.`);
+  }
+} else console.log('  – no preview post: nothing on this week');
+
+writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
+console.log('  ✓ captions.txt');
+if (!canVideo && !has('--no-video')) console.log('No videos: ffmpeg is not installed (see docs/social-posts.md).');
