@@ -185,19 +185,20 @@ header {
     outline-offset: 2px;
 }
 
-/* Phones: five links and two icon buttons can't share one row, and wrapping
-   them left a ragged second row. A 6-column grid lays them out as three links,
+/* Phones: six links and two icon buttons can't share one row, and wrapping
+   them left a ragged second row. An 8-column grid lays them out as four links,
    then two links and the two icons, with each row filling the width. */
 @media (max-width: 560px) {
     .site-nav {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
         width: 100%;
     }
     .site-nav-link {
         grid-column: span 2;
         justify-content: center;
-        padding-inline: 8px;
+        padding-inline: 2px;
+        letter-spacing: 0.04em;
     }
 }
 
@@ -3071,7 +3072,8 @@ a {
 .legal-page p,
 .legal-page li,
 .feeds-intro,
-.support-card--body {
+.support-card--body,
+.post-body {
     max-width: var(--w-prose);
 }
 

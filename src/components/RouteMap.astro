@@ -1,0 +1,55 @@
+---
+// The route of a road trip: the countries around it and a numbered pin per
+// stop, joined in order. Static SVG from the same Natural Earth outlines and
+// colours as the world map. The line shows the order, not the road.
+import { mapCountries, mapCountryDetails, projectRaw } from '../lib/worldMap';
+
+interface Props { stops: { name: string; lat: number; lng: number }[] }
+const { stops } = Astro.props;
+
+const W = 960, H = 540;
+const raw = stops.map(s => projectRaw(s.lng, s.lat));
+const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+const midX = (Math.min(...xs) + Math.max(...xs)) / 2, midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+// Fit the stops in the middle 60% of the frame; never closer than about 500 km across.
+const span = Math.max((Math.max(...xs) - Math.min(...xs)) / 0.6, (Math.max(...ys) - Math.min(...ys)) / 0.6 * (W / H), 12);
+const k = W / span;
+const tx = W / 2 - midX * k, ty = H / 2 - midY * k;
+const view = [-tx / k, -ty / k, (W - tx) / k, (H - ty) / k];
+const detail = mapCountryDetails();
+const lands = mapCountries()
+  .filter(c => c.box[0] < view[2] && c.box[2] > view[0] && c.box[1] < view[3] && c.box[3] > view[1])
+  .map(c => detail.get(c.key) ?? c.d);
+const pins = raw.map(([x, y], i) => ({ x: x * k + tx, y: y * k + ty, name: stops[i].name, n: i + 1 }));
+// A pin's label goes above it when the next label down would touch it.
+const above = pins.map(p => pins.some(o => o !== p && Math.abs(o.x - p.x) < 200 && o.y > p.y && o.y - p.y < 110));
+---
+<svg class="route" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Route map: ${stops.map(s => s.name).join(', then ')}`}>
+  <g transform={`translate(${tx} ${ty}) scale(${k})`}>
+    {lands.map(d => <path class="land" d={d} vector-effect="non-scaling-stroke" />)}
+  </g>
+  <polyline class="way" points={pins.map(p => `${p.x},${p.y}`).join(' ')} />
+  {pins.map((p, i) => (
+    <g transform={`translate(${p.x} ${p.y})`}>
+      <circle class="pin" r="20" />
+      <text class="num" font-size="24" y="8">{p.n}</text>
+      <text class="name" font-size="24" y={above[i] ? -34 : 52}>{p.name}</text>
+    </g>
+  ))}
+</svg>
+
+<style>
+  .route {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--map-ocean);
+    border-radius: var(--radius-2xl);
+  }
+  .land { fill: var(--map-land); stroke: var(--map-border); stroke-width: 1.5; }
+  .way { fill: none; stroke: var(--map-pin); stroke-width: 4; stroke-dasharray: 10 8; }
+  .pin { fill: var(--map-pin); stroke: var(--map-pin-ring); stroke-width: 3; }
+  .num, .name { font-family: var(--font-mono); font-weight: 700; text-anchor: middle; }
+  .num { fill: var(--map-pin-text); }
+  .name { fill: var(--map-pin); stroke: var(--map-land); stroke-width: 6; paint-order: stroke; }
+</style>

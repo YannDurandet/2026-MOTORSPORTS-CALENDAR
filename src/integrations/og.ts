@@ -22,6 +22,7 @@ import { formatIn } from '../lib/timezones';
 import { seriesShort } from '../lib/seriesShort';
 import { renderCard, seriesPaint, trackMapDataUri, type Card } from '../lib/og';
 import { winnerName } from '../lib/format';
+import { readBlogMeta } from '../lib/blogFiles';
 import { PRESEASON_SEASONS, preseasonItems } from '../lib/preseason';
 
 const NOW = Date.now();
@@ -114,6 +115,17 @@ function preseasonCard(season: number): Card {
   };
 }
 
+function postCard(p: ReturnType<typeof readBlogMeta>[number]): Card {
+  const stops = p.stops.map(s => ALL_EVENTS.find(e => e.path === `/events/${s.event}`)!);
+  return {
+    badges: stops.map(e => badge(e.series, e.tag)),
+    title: p.title,
+    meta: 'ROAD TRIP',
+    list: stops.map(e => ({ left: eventRange(e), right: e.title })),
+    footer: 'Route · Tickets · Where to stay',
+  };
+}
+
 function allCards(): { path: string; card: () => Card }[] {
   const out: { path: string; card: () => Card }[] = [];
   for (const ev of ALL_EVENTS) out.push({ path: `events/${ev.year}/${ev.slug}`, card: () => eventCard(ev) });
@@ -122,6 +134,7 @@ function allCards(): { path: string; card: () => Card }[] {
   for (const { series: s, season: y } of allSeriesSeasons()) out.push({ path: `series/${s}/${y}`, card: () => seasonCard(s, y) });
   for (const t of tracks) out.push({ path: `tracks/${t.slug}`, card: () => trackCard(t) });
   for (const y of PRESEASON_SEASONS) out.push({ path: `preseason/${y}`, card: () => preseasonCard(y) });
+  for (const p of readBlogMeta()) out.push({ path: `blog/${p.slug}`, card: () => postCard(p) });
   return out;
 }
 

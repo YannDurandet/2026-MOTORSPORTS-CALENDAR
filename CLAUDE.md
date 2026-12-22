@@ -14,6 +14,7 @@ Astro static site. All data lives in `data/`. Pages are pre-rendered at build ti
 - `data/seriesContent.json` — series metadata (name, description, history, socials, teams). A series with a teams table (`teamsHeaders` / `teamsRows`) also says which season the table is for in `teamsSeason`: bump it when you replace the entry list (`npm run check` requires it)
 - `data/venues/{slug}.json` — venue plans from OpenStreetMap (layouts, pit lane, start line, corner names, grandstands, gravel, buildings, parking), in metres from the track's `lat`/`lng`. Written by `npm run venues:fetch`, never by hand (see "Venue maps")
 - `data/recaps/{season}/week-{n}.json` — the weekly results articles (`/results/{season}/week-{n}`): headline, intro, and per event the podium, a short story and its sources. Winners come from `calendar.json`. Written each Monday by a scheduled Claude task following `docs/queues/weekly-recap.md`; `npm run check` (`check-recaps.mjs`) validates them
+- `data/blog/{slug}.md` — the blog (`/blog/{slug}`): front matter + Markdown. A road trip lists its stops as event pages; dates, venues and the route map come from `calendar.json` and `tracks.json`. How to write one: `docs/queues/road-trips.md`; `npm run check` (`check-blog.mjs`) validates them
 - `data/series.json` — race date/time index used for countdowns (**generated** — never edit by hand; run `npm run gen:series` after editing `calendar.json`)
 
 ## The season year
@@ -184,6 +185,8 @@ The hover-dim JS in the browser and detail page reads `<g id="layout-{id}">` gro
 | `/watch` | `src/pages/watch.astro` | This weekend's sessions and broadcasters (visitor's country) |
 | `/results` | `src/pages/results.astro` | The latest weekend wraps, then winners by month |
 | `/results/[season]/week-[n]` | `src/pages/results/[season]/[week].astro` | Weekly results article ("Weekend wrap"), one per file in `data/recaps/`. Permanent |
+| `/blog` | `src/pages/blog/index.astro` | Road trips and the latest weekend wraps |
+| `/blog/[slug]` | `src/pages/blog/[slug].astro` | One article, from `data/blog/{slug}.md`. Permanent: never rename a file once it is live |
 | `/newsletter`, `/newsletter/thank-you` | `src/pages/newsletter.astro`, `src/pages/newsletter/thank-you.astro` | Sign-up |
 | `/legal/privacy`, `/legal/tos` | `src/pages/legal/*.astro` | Privacy policy, terms |
 | `/embed/[series]` | `src/pages/embed/[series].astro` | Calendar widget other sites frame (own styles, `?theme=light`, `?limit=`) |
@@ -271,7 +274,7 @@ The broadcaster list on `/watch` and in each series' "How to Watch" block follow
 `src/lib/affiliates.ts` holds both networks. All outbound partner links go through it, so the kill switches and the placement-tag convention (`track-{slug}-{brand}`, `event-{slug}-{brand}`) hold everywhere.
 
 - **Travelpayouts** (`buildTpLink()`, `TP_PROGRAMS`): the Plan Your Trip card's tours, car hire, transfer and eSIM rows. Marker 803849, project 598959. On by default; `PUBLIC_TRAVELPAYOUTS_ENABLED=false` (GitHub Actions variable) turns it off. Add a brand to `TP_PROGRAMS` only once it is "Available" for the Dord project in the Travelpayouts dashboard; its `p` and `campaign_id` come from a link made there (Tools → Links → Full link). Booking.com, GetYourGuide, Viator and DiscoverCars are locked until Travelpayouts reviews the site's traffic (it asks for three steady months), so the hotel row is a plain Booking.com link.
-- **Awin** (`buildAwinLink()`, `MERCHANTS`): Motorsport Tickets on event pages only. Off unless `PUBLIC_AFFILIATE_LINKS_ENABLED=true`; the 2026 applications were declined.
+- **Awin** (`buildAwinLink()`): unused. The 2026 applications were declined and Motorsport Tickets, its only merchant here, stopped trading in July 2026: never link to it. Event pages list official sellers only (`src/lib/tickets.ts`).
 - The separate Travelpayouts script in `BaseLayout.astro` loads only after cookie consent; it and the links are both described in section 6 of `src/pages/legal/privacy.astro`. Change them together.
 
 ## SEO (Bing Webmaster Tools)
@@ -329,6 +332,8 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run gen:track-pngs` | Export track SVGs to PNGs |
 | `npm run recap:brief` | Skeleton of the next weekly results article (`-- 2026 49` for a given week) |
 | `npm run check:recaps` | Just the weekly-article check |
+| `npm run trip:ideas` | Races close enough in place and time to make a road trip (`-- 2027 9 450`: season, max days, max km) |
+| `npm run check:blog` | Just the blog check |
 | `npm run results:gaps` | List past events still missing results (`results-sync.mjs gaps`) |
 | `npm run results:brief` | Emit a JSON skeleton for every raced event with no result |
 | `npm run results:apply <file>` | Validate + merge a filled skeleton into `calendar.json` |

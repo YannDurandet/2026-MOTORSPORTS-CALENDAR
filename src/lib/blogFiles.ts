@@ -1,0 +1,41 @@
+/**
+ * The front matter of data/blog/*.md read from disk, for code that runs in Node
+ * outside Vite (the share images, src/integrations/og.ts). Pages use
+ * src/lib/blog.ts, which also renders the Markdown.
+ */
+import { readdirSync, readFileSync } from 'fs';
+import { resolve } from 'path';
+import { parse } from 'yaml';
+
+export type BlogStop = {
+  /** Event page without /events/, e.g. "2027/f1-monaco-gp". */
+  event: string;
+  /** Short name on the route map ("Mugello"). */
+  name: string;
+  /** Town to sleep in, and why. */
+  stay: string;
+  stayNote?: string;
+  /** Cheapest way in, as published by the seller. */
+  ticket: string;
+  ticketUrl: string;
+};
+
+export type BlogMeta = {
+  title: string;
+  subtitle: string;
+  description: string;
+  /** YYYY-MM-DD */
+  published: string;
+  updated?: string;
+  stops: BlogStop[];
+  sources: string[];
+};
+
+const DIR = 'data/blog';
+
+export function readBlogMeta(): (BlogMeta & { slug: string })[] {
+  return readdirSync(resolve(process.cwd(), DIR)).filter(f => f.endsWith('.md')).map(f => {
+    const fm = readFileSync(resolve(process.cwd(), DIR, f), 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+    return { ...(parse(fm) as BlogMeta), slug: f.replace(/\.md$/, '') };
+  });
+}
