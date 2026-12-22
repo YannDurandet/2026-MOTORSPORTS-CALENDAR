@@ -46,6 +46,9 @@ export function checkBlog() {
       c.tick(page.ev.date < last ? `${w}: stops must be in date order` : null);
       last = page.ev.date;
       c.tick(!s.name?.trim() || !s.stay?.trim() || !s.ticket?.trim() ? `${w}: "name", "stay" and "ticket" are required` : null);
+      const sides = ['above', 'below', 'left', 'right', undefined];
+      const badVia = (s.via ?? []).some(p => !Array.isArray(p.at) || Math.abs(p.at[0]) > 90 || Math.abs(p.at[1]) > 180 || p.at.length !== 2 || !p.at.every(Number.isFinite) || !sides.includes(p.label));
+      c.tick(badVia || !sides.includes(s.label) ? `${w}: "via" points need at: [lat, lng], and "label" is above, below, left or right` : null);
       c.tick(!HTTPS_RE.test(s.ticketUrl ?? '') ? `${w}: "ticketUrl" must be an https URL` : null);
     }
   }

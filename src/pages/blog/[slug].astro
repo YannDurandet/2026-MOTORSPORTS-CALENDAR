@@ -40,7 +40,7 @@ const articleLd = {
 };
 ---
 <BaseLayout
-  title={fitTitle([`${post.title} — Race Road Trip`, post.title])}
+  title={fitTitle([`${post.title}: ${post.stops.map(s => s.name).join(', ')} Road Trip ${post.stops[0].ev.year}`, `${post.title}: Race Road Trip`, post.title])}
   description={post.description}
   canonicalUrl={canonical}
   ogImage={ogPath(`blog/${post.slug}`)}
@@ -62,7 +62,7 @@ const articleLd = {
   <main id="main-content" class="main-section main-section--content">
     <article class="post">
       {post.past && <p class="post-past">This trip has been run. The dates below are from {post.stops[0].ev.year}.</p>}
-      <RouteMap stops={post.stops.map(s => ({ name: s.name, lat: s.lat, lng: s.lng }))} />
+      <RouteMap stops={post.stops} />
 
       <ol class="stops">
         {post.stops.map((s, i) => (
@@ -153,6 +153,10 @@ const articleLd = {
     margin: 36px 0 10px;
   }
   .post-body :global(p), .post-body :global(ul) { margin: 0 0 16px; }
+  .post-body :global(ol) { margin: 0 0 16px; }
+  .post-body :global(table) { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: var(--fs-base); line-height: 1.5; }
+  .post-body :global(th), .post-body :global(td) { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--border); }
+  .post-body :global(th) { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-meta); }
   .post-body :global(a) { color: var(--text-strong); text-decoration: underline; }
   .post-plan { max-width: var(--w-prose); margin: 32px 0 20px; }
   .post-foot {

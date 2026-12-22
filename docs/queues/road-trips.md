@@ -16,13 +16,24 @@ Loader: `src/lib/blog.ts`; validator: `scripts/check-blog.mjs`. The first one,
    - what to do on the days between, with closing days;
    - how to get from one stop to the next, with times;
    - a plan B when a race is sold out or very expensive.
-4. Write 500 to 800 words. Plain, useful, honest: say when something is overpriced.
+4. Write until the reader could book the trip, then stop. Google has no preferred length and
+   warns against writing to a word count; the first article came to about 1,400 words. Each one has:
+   - a short opening that says why this trip, and what surprised us (the €100 way into Monaco);
+   - a day-by-day table, and what to cut if you have less time;
+   - per race: where to watch, how to get there, what to bring, one thing not to miss;
+   - a cost table with a total, and what it leaves out;
+   - what to book, in order.
+   Plain, useful, honest: say when something is overpriced.
+   Read what a "general admission" page really sells: resellers use the name for grandstand seats.
    Recommend the best town even when no partner link covers it. Never claim we have been
    there. A price carries the date it was checked; what couldn't be checked is said so or left out.
    Link official sellers only.
 5. Front matter: `title` (≤ 60), `subtitle` (≤ 100), `description` (≤ 160), `published`,
-   `stops` (in date order: `event`, `name`, `stay`, `stayNote`, `ticket`, `ticketUrl`) and `sources`.
+   `stops` (in date order: `event`, `name`, `stay`, `stayNote`, `ticket`, `ticketUrl`, optional `label` and `via`) and `sources`.
    Dates, venues, the route map, the share image and the link from each event page are automatic.
+   `via` draws the way from the previous stop: a list of `{ at: [lat, lng] }` points along the
+   real train line or road, with `town` for a named dot. Put points a few km inland on a coast,
+   then look at the map: the line must not cross the sea unless a ferry does.
 6. `npm run check`, then a PR for Yann to read.
 
 When a price or date changes, edit the file and set `updated`. Never rename a live file.

@@ -7,11 +7,21 @@ import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'yaml';
 
+/** Side of the pin or town its name goes on the route map. */
+export type LabelSide = 'above' | 'below' | 'left' | 'right';
+
+/** A point the route passes through, [lat, lng]; with `town`, a named dot. */
+export type RoutePoint = { at: [number, number]; town?: string; label?: LabelSide };
+
 export type BlogStop = {
   /** Event page without /events/, e.g. "2027/f1-monaco-gp". */
   event: string;
   /** Short name on the route map ("Mugello"). */
   name: string;
+  /** Default "below". */
+  label?: LabelSide;
+  /** The way here from the previous stop, so the line follows the land. */
+  via?: RoutePoint[];
   /** Town to sleep in, and why. */
   stay: string;
   stayNote?: string;
