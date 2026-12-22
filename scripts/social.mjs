@@ -10,6 +10,7 @@
  *   npm run social -- --gradient=neon → that gradient behind this week's posts
  *   npm run social -- --voice=af_heart → another voice (--no-voice for a silent video)
  *   npm run social -- --article=imola-mugello-monaco-2027 → the posts for a blog article (--article alone: the newest one)
+ *   npm run social -- --dakar          → the Dakar Rally's opening posts (--dakar=stage-6.json: its standings, see social-dakar.mjs)
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
  * Two posts a week, written to social/{monday}/ (not in git):
@@ -45,6 +46,7 @@ import { findPhotos, download, commonsPhoto } from './social-photos.mjs';
 import { speak } from './social-voice.mjs';
 import { film, PICTURE } from './social-video.mjs';
 import { routeMap, travelled, pathOf } from './social-route.mjs';
+import { dakar } from './social-dakar.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
 
@@ -197,7 +199,8 @@ const article = await (async () => {
   return { ...meta, stops, body: readText(`data/blog/${meta.slug}.md`).replace(/\r\n/g, '\n').replace(/^---[\s\S]*?\n---\n/, '') };
 })();
 
-const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : monday);
+const wantsDakar = has('--dakar') || option('dakar') !== undefined;
+const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : wantsDakar ? 'dakar' : monday);
 mkdirSync(out, { recursive: true });
 
 // ═══ Drawing ═════════════════════════════════════════════════════════════════
@@ -270,8 +273,8 @@ async function art(ev, photo, top) {
 const titleSize = (t) => (t.length <= 14 ? 84 : t.length <= 22 ? 70 : t.length <= 34 ? 58 : 48);
 
 /** Every post is this frame: artwork and title on top, rows below, address at the bottom. */
-async function post(name, { artEvent, photo, picture, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing' }) {
-  const top = picture ? 860 : photo ? Math.min(940, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 2 ? 940 : rows.length === 3 ? 820 : badge || rows.length <= 5 ? 560 : 466;
+async function post(name, { artEvent, photo, picture, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing', top: height }) {
+  const top = height ?? (picture ? 860 : photo ? Math.min(940, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 2 ? 940 : rows.length === 3 ? 820 : badge || rows.length <= 5 ? 560 : 466);
   const tree = col({ width: W, height: H, fontFamily: 'Inter' },
     col({ boxSizing: 'border-box', height: top, flexShrink: 0, padding: `${PAD}px ${PAD}px 24px`, justifyContent: 'space-between' },
       box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), mono(26, COLOR.white, kicker, { letterSpacing: 2 })),
@@ -405,6 +408,40 @@ async function reel(name, { artEvent, photo, pictures, lines, ...rest }) {
   return true;
 }
 
+// ═══ The Dakar Rally ═════════════════════════════════════════════════════════
+
+/** A route as a picture, every stop numbered and named. With `reached`, only the way to that stop is lit, and only it stands out. */
+async function routePicture(stops, width, height, fit, reached = stops.length - 1) {
+  const still = await routeMap(stops, width, height, fit), whole = reached === stops.length - 1;
+  const beside = (at, side = 'below', room, size, text, color) => {
+    const wide = text.length * size * 0.6 + 20, high = size + 14, [x, y] = at;
+    const left = side === 'left' ? x - room - wide : side === 'right' ? x + room : x - wide / 2, topAt = side === 'above' ? y - room - high : side === 'below' ? y + room : y - high / 2;
+    return mono(size, color, text, { position: 'absolute', left, top: topAt, width: wide, height: high, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: 'rgba(7,10,16,.8)' });
+  };
+  const marks = await satori(box({ position: 'relative', width, height },
+    still.towns.map((p) => beside(p.at, p.label, 12, 18, p.name, COLOR.soft)),
+    still.pins.map((p, i) => beside(p.at, p.label, 28, whole || i === reached ? 26 : 20, p.name, whole || i === reached ? COLOR.white : COLOR.soft)),
+    still.pins.map((p, i) => box({ position: 'absolute', left: p.at[0] - 22, top: p.at[1] - 22, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: i <= reached ? COLOR.nextDay : COLOR.dim, border: '3px solid #fff', fontFamily: 'Mono', fontWeight: 700, fontSize: 22, color: COLOR.bg }, String(i + 1)))),
+  { width, height, fonts });
+  const same = (p) => p, way = (legs, color) => `<path d="${legs.map((l) => pathOf(travelled(l, 1), same)).join('')}" fill="none" stroke="${color}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const ways = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${way(still.legs.slice(reached), COLOR.dim)}${way(still.legs.slice(0, reached), COLOR.nextDay)}</svg>`;
+  return sharp(still.px, { raw: { width, height, channels: 3 } }).composite([{ input: Buffer.from(ways) }, { input: Buffer.from(marks) }]).png().toBuffer();
+}
+
+if (wantsDakar) {
+  const photoPixels = async ({ page }) => {
+    const saved = resolve(out, `${page.split('File:')[1].replace(/[^\w.-]/g, '_')}`);
+    if (!existsSync(saved)) await sharp(await commonsPhoto(page)).rotate().jpeg({ quality: 92 }).toFile(saved);
+    return sharp(saved).resize(PICTURE.width, PICTURE.height).removeAlpha().raw().toBuffer();
+  };
+  const words = `captions-${(option('dakar') ?? 'launch').split(/[\\/]/).at(-1).replace(/\.json$/, '')}.txt`;
+  await dakar(option('dakar'), { config: readJson('data/dakar.json'), ROOT, box, col, mono, flag, COLOR, W, post, reel, script, headOf, lit, caption, fitX, link, routePicture, routeMap, photoPixels })
+    .catch((e) => { console.error(e.message); process.exit(1); });
+  writeFileSync(resolve(out, words), captions.join('\n\n'));
+  console.log(`  ✓ ${words}`);
+  process.exit(0);
+}
+
 // ═══ A blog article ══════════════════════════════════════════════════════════
 
 if (article) {
@@ -423,19 +460,7 @@ if (article) {
   if (!pictures.length) pictures.push(gradient(PICTURE.width, PICTURE.height, forced ?? gradientFor(slug), slug).data);
 
   // Image: the finished route over the title and the stops.
-  const mapHeight = 680, still = await routeMap(stops, W, mapHeight, { x: 0.13, y: 0.27, w: 0.66, h: 0.5 }), same = (p) => p;
-  const beside = (at, side = 'below', room, size, text, color) => {
-    const width = text.length * size * 0.6 + 20, height = size + 14, [x, y] = at;
-    const left = side === 'left' ? x - room - width : side === 'right' ? x + room : x - width / 2, topAt = side === 'above' ? y - room - height : side === 'below' ? y + room : y - height / 2;
-    return mono(size, color, text, { position: 'absolute', left, top: topAt, width, height, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: 'rgba(7,10,16,.8)' });
-  };
-  const marks = await satori(box({ position: 'relative', width: W, height: mapHeight },
-    still.towns.map((p) => beside(p.at, p.label, 12, 18, p.name, COLOR.soft)),
-    still.pins.map((p) => beside(p.at, p.label, 28, 26, p.name, COLOR.white)),
-    still.pins.map((p, i) => box({ position: 'absolute', left: p.at[0] - 22, top: p.at[1] - 22, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.nextDay, border: '3px solid #fff', fontFamily: 'Mono', fontWeight: 700, fontSize: 22, color: COLOR.bg }, String(i + 1)))),
-  { width: W, height: mapHeight, fonts });
-  const way = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${mapHeight}"><path d="${still.legs.map((l) => pathOf(travelled(l, 1), same)).join('')}" fill="none" stroke="${COLOR.nextDay}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-  const picture = await sharp(still.px, { raw: { width: W, height: mapHeight, channels: 3 } }).composite([{ input: Buffer.from(way) }, { input: Buffer.from(marks) }]).png().toBuffer();
+  const picture = await routePicture(stops, W, 680, { x: 0.13, y: 0.27, w: 0.66, h: 0.5 });
   await post('article.png', {
     picture, kicker: `${whole} ${year}`.toUpperCase(), title, sub: subtitle, address: 'dord.racing/blog',
     rows: stops.map((s) => eventRow(s.ev, dates(s))), footer: 'The full route, day by day',

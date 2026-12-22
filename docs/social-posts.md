@@ -57,6 +57,20 @@ reel:
 
 The weekly results article needs no post of its own: the results post already links to it.
 
+## The Dakar Rally (January)
+
+```
+npm run social -- --dakar
+```
+
+makes the opening posts in `social/dakar/`: what the Dakar is, with the route drawing itself. The route, dates and words are in `data/dakar.json`.
+
+```
+npm run social -- --dakar=stage-6.json
+```
+
+makes the overall top three, cars and bikes, after that stage. The file says what two different websites give, each copied separately (the shape is at the top of `scripts/social-dakar.mjs`). If they disagree on a name, a place or a gap, nothing is made and it says why. When to post and the safety rules: `docs/queues/dakar.md`.
+
 ## What gets skipped
 
 - **Results:** when last week has no results in the calendar.

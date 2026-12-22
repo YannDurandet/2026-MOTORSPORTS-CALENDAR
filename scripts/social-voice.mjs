@@ -20,6 +20,7 @@ const SAY = {
   Bagnaia: 'Ban-yah-yah', Bezzecchi: 'Bet-zekky', Bottas: 'Bott-us', Bulega: 'Boo-layga', Coulthard: 'Cool-tard',
   Hocevar: 'Hoe-sevar', Leclerc: 'Le Clair', Neuville: 'Noo-veel', Ogier: 'Ozhiay', Palou: 'Pa-low',
   Piastri: 'Pee-astree', Wehrlein: 'Vairline',
+  Portimão: 'Portimowng', Bouarfa: 'Boo-arfa', Agadir: 'Aggadeer', Smara: 'Smahra', Marrakech: 'Marrakesh', 'Al-Attiyah': 'Al-Atteeya', Benavides: 'Benna-veedes',
   Buriram: 'Booriram', Interlagos: 'Interlahgoss', Mugello: 'Moojello', Sachsenring: 'Zaksenring',
 };
 const ANY = new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(SAY).map((w) => w.replace(/\./g, '\\.')).join('|')})(?![\\p{L}\\p{N}])`, 'gu');

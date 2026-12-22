@@ -60,6 +60,7 @@ See the Affiliate links section of CLAUDE.md.
 | Weekly results/times/standings loop | `README.md` → "The weekly loop" |
 | Weekly social posts (`npm run social`) | `docs/social-posts.md` |
 | Weekly results article (Monday scheduled task) | `docs/queues/weekly-recap.md` |
+| Dakar Rally posts during the race | `docs/queues/dakar.md` |
 | Blog: writing a road trip | `docs/queues/road-trips.md` |
 | Newsletter (Turso + Resend today; CF-native option parked — see `CLAUDE.md` → Deployment) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |

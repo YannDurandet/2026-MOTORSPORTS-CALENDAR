@@ -216,7 +216,7 @@ Series-specific layouts referenced from the calendar; no standalone browser entr
 - Calendar refs not yet drawn: **none**
 - Tracks without a `browserSvg`: **none**
 - Race of Champions (oneoff, 2027-01-09) — Hnry Stadium, Wellington — on `tbc.svg`, needs a track map
-- Dakar Rally (oneoff, 2027-01-09) — Dakar Rally (Loulé to Marrakech), Loulé — on `tbc.svg`, needs a track map
+- Dakar Rally (oneoff, 2027-01-09) — Dakar Rally (Portimão to Marrakech), Portimão — on `tbc.svg`, needs a track map
 - Isle of Man TT (oneoff, 2027-06-11) — Snaefell Mountain Course, Douglas — on `tbc.svg`, needs a track map
 - Pikes Peak International Hill Climb (oneoff, 2027-06-27) — Pikes Peak Highway, Colorado Springs — on `tbc.svg`, needs a track map
 - Goodwood Festival of Speed (oneoff, 2027-07-18) — Goodwood House, Chichester — on `tbc.svg`, needs a track map
