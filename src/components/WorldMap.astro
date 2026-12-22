@@ -30,8 +30,8 @@ interface Props {
   /** Mouse-wheel zoom without Ctrl. Off on pages where the map sits mid-page
    *  (series pages), so the wheel keeps scrolling the page. */
   wheelZoom?: boolean;
-  /** A taller stage (the /tracks page): 16:10 on wide screens, most of the
-   *  screen height on phones. */
+  /** The /tracks page's stage: 16:10 instead of 2:1 on wide screens, edge to
+   *  edge on phones (every map is portrait there). */
   tall?: boolean;
 }
 
@@ -147,9 +147,12 @@ const projected = pins
     <div class="wm-controls" hidden>
       <button type="button" class="wm-btn" data-zoom="in" aria-label="Zoom in">+</button>
       <button type="button" class="wm-btn" data-zoom="out" aria-label="Zoom out">−</button>
-      <button type="button" class="wm-btn wm-reset" data-zoom="reset" aria-label="Show the whole world">World</button>
+      <button type="button" class="wm-btn wm-reset" data-zoom="reset" aria-label="Show the whole world">
+        <span class="wm-reset-text">World</span>
+        <svg class="wm-reset-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18" /></svg>
+      </button>
     </div>
-    <p class="wm-credit">Map: Natural Earth{(hasVenues || rallies.length > 0) && <> · {hasVenues ? 'circuits' : 'rally stages'} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
+    <p class:list={['wm-credit', { 'wm-credit--osm': hasVenues || rallies.length > 0 }]}><span class="wm-credit-ne">Map: Natural Earth</span>{(hasVenues || rallies.length > 0) && <><span class="wm-credit-ne"> · </span>{hasVenues ? 'circuits' : 'rally stages'} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</>}</p>
   </div>
 
   <div class="wm-panel">
@@ -208,6 +211,9 @@ const projected = pins
 </div>
 
 <script>
+  type Box = [number, number, number, number];
+  type Point = [number, number];
+
   // One handler per map on the page. Zoom = the SVG's viewBox; pins keep their
   // on-screen size through --wm-s (1 / zoom).
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -228,12 +234,28 @@ const projected = pins
       if (r.width && r.height) ar = r.height / r.width;
     };
     measure();
+    // Where there is something to see, left to right: every pin, and the
+    // countries of rounds that have none (rallies).
+    const pinned = new Set([...root.querySelectorAll<SVGElement>('.wm-pin')].map(p => p.dataset.country));
+    const unpinned = shapes.filter(s => !pinned.has(s.dataset.country))
+      .map(s => s.dataset.box!.split(',').map(Number) as Box);
+    const spots = [
+      ...[...root.querySelectorAll<SVGElement>('.wm-pin')].map(p => Number(p.dataset.x)),
+      ...unpinned.map(b => (b[0] + b[2]) / 2),
+    ].sort((a, b) => a - b);
     // "World": the whole map, ocean above and below on a stage a bit taller
-    // than the map; on a much taller one (portrait phones) the full map
-    // height, cropping the sides.
+    // than the map. On a much taller one (portrait phones) the full map
+    // height, showing the slice of the world that holds the most spots.
     const home = () => {
       const w = ar <= 0.8 ? W : Math.min(W, H / ar);
-      return { w, x: (W - w) / 2, y: 0 };
+      let mid = W / 2, most = 0;
+      // Spots stay off the outer 8%: the buttons sit on the left edge.
+      if (w < W) spots.forEach((from, i) => {
+        let n = i;
+        while (n < spots.length && spots[n] - from <= w * 0.84) n++;
+        if (n - i > most) { most = n - i; mid = (from + spots[n - 1]) / 2; }
+      });
+      return { w, x: Math.min(W - w, Math.max(0, mid - w / 2)), y: 0 };
     };
     let view = home();
     let anim = 0;
@@ -278,6 +300,27 @@ const projected = pins
     const NS = 'http://www.w3.org/2000/svg';
     const drawn = new Map<string, SVGGElement | null>();
     const lapUnits = (p: SVGAElement) => (Number(p.dataset.len) || 4) * Number(p.dataset.ukm);
+    // Points along each drawn lap and rally stage, in map units: what a
+    // gesture has to keep on screen.
+    const trails = new Map<string, Point[]>();
+    const along = (el: SVGPathElement, m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }): Point[] => {
+      const len = el.getTotalLength();
+      return Array.from({ length: 200 }, (_, i) => {
+        const { x, y } = el.getPointAtLength(len * i / 199);
+        return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+      });
+    };
+    for (const g of rallyGroups) {
+      trails.set(g.dataset.key!, [...g.querySelectorAll<SVGPathElement>('.wm-stage-line')].flatMap(el => along(el)));
+    }
+    // The ground a pin's track covers: its venue plan, else as far as a lap
+    // that long can reach (a quarter of it), else just the pin.
+    const boxOf = (p: SVGAElement): Box => {
+      if (p.dataset.vbox) return p.dataset.vbox.split(',').map(Number) as Box;
+      const x = Number(p.dataset.x), y = Number(p.dataset.y);
+      const r = p.dataset.ukm ? lapUnits(p) / 4 : 0;
+      return [x - r, y - r, x + r, y + r];
+    };
     // A venue OSM maps (data/venues/) is drawn from its real geometry instead,
     // with its whole plan around the lap (the same layers as the track page's
     // VenueMap): metres from the pin, so it lands where the circuit really is.
@@ -345,6 +388,7 @@ const projected = pins
         }
         trackLayer.appendChild(g);
         inner.setAttribute('transform', `translate(${x} ${y}) scale(${m})`);
+        trails.set(key, along(inner.querySelector<SVGPathElement>('.wm-v-lap')!, inner.transform.baseVal.consolidate()!.matrix));
         drawn.set(key, g);
         placeTracks();
       }).catch(() => drawn.delete(key));
@@ -368,12 +412,15 @@ const projected = pins
         g.appendChild(inner);
         trackLayer.appendChild(g);
         // Scale: the longest path is the lap.
-        let lap = 0;
-        for (const el of inner.querySelectorAll('path')) lap = Math.max(lap, el.getTotalLength());
+        let lap = 0, longest: SVGPathElement | null = null;
+        for (const el of inner.querySelectorAll('path')) {
+          if (el.getTotalLength() > lap) { lap = el.getTotalLength(); longest = el; }
+        }
         const box = inner.getBBox();
         const k = lap ? lapUnits(p) / lap : 0.001;
         const rot = Number(p.dataset.rot) || 0, sx = p.dataset.flip !== undefined ? -k : k;
         inner.setAttribute('transform', `translate(${p.dataset.x} ${p.dataset.y}) rotate(${rot}) scale(${sx} ${k}) translate(${-(box.x + box.width / 2)} ${-(box.y + box.height / 2)})`);
+        if (longest) trails.set(key, along(longest, inner.transform.baseVal.consolidate()!.matrix));
         drawn.set(key, g);
         placeTracks();
       }).catch(() => drawn.delete(key));
@@ -382,9 +429,11 @@ const projected = pins
       const k = svg.getBoundingClientRect().width / view.w;
       const vh = view.w * ar;
       for (const p of trackPins) {
-        const x = Number(p.dataset.x), y = Number(p.dataset.y);
+        // By the track's extent, not its pin: zoomed onto one corner, the pin
+        // is often off screen.
+        const [x0, y0, x1, y1] = boxOf(p);
         const lapPx = lapUnits(p) * k;
-        const near = x >= view.x - view.w * 0.2 && x <= view.x + view.w * 1.2 && y >= view.y - vh * 0.2 && y <= view.y + vh * 1.2;
+        const near = x1 >= view.x - view.w * 0.2 && x0 <= view.x + view.w * 1.2 && y1 >= view.y - vh * 0.2 && y0 <= view.y + vh * 1.2;
         const show = near && lapPx >= 110;
         if (show) drawTrack(p);
         p.classList.toggle('wm-drawn', show);
@@ -407,6 +456,9 @@ const projected = pins
       // and before the track itself is drawn.
       const grow = 1 + 1.2 * Math.min(1, Math.max(0, (Math.log2(W / view.w) - 1) / 4));
       svg.style.setProperty('--wm-grow', grow.toFixed(3));
+      // With the whole map height in view there is nothing to drag up or
+      // down, so a vertical swipe is left to scroll the page.
+      svg.classList.toggle('wm-whole', view.w * ar >= H - 0.01);
       clearTimeout(detailTimer);
       detailTimer = window.setTimeout(settle, 120);
     };
@@ -428,6 +480,62 @@ const projected = pins
       const w = Math.min(W, Math.max(MIN_W, view.w / factor));
       const k = w / view.w;
       return { w, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k };
+    };
+
+    // A gesture can't leave the view empty (open water, blank land). What
+    // counts: pins, points along every lap and rally stage drawn so far, and
+    // the countries of rally rounds (down to about their own size).
+    const allPins = [...root.querySelectorAll<SVGAElement>('.wm-pin')];
+    const marks = (): Point[] => [
+      ...allPins.flatMap(p => trails.get(p.dataset.key!) ?? [[Number(p.dataset.x), Number(p.dataset.y)] as Point]),
+      ...rallyGroups.flatMap(g => trails.get(g.dataset.key!)!),
+    ];
+    const inside = (v: typeof view) => {
+      const h = v.w * ar, mx = v.w * 0.1, my = h * 0.1;
+      return { h, mx, my, x0: v.x + mx, x1: v.x + v.w - mx, y0: v.y + my, y1: v.y + h - my };
+    };
+    const holds = (v: typeof view) => {
+      const b = inside(v);
+      return marks().some(([x, y]) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)
+        || unpinned.some(([x0, y0, x1, y1]) => v.w >= (x1 - x0) * 0.6 && x1 >= b.x0 && x0 <= b.x1 && y1 >= b.y0 && y0 <= b.y1);
+    };
+    const nearest = (boxes: Box[], cx: number, cy: number) => {
+      const off = ([x0, y0, x1, y1]: Box) => Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(y0 - cy, 0, cy - y1));
+      return boxes.reduce((a, b) => off(b) < off(a) ? b : a);
+    };
+    const point = ([x, y]: Point): Box => [x, y, x, y];
+    // Every drag, pinch and wheel step goes through here.
+    const steer = (v: typeof view) => {
+      const next = clamp(v);
+      if (!holds(next)) {
+        // Zooming in on nothing stops there.
+        if (next.w < view.w * 0.999) return;
+        // Up close (under 200 km across), a drag can't leave the last track
+        // behind either: it stays at the edge of the screen.
+        const spots = marks();
+        if (next.w < W / 200 && spots.length && holds(view)) {
+          const b = inside(next);
+          const [x, y] = nearest(spots.map(point), next.x + next.w / 2, next.y + b.h / 2);
+          next.x = Math.max(x + b.mx - next.w, Math.min(x - b.mx, next.x));
+          next.y = Math.max(y + b.my - b.h, Math.min(y - b.my, next.y));
+        }
+      }
+      apply(next);
+    };
+    // The + button heads for the track nearest the middle of the view (in the
+    // chosen country, if one is), instead of whatever water is in the middle.
+    const zoomIn = () => {
+      const pins = allPins.filter(p => p.classList.contains('wm-selected'));
+      if (!pins.length && select.value) pins.push(...allPins.filter(p => p.dataset.country === select.value));
+      const aims = pins.length
+        ? pins.map(boxOf)
+        : [...allPins.map(boxOf), ...rallyGroups.flatMap(g => trails.get(g.dataset.key!)!.map(point)), ...unpinned];
+      if (!aims.length) return go(zoomAt(2));
+      const aim = nearest(aims, view.x + view.w / 2, view.y + view.w * ar / 2);
+      // A rally country has nothing to show from closer than its own size.
+      const floor = unpinned.includes(aim) ? (aim[2] - aim[0]) * 0.6 : MIN_W;
+      const w = Math.max(floor, Math.min(view.w, view.w / 2));
+      go({ w, x: (aim[0] + aim[2]) / 2 - w / 2, y: (aim[1] + aim[3]) / 2 - (w * ar) / 2 });
     };
 
     const previews = [...root.querySelectorAll<HTMLElement>('.wm-preview')];
@@ -528,7 +636,8 @@ const projected = pins
 
     root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.zoom === 'reset') return choose('');
-      go(zoomAt(b.dataset.zoom === 'in' ? 2 : 0.5));
+      if (b.dataset.zoom === 'in') zoomIn();
+      else go(zoomAt(0.5));
     }));
 
     // Screen px → viewBox units
@@ -550,15 +659,18 @@ const projected = pins
       const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       const rate = e.ctrlKey ? 0.025 : 0.006;
       const d = Math.max(-1.5, Math.min(1.5, -px * rate));
-      apply(zoomAt(Math.exp(d), cx, cy));
+      steer(zoomAt(Math.exp(d), cx, cy));
     }, { passive: false });
 
     // Keep the viewBox the shape of the stage when it resizes (rotation,
     // the mobile URL bar), around the same centre.
+    // A map still on its opening view takes the new shape's opening view.
     new ResizeObserver(() => {
       const cx = view.x + view.w / 2, cy = view.y + view.w * ar / 2;
+      const was = home();
+      const atHome = Math.abs(view.w - was.w) < 0.5 && Math.abs(view.x - was.x) < 0.5;
       measure();
-      apply({ w: view.w, x: cx - view.w / 2, y: cy - view.w * ar / 2 });
+      apply(atHome ? home() : { w: view.w, x: cx - view.w / 2, y: cy - view.w * ar / 2 });
     }).observe(svg);
 
     // Touch: two fingers pinch-zoom and pan together; one finger drags.
@@ -588,7 +700,7 @@ const projected = pins
       // The map point under the fingers' first midpoint stays under their midpoint now.
       const px = pinch.v.x + (pinch.mx - r.left) * pinch.v.w / r.width;
       const py = pinch.v.y + (pinch.my - r.top) * pinch.v.w / r.width;
-      apply({ w, x: px - (now.mx - r.left) * w / r.width, y: py - (now.my - r.top) * w / r.width });
+      steer({ w, x: px - (now.mx - r.left) * w / r.width, y: py - (now.my - r.top) * w / r.width });
     });
     const lift = (e: PointerEvent) => {
       if (!touches.delete(e.pointerId)) return;
@@ -617,7 +729,7 @@ const projected = pins
       if (!moved) { moved = true; svg.setPointerCapture?.(e.pointerId); svg.classList.add('wm-dragging'); }
       cancelAnimationFrame(anim);
       const s = scale();
-      apply({ w: view.w, x: drag.vx - dx * s, y: drag.vy - dy * s });
+      steer({ w: view.w, x: drag.vx - dx * s, y: drag.vy - dy * s });
     });
     const end = () => { if (touches.size) return; drag = null; svg.classList.remove('wm-dragging'); setTimeout(() => { moved = false; }, 0); };
     window.addEventListener('pointerup', end);
@@ -639,17 +751,20 @@ const projected = pins
   @media (max-width: 600px) {
     /* Controls on the left, clear of anything docked on the right edge. */
     .wm .wm-controls { top: 0.5rem; left: 0.5rem; right: auto; gap: 0.3rem; }
-    .wm .wm-btn { min-width: 2.4rem; height: 2.4rem; padding: 0 0.5rem; }
-    /* Tall map: edge to edge, most of the screen, leaving a strip to scroll
-       the page by (the map itself takes every touch). */
+    .wm .wm-btn { display: grid; place-items: center; width: 2.25rem; min-width: 0; height: 2.25rem; padding: 0; }
+    .wm .wm-reset-text { display: none; }
+    .wm .wm-reset-icon { display: block; }
+    /* Portrait on phones: most of the screen, leaving a strip to scroll by. */
+    .wm .wm-stage { height: 70svh; }
+    .wm .wm-svg { height: 100%; aspect-ratio: auto; }
+    /* The /tracks map also runs edge to edge. */
     .wm--tall .wm-stage {
-      height: 70svh;
       margin-inline: -12px;
       border-radius: 0;
       border-inline: 0;
     }
-    .wm--tall .wm-svg { height: 100%; aspect-ratio: auto; }
-  .wm-credit { display: none; }
+    /* Room only for the credit OpenStreetMap asks for. */
+    .wm-credit:not(.wm-credit--osm), .wm-credit-ne { display: none; }
   }
 
   .wm-stage {
@@ -670,6 +785,7 @@ const projected = pins
     --wm-grow: 1;
   }
   .wm--tall .wm-svg { aspect-ratio: 16 / 10; }
+  .wm-svg.wm-whole { touch-action: pan-y; }
   .wm-svg.wm-dragging { cursor: grabbing; }
 
   .wm-country {
@@ -814,6 +930,7 @@ const projected = pins
     font-weight: 700;
     cursor: pointer;
   }
+  .wm-reset-icon { display: none; }
   .wm-btn:hover { background: var(--map-land-hover); }
   .wm-btn:focus-visible { outline: 2px solid var(--map-pin-ring); outline-offset: 2px; }
 
