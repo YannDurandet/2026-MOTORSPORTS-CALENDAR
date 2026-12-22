@@ -939,24 +939,24 @@ footer.theme-dark {
 }
 .footer--rig {
     position: absolute;
-    left: -30.9%;
-    top: 33.75%;
-    width: 108.3%;
-    aspect-ratio: 1250 / 296;
+    left: -31.71%;
+    top: 35.49%;
+    width: 109.5%;
+    aspect-ratio: 1270 / 264;
 }
 .footer--dust {
     position: absolute;
     left: 0;
     top: 0;
-    width: 72%;
+    width: 70.87%;
     height: auto;
     transform-origin: 100% 90%;
 }
 .footer--car {
     position: absolute;
-    left: 55.2%;
+    left: 54.33%;
     top: 0;
-    width: 44.8%;
+    width: 45.67%;
     overflow: hidden;
 }
 /* Three frames side by side: stepping through them turns the wheels. */
@@ -973,9 +973,9 @@ footer.theme-dark {
         aspect-ratio: 2400 / 640;
     }
     .footer--rig {
-        left: 31.64%;
-        top: 37.19%;
-        width: 38.54%;
+        left: 32.22%;
+        top: 39.53%;
+        width: 38.1%;
     }
 }
 
