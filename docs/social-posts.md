@@ -81,6 +81,23 @@ makes one reel about a big endurance race in `social/race-rolex24/`: a hook over
 
 Before posting, check that the driver is still on the entry list. For another race or another year, add an entry to the file.
 
+## A piece of news
+
+For news worth a post (a star driver joining a race, a big race moved), write a small file, say `verstappen.json`:
+
+```
+{ "headline": "Max Verstappen is doing a 24 hour race",
+  "story": "He shares a Mercedes in GTD Pro, one of four classes on track at once.",
+  "event": "2027/imsa-rolex-24-at-daytona",
+  "sources": ["https://www.nascar.com/…"] }
+```
+
+```
+npm run social -- --news=verstappen.json
+```
+
+makes `news-reel.mp4`, `news.png` and `captions.txt` in `social/news-verstappen/`. `event` is the end of the race's page address; its date and start time come from the calendar, and a TBC time is left off. Leave `event` out when there is no race to point at. Photos work as above: add `"--find-photos=your words"`, then `--photo=N`. The daily check that does this by itself, and asks first: `docs/queues/news.md`.
+
 ## What gets skipped
 
 - **Results:** when last week has no results in the calendar.
