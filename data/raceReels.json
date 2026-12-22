@@ -1,0 +1,40 @@
+{
+  "rolex24": {
+    "event": "2027/imsa-rolex-24-at-daytona",
+    "checked": "2026-12-22",
+    "post": "Saturday 16 January",
+    "kicker": "ROLEX 24 · 30–31 JAN 2027",
+    "sources": [
+      "https://www.daytonainternationalspeedway.com/2026/12/11/more-fans-more-access-daytona-international-speedway-expands-admission-options-for-2027-rolex-24-at-daytona/",
+      "https://www.nascar.com/news-media/2026/12/02/max-verstappen-to-compete-in-2027-rolex-24-at-daytona/"
+    ],
+    "photos": [
+      { "page": "https://commons.wikimedia.org/wiki/File:DSC5039_(52678535617).jpg", "credit": "Osajus Photography, CC BY 2.0" },
+      { "page": "https://commons.wikimedia.org/wiki/File:DSC1969_(52679350579).jpg", "credit": "Osajus Photography, CC BY 2.0" },
+      { "page": "https://commons.wikimedia.org/wiki/File:DSC3450_(52680691531).jpg", "credit": "Osajus Photography, CC BY 2.0" }
+    ],
+    "lap": {
+      "track": "daytona-road.svg",
+      "turn": 125,
+      "classes": [
+        { "name": "GTP", "color": "#ffffff", "cars": 4, "seconds": 7 },
+        { "name": "LMP2", "color": "#4da3ff", "cars": 4, "seconds": 7.6 },
+        { "name": "GTD PRO", "color": "#ff4d4d", "cars": 4, "seconds": 9 },
+        { "name": "GTD", "color": "#3ddc7a", "cars": 4, "seconds": 9.4 }
+      ],
+      "star": { "name": "Max Verstappen", "short": "MAX", "class": "GTD PRO", "car": "Mercedes-AMG GT3" },
+      "sunset": "18:01",
+      "sunrise": "07:14"
+    },
+    "lines": {
+      "hook": "Max Verstappen is doing a 24 hour race.",
+      "story": "It's the Rolex 24 at Daytona. Drivers share a car, and it races from Saturday to Sunday.",
+      "traffic": "Four classes race at the same time. Max is in a GT Mercedes, so faster prototypes will keep passing him.",
+      "night": "And for about 13 hours of it, the sun is down.",
+      "end": "Your start time, at dord dot racing."
+    },
+    "flyby": ["30 January: green flag", "4 classes", "24 hours", "About 13 hours of night", "31 January: the flag"],
+    "caption": "Max Verstappen is doing a 24 hour race 🌙\n\nThe Rolex 24 at Daytona, 30–31 January. He drives a Mercedes-AMG GT3 in GTD Pro, one of four classes on track at the same time, so the faster prototypes will be passing him. And the sun is down for about 13 of the 24 hours.\n\nStart time in your city: link in bio.",
+    "x": "Max Verstappen is doing a 24 hour race: the Rolex 24 at Daytona, 30–31 January, in a GT Mercedes."
+  }
+}

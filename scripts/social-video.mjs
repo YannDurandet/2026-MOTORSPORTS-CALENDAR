@@ -10,6 +10,8 @@
  *          (an article: the route drawing itself from stop to stop)
  *   end    other cities fly past, then D-O-R-D lands letter by letter
  *
+ * A long race can add its own scenes between the story and the list (social-lap.mjs).
+ *
  * Every word and row is drawn once, then moved, scaled and faded into place
  * frame by frame and handed to ffmpeg. There is a voice and never any music.
  */
@@ -115,8 +117,10 @@ function saidAt(words, name) {
  *   flyby    lines that fly past before the address
  *   cover    an article's title and the small line over it, { kicker, title }: shown instead of the clock or the flag
  *   route    an article's map from routeMap() with a card per stop, { map, cards }: shown instead of the rows
+ *   extra    more scenes after the story, { keys, hold, prepare }: a line for each key, the pause after
+ *            it in seconds, and prepare() returns the function that draws a frame of them
  */
-export async function film(path, { kit, pictures, bright, lines, voice, clock, drawing, head, rows = [], rowHeight = 0, zoom = 1, flyby = [], cover, route }) {
+export async function film(path, { kit, pictures, bright, lines, voice, clock, drawing, head, rows = [], rowHeight = 0, zoom = 1, flyby = [], cover, route, extra }) {
   const { box, col, mono, fonts, COLOR, logo } = kit;
 
   /** Draws boxes, then trims them to what is visible. */
@@ -152,14 +156,15 @@ export async function film(path, { kit, pictures, bright, lines, voice, clock, d
   };
 
   // ── Timing. Without a voice, words come at reading speed. ──
-  const keys = ['hook', 'story', 'list', 'end'].filter((k) => lines[k]);
+  const extras = extra?.keys ?? [];
+  const keys = ['hook', 'story', ...extras, 'list', 'end'].filter((k) => lines[k]);
   const clips = voice?.clips ?? keys.map((k) => { const w = lines[k].split(/\s+/); return { length: w.length * 0.34, words: w.map((text, i) => ({ text, at: i * 0.34, parts: [0, 1, 2, 3].map((n) => (i + n / 2) * 0.34) })) }; });
   const part = {};
   let now = 0.15;
   keys.forEach((k, i) => {
     const words = clips[i].words.map((w) => ({ ...w, at: now + w.at, parts: w.parts.map((p) => now + p) }));
     part[k] = { from: i ? now - 0.12 : 0, voiceAt: now, end: now + clips[i].length, words };
-    now += clips[i].length + (k !== 'list' ? 0.32 : route ? 1.5 : 0.75);
+    now += clips[i].length + (extra?.hold?.[k] ?? (k !== 'list' ? 0.32 : route ? 1.5 : 0.75));
   });
   const total = part.end.end + 1.3;
 
@@ -253,6 +258,8 @@ export async function film(path, { kit, pictures, bright, lines, voice, clock, d
     };
   }
 
+  const showExtra = extra && await extra.prepare({ layer, stamp, part, box, col, mono, COLOR });
+
   const face = clock && Array.from({ length: 12 }, (_, i) => `<line x1="230" y1="30" x2="230" y2="${i % 3 ? 48 : 64}" stroke="#fff" stroke-width="${i % 3 ? 5 : 10}" stroke-linecap="round" transform="rotate(${i * 30} 230 230)"/>`).join('');
   async function clockAt(minutes) {
     const hand = (turn, to, width, color) => `<line x1="230" y1="230" x2="230" y2="${to}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" transform="rotate(${turn} 230 230)"/>`;
@@ -264,7 +271,7 @@ export async function film(path, { kit, pictures, bright, lines, voice, clock, d
   const ANGLES = [[0.5, 0.5, 1.02], [0.3, 0.55, 1.3], [0.7, 0.45, 1.36], [0.45, 0.62, 1.55], [0.62, 0.35, 1.25], [0.36, 0.42, 1.45]];
   const pictureOf = (cut, scene) => pictures[scene === 'end' ? pictures.length - 1 : scene === 'story' ? Math.min(pictures.length - 1, Math.floor(((cut - 1) / story.length) * pictures.length)) : 0];
   const mapLight = new Float32Array(H).fill(1), endLight = new Float32Array(H).fill(0.45);
-  const cuts = [0, ...story.map((p, i) => (i ? p.words[0].at - 0.05 : part.story.from)), part.list.from, part.end.from];
+  const cuts = [0, ...story.map((p, i) => (i ? p.words[0].at - 0.05 : part.story.from)), ...extras.map((k) => part[k].from), part.list.from, part.end.from];
   const LIGHT = { hook: [0.62, 0.42], story: [0.75, 0.5], list: [0.4, 0.14], end: [0.42, 0.2] };
   const light = Object.fromEntries(Object.entries(LIGHT).map(([k, [high, low]]) => [k, Float32Array.from({ length: H }, (_, y) => (high + (low - high) * clamp(y / (H * 0.7))) * bright)]));
 
@@ -284,7 +291,8 @@ export async function film(path, { kit, pictures, bright, lines, voice, clock, d
     const t = f / FPS, frame = Buffer.alloc(W * H * 3);
     const scene = keys.findLast((k) => t >= part[k].from), cut = cuts.findLastIndex((c) => t >= c), since = t - cuts[cut];
     const [cx, cy, near] = ANGLES[cut % ANGLES.length];
-    if (route && scene === 'end') shootPicture(frame, route.map, windowOn(route.map, { cx: 0.5, cy: 0.5, zoom: 1.02 + since * 0.04 }), endLight);
+    if (extras.includes(scene)) await showExtra(frame, t, scene);
+    else if (route && scene === 'end') shootPicture(frame, route.map, windowOn(route.map, { cx: 0.5, cy: 0.5, zoom: 1.02 + since * 0.04 }), endLight);
     else if (scene !== 'list' || !route) shootPicture(frame, { px: pictureOf(cut, scene), ...PICTURE }, windowOn(PICTURE, { cx: cx + since * 0.012 * (cut % 2 ? 1 : -1), cy, zoom: near + since * 0.035 + (cut ? 0.16 * (1 - ease(since / 0.35)) : 0) }), light[scene]);
 
     if (scene === 'hook' && cover) {
