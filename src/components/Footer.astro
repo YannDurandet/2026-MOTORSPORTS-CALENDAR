@@ -11,6 +11,8 @@ const logo = logoRaw
   .replace('fill="#F5F5F5"', 'fill="currentColor"');
 const year = new Date().getFullYear();
 const art = `${base}/assets/footer`;
+// The loop's frame sizes (wide screens, then phones). The poster images have the same shape.
+const loop = { large: { width: 1920, height: 820 }, small: { width: 810, height: 900 } };
 ---
 <SupportCard />
 <footer class="theme-dark">
@@ -70,44 +72,69 @@ const art = `${base}/assets/footer`;
     <!-- Bottom bar -->
     <div class="footer--bottom">
       <span>© {year} <a href="https://durandet.studio" class="footer--bottom-link" target="_blank" rel="noopener">Durandet Studio</a> — Independent fan project, not affiliated with any series or sanctioning body.</span>
-      <span class="footer--attribution">Race data sourced from FIA, Formula 1, Formula E, WEC, IMSA, IndyCar, MotoGP &amp; series official sources. Some links are affiliate links — we may earn a commission at no cost to you.</span>
+      <span class="footer--attribution">Race data sourced from FIA, Formula 1, Formula E, WEC, IMSA, IndyCar, MotoGP &amp; series official sources. Some links are affiliate links — we may earn a commission at no cost to you. 3D city map data © <a href="https://www.openstreetmap.org/copyright" class="footer--bottom-link" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</span>
     </div>
 
   </div>
 
-  <!-- Engraved desert. Decorative: the rally car drives in once it scrolls into view. -->
-  <div class="footer--scene" aria-hidden="true">
-    <div class="footer--stage">
-      <picture>
-        <source media="(min-width: 768px)" srcset={`${art}/land--large.webp`} width="2400" height="640" />
-        <img class="footer--land" src={`${art}/land--mobile.webp`} alt="" loading="lazy" decoding="async" width="900" height="740" />
-      </picture>
-      <div class="footer--rig">
-        <img class="footer--dust" src={`${art}/dust.webp`} alt="" loading="lazy" decoding="async" width="900" height="264" />
-        <div class="footer--car"><img src={`${art}/car.webp`} alt="" loading="lazy" decoding="async" width="1740" height="264" /></div>
-      </div>
-    </div>
+  <!-- The 3D DORD loop. Decorative. The poster is all a visitor gets without JS,
+       with reduced motion or with data saver on. -->
+  <div class="footer--scene">
+    <picture aria-hidden="true">
+      <source media="(max-width: 767px)" srcset={`${art}/loop--small.webp`} width={loop.small.width} height={loop.small.height} />
+      <img class="footer--poster" src={`${art}/loop--large.webp`} alt="" loading="lazy" decoding="async" width={loop.large.width} height={loop.large.height} />
+    </picture>
+    <video class="footer--loop" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1" data-large={`${art}/loop--large`} data-small={`${art}/loop--small`}></video>
+    <button type="button" class="footer--pause" aria-label="Pause animation" aria-pressed="false" hidden>Pause</button>
   </div>
 </footer>
 
 <script>
   const scene = document.querySelector<HTMLElement>('.footer--scene');
-  if (scene && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // Fetch the car before it is needed: parked off screen, lazy images would not load.
-    new IntersectionObserver(([entry], near) => {
-      if (!entry.isIntersecting) return;
-      scene.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
-      near.disconnect();
-    }, { rootMargin: '600px' }).observe(scene);
+  const video = scene?.querySelector('video');
+  const button = scene?.querySelector<HTMLButtonElement>('.footer--pause');
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 
-    new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio >= 0.45) {
-        scene.classList.remove('is-waiting');
-        scene.classList.add('is-driving');
-      } else if (!entry.isIntersecting || !scene.classList.contains('is-driving')) {
-        scene.classList.remove('is-driving');
-        scene.classList.add('is-waiting');
-      }
-    }, { threshold: [0, 0.45] }).observe(scene);
+  if (scene && video && button && !saveData && 'IntersectionObserver' in window) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let near = false;
+    let paused = false;
+    let loading = false;
+
+    const update = () => {
+      if (!near || paused || reduce.matches) { video.pause(); return; }
+      if (video.src) { video.play().catch(() => {}); return; }
+      if (loading) return;
+      loading = true;
+      // Fetch the whole file and play it from a blob: Cloudflare's static assets
+      // answer a range request with a 200, and Safari won't play a video that way.
+      const cut = matchMedia('(max-width: 767px)').matches ? video.dataset.small! : video.dataset.large!;
+      load(cut, video.canPlayType('video/webm; codecs="vp9"') ? ['webm', 'mp4'] : ['mp4']);
+    };
+
+    // WebM is a third lighter; the MP4 is there for browsers that can't play it.
+    const load = (cut: string, [type, ...rest]: string[]) => {
+      fetch(`${cut}.${type}`)
+        .then((res) => (res.ok ? res.blob() : Promise.reject(res.status)))
+        .then((blob) => {
+          video.muted = true;
+          video.onerror = rest.length ? () => load(cut, rest) : null;
+          video.src = URL.createObjectURL(blob);
+          update();
+        })
+        .catch(() => {}); // the poster stays
+    };
+
+    new IntersectionObserver(([entry]) => { near = entry.isIntersecting; update(); }, { rootMargin: '300px' }).observe(scene);
+    reduce.addEventListener('change', update);
+    video.addEventListener('playing', () => {
+      scene.classList.add('is-playing');
+      button.hidden = false;
+    });
+    button.addEventListener('click', () => {
+      paused = !paused;
+      button.setAttribute('aria-pressed', String(paused));
+      update();
+    });
   }
 </script>

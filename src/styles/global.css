@@ -871,20 +871,20 @@ TABLET & DESKTOP OVERRIDES (Min-width 768px)
     }
 }
 
-/* Flat brand blue with an engraved desert along the bottom. `.theme-dark` in the
-   markup keeps it the same in both themes; the tokens below recolour it sand. */
+/* Flat blue with the 3D DORD loop along the bottom. `.theme-dark` in the
+   markup keeps it the same in both themes; the tokens below recolour it. */
 footer.theme-dark {
-    --logo-on-surface: var(--desert-sand);
-    --text-meta: var(--desert-sand-soft);
-    --text-strong: var(--desert-sand);
-    --text-soft-2: var(--desert-sand);
-    --text-soft-8: var(--desert-sand);
-    --text-soft-11: var(--desert-sand);
-    --focus-ring: var(--desert-sand);
-    --overlay-soft: var(--desert-rule);
+    --logo-on-surface: var(--footer-ink);
+    --text-meta: var(--footer-ink-soft);
+    --text-strong: var(--footer-ink);
+    --text-soft-2: var(--footer-ink);
+    --text-soft-8: var(--footer-ink);
+    --text-soft-11: var(--footer-ink);
+    --focus-ring: var(--footer-ink);
+    --overlay-soft: var(--footer-rule);
     margin-top: 48px;
-    background: var(--brand-blue);
-    color: var(--desert-sand);
+    background: var(--footer-bg);
+    color: var(--footer-ink);
 }
 
 .footer--container {
@@ -922,85 +922,54 @@ footer.theme-dark {
    (in % of the drawing) holds at every width. Narrow screens crop the
    sides rather than shrink the art to nothing. */
 .footer--scene {
-    overflow: hidden;
-    margin-top: -8px;
-}
-.footer--stage {
     position: relative;
-    width: max(100%, 360px);
-    margin-left: 50%;
-    transform: translateX(-50%);
-    aspect-ratio: 900 / 740;
+    margin-top: 24px;
 }
-.footer--land {
+/* The footer's blue fades down into the picture's sky. */
+.footer--scene::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14%;
+    background: linear-gradient(var(--footer-bg), transparent);
+    pointer-events: none;
+}
+.footer--poster,
+.footer--loop {
     display: block;
     width: 100%;
+    height: auto;
+}
+/* The video sits on the poster and only shows once it is playing. */
+.footer--loop {
+    position: absolute;
+    inset: 0;
     height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
 }
-.footer--rig {
+.footer--scene.is-playing .footer--loop { opacity: 1; }
+/* Top right: the nav island and the "Top" button own the bottom edge. */
+.footer--pause {
     position: absolute;
-    left: -31.71%;
-    top: 35.49%;
-    width: 109.5%;
-    aspect-ratio: 1270 / 264;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    padding: 6px 10px;
+    border: 1px solid var(--footer-rule);
+    border-radius: var(--radius-sm);
+    background: var(--footer-bg);
+    color: var(--footer-ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    cursor: pointer;
 }
-.footer--dust {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 70.87%;
-    height: auto;
-    transform-origin: 100% 90%;
+.footer--pause[aria-pressed="true"] {
+    background: var(--footer-ink);
+    color: var(--footer-bg);
 }
-.footer--car {
-    position: absolute;
-    left: 54.33%;
-    top: 0;
-    width: 45.67%;
-    overflow: hidden;
-}
-/* Three frames side by side: stepping through them turns the wheels. */
-.footer--car img {
-    display: block;
-    width: 300%;
-    max-width: none;
-    height: auto;
-}
-
-@media (min-width: 768px) {
-    .footer--stage {
-        width: max(100%, 1200px);
-        aspect-ratio: 2400 / 640;
-    }
-    .footer--rig {
-        left: 32.22%;
-        top: 39.53%;
-        width: 38.1%;
-    }
-}
-
-.footer--scene.is-waiting .footer--rig { visibility: hidden; }
-.footer--scene.is-driving .footer--rig {
-    animation: footer-drive 3.6s cubic-bezier(0.22, 0.6, 0.3, 1) both;
-}
-.footer--scene.is-driving .footer--car {
-    animation: footer-bounce 0.36s ease-in-out 10;
-}
-.footer--scene.is-driving .footer--car img {
-    animation: footer-wheels 0.18s steps(3) 19;
-}
-.footer--scene.is-driving .footer--dust {
-    animation: footer-dust 3.9s ease-out both;
-}
-
-@keyframes footer-drive  { from { transform: translateX(-200%); } }
-@keyframes footer-bounce { 50% { transform: translateY(-1.6%); } }
-@keyframes footer-wheels { to { transform: translateX(-100%); } }
-@keyframes footer-dust   { from { transform: scale(0.5, 0.72); } }
-
-@media (prefers-reduced-motion: reduce) {
-    .footer--scene * { animation: none !important; }
-}
+.footer--pause[hidden] { display: none; }
 
 .footer--logo {
     display: inline-block;
