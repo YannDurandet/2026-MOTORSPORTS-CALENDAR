@@ -54,7 +54,7 @@ To add a new one, add a line of four colours to `PALETTES` in `scripts/social-gr
 ### Using a photo
 
 1. Run the command once, so the week's folder exists.
-2. Put the photo in it as `preview-photo.jpg` (or `results-photo.jpg`), at least 1500 pixels wide.
+2. Put the photo in it as `preview-photo.jpg` (or `results-photo.jpg`), at least 1500 pixels wide. Crop it wide first (about twice as wide as tall), with the car in the lower half.
 3. Next to it, make `preview-photo.txt` (or `results-photo.txt`): line 1 is the credit, such as `Jane Doe, CC BY 2.0`; line 2 is the link to the original.
 4. Run the command again.
 

@@ -214,14 +214,18 @@ function photoFor(kind) {
 }
 /** What sits behind a post, and how much to dim it so the white text stays readable. */
 function backdrop(ev, photo, width, height) {
-  if (photo) return { image: sharp(photo.path).rotate().resize(width, height, { position: 'attention' }), veil: 0.35 };
+  if (photo) return { image: sharp(photo.path).rotate().resize(width, height, { position: 'south' }), veil: 0.15 };
   if (ev?.pick && !forced) return { image: sharp(file(`public/assets/next-big-thing/${ev.pick.image}--mobile.webp`)).resize(width, height), veil: 0.25 };
   const key = ev?.path ?? monday, { data, info } = gradient(width, height, forced ?? gradientFor(key), key);
   return { image: sharp(data, { raw: info }), veil: 0.25 };
 }
-/** The backdrop of an image post, fading into the background colour. */
-async function art(ev, photo, height) {
+/** The backdrop of an image post, fading into the background colour. A photo is shorter, so the title sits under the car. */
+async function art(ev, photo, top) {
+  const height = photo ? Math.round(top * 0.66) : top;
   const { image, veil } = backdrop(ev, photo, W, height);
+  if (photo) return image.composite([{ input: Buffer.from(`<svg width="${W}" height="${height}"><defs><linearGradient id="f" x2="0" y2="1">
+    <stop offset="0" stop-color="${COLOR.bg}" stop-opacity=".6"/><stop offset=".35" stop-color="${COLOR.bg}" stop-opacity="0"/><stop offset=".75" stop-color="${COLOR.bg}" stop-opacity="0"/><stop offset="1" stop-color="${COLOR.bg}"/>
+    </linearGradient></defs><rect width="100%" height="100%" fill="url(#f)"/></svg>`) }]).png().toBuffer();
   const fade = `<svg width="${W}" height="${height}"><defs><linearGradient id="f" x2="0" y2="1">
     <stop offset="0" stop-color="${COLOR.bg}" stop-opacity="${veil}"/><stop offset=".55" stop-color="${COLOR.bg}" stop-opacity="${veil + 0.15}"/><stop offset="1" stop-color="${COLOR.bg}"/>
     </linearGradient></defs><rect width="100%" height="100%" fill="url(#f)"/></svg>`;
@@ -229,12 +233,12 @@ async function art(ev, photo, height) {
 }
 /** Top right of every post: the dates, and the photographer under them. */
 const corner = (kicker, photo) => col({ alignItems: 'flex-end', gap: 10 },
-  kicker && mono(26, COLOR.white, kicker, { letterSpacing: 2 }), photo && box({ fontSize: 20, color: COLOR.white }, photo.credit));
+  kicker && mono(26, COLOR.white, kicker, { letterSpacing: 2 }), photo && box({ fontSize: 20, color: COLOR.white, padding: '4px 10px', borderRadius: 8, backgroundColor: 'rgba(7,10,16,.7)' }, photo.credit));
 const titleSize = (t) => (t.length <= 14 ? 84 : t.length <= 22 ? 70 : t.length <= 34 ? 58 : 48);
 
 /** Every post is this frame: artwork and title on top, rows below, address at the bottom. */
 async function post(name, { artEvent, photo, kicker, badge, title, sub, side, rows, footer, address = 'dord.racing' }) {
-  const top = rows.length <= 3 ? 760 : badge || rows.length <= 5 ? 560 : 466;
+  const top = photo ? Math.min(760, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 3 ? 760 : badge || rows.length <= 5 ? 560 : 466;
   const tree = col({ width: W, height: H, fontFamily: 'Inter' },
     col({ boxSizing: 'border-box', height: top, flexShrink: 0, padding: `${PAD}px ${PAD}px 24px`, justifyContent: 'space-between' },
       box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), corner(kicker, photo)),
@@ -243,7 +247,7 @@ async function post(name, { artEvent, photo, kicker, badge, title, sub, side, ro
           badge && box({ marginBottom: 20 }, badge),
           box({ fontFamily: 'Title', fontWeight: 900, fontSize: titleSize(title), lineHeight: 1.08, color: COLOR.white, textTransform: 'uppercase' }, title),
           sub && box({ marginTop: 18, fontSize: 30, lineHeight: 1.3, color: COLOR.white }, sub)),
-        side && box({ marginLeft: 32 }, side))),
+        side && !photo && box({ marginLeft: 32 }, side))),
     col({ flex: 1, padding: `8px ${PAD}px 0`, gap: 12 }, rows),
     box({ height: 100, flexShrink: 0, padding: `0 ${PAD}px`, alignItems: 'center', justifyContent: 'space-between' },
       box({ fontSize: 26, color: COLOR.soft }, footer), mono(28, COLOR.white, address)));
@@ -340,14 +344,15 @@ function blend(frame, { y, height, px }, alpha, dy = 0) {
 
 async function reel(name, { artEvent, photo, hook, side, kicker, title, rows, rowHeight, zoom = 1, reveal = 'down', end }) {
   if (!canVideo) return false;
-  const wide = BAND * 2;                                  // the backdrop is 2:1 and drifts sideways
-  const { image, veil } = backdrop(artEvent, photo, wide, BAND);
+  const tall = photo ? 760 : BAND, wide = photo ? 1500 : BAND * 2;   // wider than the video, so it can drift sideways
+  const fadeFrom = tall * (photo ? 0.7 : 0.45);
+  const { image, veil } = backdrop(artEvent, photo, wide, tall);
   const band = await image.removeAlpha().raw().toBuffer();
   const [br, bg, bb] = COLOR.bg.match(/\w\w/g).map((h) => parseInt(h, 16));
   const big = (text, size) => box({ fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, text);
 
   const logo = await layer(240, 60, box({ padding: `0 ${PAD}px`, justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 236, 56), corner(null, photo)));
-  const hookLayer = await layer(520, 1000, col({ padding: `0 ${PAD}px`, gap: 56 }, big(hook, 92), side && box({ alignSelf: 'center' }, side)));
+  const hookLayer = await layer(photo ? 760 : 520, 1000, col({ padding: `0 ${PAD}px`, gap: 56 }, big(hook, 92), !photo && side && box({ alignSelf: 'center' }, side)));
   const head = await layer(420, 240, col({ height: 240, padding: `0 ${PAD}px`, justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }), big(title, titleSize(title) - 8)));
   const strips = await Promise.all(rows.map((r, i) => layer(690 + i * (rowHeight + 14), rowHeight, col({ padding: `0 ${PAD / zoom}px`, height: rowHeight / zoom }, r), zoom)));
   const endLayer = await layer(620, 700, col({ padding: `0 ${PAD}px`, gap: 36, alignItems: 'center', textAlign: 'center' },
@@ -364,9 +369,10 @@ async function reel(name, { artEvent, photo, hook, side, kicker, title, rows, ro
   for (let f = 0; f < total * FPS; f++) {
     const t = f / FPS, frame = Buffer.alloc(W * VH * 3);
     for (let i = 0; i < frame.length; i += 3) { frame[i] = br; frame[i + 1] = bg; frame[i + 2] = bb; }
+    const lit = photo ? light * (1 - 0.6 * ease((t - HOOK) / 0.3)) : light;   // a photo steps back once the rows arrive
     const shift = Math.round((t / total) * (wide - W));
-    for (let y = 0; y < BAND; y++) {
-      const keep = y < BAND * 0.45 ? light : light * (1 - (y - BAND * 0.45) / (BAND * 0.55));
+    for (let y = 0; y < tall; y++) {
+      const keep = y < fadeFrom ? lit : lit * (1 - (y - fadeFrom) / (tall - fadeFrom));
       let from = (y * wide + shift) * 3, to = y * W * 3;
       for (let x = 0; x < W; x++, from += 3, to += 3) {
         frame[to] = br + (band[from] - br) * keep; frame[to + 1] = bg + (band[from + 1] - bg) * keep; frame[to + 2] = bb + (band[from + 2] - bb) * keep;
