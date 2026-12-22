@@ -29,6 +29,8 @@ export type Post = Omit<BlogMeta, 'stops'> & {
   span: string;
   /** The last race is over. */
   past: boolean;
+  /** The ## headings, for the chapter list. */
+  chapters: { id: string; text: string }[];
   Content: MarkdownInstance<BlogMeta>['Content'];
 };
 
@@ -54,9 +56,22 @@ export const POSTS: Post[] = Object.entries(files).map(([file, md]) => {
     stops,
     span: `${first.range.split(/\s[-–]\s|-/)[0].trim()} – ${last.range.slice(0, 3)} ${last.range.match(/(\d+)\D*$/)![1]} ${last.ev.year}`,
     past: Date.parse(last.ev.end ?? last.ev.date) + 864e5 < Date.now(),
+    chapters: md.getHeadings().filter(h => h.depth === 2).map(h => ({ id: h.slug, text: h.text })),
     Content: md.Content,
   };
 }).sort((a, b) => b.published.localeCompare(a.published));
 
 export const postsForEvent = (path: string): Post[] =>
   POSTS.filter(p => p.stops.some(s => s.ev.path === path));
+
+/** What PostCard.astro shows for a post. */
+export const postCard = (p: Post, base = '') => ({
+  href: `${base}${p.path}`,
+  image: `${base}/assets/blog/${p.image}.webp`,
+  imageWidth: 1200,
+  credit: p.imageCredit,
+  meta: `Road trip · ${p.span}${p.past ? ' · Finished' : ''}`,
+  title: p.title,
+  text: p.subtitle,
+  tags: p.stops.map(s => ({ series: s.ev.series, label: s.ev.tag })),
+});

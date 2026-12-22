@@ -32,7 +32,8 @@ Loader: `src/lib/blog.ts`; validator: `scripts/check-blog.mjs`. The first one,
    ND), 1200×675 WebP in `public/assets/blog/`. Copy the `<figure>` of the first article; the
    caption links the photo's page and names its author and licence. The photo must show the real place.
    Skip one whose EXIF names another copyright holder than the page does.
-5. Front matter: `title` (≤ 60), `subtitle` (≤ 100), `description` (≤ 160), `published`,
+   Pick one for the previews (`image`, `imageCredit`) and save a 640 px wide copy as `{image}-640w.webp`.
+5. Front matter: `title` (≤ 60, sounding like a Top Gear or Grand Tour episode: "The Italian Job"), `subtitle` (≤ 100), `description` (≤ 160), `published`, `image`, `imageCredit`,
    `stops` (in date order: `event`, `name`, `stay`, `stayNote`, `ticket`, `ticketUrl`, optional `label` and `via`) and `sources`.
    Dates, venues, the route map, the share image and the link from each event page are automatic.
    `via` draws the way from the previous stop: a list of `{ at: [lat, lng] }` points along the
@@ -41,6 +42,8 @@ Loader: `src/lib/blog.ts`; validator: `scripts/check-blog.mjs`. The first one,
 6. `npm run check`, then a PR for Yann to read.
 
 When a price or date changes, edit the file and set `updated`. Never rename a live file.
+
+The `##` headings become the chapter list beside the text: keep them short.
 
 ## Log
 

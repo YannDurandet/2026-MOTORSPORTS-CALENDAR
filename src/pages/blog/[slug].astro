@@ -8,6 +8,7 @@ import Banner from '../../components/Banner.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import RouteMap from '../../components/RouteMap.astro';
+import Chapters from '../../components/Chapters.astro';
 import TripPlannerCard from '../../components/TripPlannerCard.astro';
 import { POSTS, type Post } from '../../lib/blog';
 import { ogPath } from '../../lib/ogPaths';
@@ -52,16 +53,17 @@ const articleLd = {
   <Banner />
   <header>
     <div class="header--left">
-      <h1>{post.title}</h1>
+      <h1 class="article-title">{post.title}</h1>
       <p class="header--page-desc">{post.subtitle}</p>
       <div class="meta">Road trip · {post.span}</div>
       <Nav activePage="blog" />
     </div>
   </header>
 
-  <main id="main-content" class="main-section main-section--content">
+  <main id="main-content" class="main-section">
     <article class="post">
       {post.past && <p class="post-past">This trip has been run. The dates below are from {post.stops[0].ev.year}.</p>}
+      <div class="post-top">
       <RouteMap stops={post.stops} />
 
       <ol class="stops">
@@ -83,7 +85,10 @@ const articleLd = {
           </li>
         ))}
       </ol>
+      </div>
 
+      <div class="reading">
+      <Chapters items={post.chapters} />
       <div class="post-body"><Content /></div>
 
       <div class="post-plan"><TripPlannerCard city={post.stops[0].stay} slug={post.slug} placement={`blog-${post.slug}`} /></div>
@@ -94,6 +99,7 @@ const articleLd = {
         ))}
       </p>
       <p class="post-foot"><a href={`${base}/blog`}>← All articles</a></p>
+      </div>
     </article>
   </main>
   <Footer />
@@ -101,6 +107,7 @@ const articleLd = {
 
 <style>
   .post { margin-bottom: 48px; }
+  .post-top { max-width: var(--w-content); margin-inline: auto; }
   .post-past {
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
@@ -140,18 +147,19 @@ const articleLd = {
   .stop-more { font-family: var(--font-mono); font-size: var(--fs-sm); }
   .post-body {
     font-family: var(--font-body);
-    font-size: var(--fs-md);
+    font-size: var(--fs-xl);
     line-height: 1.7;
     color: var(--text-main);
   }
   .post-body :global(h2) {
     font-family: var(--font-body);
-    font-size: var(--fs-xl);
+    font-size: var(--fs-2xl-2);
     font-style: normal;
     text-transform: none;
     color: var(--text-strong);
-    margin: 36px 0 10px;
+    margin: 44px 0 12px;
   }
+  .post-body :global(h2:first-child), .post-body :global(p:first-child) { margin-top: 0; }
   .post-body :global(p), .post-body :global(ul) { margin: 0 0 16px; }
   .post-body :global(ol) { margin: 0 0 16px; }
   .post-body :global(table) { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: var(--fs-base); line-height: 1.5; }
@@ -161,13 +169,12 @@ const articleLd = {
   .post-body :global(img) { display: block; width: 100%; height: auto; border-radius: var(--radius-xl); }
   .post-body :global(figcaption) { margin-top: 8px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); }
   .post-body :global(a) { color: var(--text-strong); text-decoration: underline; }
-  .post-plan { max-width: var(--w-prose); margin: 32px 0 20px; }
+  .post-plan { margin: 32px 0 20px; }
   .post-foot {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     line-height: 1.7;
     color: var(--text-meta);
-    max-width: var(--w-prose);
   }
   .post a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 </style>

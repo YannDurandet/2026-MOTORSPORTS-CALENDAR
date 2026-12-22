@@ -36,6 +36,9 @@ export type BlogMeta = {
   description: string;
   /** YYYY-MM-DD */
   published: string;
+  /** Preview picture: public/assets/blog/{image}.webp (1200 wide) and {image}-640w.webp. */
+  image: string;
+  imageCredit: string;
   updated?: string;
   stops: BlogStop[];
   sources: string[];

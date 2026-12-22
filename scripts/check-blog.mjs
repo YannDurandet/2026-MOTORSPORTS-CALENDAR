@@ -30,6 +30,8 @@ export function checkBlog() {
     for (const [key, max] of [['title', 60], ['subtitle', 100], ['description', 160]]) {
       c.tick(typeof fm[key] !== 'string' || !fm[key].trim() || fm[key].length > max ? `${where}: "${key}" is required (≤ ${max} characters)` : null);
     }
+    c.tick(['', '-640w'].some(v => !existsSync(resolve(ROOT, `public/assets/blog/${fm.image}${v}.webp`))) || !fm.imageCredit?.trim()
+      ? `${where}: "image" needs public/assets/blog/{image}.webp and {image}-640w.webp, and an "imageCredit"` : null);
     c.tick(!ISO_DATE_RE.test(fm.published ?? '') ? `${where}: "published" must be a quoted YYYY-MM-DD` : null);
     c.tick(fm.updated !== undefined && !ISO_DATE_RE.test(fm.updated) ? `${where}: "updated" must be a quoted YYYY-MM-DD` : null);
     c.tick(!Array.isArray(fm.sources) || !fm.sources.length || !fm.sources.every(s => HTTPS_RE.test(s)) ? `${where}: "sources" must be a list of https URLs` : null);

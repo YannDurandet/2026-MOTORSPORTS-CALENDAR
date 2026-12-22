@@ -3,6 +3,8 @@ title: "The Italian Job"
 subtitle: "Imola, Mugello and Monaco: three races, three series, 17 days"
 description: "GT World Challenge at Imola, MotoGP at Mugello and F1 at Monaco fall on three straight weekends in 2027. The route, day by day, with prices."
 published: "2026-12-22"
+image: "ducati-museum"
+imageCredit: "jimmyweee, CC BY 2.0"
 stops:
   - event: "2027/gtwce-3-hours-of-imola"
     name: "Imola"

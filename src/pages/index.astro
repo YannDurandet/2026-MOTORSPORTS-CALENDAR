@@ -5,6 +5,8 @@ import Banner from '../components/Banner.astro';
 import Nav from '../components/Nav.astro';
 import EventRow from '../components/EventRow.astro';
 import NewsletterBanner from '../components/NewsletterBanner.astro';
+import PostCard from '../components/PostCard.astro';
+import { POSTS, postCard } from '../lib/blog';
 import FAQ from '../components/FAQ.astro';
 import NextBigThing from '../components/NextBigThing.astro';
 import FoundingSponsor from '../components/FoundingSponsor.astro';
@@ -302,7 +304,17 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
               );
             })}
           </div>
-          {idx === newsletterAfterIdx && <NewsletterBanner />}
+          {idx === newsletterAfterIdx && (
+            <>
+              <NewsletterBanner />
+              {POSTS[0] && (
+                <section class="latest-post" aria-labelledby="latest-post-h">
+                  <h2 class="latest-post-label" id="latest-post-h">Latest blog post</h2>
+                  <PostCard {...postCard(POSTS[0], import.meta.env.BASE_URL.replace(/\/$/, ''))} />
+                </section>
+              )}
+            </>
+          )}
         </>
       ))}
     </div>

@@ -3057,6 +3057,28 @@ a {
     margin-inline: 2% auto;
 }
 
+/* Articles (/blog/{slug}, /results/{season}/week-{n}): the text sits in the
+   middle of the page, the chapter list (Chapters.astro) in the left margin. */
+.reading > * { min-width: 0; }
+.reading {
+    display: grid;
+    grid-template-columns: minmax(0, var(--w-prose));
+    justify-content: center;
+    font-family: var(--font-body);
+    font-size: var(--fs-xl);
+}
+.reading h2 { scroll-margin-top: 28px; }
+@media (min-width: 1100px) {
+    .reading {
+        grid-template-columns: minmax(0, 1fr) minmax(0, var(--w-prose)) minmax(0, 1fr);
+        column-gap: 48px;
+        align-items: start;
+    }
+    .reading > * { grid-column: 2; }
+    .reading > .chapters { grid-column: 1; grid-row: 1 / span 9; }
+}
+.article-title { font-size: min(var(--fs-display-2), 8.6vw); }
+
 .series-history,
 .series-description,
 .series-season-notes,
