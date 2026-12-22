@@ -295,7 +295,7 @@ Two separate Cloudflare Workers, hence two configs — this is intentional, not 
 | `wrangler.toml` | the Astro site | via `@astrojs/cloudflare` |
 | `workers/wrangler.toml` | `dord-newsletter` | `cd workers && npx wrangler deploy --config wrangler.toml`; cron `0 8 * * MON`. The `--config` is needed once the site has been built in the same checkout: the build writes `.wrangler/deploy/config.json` at the root, and Wrangler won't choose between the two |
 
-A push to `main` is built twice: by GitHub Actions (`deploy.yml`) and by Cloudflare Workers Builds, which also builds every PR. Both must run the checks, or a change that fails them can still go live through the other. Cloudflare's build command is set in its dashboard (the site's Worker → Settings → Build): keep it at `npm run check && npm run build`.
+A push to `main` is built twice: by GitHub Actions (`deploy.yml`) and by Cloudflare Workers Builds, which also builds every PR. Both must run the checks, or a change that fails them can still go live through the other. Cloudflare's build command is set in its dashboard (the site's Worker → Settings → Build): keep it at `npm run check && npm run build`. The **Version command** on the same page runs for every other branch: keep it at `npx wrangler versions upload`. With `npx wrangler deploy` there, every push to any branch replaces the live site, merged or not (it did until 2026-12-22).
 
 `db/schema.sql` is the Turso subscriber schema. Run once, by hand:
 `npx turso db shell dord-subscribers < db/schema.sql`
