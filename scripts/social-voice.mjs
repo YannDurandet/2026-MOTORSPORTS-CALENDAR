@@ -19,7 +19,7 @@ const SAY = {
   IGTC: 'Intercontinental GT', GTWCE: 'GT World Challenge Europe', 'S. FORMULA': 'Super Formula', 'EURO RX': 'Euro Rallycross', 'PORSCHE SC': 'Porsche Supercup', 'ASIAN LMS': 'Asian Le Mans',
   Bagnaia: 'Ban-yah-yah', Bezzecchi: 'Bet-zekky', Bottas: 'Bott-us', Bulega: 'Boo-layga', Coulthard: 'Cool-tard',
   Hocevar: 'Hoe-sevar', Leclerc: 'Le Clair', Neuville: 'Noo-veel', Ogier: 'Ozhiay', Palou: 'Pa-low',
-  Piastri: 'Pee-astree', Wehrlein: 'Vairline',
+  Piastri: 'Pee-astree', Wehrlein: 'Vairline', Verstappen: 'Ver Stappen',
   Portimão: 'Portimowng', Bouarfa: 'Boo-arfa', Agadir: 'Aggadeer', Smara: 'Smahra', Marrakech: 'Marrakesh', 'Al-Attiyah': 'Al-Atteeya', Benavides: 'Benna-veedes',
   Buriram: 'Booriram', Interlagos: 'Interlahgoss', Mugello: 'Moojello', Sachsenring: 'Zaksenring',
 };

@@ -11,6 +11,7 @@
  *   npm run social -- --voice=af_heart → another voice (--no-voice for a silent video)
  *   npm run social -- --article=imola-mugello-monaco-2027 → the posts for a blog article (--article alone: the newest one)
  *   npm run social -- --dakar          → the Dakar Rally's opening posts (--dakar=stage-6.json: its standings, see social-dakar.mjs)
+ *   npm run social -- --race=rolex24   → a long race explained, cars lapping its track (data/raceReels.json)
  *   npm run social -- --news=item.json → a post about one piece of news (the file's shape is at the top of social-news.mjs)
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
@@ -48,6 +49,7 @@ import { speak } from './social-voice.mjs';
 import { film, PICTURE } from './social-video.mjs';
 import { routeMap, travelled, pathOf } from './social-route.mjs';
 import { dakar } from './social-dakar.mjs';
+import { lapScenes } from './social-lap.mjs';
 import { news, problems as newsProblems } from './social-news.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
@@ -202,6 +204,9 @@ const article = await (async () => {
 })();
 
 const wantsDakar = has('--dakar') || option('dakar') !== undefined;
+const raceId = option('race');
+const race = raceId === undefined ? null : readJson('data/raceReels.json')[raceId];
+if (raceId !== undefined && !race) { console.error(`No race reel "${raceId}". There are: ${Object.keys(readJson('data/raceReels.json')).join(', ')}`); process.exit(1); }
 /** The news item to post about (--news=file.json), with its race from the calendar. */
 const newsFile = option('news');
 const newsItem = newsFile ? JSON.parse(readFileSync(newsFile, 'utf8')) : null;
@@ -209,7 +214,7 @@ const newsEvent = newsItem?.event ? events.find((e) => e.path === newsItem.event
 const wrong = newsItem ? newsProblems(newsItem, newsEvent) : [];
 if (wrong.length) { console.error(`Nothing made:\n  ${wrong.join('\n  ')}`); process.exit(1); }
 const newsSlug = newsFile && `news-${basename(newsFile, '.json')}`;
-const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : wantsDakar ? 'dakar' : newsSlug ?? monday);
+const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : wantsDakar ? 'dakar' : newsSlug ?? (race ? `race-${raceId}` : monday));
 mkdirSync(out, { recursive: true });
 
 // ═══ Drawing ═════════════════════════════════════════════════════════════════
@@ -419,6 +424,13 @@ async function reel(name, { artEvent, photo, pictures, lines, ...rest }) {
   return true;
 }
 
+/** A photo from Wikimedia Commons as the backdrop of a reel, saved in the folder. */
+async function photoPixels({ page }) {
+  const saved = resolve(out, `${page.split('File:')[1].replace(/[^\w.-]/g, '_')}`);
+  if (!existsSync(saved)) await sharp(await commonsPhoto(page)).rotate().jpeg({ quality: 92 }).toFile(saved);
+  return sharp(saved).resize(PICTURE.width, PICTURE.height).removeAlpha().raw().toBuffer();
+}
+
 /** The start-time rows of a reel, one city each, the time rolling into place. */
 function startRows(ev) {
   const spin = [-7, 5, -3, 8, -1, 0].map((h) => (c) => clock({ ...ev, date: Date.parse(ev.date) + h * 3_700_000 }, c));
@@ -446,11 +458,6 @@ async function routePicture(stops, width, height, fit, reached = stops.length - 
 }
 
 if (wantsDakar) {
-  const photoPixels = async ({ page }) => {
-    const saved = resolve(out, `${page.split('File:')[1].replace(/[^\w.-]/g, '_')}`);
-    if (!existsSync(saved)) await sharp(await commonsPhoto(page)).rotate().jpeg({ quality: 92 }).toFile(saved);
-    return sharp(saved).resize(PICTURE.width, PICTURE.height).removeAlpha().raw().toBuffer();
-  };
   const words = `captions-${(option('dakar') ?? 'launch').split(/[\\/]/).at(-1).replace(/\.json$/, '')}.txt`;
   await dakar(option('dakar'), { config: readJson('data/dakar.json'), ROOT, box, col, mono, flag, COLOR, W, post, reel, script, headOf, lit, caption, fitX, link, routePicture, routeMap, photoPixels })
     .catch((e) => { console.error(e.message); process.exit(1); });
@@ -503,6 +510,33 @@ if (article) {
     `${title} 🏁\n\n${description}\n\n${lines.join('\n')}\n\nThe full route is on the blog: link in bio.\n\n${tags(stops.map((s) => s.ev))}${credits.length ? `\n\n${credits.join('\n')}` : ''}`,
     fitX(`${title} 🏁\n${subtitle}`, lines, `The full route: ${link(`blog/${slug}`)}`),
     `Route map: ${stops.map((s) => `${s.name}, ${dates(s)}`).join('; ')}.`);
+  writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
+  console.log('  ✓ captions.txt');
+  process.exit(0);
+}
+
+// ═══ A long race, explained ═══════════════════════════════════════════════════
+
+if (race) {
+  const ev = events.find((e) => e.path === race.event);
+  if (!ev?.official) { console.error(`No official start time for "${race.event}" in the calendar`); process.exit(1); }
+  console.log(`Posts for ${ev.title}, in social/race-${raceId}/`);
+  const [hour, minute] = hourAndMinute(ev);
+  const day = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: ev.zone, weekday: 'short', day: 'numeric', month: 'short' }).format(ms).replace(',', '').toUpperCase();
+  const video = await reel(`${raceId}-reel.mp4`, {
+    pictures: await Promise.all(race.photos.map(photoPixels)), cover: { kicker: race.kicker, title: race.lines.hook.replace(/\.$/, '') },
+    extra: lapScenes({ lap: race.lap, drawing: readText(`public/assets/tracks/maps/${race.lap.track}`), start: hour * 60 + minute, days: [day(Date.parse(ev.date)), day(Date.parse(ev.date) + DAY)] }),
+    head: headOf('YOUR START TIME', ev.title), rows: startRows(ev), rowHeight: 112, flyby: race.flyby,
+    // The voice reads them in this order.
+    lines: { hook: race.lines.hook, story: race.lines.story, traffic: race.lines.traffic, night: race.lines.night, list: timesLine(ev), end: race.lines.end },
+  });
+  const credits = [...new Set(race.photos.map((p) => `📷 ${p.credit}, edited: ${p.page}`))].join('\n');
+  const times = CITIES.map((c) => `${c.name}: ${clock(ev, c)} ${dayIn(ev, c.zone)}`);
+  caption(ev.title.toUpperCase(), race.post, video ? `${raceId}-reel.mp4 on Instagram and X` : 'no video made',
+    `${race.caption}\n\n${times.join('\n')}\n\n${tags([ev])} #Rolex24\n\n${credits}`,
+    // The licence wants the credit wherever the photos show, so X gets it too.
+    fitX(race.x, [], `Your start time: ${link(`events/${ev.path}`)}\n\n📷 ${[...new Set(race.photos.map((p) => p.credit))].join('; ')}, edited: ${race.photos.map((p) => p.page).join(' ')}`),
+    `${race.lines.hook} ${race.lines.story} ${race.lines.traffic} ${race.lines.night}`);
   writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
   console.log('  ✓ captions.txt');
   process.exit(0);

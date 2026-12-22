@@ -71,6 +71,16 @@ npm run social -- --dakar=stage-6.json
 
 makes the overall top three, cars and bikes, after that stage. The file says what two different websites give, each copied separately (the shape is at the top of `scripts/social-dakar.mjs`). If they disagree on a name, a place or a gap, nothing is made and it says why. When to post and the safety rules: `docs/queues/dakar.md`.
 
+## A long race, explained
+
+```
+npm run social -- --race=rolex24
+```
+
+makes one reel about a big endurance race in `social/race-rolex24/`: a hook over photos, cars of every class lapping the track with one driver picked out, the clock running through the night, and the start times. The words, the classes, the driver, sunset and sunrise, the photos and the day to post it are in `data/raceReels.json`; the drawing is in `scripts/social-lap.mjs`. The speeds of the cars are for the eye, not to scale.
+
+Before posting, check that the driver is still on the entry list. For another race or another year, add an entry to the file.
+
 ## A piece of news
 
 For news worth a post (a star driver joining a race, a big race moved), write a small file, say `verstappen.json`:
