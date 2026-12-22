@@ -1,0 +1,180 @@
+---
+/**
+ * /blog/{slug} — one article per Markdown file in data/blog/ (rules in
+ * src/lib/blog.ts). Permanent: never rename a file once it is live.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Banner from '../../components/Banner.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import RouteMap from '../../components/RouteMap.astro';
+import Chapters from '../../components/Chapters.astro';
+import TripPlannerCard from '../../components/TripPlannerCard.astro';
+import { POSTS, type Post } from '../../lib/blog';
+import { ogPath } from '../../lib/ogPaths';
+import { breadcrumbJsonLd, fitTitle } from '../../lib/seo';
+import { jsonForScript } from '../../lib/jsonForScript';
+import { fmtDate } from '../../lib/format';
+
+export function getStaticPaths() {
+  return POSTS.map(post => ({ params: { slug: post.slug }, props: { post } }));
+}
+interface Props { post: Post }
+const { post } = Astro.props;
+const { Content } = post;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = `https://dord.racing${post.path}`;
+const hotels = (town: string) => `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(town)}`;
+const day = (iso: string) => `${fmtDate(iso)} ${iso.slice(0, 4)}`;
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.title,
+  description: post.description,
+  image: ogPath(`blog/${post.slug}`),
+  datePublished: post.published,
+  dateModified: post.updated ?? post.published,
+  url: canonical,
+  author: { '@type': 'Organization', name: 'DORD', url: 'https://dord.racing' },
+  publisher: { '@type': 'Organization', name: 'DORD', url: 'https://dord.racing' },
+};
+---
+<BaseLayout
+  title={fitTitle([`${post.title}: ${post.stops.map(s => s.name).join(', ')} Road Trip ${post.stops[0].ev.year}`, `${post.title}: Race Road Trip`, post.title])}
+  description={post.description}
+  canonicalUrl={canonical}
+  ogImage={ogPath(`blog/${post.slug}`)}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonForScript(articleLd)} />
+    <script type="application/ld+json" set:html={jsonForScript(breadcrumbJsonLd(['Blog', '/blog'], [post.title, post.path]))} />
+  </Fragment>
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1 class="article-title">{post.title}</h1>
+      <p class="header--page-desc">{post.subtitle}</p>
+      <div class="meta">Road trip · {post.span}</div>
+      <Nav activePage="blog" />
+    </div>
+  </header>
+
+  <main id="main-content" class="main-section">
+    <article class="post">
+      {post.past && <p class="post-past">This trip has been run. The dates below are from {post.stops[0].ev.year}.</p>}
+      <div class="post-top">
+      <RouteMap stops={post.stops} />
+
+      <ol class="stops">
+        {post.stops.map((s, i) => (
+          <li class="stop" style={`--acc: var(--${s.ev.series}-c, var(--${s.ev.series}))`}>
+            <div class="stop-head">
+              <span class="stop-n" aria-hidden="true">{i + 1}</span>
+              <span class="stop-date">{s.range}</span>
+              <a href={`${base}/series/${s.ev.series}`} class={`tag t-${s.ev.series}`}>{s.ev.tag}</a>
+            </div>
+            <h2 class="stop-title"><a href={`${base}${s.ev.path}`}>{s.ev.title}</a></h2>
+            <dl class="stop-facts">
+              <dt>Tickets</dt>
+              <dd>{s.ticket} <a href={s.ticketUrl} target="_blank" rel="noopener noreferrer">Buy or check</a></dd>
+              <dt>Stay in</dt>
+              <dd>{s.stay}{s.stayNote && `, ${s.stayNote}`} <a href={hotels(s.stay)} target="_blank" rel="noopener noreferrer">Hotels</a></dd>
+            </dl>
+            <a class="stop-more" href={`${base}/tracks/${s.ev.trackSlug}`}>Track map and getting there</a>
+          </li>
+        ))}
+      </ol>
+      </div>
+
+      <div class="reading">
+      <Chapters items={post.chapters} />
+      <div class="post-body"><Content /></div>
+
+      <div class="post-plan"><TripPlannerCard city={post.stops[0].stay} slug={post.slug} placement={`blog-${post.slug}`} /></div>
+
+      <p class="post-foot">
+        Published {day(post.published)}{post.updated && `, updated ${day(post.updated)}`}. Sources: {post.sources.map((s, i) => (
+          <>{i > 0 && ', '}<a href={s} rel="noopener" target="_blank">{new URL(s).hostname.replace(/^www\./, '')}</a></>
+        ))}
+      </p>
+      <p class="post-foot"><a href={`${base}/blog`}>← All articles</a></p>
+      </div>
+    </article>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .post { margin-bottom: 48px; }
+  .post-top { max-width: var(--w-content); margin-inline: auto; }
+  .post-past {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .stops {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 36px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 12px;
+  }
+  .stop {
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--acc, var(--line));
+    border-radius: var(--radius-xl);
+    background: var(--card-bg);
+    padding: 16px 18px;
+  }
+  .stop-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .stop-n { font-family: var(--font-mono); font-weight: 700; color: var(--text-strong); }
+  .stop-date { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-meta); letter-spacing: 0.06em; }
+  .stop-title { font-family: var(--font-body); font-size: var(--fs-md); font-style: normal; text-transform: none; margin: 12px 0; }
+  .stop-title a { color: var(--text-strong); text-decoration: none; }
+  .stop-title a:hover { text-decoration: underline; }
+  .stop-facts { margin: 0 0 12px; font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.5; }
+  .stop-facts dt {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stop-facts dd { margin: 0 0 10px; color: var(--text-main); }
+  .stop-facts a, .stop-more, .post-foot a { color: var(--text-muted); text-decoration: underline; }
+  .stop-more { font-family: var(--font-mono); font-size: var(--fs-sm); }
+  .post-body {
+    font-family: var(--font-body);
+    font-size: var(--fs-xl);
+    line-height: 1.7;
+    color: var(--text-main);
+  }
+  .post-body :global(h2) {
+    font-family: var(--font-body);
+    font-size: var(--fs-2xl-2);
+    font-style: normal;
+    text-transform: none;
+    color: var(--text-strong);
+    margin: 44px 0 12px;
+  }
+  .post-body :global(h2:first-child), .post-body :global(p:first-child) { margin-top: 0; }
+  .post-body :global(p), .post-body :global(ul) { margin: 0 0 16px; }
+  .post-body :global(ol) { margin: 0 0 16px; }
+  .post-body :global(table) { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: var(--fs-base); line-height: 1.5; }
+  .post-body :global(th), .post-body :global(td) { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--border); }
+  .post-body :global(th) { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-meta); }
+  .post-body :global(figure) { margin: 24px 0; }
+  .post-body :global(img) { display: block; width: 100%; height: auto; border-radius: var(--radius-xl); }
+  .post-body :global(figcaption) { margin-top: 8px; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); }
+  .post-body :global(a) { color: var(--text-strong); text-decoration: underline; }
+  .post-plan { margin: 32px 0 20px; }
+  .post-foot {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+    color: var(--text-meta);
+  }
+  .post a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+</style>

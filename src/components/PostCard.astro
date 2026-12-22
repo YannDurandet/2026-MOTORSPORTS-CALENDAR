@@ -1,0 +1,92 @@
+---
+// One big article preview: picture on one side, title and summary on the other.
+// Used on /blog and for the latest post on the home page. The picture is
+// decorative (the title names the link); give it a 640px-wide `-640w` sibling.
+interface Props {
+  href: string;
+  image: string;
+  /** Width in px of the full-size picture. */
+  imageWidth: number;
+  credit?: string;
+  meta: string;
+  title: string;
+  text?: string;
+  tags?: { series: string; label: string }[];
+  heading?: 'h2' | 'h3';
+  eager?: boolean;
+}
+const { href, image, imageWidth, credit, meta, title, text, tags = [], heading: Heading = 'h3', eager } = Astro.props;
+---
+<a class="post-card" href={href}>
+  <img
+    src={image}
+    srcset={`${image.replace(/\.webp$/, '-640w.webp')} 640w, ${image} ${imageWidth}w`}
+    sizes="(min-width: 1400px) 780px, (min-width: 800px) 55vw, 96vw"
+    alt=""
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+  <span class="post-card-text">
+    <span class="post-card-meta">{meta}</span>
+    <Heading class="post-card-title">{title}</Heading>
+    {text && <span class="post-card-sub">{text}</span>}
+    {tags.length > 0 && <span class="post-card-tags">{tags.map(t => <span class={`tag t-${t.series}`}>{t.label}</span>)}</span>}
+    {credit && <span class="post-card-credit">Photo: {credit}</span>}
+  </span>
+</a>
+
+<style>
+  .post-card {
+    display: grid;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl);
+    background: var(--card-bg);
+    overflow: hidden;
+    text-decoration: none;
+    transition: border-color 0.13s;
+  }
+  .post-card:hover { border-color: var(--class-line); }
+  .post-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .post-card-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 22px 20px 24px;
+  }
+  .post-card-meta {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .post-card-title {
+    font-family: var(--font-title);
+    font-size: var(--fs-2xl-3);
+    font-weight: 900;
+    font-style: normal;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    text-transform: none;
+    overflow-wrap: break-word;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--text-strong);
+    -webkit-text-fill-color: currentColor;
+  }
+  .post-card-sub { font-family: var(--font-body); font-size: var(--fs-xl); color: var(--text-muted); line-height: 1.55; }
+  .post-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .post-card-credit { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-meta); }
+  @media (min-width: 800px) {
+    .post-card { grid-template-columns: 11fr 9fr; min-height: 380px; }
+    .post-card img { aspect-ratio: auto; position: relative; min-height: 0; max-height: 460px; }
+    .post-card-text { padding: 32px 40px; gap: 18px; }
+  }
+  @media (min-width: 1200px) {
+    .post-card-title { font-size: var(--fs-4xl-2); }
+  }
+</style>

@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "node scripts/check-data.mjs && node scripts/check-recaps.mjs && node scripts/check-support-series.mjs && node scripts/gen-track-map-status.mjs --check && node scripts/gen-track-gaps.mjs --check && node scripts/check-tokens.mjs && node scripts/gen-season-files.mjs --check && node scripts/gen-series-colors.mjs --check && node scripts/check-season.mjs && node scripts/check-architecture.mjs && node scripts/test-calendar-dates.mjs && npm run typecheck",
+    "check": "node scripts/check-data.mjs && node scripts/check-recaps.mjs && node scripts/check-blog.mjs && node scripts/check-support-series.mjs && node scripts/gen-track-map-status.mjs --check && node scripts/gen-track-gaps.mjs --check && node scripts/check-tokens.mjs && node scripts/gen-season-files.mjs --check && node scripts/gen-series-colors.mjs --check && node scripts/check-season.mjs && node scripts/check-architecture.mjs && node scripts/test-calendar-dates.mjs && npm run typecheck",
     "check:arch": "node scripts/check-architecture.mjs",
     "check:support": "node scripts/check-support-series.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
@@ -27,6 +27,8 @@
     "venues:fetch": "node scripts/fetch-venues.mjs",
     "social": "node scripts/social.mjs",
     "recap:brief": "node scripts/recap-brief.mjs",
+    "trip:ideas": "node scripts/trip-ideas.mjs",
+    "check:blog": "node scripts/check-blog.mjs",
     "check:recaps": "node scripts/check-recaps.mjs",
     "results:gaps": "node scripts/results-sync.mjs gaps",
     "results:brief": "node scripts/results-sync.mjs brief",
@@ -64,7 +66,8 @@
     "topojson-simplify": "^3.0.3",
     "typescript": "^6.0.3",
     "world-atlas": "^2.0.2",
-    "wrangler": "^4.160.1"
+    "wrangler": "^4.160.1",
+    "yaml": "^2.9.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

@@ -9,18 +9,23 @@
       "series": "f1",
       "title": "Abu Dhabi GP",
       "podium": ["Max Verstappen", "Oscar Piastri", "Kimi Antonelli"],
-      "story": "Isack Hadjar put the second Red Bull on pole for the first time, but it was Max Verstappen who won from fourth on the grid. He led briefly during a Mercedes pit-stop mix-up, dropped to sixth on mediums, then came back on softs and took the lead from Oscar Piastri with a move on the penultimate lap, winning by 1.672 seconds. New champion Kimi Antonelli completed the podium; Lando Norris finished fifth after a five-second penalty.",
+      "story": "Isack Hadjar put the second Red Bull on pole for the first time, but his lead was gone almost at once. Kimi Antonelli, already the champion, took over for Mercedes, and Max Verstappen climbed from fourth on the grid to second.\n\nRed Bull stopped Verstappen first, around lap 15. When Mercedes brought Antonelli in, Hadjar pitted at the same moment and the team had to hold its car, so Verstappen came out ahead. It didn't last. Antonelli went around the outside at Turn 9 to take the place back, and Verstappen stopped again on lap 35, this time for softs.\n\nMcLaren stopped only once. That left Lando Norris and Oscar Piastri at the front on mediums, with Verstappen about ten seconds behind and 23 laps to go. He passed George Russell on lap 41, then Antonelli, then Norris, who had already let Piastri through to lead. On lap 57 of 58 he braked late into Turn 9, took the lead from Piastri and won by 1.672 seconds. Antonelli also got past Norris to finish third.\n\nNorris was fourth on the road until a five-second penalty, given about three hours later for cutting Turn 6 to stay ahead of Russell, dropped him to fifth. It cost McLaren more than a place: Red Bull took third in the constructors' championship by a single point, 485 to 484.",
       "sources": [
         "https://www.formula1.com/en/latest/article/verstappen-storms-to-sensational-victory-over-piastri-in-abu-dhabi-thriller.4tjWMYdxUNZVi4Rh1DttkW",
-        "https://formula1.com/en/results/2026/races/1302/abu-dhabi/race-result"
+        "https://formula1.com/en/results/2026/races/1302/abu-dhabi/race-result",
+        "https://www.motorsport.com/f1/news/f1-abu-dhabi-gp-race-report-10880975/10880975/",
+        "https://www.skysports.com/f1/news/13620685/abu-dhabi-gp-max-verstappen-wins-thrilling-2026-formula-1-season-finale-from-oscar-piastri-and-kimi-antonelli",
+        "https://www.si.com/onsi/f1/news/f1-standings-and-results-after-the-2026-abu-dhabi-grand-prix-and-season-finale"
       ]
     },
     {
       "series": "eurx",
       "title": "World Cup: Jakarta",
       "podium": ["Johan Kristoffersson", "Kevin Hansen", "Sébastien Loeb"],
-      "story": "The first FIA Rallycross World Cup, and the first FIA rallycross event in Asia, ran at Ancol in Jakarta. Johan Kristoffersson won the RX1 final ahead of Kevin Hansen. Sébastien Loeb, fourth across the line after a turbo problem in his semi-final, was promoted to third when Ole Christian Veiby was black-flagged for a first-lap clash with Patrick O'Donovan.",
+      "story": "Johan Kristoffersson left nothing for anyone else at the first FIA Rallycross World Cup, which was also the first FIA rallycross event in Asia. On the Ancol circuit in Jakarta he won all four qualifying sessions, his semi-final and the RX1 final, where he led from start to finish and beat Kevin Hansen by 6.021 seconds.\n\nSébastien Loeb took the hard way to third. He had \"no power at all\" in his semi-final and got through in fourth by 0.460 seconds. From the back row of the final he took one of his two compulsory joker laps on the opening lap and crossed the line fourth. He moved up when Ole Christian Veiby was black-flagged for first-corner contact that spun Patrick O'Donovan out. Hansen and Loeb both drive for Sarga Motorsport, so the Indonesian team had two cars on the podium at home.\n\nThe crowd had a driver in the final too. Putra Rizky Bustaman won the last place on the grid by 0.512 seconds, then went off on lap five and was classified sixth. In RX5, Armin Raag led the final until his suspension broke on lap two. Iván Piña Chinchilla came through to win by 0.711 seconds.",
       "sources": [
+        "https://www.fia.com/news/kristoffersson-crowned-inaugural-fia-rallycross-world-cup-winner-jakarta",
+        "https://rallycross.com/2026/12/06/kristoffersson-wins-inaugural-fia-rallycross-world-cup-in-indonesia/",
         "https://www.carmudi.co.id/journal/siapa-juara-fia-rallycross-world-cup-indonesia-2026-ini-hasil-lengkapnya/"
       ]
     }

@@ -185,19 +185,20 @@ header {
     outline-offset: 2px;
 }
 
-/* Phones: five links and two icon buttons can't share one row, and wrapping
-   them left a ragged second row. A 6-column grid lays them out as three links,
+/* Phones: six links and two icon buttons can't share one row, and wrapping
+   them left a ragged second row. An 8-column grid lays them out as four links,
    then two links and the two icons, with each row filling the width. */
 @media (max-width: 560px) {
     .site-nav {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
         width: 100%;
     }
     .site-nav-link {
         grid-column: span 2;
         justify-content: center;
-        padding-inline: 8px;
+        padding-inline: 2px;
+        letter-spacing: 0.04em;
     }
 }
 
@@ -3056,6 +3057,28 @@ a {
     margin-inline: 2% auto;
 }
 
+/* Articles (/blog/{slug}, /results/{season}/week-{n}): the text sits in the
+   middle of the page, the chapter list (Chapters.astro) in the left margin. */
+.reading > * { min-width: 0; }
+.reading {
+    display: grid;
+    grid-template-columns: minmax(0, var(--w-prose));
+    justify-content: center;
+    font-family: var(--font-body);
+    font-size: var(--fs-xl);
+}
+.reading h2 { scroll-margin-top: 28px; }
+@media (min-width: 1100px) {
+    .reading {
+        grid-template-columns: minmax(0, 1fr) minmax(0, var(--w-prose)) minmax(0, 1fr);
+        column-gap: 48px;
+        align-items: start;
+    }
+    .reading > * { grid-column: 2; }
+    .reading > .chapters { grid-column: 1; grid-row: 1 / span 9; }
+}
+.article-title { font-size: min(var(--fs-display-2), 8.6vw); }
+
 .series-history,
 .series-description,
 .series-season-notes,
@@ -3071,7 +3094,8 @@ a {
 .legal-page p,
 .legal-page li,
 .feeds-intro,
-.support-card--body {
+.support-card--body,
+.post-body {
     max-width: var(--w-prose);
 }
 

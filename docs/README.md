@@ -49,7 +49,7 @@ Details: `docs/event-track-pages-status.md` → "Still missing", `docs/2027-cale
 - SEO exports: `agent-tasks/reports/` (local)
 
 Monetization note: the Plan Your Trip links run through Travelpayouts (on); the
-Awin switch (Motorsport Tickets only) stays off until that programme is approved.
+Awin switch stays off: its only merchant, Motorsport Tickets, stopped trading in July 2026.
 See the Affiliate links section of CLAUDE.md.
 
 ## Where everything lives
@@ -60,6 +60,7 @@ See the Affiliate links section of CLAUDE.md.
 | Weekly results/times/standings loop | `README.md` → "The weekly loop" |
 | Weekly social posts (`npm run social`) | `docs/social-posts.md` |
 | Weekly results article (Monday scheduled task) | `docs/queues/weekly-recap.md` |
+| Blog: writing a road trip | `docs/queues/road-trips.md` |
 | Newsletter (Turso + Resend today; CF-native option parked — see `CLAUDE.md` → Deployment) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |
 | Event/track page UI | `docs/pages-ui-status.md` |

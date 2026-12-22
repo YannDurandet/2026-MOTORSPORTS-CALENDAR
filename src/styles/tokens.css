@@ -42,7 +42,7 @@
     /* ── Typography: families ─────────────────────────────────────────── */
     --font-body:        'Inter', sans-serif;
     --font-mono:        'JetBrains Mono', monospace;
-    --font-title:       'Orbitron', sans-serif;   /* page titles + big section headers (months, FAQ, newsletter) only */
+    --font-title:       'Orbitron', sans-serif;   /* page titles + big section headers (months, FAQ, newsletter) + article previews only */
     --font-code:        'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
     --font-system-mono: monospace;
 

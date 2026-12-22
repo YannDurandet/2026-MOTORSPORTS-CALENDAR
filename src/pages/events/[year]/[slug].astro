@@ -20,12 +20,13 @@ import TripPlannerCard from '../../../components/TripPlannerCard.astro';
 import NewsletterForm from '../../../components/NewsletterForm.astro';
 import RallyStages from '../../../components/RallyStages.astro';
 import { rallyFor } from '../../../lib/rallyStages';
+import { postsForEvent } from '../../../lib/blog';
 
 import tracksData from '../../../../data/tracks.json';
 import bigEvents from '../../../../data/nextBigThing.json';
 import seriesContentData from '../../../../data/seriesContent.json';
 import { ALL_EVENTS, eventsForTrack, eventsForSeries, eventRange, type CalendarEvent, type RaceResult } from '../../../lib/events';
-import { accommodationQuery, AFFILIATE_ENABLED, PARTNER_REL } from '../../../lib/affiliates';
+import { accommodationQuery } from '../../../lib/affiliates';
 import { parseSessions, mainRaceTime } from '../../../lib/sessions';
 import { venueTimeZone, formatIn, zoneAbbr } from '../../../lib/timezones';
 import { ticketLinks } from '../../../lib/tickets';
@@ -163,11 +164,13 @@ const watch = Object.entries((series?.howToWatch ?? {}) as Record<string, { name
   .map(([code, list]) => ({ code, country: code === 'global' ? 'Everywhere else' : countryName(code), list }))
   .sort((a, b) => (a.code === 'global' ? 1 : b.code === 'global' ? -1 : a.country.localeCompare(b.country)));
 
+// Road-trip articles that stop at this event (data/blog/).
+const trips = postsForEvent(ev.path);
+
 // ── Tickets ──────────────────────────────────────────────────────────────────
 const tickets = isPast ? [] : ticketLinks({
   series: ev.series,
   title: ev.title,
-  eventSlug: ev.slug,
   circuitName: track?.name,
   circuitUrl: track?.website,
 });
@@ -538,14 +541,20 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
       </div>
 
       <div class="event-col-right">
+        {trips.map(t => (
+          <a class="ev-card ev-trip" href={`${base}${t.path}`}>
+            <span class="section-label">ROAD TRIP</span>
+            <span class="ev-trip-title">{t.title}</span>
+            <span class="ev-ticket-note">{t.subtitle}</span>
+          </a>
+        ))}
         {tickets.length > 0 && (
           <section class="ev-card ev-tickets" aria-labelledby="ev-tickets-h">
             <h2 class="section-label" id="ev-tickets-h">TICKETS</h2>
             <ul class="ev-tickets-list">
               {tickets.map(tk => (
                 <li>
-                  <a href={tk.url} target="_blank" rel={tk.partner ? PARTNER_REL : 'noopener noreferrer'} class="ev-ticket"
-                     data-affiliate={tk.partner ? 'motorsport-tickets' : undefined}>
+                  <a href={tk.url} target="_blank" rel="noopener noreferrer" class="ev-ticket">
                     <span class="ev-ticket-name">{tk.name}</span>
                     <span class="ev-ticket-note">{tk.note}</span>
                     <span class="ev-ticket-arrow" aria-hidden="true">↗</span>
@@ -553,9 +562,6 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
                 </li>
               ))}
             </ul>
-            {AFFILIATE_ENABLED && tickets.some(tk => tk.partner) && (
-              <p class="affiliate-notice">Motorsport Tickets is an affiliate link: we may earn a commission at no cost to you.</p>
-            )}
           </section>
         )}
         {ev.support?.length && (
@@ -1179,4 +1185,17 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
   .ev-faq .faq-card { border-color: var(--row-line); border-radius: var(--radius-lg); }
   .ev-faq .faq-question { font-size: var(--fs-base); padding: 12px 14px; }
   .ev-faq .faq-answer { font-size: var(--fs-sm); padding: 12px 14px; }
+  .ev-trip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .ev-trip-title {
+    font-family: var(--font-body);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .ev-trip:hover .ev-trip-title { text-decoration: underline; }
+  .ev-trip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 </style>

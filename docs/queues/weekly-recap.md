@@ -19,8 +19,11 @@ article (`/results/{season}/week-{n}`) and merges it. Data rules:
    - `podium`: P1–P3 as the official classification gives them. P1 must be the
      calendar's winner. Crews (WEC, IMSA, GT): `"Name / Name / Name"`. Rally: driver only.
      Multi-race weekends: the main race, or leave `podium` out.
-   - `story`: 2–4 sentences, facts only: how the race was won, the key moment,
-     the championship consequence (title decided, new leader). No invented quotes,
+   - `story`: 150 to 250 words in three or four short paragraphs (separate them with `\n\n`),
+     facts only: how the race was won, the key moment,
+     the championship consequence (title decided, new leader), and what happened behind the podium.
+     Read at least two reports; where they disagree on a detail, leave it out. If a small event has
+     too little coverage for that, write less rather than pad. No invented quotes,
      no speculation, no hype words.
    - `sources`: the https pages the facts came from. Official first (the series'
      site, fia.com, the organiser), then established press.
