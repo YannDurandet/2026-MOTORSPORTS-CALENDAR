@@ -96,7 +96,7 @@ header {
     /* Ensures the 600x400 fills the space perfectly */
 }
 
-/* Brand banner: logo centred over the striped background, or over its loop */
+/* Brand banner: logo centred over the loop of cars */
 .brand-banner {
     position: relative;
     isolation: isolate;

@@ -1,12 +1,11 @@
 ---
 /**
- * Site banner: DORD lockup (dord_logo_phase_2 in Figma) over the striped
- * brand background. The logo is inlined so it stays crisp at any size and
- * takes its colour from CSS.
+ * Site banner: DORD lockup (dord_logo_phase_2 in Figma) over a silent looping
+ * render of cars on a city street. The logo is inlined so it stays crisp at any
+ * size and takes its colour from CSS.
  *
- * With LOOP on, a silent looping video plays behind the logo and the picture is
- * its first frame. The picture stays the first thing painted: the video is only
- * fetched once the page has loaded (src/client/loopVideo.js).
+ * The picture is the video's first frame and stays the first thing painted: the
+ * video is only fetched once the page has loaded (src/client/loopVideo.js).
  */
 import logoRaw from '../assets/dord-logo.svg?raw';
 
@@ -16,26 +15,19 @@ const logo = logoRaw
   .replace(' width="726" height="171"', '')
   .replace('fill="#F5F5F5"', 'fill="currentColor"');
 
-/** Turn on once the render is in public/assets/banner/: loop--large (1800x450)
- *  and loop--small (900x450), each as .webm, .mp4 and a .webp first frame. */
-const LOOP: boolean = false;
+// The 3D render: loop--large is 1800x450, loop--small (phones) 900x450.
 const art = `${base}/assets/banner`;
-const still = LOOP
-  ? { large: `${art}/loop--large.webp`, small: `${art}/loop--small.webp` }
-  : { large: `${base}/assets/brand/banner-bg--large--v2.webp`, small: `${base}/assets/brand/banner-bg--mobile--v2.webp` };
 ---
 <div class="banner-container brand-banner">
   <picture>
-    <source media="(min-width: 768px)" srcset={still.large} width="1800" height="450">
-    <img src={still.small} alt="" class="hero-banner" width="900" height="450" fetchpriority="high">
+    <source media="(min-width: 768px)" srcset={`${art}/loop--large.webp`} width="1800" height="450">
+    <img src={`${art}/loop--small.webp`} alt="" class="hero-banner" width="900" height="450" fetchpriority="high">
   </picture>
-  {LOOP && (
-    <video class="brand-loop" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1" data-large={`${art}/loop--large`} data-small={`${art}/loop--small`}></video>
-  )}
+  <video class="brand-loop" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1" data-large={`${art}/loop--large`} data-small={`${art}/loop--small`}></video>
   <a href={`${base}/`} class="brand-link" aria-label="DORD — The Department of Racing Drivers, home">
     <Fragment set:html={logo} />
   </a>
-  {LOOP && <button type="button" class="brand-pause" aria-label="Pause animation" aria-pressed="false" hidden>Pause</button>}
+  <button type="button" class="brand-pause" aria-label="Pause animation" aria-pressed="false" hidden>Pause</button>
 </div>
 
 <script>
