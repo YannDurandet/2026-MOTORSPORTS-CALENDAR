@@ -28,6 +28,10 @@ Loader: `src/lib/blog.ts`; validator: `scripts/check-blog.mjs`. The first one,
    Recommend the best town even when no partner link covers it. Never claim we have been
    there. A price carries the date it was checked; what couldn't be checked is said so or left out.
    Link official sellers only.
+   Photos: two to four, from Wikimedia Commons, CC BY, CC0 or public domain only (no SA, NC or
+   ND), 1200×675 WebP in `public/assets/blog/`. Copy the `<figure>` of the first article; the
+   caption links the photo's page and names its author and licence. The photo must show the real place.
+   Skip one whose EXIF names another copyright holder than the page does.
 5. Front matter: `title` (≤ 60), `subtitle` (≤ 100), `description` (≤ 160), `published`,
    `stops` (in date order: `event`, `name`, `stay`, `stayNote`, `ticket`, `ticketUrl`, optional `label` and `via`) and `sources`.
    Dates, venues, the route map, the share image and the link from each event page are automatic.

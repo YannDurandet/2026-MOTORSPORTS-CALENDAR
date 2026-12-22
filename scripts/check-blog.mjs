@@ -7,7 +7,7 @@
  * in date order, links to event pages in the text must exist, and the article
  * must name its https sources.
  */
-import { readdirSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'yaml';
 import { ROOT, readJson, readText, collector, ISO_DATE_RE, HTTPS_RE, isMain } from './lib.mjs';
@@ -36,6 +36,8 @@ export function checkBlog() {
     c.tick(!m[2].trim() ? `${where}: the article is empty` : null);
     for (const [, path] of m[2].matchAll(/\]\((\/events\/\d{4}\/[^)#]+)/g)) c.tick(!pages.has(path) ? `${where}: links to ${path}, which doesn't exist` : null);
 
+    for (const [, src] of m[2].matchAll(/<img src="([^"]+)"/g)) c.tick(!existsSync(resolve(ROOT, `public${src}`)) ? `${where}: missing image public${src}` : null);
+    c.tick((m[2].match(/<img /g) ?? []).length !== (m[2].match(/<figcaption>[^\n]*Photo: /g) ?? []).length ? `${where}: every photo needs a <figcaption> with "Photo: " and its credit` : null);
     if (!Array.isArray(fm.stops) || fm.stops.length < 2) { c.tick(`${where}: "stops" needs at least two events`); continue; }
     let last = '';
     for (const s of fm.stops) {

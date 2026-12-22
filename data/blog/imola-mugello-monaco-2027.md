@@ -117,6 +117,11 @@ You have four free days and a lot of engines nearby.
 
 **Ducati, Bologna.** The museum is at the factory in Borgo Panigale. It closes on Wednesdays. In 2026, factory tours ran at 9:15 and 15:15 on Mondays, Tuesdays, Thursdays and Fridays, and included the museum. Book online, and wear closed shoes or they won't let you into the factory.
 
+<figure>
+<img src="/assets/blog/ducati-museum.webp" alt="A row of red Ducati race bikes on display in the Ducati Museum" width="1200" height="675" loading="lazy" decoding="async">
+<figcaption>Race bikes, one for each year, in the Ducati Museum. Photo: <a href="https://commons.wikimedia.org/wiki/File:Ducati_Museum_(6079498269).jpg">jimmyweee</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, cropped.</figcaption>
+</figure>
+
 **Ferrari, Modena and Maranello.** One pass covers both museums for €38 if you visit them within 48 hours. The two are about 20 km apart, and a shuttle runs from Modena station. It only runs a few times a day, so book the bus before you book the museum. If you go to Modena by regional train, keep the ticket: [a local guide](https://www.modenamoments.it/en/blog/ferrari-factory-tour) says it brings the pass down to €32.
 
 **Pagani, San Cesario sul Panaro.** It's near Modena, and visits are booked ahead.
@@ -146,6 +151,11 @@ Stay in Nice. In 2026, trains to Monaco ran every 15 minutes on race weekend, an
 It's a Sprint weekend in 2027, so there's a race on Saturday too. That makes Saturday the day to pick: you get the Sprint and qualifying, on a track where overtaking is so hard that grid position is nearly everything.
 
 The cheap way in is the **Rocher**, the hillside under the old town. It costs €50 on Friday, €100 on Saturday and €200 on Sunday. You stand on a slope, looking down on Rascasse and the last corner, with a giant screen for the rest.
+
+<figure>
+<img src="/assets/blog/monaco-rocher.webp" alt="The track at the entry to Rascasse, with a wooded hillside and the old town above it" width="1200" height="675" loading="lazy" decoding="async">
+<figcaption>The Rocher, seen from the track at Rascasse. The hillside above is where you stand. Photo: <a href="https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Entr%C3%A9e_de_la_Rascasse_(54784258105).jpg">crash71100</a>, CC0.</figcaption>
+</figure>
 
 **What it costs you is sleep.** There are no numbered places. Regulars say to be in the queue at the gate by 6:00 on Saturday and Sunday. Bring something to sit on, and shoes that grip.
 
