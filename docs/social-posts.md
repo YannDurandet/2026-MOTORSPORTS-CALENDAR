@@ -23,9 +23,9 @@ npm run social -- --photo=3
 npm run social
 ```
 
-4. Check the images, the video and `captions.txt`. Change one line of each caption so it sounds like you.
-5. Schedule both in Buffer, with automatic publishing. Nothing goes in Buffer before you have looked at it.
-6. Once the Instagram post is live, add a song to it in the Instagram app. The videos are silent on purpose: never put music in the file.
+4. Check the images, `captions.txt` and the video, with the sound on. Change one line of each caption so it sounds like you.
+5. Schedule both in Buffer, with automatic publishing. For the video, turn on Buffer's "AI-Generated" switch, because the voice is computer-made. Nothing goes in Buffer before you have looked at it.
+6. Once the Instagram post is live, add a song to it in the Instagram app. The videos carry a voice and nothing else: never put music in the file. Keep the song low so the voice stays clear.
 
 | Post | When | Instagram | X |
 |---|---|---|---|
@@ -44,6 +44,15 @@ For another week, give any day in it: `npm run social -- 2027-01-25`. For images
 The cities, which series counts as biggest, the hashtags and the colours are in the SETTINGS block at the top of `scripts/social.mjs`. The words are at the end of the same file, under "The two posts".
 
 The line under the title is the Next Big Thing banner's `why` line in `data/nextBigThing.json`; on results it is the weekly article's headline.
+
+## The voice
+
+A computer voice reads three lines over each video: the question, the times (or the winners), then the address. The program is Kokoro: free, business use included, and it runs on your own computer. The first video downloads it (about 700 MB, into `social/.voice`), which takes a few minutes; after that it works offline.
+
+- **Different words:** in the week's folder, make a `preview-voice.txt` (or `results-voice.txt`) with three lines, one per part of the video, and run the command again. The words it used are printed each time. Check the times in your own lines: they don't follow the calendar.
+- **A name said wrong:** add it to `SAY` at the top of `scripts/social-voice.mjs`, spelled the way it sounds.
+- **Another voice:** add `--voice=bf_emma` (British woman), `--voice=am_michael` (American man) or `--voice=bm_george` (British man). The usual one is `VOICE` in the SETTINGS block of `scripts/social.mjs`.
+- **No voice:** add `--no-voice`.
 
 ## Backgrounds
 
@@ -85,4 +94,5 @@ A photo from anywhere else works too. Save it in the week's folder as `preview-p
 - **Wrong time or missing race:** fix it in `data/calendar.json` and run the command again. The posts only repeat the calendar.
 - **"Cannot find package":** run `npm install` once.
 - **"Wikimedia Commons is busy":** wait a few minutes and run it again.
+- **"The voice could not be downloaded":** check the connection and run it again, or add `--no-voice`.
 - **No videos:** they need ffmpeg, a free program. Install it once with `brew install ffmpeg` (Mac) or `winget install ffmpeg` (Windows), then open a new terminal.

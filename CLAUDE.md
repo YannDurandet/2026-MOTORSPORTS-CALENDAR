@@ -328,7 +328,7 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 | `npm run gen:series-images` | Build the 640px-wide `*-640w.webp` variants of the `/series` grid images |
 | `npm run gen:track-pngs` | Export track SVGs to PNGs |
 | `npm run recap:brief` | Skeleton of the next weekly results article (`-- 2026 49` for a given week) |
-| `npm run social` | The week's Instagram and X posts (images, two short videos, captions) into `social/{monday}/`, not in git (`-- 2027-01-25` for another week). How-to: `docs/social-posts.md` |
+| `npm run social` | The week's Instagram and X posts (images, two short videos with a voice-over and never music, captions) into `social/{monday}/`, not in git (`-- 2027-01-25` for another week). How-to: `docs/social-posts.md` |
 | `npm run check:recaps` | Just the weekly-article check |
 | `npm run results:gaps` | List past events still missing results (`results-sync.mjs gaps`) |
 | `npm run results:brief` | Emit a JSON skeleton for every raced event with no result |
