@@ -45,6 +45,9 @@
 /assets/brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/assets/banner/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /assets/flags/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
