@@ -370,3 +370,13 @@ a.ev-map:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2
     .cal-v2 .ev-row { transition: none; }
     .live-flag::before { animation: none; }
 }
+
+/* Latest blog post, under the newsletter banner */
+.latest-post { max-width: var(--w-wide); margin: 0 auto 40px; }
+.latest-post-label {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-meta);
+    letter-spacing: 0.12em;
+    margin: 0 0 12px;
+}

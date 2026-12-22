@@ -10,9 +10,9 @@
  *
  * - Travelpayouts is ON unless PUBLIC_TRAVELPAYOUTS_ENABLED is "false" (the
  *   kill switch). Its programmes below are approved for project 598959.
- * - Awin is OFF unless PUBLIC_AFFILIATE_LINKS_ENABLED is "true". It only
- *   carries Motorsport Tickets now; the earlier Awin applications were declined
- *   and Motorsport Tickets has to be re-applied for.
+ * - Awin is OFF unless PUBLIC_AFFILIATE_LINKS_ENABLED is "true", and nothing
+ *   uses it: the applications were declined, and Motorsport Tickets, its only
+ *   merchant here, stopped trading in July 2026. Kept for a future ticket seller.
  *
  * Switched off, every builder returns the plain destination URL, so the links
  * stay useful to visitors.
@@ -79,12 +79,6 @@ export function buildTpLink(
 
 const AWIN_AFFILIATE_ID = '2961799';
 
-/** Awin merchant / programme IDs. */
-export const MERCHANTS = {
-  /** Official F1, MotoGP, WEC / Le Mans ticket reseller. Application to re-submit. */
-  MOTORSPORT_TICKETS: 21865,
-} as const;
-
 export const AFFILIATE_ENABLED =
   import.meta.env.PUBLIC_AFFILIATE_LINKS_ENABLED === 'true';
 
@@ -100,7 +94,7 @@ export const PARTNER_REL = AFFILIATE_ENABLED
  * `destinationUrl` is returned unchanged so the section degrades gracefully.
  *
  * @param destinationUrl  The merchant page to send the user to.
- * @param merchantId      Awin publisher programme ID (see MERCHANTS above).
+ * @param merchantId      Awin publisher programme ID (from the Awin dashboard).
  * @param clickref        Short placement tag for per-page tracking in Awin
  *                        reporting. Convention: "event-{slug}-mst".
  */

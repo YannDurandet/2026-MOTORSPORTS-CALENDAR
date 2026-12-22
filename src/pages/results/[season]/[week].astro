@@ -8,6 +8,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Banner from '../../../components/Banner.astro';
 import Nav from '../../../components/Nav.astro';
 import Footer from '../../../components/Footer.astro';
+import Chapters from '../../../components/Chapters.astro';
 import { RECAPS, findRecap, winnersOf } from '../../../lib/recaps';
 import { seriesBadge } from '../../../lib/results';
 import { flagSrc, countryName } from '../../../lib/countries';
@@ -60,26 +61,28 @@ const articleLd = {
   <Banner />
   <header>
     <div class="header--left">
-      <h1>Weekend <br>Wrap</h1>
+      <h1 class="article-title">Weekend <br>Wrap</h1>
       <p class="header--page-desc">{recap.headline}</p>
       <div class="meta">Week {week} · {recap.span} {season}</div>
       <Nav activePage="results" />
     </div>
   </header>
 
-  <main id="main-content" class="main-section main-section--content">
-    <article class="wrap">
+  <main id="main-content" class="main-section">
+    <article class="wrap reading">
+      <Chapters items={recap.items.map(i => ({ id: i.event.slug, text: i.event.title }))} />
       {recap.intro && <p class="wrap-intro">{recap.intro}</p>}
 
       {recap.items.map(item => {
         const ev = item.event;
         return (
           <section class="wrap-item" style={`--acc: var(--${item.series})`}>
+            <div class="wrap-result">
             <div class="wrap-item-head">
               <a href={`${base}/series/${item.series}`} class={`tag t-${item.series}`}>{seriesBadge[item.series] ?? item.series.toUpperCase()}</a>
               <span class="wrap-date">{fmtDate((ev.end ?? ev.date).slice(0, 10))}</span>
             </div>
-            <h2 class="wrap-title"><a href={`${base}${ev.path}`}>{ev.title}</a></h2>
+            <h2 class="wrap-title" id={ev.slug}><a href={`${base}${ev.path}`}>{ev.title}</a></h2>
 
             {winnersOf(ev).map(w => (
               <p class="wrap-winner">
@@ -96,7 +99,9 @@ const articleLd = {
               </ol>
             )}
 
-            <p class="wrap-story">{item.story}</p>
+            </div>
+
+            {item.story.split('\n\n').map(p => <p class="wrap-story">{p}</p>)}
 
             <p class="wrap-sources">
               Sources: {item.sources.map((s, i) => (
@@ -119,20 +124,21 @@ const articleLd = {
 
 <style>
   .wrap {
-    max-width: var(--w-prose);
     margin-bottom: 48px;
   }
   .wrap-intro {
     font-family: var(--font-body);
-    font-size: var(--fs-md);
+    font-size: var(--fs-xl);
     color: var(--text-main);
     line-height: 1.6;
     margin: 0 0 32px;
   }
-  .wrap-item {
+  .wrap-item { margin-bottom: 52px; }
+  /* The series colour marks the result only; the story below runs free of it. */
+  .wrap-result {
     border-left: 3px solid var(--acc, var(--line));
     padding: 4px 0 4px 18px;
-    margin-bottom: 36px;
+    margin-bottom: 20px;
   }
   .wrap-item-head {
     display: flex;
@@ -148,7 +154,7 @@ const articleLd = {
   }
   .wrap-title {
     font-family: var(--font-mono);
-    font-size: var(--fs-lg);
+    font-size: var(--fs-2xl-2);
     margin: 10px 0 12px;
   }
   .wrap-title a {
@@ -185,17 +191,17 @@ const articleLd = {
     flex-wrap: wrap;
     gap: 6px 18px;
     padding: 0;
-    margin: 0 0 14px;
+    margin: 0;
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
     color: var(--text-soft);
   }
   .wrap-story {
     font-family: var(--font-body);
-    font-size: var(--fs-base);
+    font-size: var(--fs-xl);
     color: var(--text-main);
-    line-height: 1.65;
-    margin: 0 0 10px;
+    line-height: 1.7;
+    margin: 0 0 16px;
   }
   .wrap-sources {
     font-family: var(--font-mono);
