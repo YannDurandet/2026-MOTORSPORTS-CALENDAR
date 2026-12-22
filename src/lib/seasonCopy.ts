@@ -23,7 +23,7 @@ const SERIES_DESCRIPTIONS: Record<number, Record<string, string>> = {
     'nascar':  '2026 NASCAR Cup Series schedule — 36 races across ovals, short tracks, and road courses. Race dates, results, and circuits from the Daytona 500 to the Homestead-Miami finale.',
     'wsbk':    '2026 WorldSBK calendar — 12 rounds, three races per weekend. Race dates, circuit guide, and results for the Superbike World Championship.',
     'btcc':    '2026 British Touring Car Championship schedule — 10 rounds, 30 races across the UK\'s best circuits. Race dates, results, and championship standings.',
-    'wrc':     '2026 FIA World Rally Championship schedule — 14 rallies across four continents. Race dates, stages, and results from Monte Carlo to Saudi Arabia.',
+    'wrc':     '2026 FIA World Rally Championship schedule — 13 rallies across four continents. Race dates, stages, and results from Monte Carlo to Sardinia.',
   },
 };
 

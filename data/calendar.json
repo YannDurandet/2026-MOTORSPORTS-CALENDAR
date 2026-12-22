@@ -6368,22 +6368,6 @@
     "label": "WEEK 46 • NOV 11-15",
     "events": [
      {
-      "series": "wrc",
-      "tag": "WRC",
-      "title": "Rally Saudi Arabia",
-      "time": "THU > SUN",
-      "track": "saudi-wrc.svg",
-      "sub": [
-       {
-        "badge": "wrc2",
-        "label": "WRC2",
-        "detail": "ALL STAGES"
-       }
-      ],
-      "date": "2026-11-14T14:00:00+01:00",
-      "shortName": "SAUDI ARABIA"
-     },
-     {
       "series": "supercars",
       "tag": "SUPERCARS",
       "title": "Penrite Oil Sandown 500",

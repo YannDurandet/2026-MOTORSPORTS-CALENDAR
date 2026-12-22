@@ -42,6 +42,8 @@
 /map/ /tracks 301
 # Formula E moved the December 2026 Jeddah E-Prix to April 2027.
 /events/2026/fe-jeddah-e-prix-dec /events/2027/fe-jeddah-e-prix 301
+# The FIA dropped Rally Saudi Arabia from the 2026 WRC in September 2026.
+/events/2026/wrc-rally-saudi-arabia /series/wrc/2026 301
 /:a/:b/:c/ /:a/:b/:c 301
 /:a/:b/ /:a/:b 301
 /:a/ /:a 301
