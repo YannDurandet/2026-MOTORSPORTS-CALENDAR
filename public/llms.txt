@@ -29,7 +29,7 @@ Key features:
 
 | Slug | Series | Category | Description |
 |---|---|---|---|
-| f1 | Formula 1 | Open Wheel | The pinnacle of single-seater motor racing, contested across 23 Grands Prix on five continents. |
+| f1 | Formula 1 | Open Wheel | The pinnacle of single-seater motor racing, contested across 24 Grands Prix on five continents. |
 | f1a | F1 Academy | Open Wheel | An all-female, Formula 4-level championship founded by Formula One Management, racing at selected F1 weekends. |
 | fe | Formula E | Open Wheel | The premier single-seater electric racing series, racing on temporary street circuits in city centres around the globe. |
 | sf | Super Formula | Open Wheel | Japan's premier single-seater series and one of the fastest formula championships in the world outside of F1. |
