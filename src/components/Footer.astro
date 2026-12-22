@@ -10,13 +10,10 @@ const logo = logoRaw
   .replace(' width="726" height="171" viewBox="0 0 726 171"', ' viewBox="0 0 726 140"')
   .replace('fill="#F5F5F5"', 'fill="currentColor"');
 const year = new Date().getFullYear();
+const art = `${base}/assets/footer`;
 ---
 <SupportCard />
-<footer>
-  <picture class="footer--bg">
-    <source media="(min-width: 768px)" srcset={`${base}/assets/brand/footer-bg--large.webp`} width="1800" height="450" />
-    <img src={`${base}/assets/brand/footer-bg--mobile.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" width="900" height="450" />
-  </picture>
+<footer class="theme-dark">
   <div class="footer--container">
 
     <div class="footer--inner">
@@ -77,4 +74,40 @@ const year = new Date().getFullYear();
     </div>
 
   </div>
+
+  <!-- Engraved desert. Decorative: the rally car drives in once it scrolls into view. -->
+  <div class="footer--scene" aria-hidden="true">
+    <div class="footer--stage">
+      <picture>
+        <source media="(min-width: 768px)" srcset={`${art}/land--large.webp`} width="2400" height="640" />
+        <img class="footer--land" src={`${art}/land--mobile.webp`} alt="" loading="lazy" decoding="async" width="900" height="740" />
+      </picture>
+      <div class="footer--rig">
+        <img class="footer--dust" src={`${art}/dust.webp`} alt="" loading="lazy" decoding="async" width="860" height="344" />
+        <div class="footer--car"><img src={`${art}/car.webp`} alt="" loading="lazy" decoding="async" width="1740" height="344" /></div>
+      </div>
+    </div>
+  </div>
 </footer>
+
+<script>
+  const scene = document.querySelector<HTMLElement>('.footer--scene');
+  if (scene && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Fetch the car before it is needed: parked off screen, lazy images would not load.
+    new IntersectionObserver(([entry], near) => {
+      if (!entry.isIntersecting) return;
+      scene.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
+      near.disconnect();
+    }, { rootMargin: '600px' }).observe(scene);
+
+    new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.45) {
+        scene.classList.remove('is-waiting');
+        scene.classList.add('is-driving');
+      } else if (!entry.isIntersecting || !scene.classList.contains('is-driving')) {
+        scene.classList.remove('is-driving');
+        scene.classList.add('is-waiting');
+      }
+    }, { threshold: [0, 0.45] }).observe(scene);
+  }
+</script>

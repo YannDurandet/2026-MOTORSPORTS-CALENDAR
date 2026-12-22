@@ -871,54 +871,27 @@ TABLET & DESKTOP OVERRIDES (Min-width 768px)
     }
 }
 
-footer {
-    position: relative;
-    isolation: isolate; /* contains the backdrop + container z-indexes */
-    overflow: clip;
+/* Flat brand blue with an engraved desert along the bottom. `.theme-dark` in the
+   markup keeps it the same in both themes; the tokens below recolour it sand. */
+footer.theme-dark {
+    --logo-on-surface: var(--desert-sand);
+    --text-meta: var(--desert-sand-soft);
+    --text-strong: var(--desert-sand);
+    --text-soft-2: var(--desert-sand);
+    --text-soft-8: var(--desert-sand);
+    --text-soft-11: var(--desert-sand);
+    --focus-ring: var(--desert-sand);
+    --overlay-soft: var(--desert-rule);
     margin-top: 48px;
-    padding: 40px 24px 96px; /* extra bottom for sticky nav island */
-    display: flex;
-    justify-content: center;
+    background: var(--brand-blue);
+    color: var(--desert-sand);
 }
 
-/* ── Backdrop image ─────────────────────────────────────────────────
-   A lazy <img> rather than a CSS background, so the browser only
-   fetches it as the footer nears the viewport. Not shown below 768px
-   (display:none images are never fetched). */
-.footer--bg {
-    display: none;
-}
-
-@media (min-width: 768px) {
-    .footer--bg {
-        display: block;
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-    }
-    .footer--bg img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center;
-        /* Full-strength texture: no blur — blurring grain averages it into a
-           flat colour. Footer text sits on the solid .footer--container box,
-           so readability does not depend on softening the backdrop. */
-        opacity: 1;
-    }
-}
-
-/* ── Dark box that floats over the image ────────────────────────── */
 .footer--container {
-    position: relative;
-    z-index: 1;
-    background: var(--bg);
-    border: 1px solid var(--row-line);
-    border-radius: var(--radius-2xl);
-    overflow: hidden;
     width: 100%;
     max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 0 0;
     display: flex;
     flex-direction: column;
 }
@@ -942,6 +915,91 @@ footer {
 
 @media (max-width: 480px) {
     .footer--inner { grid-template-columns: 1fr; }
+}
+
+/* ── Desert scene ───────────────────────────────────────────────────
+   The stage keeps the drawing's own proportions, so the car's position
+   (in % of the drawing) holds at every width. Narrow screens crop the
+   sides rather than shrink the art to nothing. */
+.footer--scene {
+    overflow: hidden;
+    margin-top: -8px;
+}
+.footer--stage {
+    position: relative;
+    width: max(100%, 360px);
+    margin-left: 50%;
+    transform: translateX(-50%);
+    aspect-ratio: 900 / 740;
+}
+.footer--land {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.footer--rig {
+    position: absolute;
+    left: -35.3%;
+    top: 26.59%;
+    width: 114.8%;
+    aspect-ratio: 1248 / 344;
+}
+.footer--dust {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 68.91%;
+    height: auto;
+    transform-origin: 100% 90%;
+}
+.footer--car {
+    position: absolute;
+    left: 53.53%;
+    top: 0;
+    width: 46.47%;
+    overflow: hidden;
+}
+/* Three frames side by side: stepping through them turns the wheels. */
+.footer--car img {
+    display: block;
+    width: 300%;
+    max-width: none;
+    height: auto;
+}
+
+@media (min-width: 768px) {
+    .footer--stage {
+        width: max(100%, 1200px);
+        aspect-ratio: 2400 / 640;
+    }
+    .footer--rig {
+        left: 29.67%;
+        top: 28.00%;
+        width: 42.12%;
+    }
+}
+
+.footer--scene.is-waiting .footer--rig { visibility: hidden; }
+.footer--scene.is-driving .footer--rig {
+    animation: footer-drive 3.6s cubic-bezier(0.22, 0.6, 0.3, 1) both;
+}
+.footer--scene.is-driving .footer--car {
+    animation: footer-bounce 0.36s ease-in-out 10;
+}
+.footer--scene.is-driving .footer--car img {
+    animation: footer-wheels 0.18s steps(3) 19;
+}
+.footer--scene.is-driving .footer--dust {
+    animation: footer-dust 3.9s ease-out both;
+}
+
+@keyframes footer-drive  { from { transform: translateX(-200%); } }
+@keyframes footer-bounce { 50% { transform: translateY(-1.6%); } }
+@keyframes footer-wheels { to { transform: translateX(-100%); } }
+@keyframes footer-dust   { from { transform: scale(0.5, 0.72); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .footer--scene * { animation: none !important; }
 }
 
 .footer--logo {
@@ -1037,7 +1095,8 @@ a {
 }
 
 .footer--link:hover {
-    color: var(--accent-red);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* ── Nav columns ────────────────────────────────────────────────── */
@@ -1065,7 +1124,8 @@ a {
 }
 
 .footer--nav-link:hover {
-    color: var(--accent-red);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* "Cookie settings" is a button (it reopens the consent banner) styled as a footer link. */
