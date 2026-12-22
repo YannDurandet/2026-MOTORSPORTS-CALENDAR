@@ -47,12 +47,16 @@ The line under the title is the Next Big Thing banner's `why` line in `data/next
 
 ## The voice
 
-A computer voice reads three lines over each video: the question, the times (or the winners), then the address. The program is Kokoro: free, business use included, and it runs on your own computer. The first video downloads it (about 700 MB, into `social/.voice`), which takes a few minutes; after that it works offline.
+A computer voice reads over each video, and everything on screen moves with it: the question over a spinning clock, one line about the race, the times (or the winners), then the address. The program is Kokoro: free, business use included, and it runs on your own computer. The first video downloads it (about 700 MB, into `social/.voice`), which takes a few minutes; after that it works offline.
 
-- **Different words:** in the week's folder, make a `preview-voice.txt` (or `results-voice.txt`) with three lines, one per part of the video, and run the command again. The words it used are printed each time. Check the times in your own lines: they don't follow the calendar.
+- **Different words:** in the week's folder, make a `preview-voice.txt` (or `results-voice.txt`) with four lines (the question, the line about the race, the times or winners, the address) and run the command again. Leave the second one out if there is nothing to say about the race. The words it used are printed each time. Check the times in your own lines: they don't follow the calendar. Write `dord dot racing` for the address: it is spelled out, D-O-R-D.
 - **A name said wrong:** add it to `SAY` at the top of `scripts/social-voice.mjs`, spelled the way it sounds.
-- **Another voice:** add `--voice=bf_emma` (British woman), `--voice=am_michael` (American man) or `--voice=bm_george` (British man). The usual one is `VOICE` in the SETTINGS block of `scripts/social.mjs`.
+- **Another voice:** add `--voice=af_heart` (American woman), `--voice=am_michael` (American man) or `--voice=bm_george` (British man). The usual one is `VOICE` in the SETTINGS block of `scripts/social.mjs`.
 - **No voice:** add `--no-voice`.
+
+## The video
+
+The moves are in `scripts/social-video.mjs` and are the same every week; only the words, times, track map and picture change. The question is on screen from the first frame, because that frame is also the cover. A video takes about a minute to make. The cities that fly past at the end are `FLYBY` in the SETTINGS block of `scripts/social.mjs`.
 
 ## Backgrounds
 

@@ -8,7 +8,7 @@
  *   npm run social -- --find-photos  → free-to-use photos of the week's big race, on a numbered sheet
  *   npm run social -- --photo=3      → the posts with photo 3 behind them
  *   npm run social -- --gradient=neon → that gradient behind this week's posts
- *   npm run social -- --voice=bf_emma → another voice (--no-voice for a silent video)
+ *   npm run social -- --voice=af_heart → another voice (--no-voice for a silent video)
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
  * Two posts a week, written to social/{monday}/ (not in git):
@@ -26,9 +26,8 @@
  * share cards (src/lib/og.ts). The videos need ffmpeg on the computer; without
  * it everything else is still made.
  */
-import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
@@ -40,6 +39,7 @@ import { isoCountry, countryName } from '../src/lib/countries.ts';
 import { PALETTES, gradient, gradientFor } from './social-gradients.mjs';
 import { findPhotos, download } from './social-photos.mjs';
 import { speak } from './social-voice.mjs';
+import { film, PICTURE } from './social-video.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
 
@@ -55,8 +55,12 @@ const CITIES = [
 ];
 
 /** Who reads the videos out loud, and the cities they name after the race's own. */
-const VOICE = 'af_heart';
+const VOICE = 'bf_emma';
 const SPOKEN_CITIES = ['London', 'New York'];
+
+/** More cities, flying past at the end of the start-time video. */
+const FLYBY = { Honolulu: 'Pacific/Honolulu', Vancouver: 'America/Vancouver', Denver: 'America/Denver', 'Mexico City': 'America/Mexico_City', 'São Paulo': 'America/Sao_Paulo',
+  Lisbon: 'Europe/Lisbon', Johannesburg: 'Africa/Johannesburg', Helsinki: 'Europe/Helsinki', Dubai: 'Asia/Dubai', Mumbai: 'Asia/Kolkata', Bangkok: 'Asia/Bangkok', Singapore: 'Asia/Singapore', Perth: 'Australia/Perth', Brisbane: 'Australia/Brisbane' };
 
 /** Biggest first: picks the headline race, and what stays when a week has too many. */
 const SERIES_ORDER = ['f1', 'oneoff', 'motogp', 'wec', 'imsa', 'indycar', 'nascar', 'wrc', 'fe',
@@ -295,13 +299,13 @@ const resultRow = (ev) => {
 
 const clock = (ev, c) => new Intl.DateTimeFormat(c.clock === 12 ? 'en-US' : 'en-GB', { timeZone: c.zone, hour: c.clock === 12 ? 'numeric' : '2-digit', minute: '2-digit', hour12: c.clock === 12 }).format(new Date(ev.date)).replace(/\s/g, ' ');
 const dayIn = (ev, zone) => inZone(ev, zone, { weekday: 'short' });
-const cityRow = (ev) => (c) => {
+const cityRow = (ev, hideTime) => (c) => {
   const other = dayIn(ev, c.zone) !== dayIn(ev, ev.zone);
   return box({ flex: 1, alignItems: 'center', padding: '0 24px', backgroundColor: COLOR.row, border: `2px solid ${COLOR.line}`, borderRadius: 16 },
     flag(c.flag, 40),
     box({ flex: 1, marginLeft: 20, fontWeight: 700, fontSize: 34, color: COLOR.white }, c.name),
     mono(26, other ? COLOR.nextDay : COLOR.dim, inZone(ev, c.zone, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''), { marginRight: 28 }),
-    mono(38, COLOR.white, clock(ev, c), { width: 200, justifyContent: 'flex-end' }));
+    mono(38, hideTime ? 'transparent' : COLOR.white, clock(ev, c), { width: 200, justifyContent: 'flex-end' }));
 };
 
 // ═══ What the voice says ═════════════════════════════════════════════════════
@@ -324,7 +328,7 @@ function timesLine(ev) {
     day = that;
     return `${time}${said} in ${c.name}`;
   });
-  return `${ev.pick ? `${ev.pick.why} ` : ''}It starts at ${listed(parts)}.`;
+  return `It starts at ${listed(parts)}.`;
 }
 
 // ═══ Captions ════════════════════════════════════════════════════════════════
@@ -345,110 +349,34 @@ const captions = [];
 const caption = (name, when, files, instagram, x, alt) => captions.push(
   `════ ${name} ════\nPost: ${when}\nFiles: ${files}\n\n── INSTAGRAM ──\n${instagram}\n\n── X (${xLength(x)}/280) ──\n${x}\n\n── ALT TEXT ──\n${alt}\n`);
 
-// ═══ Videos: 1080 × 1920, 10 to 20 seconds, a voice and no music ═════════════
-// Hook → the rows arrive one by one → "dord.racing". Every part is drawn once,
-// then slid and faded into place frame by frame and handed to ffmpeg. A voice
-// reads one line over each of the three parts, and each part lasts as long as its line.
+// ═══ Videos: 1080 × 1920, 15 to 20 seconds, a voice and no music ═════════════
 
-const FPS = 30, VH = 1920, BAND = 1060;
 const canVideo = !has('--no-video') && spawnSync('ffmpeg', ['-version']).status === 0;
+const kit = { box, col, mono, fonts, COLOR, logo: img(LOGO, 236, 56) };
 
-/** The three lines to read: yours from preview-voice.txt or results-voice.txt in the week's folder, else the ones given. */
+/** The lines to read: yours from preview-voice.txt or results-voice.txt in the week's folder, else the ones given. */
 function script(kind, lines) {
   const p = resolve(out, `${kind}-voice.txt`);
   if (!existsSync(p)) return lines;
   const own = readFileSync(p, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (own.length !== 3) { console.error(`${kind}-voice.txt needs three lines: over the question, over the list, over the address.`); process.exit(1); }
-  return own;
+  if (own.length !== 3 && own.length !== 4) { console.error(`${kind}-voice.txt needs four lines: the question, the story, the list, the address. Leave the story out for three.`); process.exit(1); }
+  const [hook, story, list, end] = own.length === 4 ? own : [own[0], null, own[1], own[2]];
+  return { hook, story, list, end };
 }
 
-/** Draws boxes to raw pixels. `y` is where the layer sits on the video. */
-async function layer(y, height, tree, zoom = 1) {
-  const size = { width: Math.round(W / zoom), height: Math.round(height / zoom) };
-  const svg = await satori(col({ ...size, fontFamily: 'Inter' }, tree), { ...size, fonts });
-  return { y, height, px: await sharp(Buffer.from(svg), { density: 72 * zoom }).resize(W, height, { fit: 'fill' }).ensureAlpha().raw().toBuffer() };
-}
+/** A row's lit-up twin, for when the voice reaches it. */
+const lit = (tree) => ({ ...tree, props: { ...tree.props, style: { ...tree.props.style, backgroundColor: COLOR.chip, border: `2px solid ${COLOR.nextDay}` } } });
+const headOf = (kicker, title) => col({ width: W, height: 240, padding: '0 60px', justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }),
+  box({ fontFamily: 'Title', fontWeight: 900, fontSize: titleSize(title) - 8, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, title));
 
-/** Lays a layer over the frame, `dy` pixels lower and `alpha` visible (0–1). */
-function blend(frame, { y, height, px }, alpha, dy = 0) {
-  if (alpha <= 0) return;
-  const top = Math.round(y + dy);
-  for (let row = Math.max(0, -top); row < height && top + row < VH; row++) {
-    let from = row * W * 4, to = (top + row) * W * 3;
-    for (let x = 0; x < W; x++, from += 4, to += 3) {
-      if (!px[from + 3]) continue;
-      const a = (px[from + 3] / 255) * alpha;
-      for (let c = 0; c < 3; c++) frame[to + c] += (px[from + c] - frame[to + c]) * a;
-    }
-  }
-}
-
-async function reel(name, { artEvent, photo, hook, side, kicker, title, rows, rowHeight, zoom = 1, reveal = 'down', end, say }) {
+async function reel(name, { artEvent, photo, lines, ...rest }) {
   if (!canVideo) return false;
-  const voice = has('--no-voice') ? null : await speak(say, option('voice') ?? VOICE).catch((e) => { console.error(e.message); process.exit(1); });
-  const lasts = (i) => (voice ? voice.clips[i].length / voice.rate : 0);
-  const tall = photo ? 760 : BAND, wide = photo ? 1500 : BAND * 2;   // wider than the video, so it can drift sideways
-  const fadeFrom = tall * (photo ? 0.7 : 0.45);
-  const { image, veil } = backdrop(artEvent, photo, wide, tall);
-  const band = await image.removeAlpha().raw().toBuffer();
-  const [br, bg, bb] = COLOR.bg.match(/\w\w/g).map((h) => parseInt(h, 16));
-  const big = (text, size) => box({ fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, text);
-
-  const logo = await layer(240, 60, box({ padding: `0 ${PAD}px`, justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 236, 56)));
-  const hookLayer = await layer(photo ? 760 : 520, 1000, col({ padding: `0 ${PAD}px`, gap: 56 }, big(hook, 92), !photo && side && box({ alignSelf: 'center' }, side)));
-  const head = await layer(420, 240, col({ height: 240, padding: `0 ${PAD}px`, justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }), big(title, titleSize(title) - 8)));
-  const strips = await Promise.all(rows.map((r, i) => layer(690 + i * (rowHeight + 14), rowHeight, col({ padding: `0 ${PAD / zoom}px`, height: rowHeight / zoom }, r), zoom)));
-  const endLayer = await layer(620, 700, col({ padding: `0 ${PAD}px`, gap: 36, alignItems: 'center', textAlign: 'center' },
-    box({ fontSize: 46, lineHeight: 1.35, color: COLOR.soft, textAlign: 'center', justifyContent: 'center' }, end), big('dord.racing', 104), mono(30, COLOR.dim, 'FREE, NO SIGN-UP', { letterSpacing: 2 })));
-
-  const light = 1 - veil;
-  const HOOK = Math.max(1.9, lasts(0) + 0.45), STEP = rows.length > 5 ? 0.45 : 0.75, listAt = HOOK + 0.1;
-  const endAt = listAt + Math.max(0.4 + rows.length * STEP + 2.4, lasts(1) + 0.7), total = endAt + Math.max(2.2, lasts(2) + 1);
-  const sound = [];
-  if (voice) {
-    const samples = new Float32Array(Math.ceil(total * voice.rate));
-    [0.15, listAt + 0.2, endAt + 0.2].forEach((at, i) => samples.set(voice.clips[i], Math.round(at * voice.rate)));
-    const raw = resolve(tmpdir(), `dord-voice-${process.pid}.f32`);
-    writeFileSync(raw, samples);
-    // -16 LUFS is the usual loudness for speech online, and leaves room for a song under it.
-    sound.push('-f', 'f32le', '-ar', String(voice.rate), '-ac', '1', '-i', raw, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '160k', '-t', String(total));
-  }
-  const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
-  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${VH}`, '-r', String(FPS), '-i', '-', ...sound,
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', resolve(out, name)], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const closed = new Promise((ok, no) => ffmpeg.on('close', (code) => (code ? no(new Error(`ffmpeg stopped (${code}) on ${name}`)) : ok())));
-
-  for (let f = 0; f < total * FPS; f++) {
-    const t = f / FPS, frame = Buffer.alloc(W * VH * 3);
-    for (let i = 0; i < frame.length; i += 3) { frame[i] = br; frame[i + 1] = bg; frame[i + 2] = bb; }
-    const lit = photo ? light * (1 - 0.6 * ease((t - HOOK) / 0.3)) : light;   // a photo steps back once the rows arrive
-    const shift = Math.round((t / total) * (wide - W));
-    for (let y = 0; y < tall; y++) {
-      const keep = y < fadeFrom ? lit : lit * (1 - (y - fadeFrom) / (tall - fadeFrom));
-      let from = (y * wide + shift) * 3, to = y * W * 3;
-      for (let x = 0; x < W; x++, from += 3, to += 3) {
-        frame[to] = br + (band[from] - br) * keep; frame[to + 1] = bg + (band[from + 1] - bg) * keep; frame[to + 2] = bb + (band[from + 2] - bb) * keep;
-      }
-    }
-    blend(frame, logo, 1);
-    // The hook is on screen from the first frame: that frame is also the cover.
-    const hookOut = ease((t - HOOK) / 0.25);
-    blend(frame, hookLayer, 1 - hookOut, -60 * hookOut);
-    const listOut = ease((t - endAt) / 0.25);
-    blend(frame, head, ease((t - listAt) / 0.3) * (1 - listOut));
-    strips.forEach((strip, i) => {
-      const turn = reveal === 'up' ? strips.length - 1 - i : i;
-      const k = ease((t - listAt - 0.3 - turn * STEP) / 0.35);
-      blend(frame, strip, k * (1 - listOut), 50 * (1 - k));
-    });
-    const e = ease((t - endAt - 0.15) / 0.35);
-    blend(frame, endLayer, e, 40 * (1 - e));
-    if (!ffmpeg.stdin.write(frame)) await new Promise((ok) => ffmpeg.stdin.once('drain', ok));
-  }
-  ffmpeg.stdin.end();
-  await closed;
-  if (voice) rmSync(resolve(tmpdir(), `dord-voice-${process.pid}.f32`));
-  console.log(`  ✓ ${name}${voice ? `, saying:\n${say.map((l) => `      ${l}`).join('\n')}` : ', silent'}`);
+  const said = Object.values(lines).filter(Boolean);
+  const voice = has('--no-voice') ? null : await speak(said, option('voice') ?? VOICE).catch((e) => { console.error(e.message); process.exit(1); });
+  const { image } = backdrop(artEvent, photo, PICTURE.width, PICTURE.height);
+  if (!photo && artEvent?.pick && !forced) image.blur(8);   // a banner stretched this tall turns grainy
+  await film(resolve(out, name), { kit, picture: await image.removeAlpha().raw().toBuffer(), bright: photo ? 1 : 0.9, lines, voice, ...rest });
+  console.log(`  ✓ ${name}${voice ? `, saying:\n${said.map((l) => `      ${l}`).join('\n')}` : ', silent'}`);
   return true;
 }
 
@@ -505,9 +433,10 @@ if (winners.length) {
     rows: winners.map(resultRow), footer: promise, address: 'dord.racing/results',
   });
   const video = await reel('results-reel.mp4', {
-    artEvent, photo: photos.results, hook: 'Who won this weekend?', kicker: range(lastMonday, lastSunday).toUpperCase(), title: 'Weekend winners',
-    rows: winners.map(resultRow), ...(winners.length <= 3 ? { rowHeight: 270, zoom: 1.3 } : { rowHeight: 130 }), reveal: 'up', end: `${promise}:`,
-    say: script('results', ['Who won this weekend?', winnersLine(), `${promise}, at dord dot racing.`]),
+    artEvent, photo: photos.results, head: headOf(range(lastMonday, lastSunday).toUpperCase(), 'Weekend winners'),
+    rows: winners.map((ev) => ({ plain: resultRow(ev), lit: lit(resultRow(ev)), name: crew(mainResult(ev)).split(' ').at(-1), hide: true })),
+    ...(winners.length <= 3 ? { rowHeight: winners.some(podium) ? 270 : 190, zoom: 1.3 } : { rowHeight: 130 }),
+    lines: script('results', { hook: 'Who won this weekend?', list: winnersLine(), end: `${promise}, at dord dot racing.` }),
   });
   caption('RESULTS', 'Monday or Tuesday', `${video ? 'results-reel.mp4 on Instagram, ' : ''}results.png on X`,
     `${recap ? `${recap.headline} 🏁\n\n${recap.intro}` : 'Who won this weekend 🏁'}\n\n${lines.join('\n')}\n\n${promise}: link in bio.\n\n${tags(winners)}${credit(photos.results)}`,
@@ -530,10 +459,13 @@ if (week.length) {
       artEvent: ev, photo: photos.preview, kicker: 'WHAT TIME IS IT FOR YOU?', badge: tag(ev, 26), title, sub: place(ev), side: map(ev, 300),
       rows: CITIES.map(cityRow(ev)), footer: 'Your city, and a live countdown',
     });
+    const spin = [-7, 5, -3, 8, -1, 0].map((h) => (c) => clock({ ...ev, date: Date.parse(ev.date) + h * 3_700_000 }, c));
     const video = await reel('preview-reel.mp4', {
-      artEvent: ev, photo: photos.preview, hook: question, side: map(ev, 520), kicker: 'YOUR START TIME', title: ev.title,
-      rows: CITIES.map(cityRow(ev)), rowHeight: 112, end: 'Not your city? Find yours at',
-      say: script('preview', [question, timesLine(ev), 'Not your city? Find yours at dord dot racing.']),
+      artEvent: ev, photo: photos.preview, head: headOf('YOUR START TIME', ev.title), drawing: map(ev, 520),
+      clock: inZone(ev, ev.zone, { hour: '2-digit', minute: '2-digit' }).split(':').map(Number),
+      rows: CITIES.map((c) => ({ plain: cityRow(ev)(c), lit: lit(cityRow(ev)(c)), empty: cityRow(ev, true)(c), roll: spin.map((time) => time(c)), name: c.name })), rowHeight: 112,
+      flyby: Object.entries(FLYBY).map(([city, zone]) => `${city} ${clock(ev, { zone, clock: 12 })}`),
+      lines: script('preview', { hook: question, story: ev.pick?.why, list: timesLine(ev), end: 'Not your city? Find yours at dord dot racing.' }),
     });
     caption('PREVIEW', 'Thursday', `${video ? 'preview-reel.mp4 on Instagram, ' : ''}preview.png and preview-times.png on X`,
       `${ev.title}, ${inZone(ev, ev.zone, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}. What time is that for you?\n\n${ev.pick ? `${ev.pick.why}\n\n` : ''}${times.join('\n')}\n\n${others.length ? `Also this week: ${others.join(' · ')}.\n\n` : ''}Not your city? Every race in your time zone: link in bio.\n\n${tags(topOf(shown))}${credit(photos.preview)}`,
