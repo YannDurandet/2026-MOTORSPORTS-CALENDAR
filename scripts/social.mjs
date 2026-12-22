@@ -11,6 +11,7 @@
  *   npm run social -- --voice=af_heart → another voice (--no-voice for a silent video)
  *   npm run social -- --article=imola-mugello-monaco-2027 → the posts for a blog article (--article alone: the newest one)
  *   npm run social -- --dakar          → the Dakar Rally's opening posts (--dakar=stage-6.json: its standings, see social-dakar.mjs)
+ *   npm run social -- --news=item.json → a post about one piece of news (the file's shape is at the top of social-news.mjs)
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
  * Two posts a week, written to social/{monday}/ (not in git):
@@ -33,7 +34,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
 import { ROOT, readJson, readText, walkCalendar, parseArgs, parisClock, stripHtml, utcDay } from './lib.mjs';
@@ -47,6 +48,7 @@ import { speak } from './social-voice.mjs';
 import { film, PICTURE } from './social-video.mjs';
 import { routeMap, travelled, pathOf } from './social-route.mjs';
 import { dakar } from './social-dakar.mjs';
+import { news, problems as newsProblems } from './social-news.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
 
@@ -200,7 +202,14 @@ const article = await (async () => {
 })();
 
 const wantsDakar = has('--dakar') || option('dakar') !== undefined;
-const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : wantsDakar ? 'dakar' : monday);
+/** The news item to post about (--news=file.json), with its race from the calendar. */
+const newsFile = option('news');
+const newsItem = newsFile ? JSON.parse(readFileSync(newsFile, 'utf8')) : null;
+const newsEvent = newsItem?.event ? events.find((e) => e.path === newsItem.event) : undefined;
+const wrong = newsItem ? newsProblems(newsItem, newsEvent) : [];
+if (wrong.length) { console.error(`Nothing made:\n  ${wrong.join('\n  ')}`); process.exit(1); }
+const newsSlug = newsFile && `news-${basename(newsFile, '.json')}`;
+const out = resolve(ROOT, 'social', article ? `blog-${article.slug}` : wantsDakar ? 'dakar' : newsSlug ?? monday);
 mkdirSync(out, { recursive: true });
 
 // ═══ Drawing ═════════════════════════════════════════════════════════════════
@@ -248,7 +257,7 @@ function photoFor(kind) {
   if (!p) return null;
   const note = resolve(out, `${kind}-photo.txt`);
   const [credit, source, keep] = existsSync(note) ? readFileSync(note, 'utf8').split(/\r?\n/).map((l) => l.trim()) : [];
-  if (!credit) { console.error(`${kind}-photo needs a credit: write who took it in social/${monday}/${kind}-photo.txt`); process.exit(1); }
+  if (!credit) { console.error(`${kind}-photo needs a credit: write who took it in ${resolve(out, `${kind}-photo.txt`)}`); process.exit(1); }
   return { path: p, position: { top: 'north', bottom: 'south' }[keep] ?? 'centre', credit: `📷 ${credit}, edited${source ? `: ${source}` : ''}` };
 }
 /** What sits behind a post, and how much to dim it so the white text stays readable. */
@@ -324,6 +333,8 @@ const resultRow = (ev) => {
 
 const clock = (ev, c) => new Intl.DateTimeFormat(c.clock === 12 ? 'en-US' : 'en-GB', { timeZone: c.zone, hour: c.clock === 12 ? 'numeric' : '2-digit', minute: '2-digit', hour12: c.clock === 12 }).format(new Date(ev.date)).replace(/\s/g, ' ');
 const dayIn = (ev, zone) => inZone(ev, zone, { weekday: 'short' });
+const hourAndMinute = (ev) => inZone(ev, ev.zone, { hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
+const cityTimes = (ev) => CITIES.map((c) => `${c.name}: ${clock(ev, c)} ${dayIn(ev, c.zone)}`);
 const cityRow = (ev, hideTime) => (c) => {
   const other = dayIn(ev, c.zone) !== dayIn(ev, ev.zone);
   return box({ flex: 1, alignItems: 'center', padding: '0 24px', backgroundColor: COLOR.row, border: `2px solid ${COLOR.line}`, borderRadius: 16 },
@@ -406,6 +417,12 @@ async function reel(name, { artEvent, photo, pictures, lines, ...rest }) {
   await film(resolve(out, name), { kit, pictures, bright: rest.cover ? 0.9 : photo ? 1 : 0.9, lines, voice, ...rest });
   console.log(`  ✓ ${name}${voice ? `, saying:\n${said.map((l) => `      ${l}`).join('\n')}` : ', silent'}`);
   return true;
+}
+
+/** The start-time rows of a reel, one city each, the time rolling into place. */
+function startRows(ev) {
+  const spin = [-7, 5, -3, 8, -1, 0].map((h) => (c) => clock({ ...ev, date: Date.parse(ev.date) + h * 3_700_000 }, c));
+  return CITIES.map((c) => ({ plain: cityRow(ev)(c), lit: lit(cityRow(ev)(c)), empty: cityRow(ev, true)(c), roll: spin.map((time) => time(c)), name: c.name }));
 }
 
 // ═══ The Dakar Rally ═════════════════════════════════════════════════════════
@@ -493,12 +510,12 @@ if (article) {
 
 // ═══ Finding a photo ═════════════════════════════════════════════════════════
 
-const kind = has('--results') ? 'results' : 'preview';
-const subject = kind === 'results' ? winners[0] : headline ?? topOf(week)[0];
+const kind = newsItem ? 'news' : has('--results') ? 'results' : 'preview';
+const subject = newsItem ? newsEvent : kind === 'results' ? winners[0] : headline ?? topOf(week)[0];
 const stop = (why) => { console.error(why); process.exit(1); };
 if (has('--find-photos') || option('find-photos')) {
-  if (!subject) stop(`No race to find a photo for in the ${kind} post.`);
-  const series = subject.series === 'oneoff' ? '' : subject.tag, venue = subject.venueInfo?.name ?? '';
+  if (!subject && !option('find-photos')) stop(`No race to find a photo for in the ${kind} post. Try your own words: "--find-photos=formula e car"`);
+  const series = !subject || subject.series === 'oneoff' ? '' : subject.tag, venue = subject?.venueInfo?.name ?? '';
   const searches = option('find-photos') ? [option('find-photos')]
     : [subject.title, `${venue} ${series} race`, `${series || subject.title} race car`].map((q) => q.replace(/[^\p{L}\p{N} ]/gu, ' '));
   console.log(`Looking for free photos: ${searches.join(' / ')}`);
@@ -525,6 +542,16 @@ if (option('photo')) {
   await sharp(await download(photo.full).catch((e) => stop(e.message))).rotate().jpeg({ quality: 92 }).toFile(resolve(out, `${kind}-photo.jpg`));
   writeFileSync(resolve(out, `${kind}-photo.txt`), `${photo.author}, ${photo.licence}\n${photo.page}\n${option('keep') ?? 'middle'}\n`);
   console.log(`  ✓ ${kind}-photo.jpg, by ${photo.author} (${photo.licence})`);
+}
+
+// ═══ A piece of news ═════════════════════════════════════════════════════════
+
+if (newsItem) {
+  console.log(`Posts for "${newsItem.headline}", in social/${newsSlug}/`);
+  await news(newsItem, { ev: newsEvent, photo: photoFor('news'), box, COLOR, post, reel, script, headOf, lit, caption, fitX, link, tag, tags, place, map, eventRow, cities: CITIES, cityRow, startRows, times: cityTimes, timesLine, when, hourAndMinute });
+  writeFileSync(resolve(out, 'captions.txt'), captions.join('\n\n'));
+  console.log('  ✓ captions.txt');
+  process.exit(0);
 }
 
 // ═══ The two posts ═══════════════════════════════════════════════════════════
@@ -564,17 +591,16 @@ if (week.length) {
   });
   if (headline) {
     const ev = headline, title = ev.pick?.title ?? ev.title, question = `What time is the ${ev.title.replace(/^The /, '')} for you?`;
-    const times = CITIES.map((c) => `${c.name}: ${clock(ev, c)} ${dayIn(ev, c.zone)}`);
+    const times = cityTimes(ev);
     const others = shown.filter((o) => o !== ev).map((o) => `${named(o)}, ${when(o)}`);
     await post('preview-times.png', {
       artEvent: ev, photo: photos.preview, kicker: 'WHAT TIME IS IT FOR YOU?', badge: tag(ev, 26), title, sub: place(ev), side: map(ev, 300),
       rows: CITIES.map(cityRow(ev)), footer: 'Your city, and a live countdown',
     });
-    const spin = [-7, 5, -3, 8, -1, 0].map((h) => (c) => clock({ ...ev, date: Date.parse(ev.date) + h * 3_700_000 }, c));
     const video = await reel('preview-reel.mp4', {
       artEvent: ev, photo: photos.preview, head: headOf('YOUR START TIME', ev.title), drawing: map(ev, 520),
-      clock: inZone(ev, ev.zone, { hour: '2-digit', minute: '2-digit' }).split(':').map(Number),
-      rows: CITIES.map((c) => ({ plain: cityRow(ev)(c), lit: lit(cityRow(ev)(c)), empty: cityRow(ev, true)(c), roll: spin.map((time) => time(c)), name: c.name })), rowHeight: 112,
+      clock: hourAndMinute(ev),
+      rows: startRows(ev), rowHeight: 112,
       flyby: Object.entries(FLYBY).map(([city, zone]) => `${city} ${clock(ev, { zone, clock: 12 })}`),
       lines: script('preview', { hook: question, story: ev.pick?.why, list: timesLine(ev), end: 'Not your city? Find yours at dord dot racing.' }),
     });
