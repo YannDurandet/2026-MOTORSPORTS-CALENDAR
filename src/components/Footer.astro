@@ -90,51 +90,7 @@ const loop = { large: { width: 1920, height: 820 }, small: { width: 810, height:
 </footer>
 
 <script>
-  const scene = document.querySelector<HTMLElement>('.footer--scene');
-  const video = scene?.querySelector('video');
-  const button = scene?.querySelector<HTMLButtonElement>('.footer--pause');
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  import { loopVideo } from '../client/loopVideo.js';
 
-  if (scene && video && button && !saveData && 'IntersectionObserver' in window) {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    let near = false;
-    let paused = false;
-    let loading = false;
-
-    const update = () => {
-      if (!near || paused || reduce.matches) { video.pause(); return; }
-      if (video.src) { video.play().catch(() => {}); return; }
-      if (loading) return;
-      loading = true;
-      // Fetch the whole file and play it from a blob: Cloudflare's static assets
-      // answer a range request with a 200, and Safari won't play a video that way.
-      const cut = matchMedia('(max-width: 767px)').matches ? video.dataset.small! : video.dataset.large!;
-      load(cut, video.canPlayType('video/webm; codecs="vp9"') ? ['webm', 'mp4'] : ['mp4']);
-    };
-
-    // WebM is a third lighter; the MP4 is there for browsers that can't play it.
-    const load = (cut: string, [type, ...rest]: string[]) => {
-      fetch(`${cut}.${type}`)
-        .then((res) => (res.ok ? res.blob() : Promise.reject(res.status)))
-        .then((blob) => {
-          video.muted = true;
-          video.onerror = rest.length ? () => load(cut, rest) : null;
-          video.src = URL.createObjectURL(blob);
-          update();
-        })
-        .catch(() => {}); // the poster stays
-    };
-
-    new IntersectionObserver(([entry]) => { near = entry.isIntersecting; update(); }, { rootMargin: '300px' }).observe(scene);
-    reduce.addEventListener('change', update);
-    video.addEventListener('playing', () => {
-      scene.classList.add('is-playing');
-      button.hidden = false;
-    });
-    button.addEventListener('click', () => {
-      paused = !paused;
-      button.setAttribute('aria-pressed', String(paused));
-      update();
-    });
-  }
+  loopVideo(document.querySelector('.footer--scene'));
 </script>

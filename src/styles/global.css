@@ -96,14 +96,26 @@ header {
     /* Ensures the 600x400 fills the space perfectly */
 }
 
-/* Brand banner: logo centred over the striped background */
+/* Brand banner: logo centred over the loop of cars */
 .brand-banner {
     position: relative;
+    isolation: isolate;
     background: var(--brand-blue);
 }
 @media (max-width: 767px) {
     .brand-banner .hero-banner { aspect-ratio: 2 / 1; }
 }
+/* The video sits on the still and only shows once it is playing. */
+.brand-loop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
+}
+.brand-banner.is-playing .brand-loop { opacity: 1; }
 .brand-link {
     position: absolute;
     inset: 0;
@@ -951,7 +963,8 @@ footer.theme-dark {
 }
 .footer--scene.is-playing .footer--loop { opacity: 1; }
 /* Top right: the nav island and the "Top" button own the bottom edge. */
-.footer--pause {
+.footer--pause,
+.brand-pause {
     position: absolute;
     top: 12px;
     right: 12px;
@@ -965,11 +978,13 @@ footer.theme-dark {
     font-size: var(--fs-xs);
     cursor: pointer;
 }
-.footer--pause[aria-pressed="true"] {
+.footer--pause[aria-pressed="true"],
+.brand-pause[aria-pressed="true"] {
     background: var(--footer-ink);
     color: var(--footer-bg);
 }
-.footer--pause[hidden] { display: none; }
+.footer--pause[hidden],
+.brand-pause[hidden] { display: none; }
 
 .footer--logo {
     display: inline-block;
