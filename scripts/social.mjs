@@ -5,6 +5,8 @@
  *   npm run social                   → the posts for this week
  *   npm run social -- 2027-01-25     → the posts for the week holding that day
  *   npm run social -- --no-video     → images and captions only (a few seconds)
+ *   npm run social -- --find-photos  → free-to-use photos of the week's big race, on a numbered sheet
+ *   npm run social -- --photo=3      → the posts with photo 3 behind them
  *   npm run social -- --gradient=neon → that gradient behind this week's posts
  *   npm run social -- --gradients    → every gradient on one sheet, social/gradients.png
  *
@@ -14,7 +16,7 @@
  *   preview-reel.mp4                          7 cities              (no times while they are TBC)
  *   captions.txt                              the words for both, for Instagram and for X
  *
- * Behind each post: your photo if you added one (docs/social-posts.md), else the
+ * Behind each post: the photo you picked for it (docs/social-posts.md), else the
  * race's Next Big Thing artwork, else a gradient from social-gradients.mjs.
  *
  * It only reads data/. It posts nothing and the website never loads it.
@@ -34,6 +36,7 @@ import { isMultiDay, parisDateStr } from '../src/lib/weekend.js';
 import { venueTimeZone } from '../src/lib/timezones.ts';
 import { isoCountry, countryName } from '../src/lib/countries.ts';
 import { PALETTES, gradient, gradientFor } from './social-gradients.mjs';
+import { findPhotos, download } from './social-photos.mjs';
 
 // ═══ SETTINGS: edit these freely ═════════════════════════════════════════════
 
@@ -102,11 +105,11 @@ function range(a, b) {
 }
 
 /** When an event is on: its days for a rally or a 24-hour race, else race day at the circuit. */
-function when(ev) {
+function when(ev, later) {
   if (isMultiDay(plain(ev.time))) {
     if (ev.start && ev.end) return range(ev.start, ev.end);
     const days = plain(ev.time).match(/\b(MON|TUE|WED|THU|FRI|SAT|SUN)\b/g) ?? [];
-    if (days.length > 1) return `${days[0]}–${days.at(-1)}`.replace(/[A-Z]{3}/g, (d) => d[0] + d.slice(1).toLowerCase());
+    if (days.length > 1 && !later) return `${days[0]}–${days.at(-1)}`.replace(/[A-Z]{3}/g, (d) => d[0] + d.slice(1).toLowerCase());
   }
   // A TBC race carries a placeholder clock, which can land on the wrong side of midnight at the circuit.
   if (!ev.official && ev.end && inZone(ev, ev.zone, { dateStyle: 'short' }) !== shortDate(ev.end, { dateStyle: 'short' }))
@@ -118,7 +121,8 @@ function when(ev) {
 const named = (ev) => (ev.series === 'oneoff' ? ev.title : `${ev.title} (${ev.tag})`);
 
 const { args: [dayArg], flags, has } = parseArgs();
-const forced = [...flags].find((f) => f.startsWith('--gradient='))?.split('=')[1];
+const option = (name) => [...flags].find((f) => f.startsWith(`--${name}=`))?.slice(name.length + 3);
+const forced = option('gradient');
 if (forced !== undefined && !PALETTES[forced]) { console.error(`No gradient "${forced}". There are: ${Object.keys(PALETTES).join(', ')}`); process.exit(1); }
 if (has('--gradients')) {
   const names = Object.keys(PALETTES), w = 480, h = 300;
@@ -200,21 +204,21 @@ const tag = (ev, size = 24) => {
   return mono(size, p.fg, ev.tag, { padding: '5px 12px', borderRadius: 8, ...paint(p.bg) });
 };
 /**
- * Your own photo for a post: preview-photo.jpg or results-photo.jpg in the week's
- * folder, with a .txt of the same name. Line 1 is the credit shown on the post,
- * line 2 the link to the original.
+ * The photo for a post: preview-photo.jpg or results-photo.jpg in the week's
+ * folder, with a .txt of the same name. Line 1 is the credit, line 2 the link to
+ * the original, line 3 the part to keep when it is cropped: top, middle or bottom.
  */
 function photoFor(kind) {
   const p = ['jpg', 'jpeg', 'png', 'webp'].map((ext) => resolve(out, `${kind}-photo.${ext}`)).find(existsSync);
   if (!p) return null;
   const note = resolve(out, `${kind}-photo.txt`);
-  const [credit, source] = existsSync(note) ? readFileSync(note, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+  const [credit, source, keep] = existsSync(note) ? readFileSync(note, 'utf8').split(/\r?\n/).map((l) => l.trim()) : [];
   if (!credit) { console.error(`${kind}-photo needs a credit: write who took it in social/${monday}/${kind}-photo.txt`); process.exit(1); }
-  return { path: p, credit: `Photo: ${credit}`, full: `Photo: ${credit}, cropped and darkened${source ? `. ${source}` : ''}` };
+  return { path: p, position: { top: 'north', bottom: 'south' }[keep] ?? 'centre', credit: `📷 ${credit}, edited${source ? `: ${source}` : ''}` };
 }
 /** What sits behind a post, and how much to dim it so the white text stays readable. */
 function backdrop(ev, photo, width, height) {
-  if (photo) return { image: sharp(photo.path).rotate().resize(width, height, { position: 'south' }), veil: 0.15 };
+  if (photo) return { image: sharp(photo.path).rotate().resize(width, height, { position: photo.position }), veil: 0.15 };
   if (ev?.pick && !forced) return { image: sharp(file(`public/assets/next-big-thing/${ev.pick.image}--mobile.webp`)).resize(width, height), veil: 0.25 };
   const key = ev?.path ?? monday, { data, info } = gradient(width, height, forced ?? gradientFor(key), key);
   return { image: sharp(data, { raw: info }), veil: 0.25 };
@@ -231,9 +235,6 @@ async function art(ev, photo, top) {
     </linearGradient></defs><rect width="100%" height="100%" fill="url(#f)"/></svg>`;
   return image.composite([{ input: Buffer.from(fade) }]).png().toBuffer();
 }
-/** Top right of every post: the dates, and the photographer under them. */
-const corner = (kicker, photo) => col({ alignItems: 'flex-end', gap: 10 },
-  kicker && mono(26, COLOR.white, kicker, { letterSpacing: 2 }), photo && box({ fontSize: 20, color: COLOR.white, padding: '4px 10px', borderRadius: 8, backgroundColor: 'rgba(7,10,16,.7)' }, photo.credit));
 const titleSize = (t) => (t.length <= 14 ? 84 : t.length <= 22 ? 70 : t.length <= 34 ? 58 : 48);
 
 /** Every post is this frame: artwork and title on top, rows below, address at the bottom. */
@@ -241,7 +242,7 @@ async function post(name, { artEvent, photo, kicker, badge, title, sub, side, ro
   const top = photo ? Math.min(760, Math.max(466, H - 108 - rows.length * (badge ? 78 : 128))) : rows.length <= 3 ? 760 : badge || rows.length <= 5 ? 560 : 466;
   const tree = col({ width: W, height: H, fontFamily: 'Inter' },
     col({ boxSizing: 'border-box', height: top, flexShrink: 0, padding: `${PAD}px ${PAD}px 24px`, justifyContent: 'space-between' },
-      box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), corner(kicker, photo)),
+      box({ justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 212, 50), mono(26, COLOR.white, kicker, { letterSpacing: 2 })),
       box({ justifyContent: 'space-between', alignItems: 'flex-end' },
         col({ flex: 1 },
           badge && box({ marginBottom: 20 }, badge),
@@ -266,7 +267,7 @@ const eventRow = (ev, dim) => row(ev,
   col({ flex: 1, gap: 8, opacity: dim ? 0.6 : 1 },
     box({ alignItems: 'center', gap: 14 }, tag(ev, 20), box({ fontSize: 22, color: COLOR.dim }, place(ev))),
     box({ fontWeight: 700, fontSize: ev.title.length > 30 ? 28 : 34, color: COLOR.white }, ev.title)),
-  mono(26, dim ? COLOR.dim : COLOR.white, when(ev), { padding: '10px 16px', borderRadius: 10, backgroundColor: dim ? COLOR.row : COLOR.chip }));
+  mono(26, dim ? COLOR.dim : COLOR.white, when(ev, dim), { padding: '10px 16px', borderRadius: 10, backgroundColor: dim ? COLOR.row : COLOR.chip }));
 
 /** Second and third, once the weekly article is written. */
 function podium(ev) {
@@ -300,7 +301,8 @@ const cityRow = (ev) => (c) => {
 // ═══ Captions ════════════════════════════════════════════════════════════════
 
 const link = (path) => `https://dord.racing/${path}?utm_source=twitter&utm_medium=social`;
-const tags = (list) => [...new Set(list.map((ev) => HASHTAGS[ev.series]).filter(Boolean))].slice(0, 5).join(' ');
+const hashtag = (ev) => (ev.series === 'oneoff' ? `#${ev.title.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').replace(/(?:^| +)(\w)/g, (_, c) => c.toUpperCase())}` : HASHTAGS[ev.series]);
+const tags = (list) => [...new Set([...list.map(hashtag).filter(Boolean).slice(0, 4), '#motorsport'])].join(' ');
 /** X counts any link as 23 characters and an emoji as 2. */
 const xLength = (t) => [...t.replace(/https:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => n + c.length, 0);
 /** Drops list lines from the end until the post fits X's 280 characters. */
@@ -351,7 +353,7 @@ async function reel(name, { artEvent, photo, hook, side, kicker, title, rows, ro
   const [br, bg, bb] = COLOR.bg.match(/\w\w/g).map((h) => parseInt(h, 16));
   const big = (text, size) => box({ fontFamily: 'Title', fontWeight: 900, fontSize: size, lineHeight: 1.1, color: COLOR.white, textTransform: 'uppercase' }, text);
 
-  const logo = await layer(240, 60, box({ padding: `0 ${PAD}px`, justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 236, 56), corner(null, photo)));
+  const logo = await layer(240, 60, box({ padding: `0 ${PAD}px`, justifyContent: 'space-between', alignItems: 'center' }, img(LOGO, 236, 56)));
   const hookLayer = await layer(photo ? 760 : 520, 1000, col({ padding: `0 ${PAD}px`, gap: 56 }, big(hook, 92), !photo && side && box({ alignSelf: 'center' }, side)));
   const head = await layer(420, 240, col({ height: 240, padding: `0 ${PAD}px`, justifyContent: 'flex-end', gap: 14 }, mono(30, COLOR.white, kicker, { letterSpacing: 2 }), big(title, titleSize(title) - 8)));
   const strips = await Promise.all(rows.map((r, i) => layer(690 + i * (rowHeight + 14), rowHeight, col({ padding: `0 ${PAD / zoom}px`, height: rowHeight / zoom }, r), zoom)));
@@ -399,12 +401,48 @@ async function reel(name, { artEvent, photo, hook, side, kicker, title, rows, ro
   return true;
 }
 
+// ═══ Finding a photo ═════════════════════════════════════════════════════════
+
+const kind = has('--results') ? 'results' : 'preview';
+const subject = kind === 'results' ? winners[0] : headline ?? topOf(week)[0];
+const stop = (why) => { console.error(why); process.exit(1); };
+if (has('--find-photos') || option('find-photos')) {
+  if (!subject) stop(`No race to find a photo for in the ${kind} post.`);
+  const series = subject.series === 'oneoff' ? '' : subject.tag, venue = subject.venueInfo?.name ?? '';
+  const searches = option('find-photos') ? [option('find-photos')]
+    : [subject.title, `${venue} ${series} race`, `${series || subject.title} race car`].map((q) => q.replace(/[^\p{L}\p{N} ]/gu, ' '));
+  console.log(`Looking for free photos: ${searches.join(' / ')}`);
+  const list = await findPhotos(searches).catch((e) => stop(e.message));
+  if (!list.length) stop('Nothing free to use. Try your own words: npm run social -- "--find-photos=formula e car"');
+  const w = 480, h = 380, esc = (t) => t.replace(/[<&>]/g, (c) => `&#${c.charCodeAt(0)};`), cells = [];
+  for (const [i, photo] of list.entries()) {
+    const thumb = await download(photo.thumb).catch((e) => stop(e.message));
+    const label = `<svg width="${w}" height="${h}"><rect width="56" height="44" fill="#000"/><text x="14" y="32" font-family="sans-serif" font-size="26" font-weight="700" fill="#fff">${i + 1}</text>
+      <text x="8" y="342" font-family="sans-serif" font-size="17" fill="#fff">${esc(photo.name.slice(0, 50))}</text><text x="8" y="366" font-family="sans-serif" font-size="15" fill="#9ab">${esc([photo.year, photo.licence, photo.author.slice(0, 34)].filter(Boolean).join(' · '))}</text></svg>`;
+    const cell = await sharp({ create: { width: w, height: h, channels: 3, background: '#111' } })
+      .composite([{ input: await sharp(thumb).resize(w - 6, 318).toBuffer(), left: 0, top: 0 }, { input: Buffer.from(label), left: 0, top: 0 }]).png().toBuffer();
+    cells.push({ input: cell, left: (i % 3) * w, top: Math.floor(i / 3) * h });
+  }
+  await sharp({ create: { width: 3 * w, height: Math.ceil(list.length / 3) * h, channels: 3, background: '#000' } }).composite(cells).jpeg({ quality: 88 }).toFile(resolve(out, `${kind}-choices.jpg`));
+  writeFileSync(resolve(out, `${kind}-choices.json`), JSON.stringify(list, null, 2));
+  console.log(`  ✓ ${kind}-choices.jpg: pick a number, then run the same command with --photo=NUMBER`);
+  process.exit(0);
+}
+if (option('photo')) {
+  const choices = resolve(out, `${kind}-choices.json`);
+  if (!existsSync(choices)) stop('Run it with --find-photos first.');
+  const photo = JSON.parse(readFileSync(choices, 'utf8'))[Number(option('photo')) - 1] ?? stop(`There is no photo ${option('photo')} on the sheet.`);
+  await sharp(await download(photo.full).catch((e) => stop(e.message))).rotate().jpeg({ quality: 92 }).toFile(resolve(out, `${kind}-photo.jpg`));
+  writeFileSync(resolve(out, `${kind}-photo.txt`), `${photo.author}, ${photo.licence}\n${photo.page}\n${option('keep') ?? 'middle'}\n`);
+  console.log(`  ✓ ${kind}-photo.jpg, by ${photo.author} (${photo.licence})`);
+}
+
 // ═══ The two posts ═══════════════════════════════════════════════════════════
 
 console.log(`Posts for ${range(monday, sunday)}, in social/${monday}/`);
 
 const photos = { results: photoFor('results'), preview: photoFor('preview') };
-const credit = (photo) => (photo ? `\n\n${photo.full}` : '');
+const credit = (photo) => (photo ? `\n\n${photo.credit}` : '');
 
 if (winners.length) {
   const lines = winners.map((ev) => `${winner(mainResult(ev))} · ${named(ev)}`);
@@ -420,9 +458,9 @@ if (winners.length) {
     rows: winners.map(resultRow), ...(winners.length <= 3 ? { rowHeight: 270, zoom: 1.3 } : { rowHeight: 130 }), reveal: 'up', end: `${promise}:`,
   });
   caption('RESULTS', 'Monday or Tuesday', `${video ? 'results-reel.mp4 on Instagram, ' : ''}results.png on X`,
-    `${recap ? `${recap.headline} 🏁\n\n${recap.intro}` : 'Who won this weekend 🏁'}\n\n${lines.join('\n')}\n\n${promise}: link in bio.\n\n${tags(winners)} #motorsport${credit(photos.results)}`,
-    fitX(recap ? `${recap.headline} 🏁` : 'Who won this weekend 🏁', lines, `${promise}: ${link(page)}`),
-    `Winners, ${range(lastMonday, lastSunday)}. ${lines.join('. ')}.${photos.results ? ` ${photos.results.credit}.` : ''}`);
+    `${recap ? `${recap.headline} 🏁\n\n${recap.intro}` : 'Who won this weekend 🏁'}\n\n${lines.join('\n')}\n\n${promise}: link in bio.\n\n${tags(winners)}${credit(photos.results)}`,
+    fitX(recap ? `${recap.headline} 🏁` : 'Who won this weekend 🏁', lines, `${promise}: ${link(page)}${credit(photos.results)}`),
+    `Winners, ${range(lastMonday, lastSunday)}. ${lines.join('. ')}.`);
 } else console.log(`  – no results post: none in the calendar for ${range(lastMonday, lastSunday)}`);
 
 if (week.length) {
@@ -445,15 +483,15 @@ if (week.length) {
       rows: CITIES.map(cityRow(ev)), rowHeight: 112, end: 'Not your city? Find yours at',
     });
     caption('PREVIEW', 'Thursday', `${video ? 'preview-reel.mp4 on Instagram, ' : ''}preview.png and preview-times.png on X`,
-      `${ev.title}, ${inZone(ev, ev.zone, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}. What time is that for you?\n\n${ev.pick ? `${ev.pick.why}\n\n` : ''}${times.join('\n')}\n\n${others.length ? `Also this week: ${others.join(' · ')}.\n\n` : ''}Not your city? Every race in your time zone: link in bio.\n\n${tags(topOf(shown))} #motorsport${credit(photos.preview)}`,
-      fitX(`${ev.title}: what time is it for you?`, times, `Your city: ${link(`events/${ev.path}`)}`),
-      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}. Start time of ${ev.title}: ${times.join(', ')}.${photos.preview ? ` ${photos.preview.credit}.` : ''}`);
+      `${ev.title}, ${inZone(ev, ev.zone, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}. What time is that for you?\n\n${ev.pick ? `${ev.pick.why}\n\n` : ''}${times.join('\n')}\n\n${others.length ? `Also this week: ${others.join(' · ')}.\n\n` : ''}Not your city? Every race in your time zone: link in bio.\n\n${tags(topOf(shown))}${credit(photos.preview)}`,
+      fitX(`${ev.title}: what time is it for you?`, times.map((t) => t.replace(': ', ' ')), `Your city: ${link(`events/${ev.path}`)}${credit(photos.preview)}`),
+      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}. Start time of ${ev.title}: ${times.join(', ')}.`);
   } else {
     console.log('  – no start-time image or video: no official start time this week yet');
     caption('PREVIEW', 'Thursday', 'preview.png',
-      `This week in motorsport 👇\n\n${lines.join('\n')}${more > 0 ? `\n+ ${more} more on the site` : ''}\n\nEvery start time in your own time zone: link in bio.\n\n${tags(topOf(shown))} #motorsport${credit(photos.preview)}`,
-      fitX('This week in motorsport 👇', lines, `All of it in your time zone: ${link('')}`),
-      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}.${photos.preview ? ` ${photos.preview.credit}.` : ''}`);
+      `This week in motorsport 👇\n\n${lines.join('\n')}${more > 0 ? `\n+ ${more} more on the site` : ''}\n\nEvery start time in your own time zone: link in bio.\n\n${tags(topOf(shown))}${credit(photos.preview)}`,
+      fitX('This week in motorsport 👇', lines, `All of it in your time zone: ${link('')}${credit(photos.preview)}`),
+      `This week in motorsport, ${range(monday, sunday)}. ${lines.join('. ')}.`);
   }
 } else console.log('  – no preview post: nothing on this week');
 

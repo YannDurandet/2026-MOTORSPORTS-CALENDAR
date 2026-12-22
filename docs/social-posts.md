@@ -5,16 +5,32 @@ One command makes the week's posts from the race calendar: a preview before the 
 ## Each week
 
 1. Be on `main` with the latest calendar (`git status`, then `git pull`).
-2. Run `npm run social`.
-3. Open the new folder in `social/`. It holds the images, two short videos and `captions.txt`, which says what to post where.
-4. Change one line of each caption so it sounds like you, then schedule them.
+2. Look for a photo of the week's big race (this can take a minute or two):
+
+```
+npm run social -- --find-photos
+```
+
+3. Open `preview-choices.jpg` in the new folder in `social/`. If one is good, make the posts with its number:
+
+```
+npm run social -- --photo=3
+```
+
+   If none is, make them with a gradient instead:
+
+```
+npm run social
+```
+
+4. Check the images, the video and `captions.txt`. Change one line of each caption so it sounds like you.
+5. Schedule both in Buffer, with automatic publishing. Nothing goes in Buffer before you have looked at it.
+6. Once the Instagram post is live, add a song to it in the Instagram app. The videos are silent on purpose: never put music in the file.
 
 | Post | When | Instagram | X |
 |---|---|---|---|
 | Results | Monday or Tuesday, once the weekly article is out | `results-reel.mp4` | `results.png` |
 | Preview | Thursday | `preview-reel.mp4` | `preview.png`, `preview-times.png` |
-
-The videos have no sound: add one from Instagram's library when you post.
 
 For another week, give any day in it: `npm run social -- 2027-01-25`. For images only: `npm run social -- --no-video`
 
@@ -33,7 +49,7 @@ The line under the title is the Next Big Thing banner's `why` line in `data/next
 
 Behind each post, the first of these that exists:
 
-1. **Your photo**, if you add one for that week (below).
+1. **The photo** you picked for that week (below).
 2. **The race's Next Big Thing banner** (`public/assets/next-big-thing/`).
 3. **A gradient drawn by code** in the same style. Each race always gets the same one.
 
@@ -51,19 +67,22 @@ npm run social -- --gradient=neon
 
 To add a new one, add a line of four colours to `PALETTES` in `scripts/social-gradients.mjs`.
 
-### Using a photo
+### Photos
 
-1. Run the command once, so the week's folder exists.
-2. Put the photo in it as `preview-photo.jpg` (or `results-photo.jpg`), at least 1500 pixels wide. Crop it wide first (about twice as wide as tall), with the car in the lower half.
-3. Next to it, make `preview-photo.txt` (or `results-photo.txt`): line 1 is the credit, such as `Jane Doe, CC BY 2.0`; line 2 is the link to the original.
-4. Run the command again.
+`--find-photos` searches Wikimedia Commons and only shows photos anyone may use and edit, business included: public domain, CC0 and CC BY.
 
-The credit is printed small on the post, and the caption gets the full version with the link. Without a credit the command stops.
+- **Nothing good?** Search with your own words: `npm run social -- "--find-photos=formula e car"`
+- **For the results post**, add `--results` to both commands.
+- **The car is cut off?** Add `--keep=top` or `--keep=bottom` next to `--photo=3`.
+- **Back to a gradient?** Delete `preview-photo.jpg` from the week's folder and run the command again.
 
-Use photos you took, or ones marked public domain, CC0 or CC BY. Leave out NC (no commercial use), ND (no edits) and SA (your post would have to carry the same licence). Official F1, team and agency photos are not free to use.
+The credit goes at the end of both captions, never on the image. Keep that line: the licence asks for it.
+
+A photo from anywhere else works too. Save it in the week's folder as `preview-photo.jpg`, with a `preview-photo.txt` next to it: line 1 is the credit (`Jane Doe, CC BY 2.0`), line 2 the link to the original. Leave out licences with NC (no commercial use), ND (no edits) or SA (your post would have to carry the same licence). Official F1, team and agency photos are not free to use.
 
 ## If something looks wrong
 
 - **Wrong time or missing race:** fix it in `data/calendar.json` and run the command again. The posts only repeat the calendar.
 - **"Cannot find package":** run `npm install` once.
+- **"Wikimedia Commons is busy":** wait a few minutes and run it again.
 - **No videos:** they need ffmpeg, a free program. Install it once with `brew install ffmpeg` (Mac) or `winget install ffmpeg` (Windows), then open a new terminal.
