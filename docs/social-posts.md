@@ -27,7 +27,40 @@ For another week, give any day in it: `npm run social -- 2027-01-25`. For images
 
 The cities, which series counts as biggest, the hashtags and the colours are in the SETTINGS block at the top of `scripts/social.mjs`. The words are at the end of the same file, under "The two posts".
 
-The artwork comes from the Next Big Thing banners (`public/assets/next-big-thing/`), or the DORD blue when the week has none. The line under the title is that banner's `why` line in `data/nextBigThing.json`; on results it is the weekly article's headline.
+The line under the title is the Next Big Thing banner's `why` line in `data/nextBigThing.json`; on results it is the weekly article's headline.
+
+## Backgrounds
+
+Behind each post, the first of these that exists:
+
+1. **Your photo**, if you add one for that week (below).
+2. **The race's Next Big Thing banner** (`public/assets/next-big-thing/`).
+3. **A gradient drawn by code** in the same style. Each race always gets the same one.
+
+See every gradient on one sheet, saved as `social/gradients.png`:
+
+```
+npm run social -- --gradients
+```
+
+Pick one yourself for the week:
+
+```
+npm run social -- --gradient=neon
+```
+
+To add a new one, add a line of four colours to `PALETTES` in `scripts/social-gradients.mjs`.
+
+### Using a photo
+
+1. Run the command once, so the week's folder exists.
+2. Put the photo in it as `preview-photo.jpg` (or `results-photo.jpg`), at least 1500 pixels wide.
+3. Next to it, make `preview-photo.txt` (or `results-photo.txt`): line 1 is the credit, such as `Jane Doe, CC BY 2.0`; line 2 is the link to the original.
+4. Run the command again.
+
+The credit is printed small on the post, and the caption gets the full version with the link. Without a credit the command stops.
+
+Use photos you took, or ones marked public domain, CC0 or CC BY. Leave out NC (no commercial use), ND (no edits) and SA (your post would have to carry the same licence). Official F1, team and agency photos are not free to use.
 
 ## If something looks wrong
 

@@ -64,7 +64,7 @@ times with `node scripts/tz.mjs "YYYY-MM-DD HH:MM" <IANA zone>`.
 | Command | File | Patches |
 |---|---|---|
 | `npm run results:gaps` / `results:brief` / `results:apply <file>` | `results-sync.mjs` | `calendar.json` `event.results` |
-| `npm run social [-- <day>]` | `social.mjs` | the week's social images, videos and captions in `social/` (not in git); see `docs/social-posts.md` |
+| `npm run social [-- <day>]` | `social.mjs` | the week's social images, videos and captions in `social/` (not in git); see `docs/social-posts.md`. Its gradients come from `social-gradients.mjs` |
 | `npm run recap:brief [-- <year> <week>]` | `recap-brief.mjs` | prints the skeleton of a weekly article for `data/recaps/` (validated by `check-recaps.mjs`) |
 | `npm run standings:stale` / `standings:apply <file>` | `standings-sync.mjs` | `data/standings.json` |
 | `npm run times:prompt` → `times:apply <file>` | `gen-time-prompt.mjs` → `apply-times.mjs` | TBC race times + `date` in `calendar.json` |
