@@ -9,7 +9,7 @@ _Last updated: 2026-12-08 (folder reorganisation; the thread details below are a
 | Folder | In git? | What goes there |
 |---|---|---|
 | `docs/` (top level) | yes | Status docs: what is done, what is open, per topic (`*-status.md`) |
-| `docs/queues/` | yes | Briefs and run logs for agent jobs (`code-audit.md`, `code-queue.md`, `sessions-queue.md`, `sessions-research.md`) |
+| `docs/queues/` | yes | Briefs and run logs for agent jobs (`code-audit.md`, `code-queue.md`, `news.md`, `sessions-queue.md`, `sessions-research.md`) |
 | `docs/governance/` | yes | Architecture, ADRs, governance task list and round log |
 | `docs/superpowers/` | yes | Specs and plans written before a feature (`specs/`, `plans/`) |
 | `agent-tasks/` | **no** | Raw output of agent runs: `out/` (patches, audit evidence), `research-2027/` (350 MB of research), `reports/` (SEO exports), `reference documents/` (FIA PDF) |

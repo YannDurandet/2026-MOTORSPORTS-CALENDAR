@@ -71,6 +71,23 @@ npm run social -- --dakar=stage-6.json
 
 makes the overall top three, cars and bikes, after that stage. The file says what two different websites give, each copied separately (the shape is at the top of `scripts/social-dakar.mjs`). If they disagree on a name, a place or a gap, nothing is made and it says why. When to post and the safety rules: `docs/queues/dakar.md`.
 
+## A piece of news
+
+For news worth a post (a star driver joining a race, a big race moved), write a small file, say `verstappen.json`:
+
+```
+{ "headline": "Max Verstappen is doing a 24 hour race",
+  "story": "He shares a Mercedes in GTD Pro, one of four classes on track at once.",
+  "event": "2027/imsa-rolex-24-at-daytona",
+  "sources": ["https://www.nascar.com/…"] }
+```
+
+```
+npm run social -- --news=verstappen.json
+```
+
+makes `news-reel.mp4`, `news.png` and `captions.txt` in `social/news-verstappen/`. `event` is the end of the race's page address; its date and start time come from the calendar, and a TBC time is left off. Leave `event` out when there is no race to point at. Photos work as above: add `"--find-photos=your words"`, then `--photo=N`. The daily check that does this by itself, and asks first: `docs/queues/news.md`.
+
 ## What gets skipped
 
 - **Results:** when last week has no results in the calendar.
