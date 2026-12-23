@@ -362,6 +362,14 @@ a.ev-map:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2
 
 @media (max-width: 480px) {
     .cal-v2 .ev-head .class-tag { display: none; }
+    /* A long time chip would leave "Dakar Ra…": let the name take a second line. */
+    .cal-v2 .ev-head .title {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
     .ev-panel { padding-left: 20px; }
 }
 
