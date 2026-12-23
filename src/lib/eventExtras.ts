@@ -17,6 +17,7 @@
  */
 import seriesRulesData from '../../data/seriesRules.json';
 import standingsData from '../../data/standings.json';
+import { standingsSeason } from './seriesSeasons';
 import { DEFAULT_CALENDAR_YEAR } from './season';
 import type { Faq } from './faq';
 import type { Session } from './sessions';
@@ -187,12 +188,13 @@ interface Stakes {
 const PRIMARY_TABLE = ['drivers', 'riders', 'hypercar', 'gtp', 'proteams', 'prodrivers', 'teams'];
 
 /**
- * The standings snapshot for the stakes block. data/standings.json holds the
- * current season's tables only, so this returns null for any other season —
- * showing last year's points against a new season's round would be wrong.
+ * The standings snapshot for the stakes block, for current-season events only.
+ * data/standings.json holds one season per series, and after a rollover that is
+ * still last year's until the new season has scored: standingsSeason() says
+ * which. Showing last year's points against a new season's round would be wrong.
  */
 export function stakesFor(series: string, season: number): Stakes | null {
-  if (season !== DEFAULT_CALENDAR_YEAR) return null;
+  if (season !== DEFAULT_CALENDAR_YEAR || standingsSeason(series) !== season) return null;
   const tables = (standingsData as Record<string, any>)[series];
   if (!tables) return null;
   const key = PRIMARY_TABLE.find(k => tables[k]) ?? Object.keys(tables)[0];
