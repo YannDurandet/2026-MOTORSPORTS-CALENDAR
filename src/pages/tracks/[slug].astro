@@ -590,13 +590,13 @@ const eventListSchema = (() => {
                 <img
                   src={commonsThumb(p.image_url)} data-original={p.image_url}
                   onerror="this.onerror=null;this.src=this.dataset.original"
-                  alt={p.caption || `Photo of ${venue.name}`} loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                  alt={p.caption} loading="lazy" decoding="async" referrerpolicy="no-referrer"
                 />
               </a>
               <figcaption>
                 <span class="photo-caption">{p.caption}</span>
                 <span class="photo-credit">
-                  © <a href={p.url} target="_blank" rel="noopener noreferrer">{p.author}</a> · {p.license}
+                  © <a href={p.url} target="_blank" rel="noopener noreferrer">{p.author || 'see the file page'}</a> · {p.license}
                 </span>
               </figcaption>
             </figure>
