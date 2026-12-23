@@ -14,4 +14,4 @@ The numbers DORD is trying to move. The `improve` skill takes the first open lin
 | | Goal | How to measure | Result |
 |---|---|---|---|
 | [x] | Every page passes in a real browser | `npm run build && npm run verify -- --all` | 760 of 760 (24 Dec 2026). Keep it there |
-| [x] | Home page HTML under 60 KB gzipped | `npm run build` (fails over budget) | 101 KB → 51.6 KB (24 Dec 2026) |
+| [x] | Home page HTML under 60 KB gzipped | `npm run build` (fails over budget) | 101 KB → 51.6 KB (24 Dec 2026, PR 69) |
