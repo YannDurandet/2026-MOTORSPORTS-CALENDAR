@@ -14,66 +14,22 @@
  *   uses it: the applications were declined, and Motorsport Tickets, its only
  *   merchant here, stopped trading in July 2026. Kept for a future ticket seller.
  *
- * Switched off, every builder returns the plain destination URL, so the links
- * stay useful to visitors.
+ * Switched off, links are the plain destination URL, so they stay useful to
+ * visitors.
  */
 
 // ── Travelpayouts ─────────────────────────────────────────────────────────────
 
-/** Partner ID ("marker") and the DORD project ("trs") in Travelpayouts. */
-const TP_MARKER = '803849';
-const TP_PROJECT = '598959';
-
-/**
- * Programmes joined in Travelpayouts. `p` and `campaign_id` come from a link
- * made in the dashboard (Tools → Links, "Full link"). Add a brand here only
- * once it shows under "Available" for the Dord project: Booking.com,
- * GetYourGuide, Viator and DiscoverCars are locked until Travelpayouts reviews
- * the site's traffic.
- */
-export const TP_PROGRAMS = {
-  KLOOK:           { p: 4110, campaign: 137 },
-  TIQETS:          { p: 2074, campaign: 89 },
-  ECONOMYBOOKINGS: { p: 2018, campaign: 10 },
-  KIWITAXI:        { p: 647,  campaign: 1 },
-  AIRALO:          { p: 8310, campaign: 541 },
-} as const;
-
-export type TpProgram = (typeof TP_PROGRAMS)[keyof typeof TP_PROGRAMS];
-
+// The programmes and the link builder live in ./travelpayouts.ts, which the
+// browser imports too: the page never holds the tracking link (see
+// src/client/partnerLinks.ts). This switch decides whether it is told to.
 export const TRAVELPAYOUTS_ENABLED =
   import.meta.env.PUBLIC_TRAVELPAYOUTS_ENABLED !== 'false';
 
 /** rel for a Travelpayouts link: sponsored only while tracking is live. */
 export const TP_REL = TRAVELPAYOUTS_ENABLED
-  ? 'sponsored noopener noreferrer'
+  ? 'sponsored nofollow noopener noreferrer'
   : 'noopener noreferrer';
-
-/**
- * Builds a Travelpayouts tracking link (tp.media/r) for a brand page.
- *
- * @param destinationUrl  The brand page to send the visitor to.
- * @param program         Entry of TP_PROGRAMS.
- * @param subId           Placement tag shown in Travelpayouts reports. Same
- *                        convention as Awin's clickref: "track-{slug}-{brand}",
- *                        "event-{slug}-{brand}".
- */
-export function buildTpLink(
-  destinationUrl: string,
-  program: TpProgram,
-  subId?: string,
-): string {
-  if (!TRAVELPAYOUTS_ENABLED) return destinationUrl;
-  const params = new URLSearchParams({
-    campaign_id: String(program.campaign),
-    marker: TP_MARKER,
-    p: String(program.p),
-    trs: TP_PROJECT,
-    u: destinationUrl,
-  });
-  if (subId) params.set('sub_id', subId);
-  return `https://tp.media/r?${params.toString()}`;
-}
 
 // ── Awin ──────────────────────────────────────────────────────────────────────
 
