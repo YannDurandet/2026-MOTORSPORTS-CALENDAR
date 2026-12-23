@@ -1,6 +1,6 @@
 /**
- * Share images for every event, series, season and track page, written to
- * dist/client/og/{kind}/….png after the site is built. Pages point
+ * Share images for the home page and every event, series, season and track page,
+ * written to dist/client/og/ after the site is built. Pages point
  * og:image / twitter:image there via ogPath() in src/lib/ogPaths.ts.
  *
  * This runs as an `astro:build:done` hook, in Node, because the Cloudflare
@@ -20,7 +20,7 @@ import { venueFor } from '../lib/venues';
 import { parseSessions, mainRaceTime } from '../lib/sessions';
 import { formatIn } from '../lib/timezones';
 import { seriesShort } from '../lib/seriesShort';
-import { renderCard, seriesPaint, trackMapDataUri, type Card } from '../lib/og';
+import { renderCard, renderHomeCard, seriesPaint, trackMapDataUri, type Card } from '../lib/og';
 import { winnerName } from '../lib/format';
 import { readBlogMeta } from '../lib/blogFiles';
 import { PRESEASON_SEASONS, preseasonItems } from '../lib/preseason';
@@ -157,7 +157,8 @@ export default function ogImages(): AstroIntegration {
           }
         };
         await Promise.all(Array.from({ length: 4 }, worker));
-        logger.info(`${jobs.length} share images in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+        writeFileSync(join(outRoot, 'home.jpg'), await renderHomeCard(DEFAULT_CALENDAR_YEAR));
+        logger.info(`${jobs.length + 1} share images in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       },
     },
   };
