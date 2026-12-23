@@ -49,8 +49,8 @@ Key features:
 | psc | Porsche Mobil 1 Supercup | GT / Sports Car | The world's premier single-make Porsche racing series, supporting Formula 1 at eight European Grands Prix. |
 | bgt | British GT Championship | GT / Sports Car | The UK's premier GT championship, spanning GT3 and GT4 classes across eight iconic British and European circuits. |
 | wrc | FIA World Rally Championship | Rally | The world's leading off-road racing series, contested over gravel, tarmac, snow, and ice across four continents. |
-| erc | European Rally Championship | Rally | The oldest active motorsport championship in the world, in its 74th season in 2026. |
-| eurx | FIA European Rallycross Championship | Rally | The world's top-tier rallycross championship — the 51st season of Euro RX, elevated to global status following the cancellation of World RX. |
+| erc | European Rally Championship | Rally | The oldest active motorsport championship in the world, in its 75th season in 2027. |
+| eurx | FIA European Rallycross Championship | Rally | Europe's premier rallycross championship, in its 52nd season in 2027. |
 | nascar | NASCAR Cup Series | Touring | The highest level of American stock car racing, run across superspeedways, short tracks, and road courses. |
 | btcc | British Touring Car Championship | Touring | The UK's premier motorsport series, famous for close, contact-heavy racing across three-race weekends. |
 | supercars | Supercars Championship | Touring | Australia's premier motorsport series, featuring high-powered V8 touring cars and the iconic Bathurst 1000. |

@@ -2082,6 +2082,12 @@ a {
     margin: 0 0 12px;
 }
 
+/* A link alone in the note still needs a 24px target. */
+.series-cal-note a {
+    display: inline-block;
+    min-height: 24px;
+}
+
 .series-map-title {
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
@@ -3142,6 +3148,10 @@ a {
 .post-body {
     max-width: var(--w-prose);
 }
+
+/* Links inside running text are told apart by more than their colour. */
+.legal-page p a,
+.legal-page li a { text-decoration: underline; }
 
 .faq-section { max-width: var(--w-content); }
 .faq-answer p { margin: 0; }

@@ -130,7 +130,7 @@ const projected = pins
             data-rot={placement.get(p.key)?.rotate}
             data-flip={placement.get(p.key)?.flip ? '' : undefined}
             data-ukm={p.svg || lapOf(p) >= 0 ? unitsPerKm(p.lng, p.lat) : undefined}
-            aria-label={p.detail ? `${p.name}, ${p.detail}` : p.name}
+            aria-label={`${p.label ? `${p.label.split(',')[0]}: ` : ''}${p.detail ? `${p.name}, ${p.detail}` : p.name}`}
           >
             <title>{p.detail ? `${p.name} · ${p.detail}` : p.name}</title>
             <g class="wm-dot">
@@ -947,7 +947,7 @@ const projected = pins
     background: var(--map-land);
     color: var(--venue-ink);
   }
-  .wm-credit a { color: var(--venue-pit); }
+  .wm-credit a { color: var(--venue-pit); text-decoration: underline; }
 
   .wm-panel {
     background: var(--card-bg);

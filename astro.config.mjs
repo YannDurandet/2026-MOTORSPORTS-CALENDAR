@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 import ogImages from './src/integrations/og.ts';
+import { currentSeason } from './src/lib/seriesSeasons.ts';
 
 export default defineConfig({
   site: 'https://dord.racing',
@@ -18,6 +19,9 @@ export default defineConfig({
         if (p.startsWith('/embed/')) return false;          // <meta robots=noindex>
         if (/^\/(ig|x|yd)\/?$/.test(p)) return false;       // 301s to / with UTM tags
         if (p === '/newsletter/thank-you') return false;    // <meta robots=noindex>
+        // The season a series hub is showing names the hub as its canonical URL.
+        const season = p.match(/^\/series\/([^/]+)\/(\d{4})\/?$/);
+        if (season && Number(season[2]) === currentSeason(season[1])) return false;
         return true;
       },
     }),

@@ -45,10 +45,10 @@ const id = `cs-${series.join('-')}`;
     </fieldset>
   )}
   <div class="subscribe-actions">
-    <a data-feed="webcal" href={u.webcal} class="subscribe-btn" aria-label={`Subscribe to ${name} in Apple Calendar or another iCal app`}>Apple / iCal</a>
+    <a data-feed="webcal" href={u.webcal} class="subscribe-btn" aria-label={`Apple / iCal: subscribe to ${name}`}>Apple / iCal</a>
     <a data-feed="google" href={u.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${name} in Google Calendar`}>Google</a>
     <a data-feed="outlook" href={u.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${name} in Outlook`}>Outlook</a>
-    <a data-feed="https" href={u.https} class="subscribe-btn" download={file} aria-label={`Download the ${name} calendar as an .ics file`}>Download .ics</a>
+    <a data-feed="https" href={u.https} class="subscribe-btn" download={file} aria-label={`Download .ics file of the ${name} calendar`}>Download .ics</a>
   </div>
   <p class="cal-sub-note">Subscribed calendars update by themselves when a race moves or a start time is published. The .ics download is a one-time copy.</p>
 </section>

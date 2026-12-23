@@ -34,7 +34,7 @@ import { countryName, isoCountry } from '../../../lib/countries';
 import { countryFlag, winnerName } from '../../../lib/format';
 import { venueFor } from '../../../lib/venues';
 import { ogPath } from '../../../lib/ogPaths';
-import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
+import { breadcrumbJsonLd, fitDescription, fitTitle } from '../../../lib/seo';
 import { seriesShort } from '../../../lib/seriesShort';
 import { seasonOf } from '../../../lib/season';
 import { seriesSeasonPath } from '../../../lib/seriesSeasons';
@@ -240,11 +240,17 @@ const pageTitle = fitTitle([
   `${name} | DORD`,
   name,
 ]);
-const pageDescription = isPast
-  ? `${seriesName} ${ev.title} ${ev.year} at ${where} — full result, session times and circuit guide.`
-  : isBigEvent
-    ? `${seriesName} ${ev.title} ${ev.year} at ${where} — ${eventRange(ev)}. Start time in your time zone, every session, and where to watch on TV and streaming.`
-    : `${seriesName} ${ev.title} ${ev.year} at ${where} — ${eventRange(ev)}. Session times, circuit guide and travel logistics.`;
+const lead = `${seriesName} ${ev.title} ${ev.year} at ${where}`;
+const pageDescription = fitDescription(isPast
+  // The dates keep two same-named races at one track apart (both Darlington rounds).
+  ? [`${lead}, ${eventRange(ev)} — full result, session times and circuit guide.`, `${lead}, ${eventRange(ev)} — full result.`, `${lead}: full result.`]
+  : [
+      ...(isBigEvent ? [`${lead} — ${eventRange(ev)}. Start time in your time zone, every session, and where to watch on TV and streaming.`] : []),
+      ...(isBigEvent ? [`${lead} — ${eventRange(ev)}. Start time in your time zone and where to watch.`] : []),
+      `${lead} — ${eventRange(ev)}. Session times, circuit guide and travel logistics.`,
+      `${lead} — ${eventRange(ev)}. Session times and circuit guide.`,
+      `${lead}, ${eventRange(ev)}.`,
+    ]);
 
 const eventSchema = {
   "@context": "https://schema.org",
@@ -395,6 +401,12 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
               <h3 class="ev-subhead">Race start around the world</h3>
               <table class="ev-world-table">
                 <tbody>
+                  {/* Filled in by the script below, in the visitor's zone or their manual override. */}
+                  <tr class="is-local" data-your-time={ev.date} hidden>
+                    <th scope="row">Your time</th>
+                    <td></td>
+                    <td class="ev-world-time"><span></span> <span class="ev-world-abbr"></span></td>
+                  </tr>
                   {worldTimes.map(z => (
                     <tr class:list={{ 'is-local': z.local }}>
                       <th scope="row">{z.label}</th>
@@ -636,6 +648,22 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
   // IP lookup /watch uses, remembered on this device — and "See all" expands the
   // whole table, with "Show less" to pull it back to the single row.
   import { chooseCountry, detectCountry } from '../../../client/country.js';
+  import { USER_TIMEZONE } from '../../../client/tz.js';
+  import { formatIn, zoneAbbr } from '../../../lib/timezones';
+
+  const yours = document.querySelector<HTMLTableRowElement>('tr[data-your-time]');
+  if (yours) {
+    const iso = yours.dataset.yourTime!;
+    const { day, time } = formatIn(iso, USER_TIMEZONE);
+    const place = USER_TIMEZONE.split('/').pop()!.replace(/_/g, ' ');
+    const [th, dayCell, timeCell] = yours.cells;
+    th.textContent = `Your time · ${place}`;
+    dayCell.textContent = day;
+    const [clock, abbr] = timeCell.children;
+    clock.textContent = time;
+    abbr.textContent = zoneAbbr(iso, USER_TIMEZONE);
+    yours.hidden = false;
+  }
 
   const rows = [...document.querySelectorAll<HTMLTableRowElement>('.ev-watch-table tr[data-code]')];
   const btnLoc = document.getElementById('ev-watch-loc') as HTMLButtonElement | null;

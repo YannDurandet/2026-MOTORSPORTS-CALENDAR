@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Banner from '../components/Banner.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<BaseLayout
+  title="Page not found | DORD Racing"
+  description="There is no page at this address. The race calendar, series guide, track browser and results are all one click away."
+  noindex
+>
+  <Banner />
+  <header>
+    <div class="header--left">
+      <h1>Off Track</h1>
+      <p class="meta">Error 404: there is no page at this address</p>
+      <Nav />
+    </div>
+  </header>
+
+  <main id="main-content" class="main-section main-section--content lost">
+    <p class="lost-text">Search with the magnifier above (or press <kbd>/</kbd>), or pick up from here:</p>
+    <ul class="lost-links">
+      <li><a href={`${base}/`}>{DEFAULT_CALENDAR_YEAR} calendar</a></li>
+      <li><a href={`${base}/series`}>Series guide</a></li>
+      <li><a href={`${base}/tracks`}>Track browser</a></li>
+      <li><a href={`${base}/results`}>Results</a></li>
+      <li><a href={`${base}/watch`}>This weekend</a></li>
+    </ul>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .lost { text-align: center; min-height: 30svh; }
+  .lost-text { font-family: var(--font-body); font-size: var(--fs-lg); color: var(--text-soft); }
+  .lost-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 24px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+  }
+  .lost-links a { display: inline-block; min-height: 24px; color: var(--text-strong); text-decoration: underline; text-underline-offset: 3px; }
+  .lost-links a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+  /* This page's column is centred, like its title. */
+  .lost.main-section--content { margin-inline: auto; }
+</style>

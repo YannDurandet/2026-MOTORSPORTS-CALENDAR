@@ -27,7 +27,7 @@ import { landingCalendarPath } from '../lib/landing';
 import { seriesShort } from '../lib/seriesShort';
 import { MONTHS_LONG } from '../lib/format';
 import { ogPath } from '../lib/ogPaths';
-import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
+import { breadcrumbJsonLd, fitDescription, fitTitle } from '../lib/seo';
 import { jsonForScript } from '../lib/jsonForScript';
 
 export function getStaticPaths() {
@@ -60,8 +60,10 @@ const pageTitle = fitTitle([
   `F1 ${season} Testing & Car Launches Tracker | DORD`,
   `F1 ${season} Testing & Car Launches | DORD`,
 ]);
-const description = `Every official ${season} pre-season date in one place: F1 testing${f1Test ? ` (${range(f1Test)}, ${preseasonVenue(f1Test)?.name ?? ''})` : ''}, `
-  + `team car launches, MotoGP tests and the WEC Prologue. Updated as teams announce them.`;
+const description = fitDescription([
+  `Official ${season} pre-season dates: F1 testing${f1Test ? ` (${range(f1Test)}, ${preseasonVenue(f1Test)?.name ?? ''})` : ''}, team car launches, MotoGP tests and the WEC Prologue.`,
+  `Official ${season} pre-season dates: F1 testing, team car launches, MotoGP tests and the WEC Prologue.`,
+]);
 
 // Grouped by month of the start date.
 const byMonth = new Map<string, PreseasonItem[]>();

@@ -76,7 +76,7 @@ for (const month of calendarData as any[]) {
 const buildWeekend = activeWeekend(watchEvents.map(e => ({ ...e, ts: Date.parse(e.date) })), new Date());
 const buildSections = buildWeekend.isEmpty ? [] : weekendSections(buildWeekend.events);
 const shortDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-const buildSubtitle = buildWeekend.isEmpty ? 'Loading…'
+const buildSubtitle = buildWeekend.isEmpty ? 'Nothing on this weekend'
   : `${shortDay(buildWeekend.friStr!)} – ${shortDay(buildWeekend.sunStr!)} · PARIS TIME (CET/CEST)`;
 
 // howToWatch is a property of the SERIES, not the event. Inlining it on every
@@ -254,6 +254,7 @@ if (loadingEl) loadingEl.hidden = true;
 if (isEmpty) {
   contentEl.hidden = true;   // the build-time schedule, if the weekend has moved on
   emptyEl.hidden = false;
+  if (subtitleEl) subtitleEl.textContent = 'Nothing on this weekend';
   const next = getNextEvent();
   const msgEl  = document.getElementById('watch-empty-msg');
   const nextEl = document.getElementById('watch-empty-next');

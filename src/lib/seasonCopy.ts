@@ -14,6 +14,8 @@
  *     is being written.
  */
 
+import { fitDescription } from './seo';
+
 const SERIES_DESCRIPTIONS: Record<number, Record<string, string>> = {
   2026: {
     'f1':      'Full 2026 Formula 1 calendar with race dates, circuits, and results. 23 Grands Prix across five continents — Australian GP to Abu Dhabi.',
@@ -47,5 +49,9 @@ export function seriesSeasonDescription(
   if (rounds.length === 0) return tagline;
   const n = rounds.length;
   const span = n > 1 ? `, from ${rounds[0].title} to ${rounds[n - 1].title}` : `: ${rounds[0].title}`;
-  return `${short} ${year} calendar: ${n} round${n === 1 ? '' : 's'}${span}. Race dates, circuits and results.`;
+  const count = `${short} ${year} calendar: ${n} round${n === 1 ? '' : 's'}`;
+  return fitDescription([
+    `${count}${span}. Race dates, circuits and results.`,
+    `${count}. Race dates, circuits and results.`,
+  ]);
 }

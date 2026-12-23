@@ -86,6 +86,25 @@ export function fastestRecords(records: TrackRecord[] | undefined | null): Recor
     .sort((a, b) => timeToSeconds(a.time) - timeToSeconds(b.time));
 }
 
+// ── Photos ──────────────────────────────────────────────────────────────────
+
+/** Files a browser can't show in an <img> (videos, scans): left off the page. */
+export function isWebImage(url: string): boolean {
+  return /\.(jpe?g|png|webp|gif)$/i.test(url);
+}
+
+/**
+ * The 960px copy of a Wikimedia Commons file, instead of the camera original
+ * (often several MB). 960 is one of Commons' standard thumbnail widths. A file
+ * narrower than that has no such copy: the <img> falls back to the original.
+ */
+export function commonsThumb(url: string): string {
+  return url.replace(
+    /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f]\/[0-9a-f]{2})\/([^/?]+)$/,
+    '$1/thumb/$2/$3/960px-$3',
+  );
+}
+
 // ── Geo / map ───────────────────────────────────────────────────────────────
 
 /** OpenStreetMap embed iframe src for a point, with a marker on the circuit. */

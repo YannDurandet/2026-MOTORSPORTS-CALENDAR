@@ -11,6 +11,11 @@ export function fitTitle(candidates: string[], max = TITLE_MAX): string {
   return last.length <= max ? last : `${last.slice(0, max - 1).trimEnd()}…`;
 }
 
+/** fitTitle() for meta descriptions: search results cut them around 160 characters. */
+export function fitDescription(candidates: string[]): string {
+  return fitTitle(candidates, 160);
+}
+
 /**
  * BreadcrumbList JSON-LD — the one shape every page's breadcrumb uses
  * (governance round 7): Home is always the first item, the rest are passed

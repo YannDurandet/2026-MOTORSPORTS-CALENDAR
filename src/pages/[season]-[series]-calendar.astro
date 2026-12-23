@@ -26,7 +26,7 @@ import { seriesShort } from '../lib/seriesShort';
 import { venueFor } from '../lib/venues';
 import { preseasonItems, preseasonVenue, trackerPath, KIND_LABEL } from '../lib/preseason';
 import { ogPath } from '../lib/ogPaths';
-import { breadcrumbJsonLd, fitTitle } from '../lib/seo';
+import { breadcrumbJsonLd, fitDescription, fitTitle } from '../lib/seo';
 import { jsonForScript } from '../lib/jsonForScript';
 
 export function getStaticPaths() {
@@ -60,8 +60,12 @@ const pageTitle = fitTitle([
   `${short} ${season} Calendar & Schedule | DORD`,
   `${short} ${season} Calendar | DORD`,
 ]);
-const description = `The full ${season} ${series.name} calendar: all ${n} rounds from ${eventRange(first)} to ${eventRange(last)}, `
-  + `with circuits, race start times as soon as they are official, and a free calendar download for Apple, Google and Outlook.`;
+const span = `${eventRange(first)} to ${eventRange(last)}`;
+const description = fitDescription([
+  `The full ${season} ${series.name} calendar: ${n} rounds, ${span}, with circuits, official start times and a free calendar download.`,
+  `${short} ${season} calendar: all ${n} rounds, ${span}, with circuits, official start times and a free calendar download.`,
+  `${short} ${season} calendar: all ${n} rounds, with circuits, official start times and a free calendar download.`,
+]);
 
 const iso = (d: string) => d.slice(0, 10);
 const startDate = (ev: CalendarEvent, official: boolean) => official && !ev.start ? ev.date : (ev.start ?? iso(ev.date));
@@ -290,6 +294,7 @@ const siblings = landingCalendars().filter(p => p.season === season && p.series 
   .lc-date { color: var(--text-secondary); white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-sm); }
   .lc-race { font-weight: 700; }
   .lc-race a, .lc-venue a, .lc-pre a { color: var(--text-strong); text-decoration: none; }
+  .lc-pre a { text-decoration: underline; }
   .lc-race a:hover, .lc-venue a:hover, .lc-pre a:hover { text-decoration: underline; }
   .lc-race a:focus-visible, .lc-venue a:focus-visible, .lc-pre a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .lc-venue { color: var(--text-soft); }

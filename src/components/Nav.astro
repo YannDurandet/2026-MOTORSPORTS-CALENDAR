@@ -1,6 +1,7 @@
 ---
 interface Props {
-  activePage: 'calendar' | 'series' | 'tracks' | 'results' | 'watch' | 'blog';
+  /** Omitted on pages that are none of these (404). */
+  activePage?: 'calendar' | 'series' | 'tracks' | 'results' | 'watch' | 'blog';
 }
 const { activePage } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');

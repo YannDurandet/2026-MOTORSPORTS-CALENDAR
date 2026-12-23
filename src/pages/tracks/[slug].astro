@@ -35,7 +35,7 @@ import { escapeHtml } from '../../lib/html';
 import { countryFlag, layoutLabel, weekStartLabel } from '../../lib/format';
 import { dropFixedSize, stripTrackBackground } from '../../lib/trackSvg';
 import { defaultLayout, specsFor, type SpecLayout, type LapRecord, type Fia } from '../../lib/trackSpecs';
-import { fastestRecords, osmEmbedUrl, osmLink, rollOfHonourForTrack, type TrackRecord } from '../../lib/trackExtras';
+import { commonsThumb, fastestRecords, isWebImage, osmEmbedUrl, osmLink, rollOfHonourForTrack, type TrackRecord } from '../../lib/trackExtras';
 
 type Layout = SpecLayout & { label: string };
 type Logistics = {
@@ -143,7 +143,7 @@ const mapLink = hasGeo ? osmLink(venue.lat!, venue.lng!) : null;
 const recordRows = fastestRecords(venue.records);
 const RECORDS_SHOWN = 12;
 const honour = rollOfHonourForTrack(venue);
-const photos = venue.photos ?? [];
+const photos = (venue.photos ?? []).filter(p => isWebImage(p.image_url));
 
 
 // ── SVG ───────────────────────────────────────────────────────────────────────
@@ -465,6 +465,7 @@ const eventListSchema = (() => {
     {recordRows.length > 0 && (
       <div class="track-records-section">
         <div class="section-label">CIRCUIT RECORDS</div>
+        <p class="records-note">Fastest time per category on any layout this venue has used, so short-loop times sit next to full-lap ones.</p>
         <div class="records-list">
           {recordRows.slice(0, RECORDS_SHOWN).map(r => (
             <div class="record-row">
@@ -586,12 +587,16 @@ const eventListSchema = (() => {
           {photos.map(p => (
             <figure class="photo-card">
               <a href={p.url} target="_blank" rel="noopener noreferrer">
-                <img src={p.image_url} alt={p.caption} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                <img
+                  src={commonsThumb(p.image_url)} data-original={p.image_url}
+                  onerror="this.onerror=null;this.src=this.dataset.original"
+                  alt={p.caption} loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                />
               </a>
               <figcaption>
                 <span class="photo-caption">{p.caption}</span>
                 <span class="photo-credit">
-                  © <a href={p.url} target="_blank" rel="noopener noreferrer">{p.author}</a> · {p.license}
+                  © <a href={p.url} target="_blank" rel="noopener noreferrer">{p.author || 'see the file page'}</a> · {p.license}
                 </span>
               </figcaption>
             </figure>
@@ -1363,6 +1368,7 @@ const eventListSchema = (() => {
   .track-loc-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   /* ── Circuit records ─────────────────────────────────────────────────────── */
+  .records-note { margin: 0 0 12px; font-size: var(--fs-xs); color: var(--text-meta); }
   .records-list { display: flex; flex-direction: column; }
 
   .record-row {
@@ -1506,7 +1512,7 @@ const eventListSchema = (() => {
     font-size: var(--fs-3xs-6);
     color: var(--text-meta);
   }
-  .photo-credit a { color: var(--text-muted); }
+  .photo-credit a { color: var(--text-muted); text-decoration: underline; }
   .photo-credit a:hover { color: var(--text-strong); }
 
   .photos-note {

@@ -527,8 +527,8 @@ const speculationRules = {
   </style>
 
   <script>
-    import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
     import { escapeHtml } from '../lib/html';
+    import { searchItems } from '../lib/search';
     // ── Theme ───────────────────────────────────────────────────────────────────
     // Three states, stored under one key: no value = follow the OS, 'light' or 'dark' = pinned.
     // The toggle flips what is on screen and only stores the result when it differs from the OS,
@@ -672,20 +672,11 @@ const speculationRules = {
         void loadIndex().then(() => { if (input) renderResults(input.value); });
         return;
       }
-      const q = query.trim().toLowerCase();
-      if (!q) { results.innerHTML = ''; setSearchStatus(''); focusIdx = -1; return; }
+      if (!query.trim()) { results.innerHTML = ''; setSearchStatus(''); focusIdx = -1; return; }
 
-      const haystackOf = (item: any): string => {
-        if (item.t === 'track')  return `${item.name} ${item.city} ${item.country}`.toLowerCase();
-        if (item.t === 'event')  return `${item.name} ${item.tag} ${item.series}`.toLowerCase();
-        /* series */             return `${item.name} ${item.tagline}`.toLowerCase();
-      };
-
-      const allMatched = searchIndex.filter(item => haystackOf(item).includes(q));
-
-      const series  = allMatched.filter(i => i.t === 'series').slice(0, 8);
-      const tracks  = allMatched.filter(i => i.t === 'track').slice(0, 8);
-      const events  = allMatched.filter(i => i.t === 'event').slice(0, 10);
+      const { series, tracks, events } = searchItems(searchIndex, query, new Date().toISOString().slice(0, 10));
+      const dayOf = (iso: string) => new Date(`${iso}T12:00:00Z`)
+        .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
       const base = document.querySelector<HTMLMetaElement>('meta[name="astro-base"]')?.content || '';
 
@@ -733,10 +724,10 @@ const speculationRules = {
       if (events.length) {
         html += groupHeader('Races');
         for (const ev of events) {
-          html += `<a class="search-result-item" href="${base}/#${escapeHtml(ev.anchor)}">
+          html += `<a class="search-result-item" href="${base}${escapeHtml(ev.href)}">
             <div class="search-result-body">
               <span class="search-result-name">${escapeHtml(ev.name)}</span>
-              <span class="search-result-sub">${escapeHtml(ev.tag)}${ev.year && ev.year !== DEFAULT_CALENDAR_YEAR ? ` · ${ev.year}` : ''}</span>
+              <span class="search-result-sub">${escapeHtml(ev.tag)} · ${dayOf(ev.date)}</span>
             </div>
             ${arrow}
           </a>`;

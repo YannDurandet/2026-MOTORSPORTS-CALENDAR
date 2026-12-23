@@ -28,7 +28,7 @@ import { EVENT_YEARS, eventRange } from '../../../lib/events';
 import { allSeriesSeasons, currentSeason, seasonRounds, seriesSeasons, standingsSeason } from '../../../lib/seriesSeasons';
 import { seriesShort } from '../../../lib/seriesShort';
 import { ogPath } from '../../../lib/ogPaths';
-import { breadcrumbJsonLd, fitTitle } from '../../../lib/seo';
+import { breadcrumbJsonLd, fitDescription, fitTitle } from '../../../lib/seo';
 import { jsonForScript } from '../../../lib/jsonForScript';
 import { landingCalendarPath } from '../../../lib/landing';
 
@@ -76,9 +76,16 @@ const pageTitle = fitTitle(finished ? [
   `${short} ${year} Calendar — ${n} Rounds & Dates | DORD`,
   `${short} ${year} Calendar | DORD`,
 ]);
-const pageDescription = notes?.summary ?? (finished
-  ? `The ${series.name} ${year} season: all ${n} rounds with dates, circuits and winners, ${eventRange(first)} to ${eventRange(last)}.`
-  : `The ${series.name} ${year} calendar: all ${n} rounds with dates, circuits and links to every event, ${eventRange(first)} to ${eventRange(last)}.`);
+// The written summary is shown on the page in full; as a meta description it has
+// to fit, so a long one gives way to its first sentence or to a plain line.
+const summary: string | undefined = notes?.summary;
+const pageDescription = fitDescription([
+  ...(summary ? [summary, summary.split(/(?<=\.)\s/)[0]] : []),
+  finished
+    ? `The ${series.name} ${year} season: all ${n} rounds with dates, circuits and winners, ${eventRange(first)} to ${eventRange(last)}.`
+    : `The ${series.name} ${year} calendar: all ${n} rounds with dates, circuits and links to every event, ${eventRange(first)} to ${eventRange(last)}.`,
+  `${short} ${year} calendar: all ${n} rounds with dates, circuits and links to every event.`,
+]);
 const h1Sub = raced > 0 ? 'Calendar & Results' : 'Calendar';
 
 const breadcrumb = breadcrumbJsonLd([series.name, hubUrl], [`${year} ${raced > 0 ? 'Season' : 'Calendar'}`, ownUrl]);
