@@ -1,6 +1,6 @@
 # Docs index — start here
 
-_Last updated: 2026-12-08 (folder reorganisation; the thread details below are as of 2026-11-27 and need a refresh)_
+_Last updated: 2026-12-24 (open work checked against the data that day)_
 
 ## The rule
 
@@ -21,36 +21,34 @@ Worktree sessions write their outputs locally, and Yann copies them back into th
 Site: **dord.racing** — Astro static build on Cloudflare Workers, data in `data/*.json`
 (single source of truth: `data/calendar.json`). Deploy is automatic in CI on every push to `main`.
 
-## The 4 open threads (as of 2026-11-27)
+## Open work
 
-### 1. 2026 season wrap-up (season ended ~Dec 6)
-- Session times: items left in `docs/queues/sessions-queue.md` Phase A → `npm run sessions:apply`
-- Results: `npm run results:gaps` → `npm run results:brief > b.json` → `npm run results:apply b.json` → `npm run gen:series && npm run check`
-- 2 events from audit F-088 need their real results (Atlanta wk 08, Darlington wk 12)
+Checked on 2026-12-24. Delete a line when it is done. Goals being measured are in `docs/SCOREBOARD.md`.
 
-### 2. 2027 data — wave 2 merged (`f5b112a`); follow-ups open
-Details: `docs/event-track-pages-status.md` → "Still missing", `docs/2027-calendar-status.md`.
-- `istanbul-park` track entry + map SVG (Turkish GP is still `trackSlug: null`)
-- **Yann's ruling needed:** wave-2 fact conflicts — red-bull-ring 4.326 vs 4.318 km, watkins-glen 5.552 vs 3.949 km, turn-count diffs, charlotte roval
-- 29 roll-of-honour slugs without winners; DRS zones for 18/24 F1 circuits; 12 remaining corner guides; sanya photo; Adelaide MotoGP onboard; 3 date discrepancies vs Wikipedia
-- Still missing for 2027 (re-check Dec 2026+): **supercars, erc, eurx, f1a, psc, tcr** calendars; per-GP lap counts (MotoGP, BTCC, FE, Super Formula, IndyCar road); F1 full entry list
-- Raw research: `agent-tasks/research-2027/` (local)
+### Data
+- **2027 race times:** 231 of 281 events still read TBC. They show a time only when an official source publishes one. `npm run times:prompt` / `times:apply`
+- **TCR World Tour:** no 2027 calendar in `calendar.json` (none published when last checked). Every other series with 2026 rounds has its 2027 rounds
+- **ERC 2027, no official base town yet:** "Rally Six Cities North of Portugal" and "Rally d'Italia Sardegna" still show the WRC rally's town (audit F-021, `docs/code-audit-status.md`)
+- **Track maps:** the five one-off events (Race of Champions 9 Jan, Dakar, Isle of Man TT, Pikes Peak, Goodwood) are still on `tbc.svg` (`docs/track-map-status.md`)
 
-### 3. Code audit — code done, data job open
-84/95 findings fixed. Open data findings: `docs/code-audit-status.md`; evidence: `agent-tasks/out/AUDIT.md` (local).
-- **F-057 (high)** `time`/`date` disagree on 190 events — fix `date` first
-- F-058 (45 wrong UTC offsets), F-059 (Rolex 24 / Le Mans date = finish), Le Mans 2027 time vs date
-- F-090 data half: 37 TBC 2027 events carry placeholder times → `npm run times:prompt` / `times:apply`
-- F-021 (5 rally venues), F-089 (24 result-count mismatches), F-091 (18 bad rows), F-092 (31 name spellings), F-060 (6 standings totals)
+### Content
+- **F1 Academy:** the teams table is still the 2026 one (drivers mostly unannounced)
+- **MotoGP:** the series text still says 1000cc; 2027 is 850cc
+- **BTCC:** the series text still says "69th season in 2026" (Yann's to change)
+- **Where to watch:** no listing for `h24eu`, `psc`, `asian-le-mans` (`docs/watch-broadcasters-status.md`)
 
-### 4. Housekeeping
-- Support-series catalog: `docs/queues/sessions-queue.md` Phase B (5 items, findings only, no data edits)
-- Broadcasters with no listing yet: `h24eu`, `psc`, `asian-le-mans` (`docs/watch-broadcasters-status.md`)
-- SEO exports: `agent-tasks/reports/` (local)
+### Tracks
+- **Watkins Glen:** shows 3.949 km, but its lap record is an IndyCar lap of the longer Boot course. Check the length and add layouts if needed
+- **Istanbul Park:** no corner guide, photos or onboard video. Sanya has no photo
+- **Research conflicts never ruled on:** Red Bull Ring length (site: 4.318 km, one source 4.326), some turn counts, no Charlotte Roval layout (`docs/event-track-pages-status.md`)
+- Other empty `tracks.json` fields: generated block in `docs/event-track-pages-status.md`
+
+### Low priority
+- **Support series:** most entries in `data/supportSeries.json` are unverified for 2027; the site does not read the file yet (`docs/queues/sessions-queue.md` Phase B)
 
 Monetization note: the Plan Your Trip links run through Travelpayouts (on); the
 Awin switch stays off: its only merchant, Motorsport Tickets, stopped trading in July 2026.
-See the Affiliate links section of CLAUDE.md.
+See `.claude/rules/growth.md` → Affiliate links.
 
 ## Where everything lives
 
@@ -65,7 +63,7 @@ See the Affiliate links section of CLAUDE.md.
 | Weekly results article (Monday scheduled task) | `docs/queues/weekly-recap.md` |
 | Dakar Rally posts during the race | `docs/queues/dakar.md` |
 | Blog: writing a road trip | `docs/queues/road-trips.md` |
-| Newsletter (Turso + Resend today; CF-native option parked — see `CLAUDE.md` → Deployment) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
+| Newsletter (Turso + Resend today; CF-native option parked — see `.claude/rules/deploy.md`) | `workers/newsletter.ts`, `db/schema.sql`, `src/pages/api/{subscribe,confirm,unsubscribe}.ts` |
 | 2027 research + merge status | `docs/event-track-pages-status.md`, `docs/2027-calendar-status.md` |
 | Event/track page UI | `docs/pages-ui-status.md` |
 | Track map inventory (generated) | `docs/track-map-status.md` |
