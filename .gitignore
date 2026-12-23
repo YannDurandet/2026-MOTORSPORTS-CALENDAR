@@ -41,3 +41,6 @@ dord.racing-Performance-on-Search-*/
 
 # Weekly social posts (npm run social): made fresh each week, never committed
 social/
+
+# Screenshots from npm run verify
+.verify/

@@ -56,7 +56,10 @@ See the Affiliate links section of CLAUDE.md.
 
 | Question | File |
 |---|---|
-| Project rules, data shapes, commands | `CLAUDE.md`, `scripts/README.md` |
+| Project rules, data shapes, commands | `CLAUDE.md`, `.claude/rules/`, `scripts/README.md` |
+| What DORD is for, how it looks, what to protect | `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/SECURITY.md` |
+| The numbers we are moving | `docs/SCOREBOARD.md` |
+| Who merges what | `REVIEW.md` |
 | Weekly results/times/standings loop | `README.md` → "The weekly loop" |
 | Weekly social posts (`npm run social`) | `docs/social-posts.md` |
 | Weekly results article (Monday scheduled task) | `docs/queues/weekly-recap.md` |
