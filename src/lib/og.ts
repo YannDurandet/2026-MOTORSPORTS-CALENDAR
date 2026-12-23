@@ -145,3 +145,23 @@ export async function renderCard(c: Card): Promise<Buffer> {
   const svg = await satori(tree(c) as any, { width: OG_W, height: OG_H, fonts });
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true, quality: 90 }).toBuffer();
 }
+
+// ── Home card ────────────────────────────────────────────────────────────────
+// The footer's 3D street (DORD over it) with the season's headline. JPEG, not
+// PNG: the grain would make a PNG too heavy for some apps to preview.
+const orbitron = { name: 'Orbitron', data: read('node_modules/@fontsource/orbitron/files/orbitron-latin-900-normal.woff'), weight: 900 as const, style: 'normal' as const };
+
+export async function renderHomeCard(season: number): Promise<Buffer> {
+  const shadow = '0 2px 18px rgba(4, 20, 80, 0.9)';
+  const text = await satori(
+    h('div', { position: 'relative', width: OG_W, height: OG_H, color: '#fff' },
+      h('div', { position: 'absolute', left: 0, right: 0, top: 296, justifyContent: 'center', fontFamily: 'Orbitron', fontWeight: 900, fontSize: 52, textShadow: shadow }, `${season} MOTORSPORT CALENDAR`),
+      // The street is drawn from OpenStreetMap: the render's own credit is cropped off.
+      h('div', { position: 'absolute', right: 20, bottom: 14, fontFamily: 'Inter', fontSize: 18, opacity: 0.75 }, '© OpenStreetMap contributors')) as any,
+    { width: OG_W, height: OG_H, fonts: [...fonts, orbitron] });
+  return sharp(resolve(ROOT, 'public/assets/footer/loop--large.webp'))
+    .resize(OG_W, OG_H, { fit: 'cover' })
+    .composite([{ input: Buffer.from(text) }])
+    .jpeg({ quality: 86, mozjpeg: true })
+    .toBuffer();
+}
