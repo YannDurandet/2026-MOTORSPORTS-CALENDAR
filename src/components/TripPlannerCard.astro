@@ -5,11 +5,14 @@
  * Hotels go to a plain Booking.com search on the accommodation hub: Booking.com
  * is locked in Travelpayouts until the site's traffic is reviewed, so that row
  * earns nothing yet. The other rows are Travelpayouts programmes approved for
- * the Dord project (see TP_PROGRAMS in src/lib/affiliates.ts). Setting
+ * the Dord project (see TP_PROGRAMS in src/lib/travelpayouts.ts). Their href is
+ * the partner's own address: src/client/partnerLinks.ts writes the tracking
+ * link when a person uses it, so crawlers aren't counted as clicks. Setting
  * PUBLIC_TRAVELPAYOUTS_ENABLED=false (a GitHub Actions variable, read at build
- * time) turns them back into plain links.
+ * time) leaves them as plain links.
  */
-import { buildTpLink, TP_PROGRAMS, TP_REL, TRAVELPAYOUTS_ENABLED } from '../lib/affiliates';
+import { TP_REL, TRAVELPAYOUTS_ENABLED } from '../lib/affiliates';
+import type { TpProgramKey } from '../lib/travelpayouts';
 
 interface Props {
   /** City name pulled from tracks.json (e.g. "Melbourne", "Silverstone") */
@@ -36,7 +39,8 @@ interface Row {
   title: string;
   sub: string;
   href: string;
-  partner: boolean;
+  /** Travelpayouts programme of a partner row. */
+  program?: TpProgramKey;
 }
 
 const rows: Row[] = [
@@ -46,43 +50,38 @@ const rows: Row[] = [
     title: 'Find Hotels',
     sub: `Booking.com · ${stayIn}`,
     href: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(stayIn)}`,
-    partner: false,
   },
   {
     key: 'klook',
     icon: '🗺️',
     title: 'Tours & Activities',
     sub: `Klook · ${city}`,
-    href: buildTpLink(
-      `https://www.klook.com/en-US/search/result/?query=${encodeURIComponent(city)}`,
-      TP_PROGRAMS.KLOOK,
-      `${p}-klook`,
-    ),
-    partner: true,
+    href: `https://www.klook.com/en-US/search/result/?query=${encodeURIComponent(city)}`,
+    program: 'KLOOK',
   },
   {
     key: 'economybookings',
     icon: '🚗',
     title: 'Car Hire',
     sub: 'EconomyBookings · compare rental firms',
-    href: buildTpLink('https://www.economybookings.com/', TP_PROGRAMS.ECONOMYBOOKINGS, `${p}-economybookings`),
-    partner: true,
+    href: 'https://www.economybookings.com/',
+    program: 'ECONOMYBOOKINGS',
   },
   {
     key: 'kiwitaxi',
     icon: '🚕',
     title: 'Airport Transfer',
     sub: 'Kiwitaxi · book a fixed-price ride',
-    href: buildTpLink('https://kiwitaxi.com/', TP_PROGRAMS.KIWITAXI, `${p}-kiwitaxi`),
-    partner: true,
+    href: 'https://kiwitaxi.com/',
+    program: 'KIWITAXI',
   },
   {
     key: 'airalo',
     icon: '📶',
     title: 'Travel eSIM',
     sub: 'Airalo · mobile data abroad',
-    href: buildTpLink('https://www.airalo.com/', TP_PROGRAMS.AIRALO, `${p}-airalo`),
-    partner: true,
+    href: 'https://www.airalo.com/',
+    program: 'AIRALO',
   },
 ];
 ---
@@ -94,10 +93,12 @@ const rows: Row[] = [
       <a
         href={r.href}
         target="_blank"
-        rel={r.partner ? TP_REL : 'noopener noreferrer'}
+        rel={r.program ? TP_REL : 'noopener noreferrer'}
         class="tp-link"
-        data-affiliate={r.partner ? r.key : undefined}
+        data-affiliate={r.program ? r.key : undefined}
         data-placement={`${p}-${r.key}`}
+        data-tp={TRAVELPAYOUTS_ENABLED ? r.program : undefined}
+        data-tp-url={TRAVELPAYOUTS_ENABLED && r.program ? r.href : undefined}
       >
         <span class="tp-icon" aria-hidden="true">{r.icon}</span>
         <span class="tp-text">
@@ -111,6 +112,10 @@ const rows: Row[] = [
   {/* Only while tracking is live: with the switch off these are plain links. */}
   {TRAVELPAYOUTS_ENABLED && <p class="affiliate-notice">Some of these are affiliate links: we may earn a commission at no cost to you.</p>}
 </div>
+
+<script>
+  import '../client/partnerLinks';
+</script>
 
 <style>
   .affiliate-notice {
