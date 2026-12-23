@@ -1575,6 +1575,12 @@ a {
     user-select: none;
 }
 
+.past-fallback {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
 .past-events-accordion summary::before {
     content: '\25B6';
     display: inline-block;

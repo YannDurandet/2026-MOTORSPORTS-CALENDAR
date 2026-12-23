@@ -7,6 +7,7 @@ paths:
 | Route | File | Notes |
 |---|---|---|
 | `/` | `src/pages/index.astro` | Main calendar |
+| `/home-past` | `src/pages/home-past.astro` | Not a page: the home calendar's past months, fetched by `main.js`. `noindex`, out of the sitemap |
 | `/series` | `src/pages/series/index.astro` | Series grid |
 | `/series/[slug]` | `src/pages/series/[slug].astro` | Series hub: teams, standings, how to watch, and the calendar of the season that series is in (chosen per series, see "Series pages and seasons") |
 | `/series/[slug]/[year]` | `src/pages/series/[slug]/[year].astro` | One season of a series, permanent: `/series/f1/2027`, `/series/imsa/2026`. One page per season that has rounds |

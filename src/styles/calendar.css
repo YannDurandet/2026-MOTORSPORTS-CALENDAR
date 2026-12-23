@@ -128,8 +128,18 @@
     cursor: pointer;
 }
 .ev-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-.ev-chevron { transition: transform 0.15s ease; }
-.ev-row.is-open .ev-chevron { transform: rotate(-90deg); }
+/* The chevron: two borders of a square, so it costs no markup per row. */
+.ev-toggle::before {
+    content: '';
+    box-sizing: border-box;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: translateX(-2.4px) rotate(45deg);
+    transition: transform 0.15s ease;
+}
+.ev-row.is-open .ev-toggle::before { transform: translateY(2.4px) rotate(-45deg); }
 
 .cal-v2 .ev-head .tag {
     flex: none;
@@ -374,7 +384,7 @@ a.ev-map:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ev-chevron,
+    .ev-toggle::before,
     .cal-v2 .ev-row { transition: none; }
     .live-flag::before { animation: none; }
 }

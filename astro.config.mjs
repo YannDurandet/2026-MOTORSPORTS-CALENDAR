@@ -17,6 +17,7 @@ export default defineConfig({
       filter: (page) => {
         const p = new URL(page).pathname;
         if (p.startsWith('/embed/')) return false;          // <meta robots=noindex>
+        if (p === '/home-past') return false;               // a fragment of the home page
         if (/^\/(ig|x|yd)\/?$/.test(p)) return false;       // 301s to / with UTM tags
         if (p === '/newsletter/thank-you') return false;    // <meta robots=noindex>
         // The season a series hub is showing names the hub as its canonical URL.

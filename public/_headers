@@ -30,6 +30,10 @@
 /embed/*
   ! X-Frame-Options
 
+# The home page's past months, fetched by script: a fragment, not a page.
+/home-past
+  X-Robots-Tag: noindex
+
 # Fonts must be RENAMED when they change (never replaced in place under the
 # same name): immutable means browsers won't re-check them for a year, and the
 # service worker's cache-first fetch goes through this HTTP cache too, so

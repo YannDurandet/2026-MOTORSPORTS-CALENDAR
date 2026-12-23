@@ -8,11 +8,13 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "postbuild": "npm run check:size",
     "preview": "astro preview",
     "check": "node scripts/check-data.mjs && node scripts/check-recaps.mjs && node scripts/check-blog.mjs && node scripts/check-support-series.mjs && node scripts/gen-track-map-status.mjs --check && node scripts/gen-track-gaps.mjs --check && node scripts/check-tokens.mjs && node scripts/gen-season-files.mjs --check && node scripts/gen-series-colors.mjs --check && node scripts/check-season.mjs && node scripts/check-architecture.mjs && node scripts/test-calendar-dates.mjs && npm run typecheck",
     "check:arch": "node scripts/check-architecture.mjs",
     "check:support": "node scripts/check-support-series.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
+    "check:size": "node scripts/check-home-size.mjs",
     "check:season": "node scripts/check-season.mjs",
     "test:dates": "node scripts/test-calendar-dates.mjs",
     "typecheck": "astro check",
