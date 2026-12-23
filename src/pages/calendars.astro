@@ -78,7 +78,7 @@ const pageTitle = fitTitle([
       <div class="feed-row">
         <span class="feed-name">All series, one calendar</span>
         <div class="subscribe-actions">
-          <a href={all.webcal} class="subscribe-btn" aria-label="Add all series to Apple Calendar or another iCal app">Apple / iCal</a>
+          <a href={all.webcal} class="subscribe-btn" aria-label="Apple / iCal: add all series">Apple / iCal</a>
           <a href={all.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add all series to Google Calendar">Google</a>
           <a href={all.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add all series to Outlook">Outlook</a>
         </div>
@@ -91,7 +91,7 @@ const pageTitle = fitTitle([
         <div class="feed-row">
           <a class="feed-name" href={`${base}${tracker}`}>Testing &amp; launch dates (F1, MotoGP, WEC)</a>
           <div class="subscribe-actions">
-            <a href={pre.webcal} class="subscribe-btn" aria-label="Add pre-season testing and launch dates to Apple Calendar or another iCal app">Apple / iCal</a>
+            <a href={pre.webcal} class="subscribe-btn" aria-label="Apple / iCal: add pre-season testing and launch dates">Apple / iCal</a>
             <a href={pre.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add pre-season testing and launch dates to Google Calendar">Google</a>
             <a href={pre.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label="Add pre-season testing and launch dates to Outlook">Outlook</a>
           </div>
@@ -110,7 +110,7 @@ const pageTitle = fitTitle([
                 ? <span class="feed-name">{f.name}</span>
                 : <a class="feed-name" href={`${base}/series/${f.slug}`}>{f.name}</a>}
               <div class="subscribe-actions">
-                <a href={u.webcal} class="subscribe-btn" aria-label={`Add ${f.name} to Apple Calendar or another iCal app`}>Apple / iCal</a>
+                <a href={u.webcal} class="subscribe-btn" aria-label={`Apple / iCal: add ${f.name}`}>Apple / iCal</a>
                 <a href={u.google} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Add ${f.name} to Google Calendar`}>Google</a>
                 <a href={u.outlook} class="subscribe-btn" target="_blank" rel="noopener noreferrer" aria-label={`Add ${f.name} to Outlook`}>Outlook</a>
               </div>
