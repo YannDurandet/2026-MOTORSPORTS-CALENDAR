@@ -292,6 +292,7 @@ The broadcaster list on `/watch` and in each series' "How to Watch" block follow
 - Inbound links ("lacks links from high-quality domains") can't be fixed in code.
 
 ## Share images & icons
+- **Home page card**: `renderHomeCard()` in `src/lib/og.ts` writes `og/home.jpg` in the same build step: the footer render (`assets/footer/loop--large.webp`) with "{season} MOTORSPORT CALENDAR" from `DEFAULT_CALENDAR_YEAR` and the OpenStreetMap credit, so it rolls over with the season.
 - **Share cards** (`og:image` / X cards): `src/integrations/og.ts` writes one 1200×630 PNG per event, series, series season and track to `dist/client/og/…png` in an `astro:build:done` hook (~25–40 s, ~690 images). It runs in Node because the Cloudflare adapter prerenders pages inside workerd, where `sharp` and `fs` don't work — don't move it into a page route. Layout and colours: `src/lib/og.ts` (satori → sharp; series colours are read from the `.t-{slug}` / `.ev-{slug}` rules and `tokens.css`). Pages reference them with `ogPath()` from `src/lib/ogPaths.ts`.
 - **Icons**: `npm run gen:icons` rebuilds favicons, apple-touch and PWA icons from `src/assets/dord-mark.png`.
 
