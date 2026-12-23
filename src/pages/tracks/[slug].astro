@@ -35,7 +35,7 @@ import { escapeHtml } from '../../lib/html';
 import { countryFlag, layoutLabel, weekStartLabel } from '../../lib/format';
 import { dropFixedSize, stripTrackBackground } from '../../lib/trackSvg';
 import { defaultLayout, specsFor, type SpecLayout, type LapRecord, type Fia } from '../../lib/trackSpecs';
-import { fastestRecords, osmEmbedUrl, osmLink, rollOfHonourForTrack, type TrackRecord } from '../../lib/trackExtras';
+import { commonsThumb, fastestRecords, isWebImage, osmEmbedUrl, osmLink, rollOfHonourForTrack, type TrackRecord } from '../../lib/trackExtras';
 
 type Layout = SpecLayout & { label: string };
 type Logistics = {
@@ -143,7 +143,7 @@ const mapLink = hasGeo ? osmLink(venue.lat!, venue.lng!) : null;
 const recordRows = fastestRecords(venue.records);
 const RECORDS_SHOWN = 12;
 const honour = rollOfHonourForTrack(venue);
-const photos = venue.photos ?? [];
+const photos = (venue.photos ?? []).filter(p => isWebImage(p.image_url));
 
 
 // ── SVG ───────────────────────────────────────────────────────────────────────
@@ -587,7 +587,11 @@ const eventListSchema = (() => {
           {photos.map(p => (
             <figure class="photo-card">
               <a href={p.url} target="_blank" rel="noopener noreferrer">
-                <img src={p.image_url} alt={p.caption} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                <img
+                  src={commonsThumb(p.image_url)} data-original={p.image_url}
+                  onerror="this.onerror=null;this.src=this.dataset.original"
+                  alt={p.caption} loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                />
               </a>
               <figcaption>
                 <span class="photo-caption">{p.caption}</span>
