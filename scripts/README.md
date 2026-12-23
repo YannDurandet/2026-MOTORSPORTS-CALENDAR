@@ -25,6 +25,7 @@ data/calendar.json  ── the single source of truth (hand-edited + patched by 
 | `check-recaps.mjs` | The weekly articles in `data/recaps/`: each item is a real event of that week with a result, P1 = the calendar's winner, sources are https |
 | `check-tokens.mjs` | No colour/font/size/radius literals in site CSS — tokens only |
 | `check-season.mjs` | No season year typed as a literal in `src/` or `workers/` (rollover = one constant) |
+| `verify.mjs` | Not part of `check`: opens the built site in a browser and uses it (`npm run verify`, after a build) |
 | `check-architecture.mjs` | Module graph rules: no import cycles, layer direction (lib/client/ui/workers), browser-safety of client-side imports, canonical `jsonResponse()` (ADR-0001). Rules documented in `docs/governance/ARCHITECTURE.md` |
 
 All five accumulate failures via `collector()` from `lib.mjs` and exit 1 with a

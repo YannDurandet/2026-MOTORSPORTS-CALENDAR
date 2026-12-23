@@ -16,6 +16,7 @@
     "check:season": "node scripts/check-season.mjs",
     "test:dates": "node scripts/test-calendar-dates.mjs",
     "typecheck": "astro check",
+    "verify": "node scripts/verify.mjs",
     "gen:series": "node scripts/gen-series.mjs",
     "gen:season": "node scripts/gen-season-files.mjs",
     "gen:series-colors": "node scripts/gen-series-colors.mjs",
