@@ -1254,6 +1254,167 @@
     "tagline": "Japan's premier single-seater series and one of the fastest formula championships in the world outside of F1.",
     "description": "The Japanese Super Formula Championship is Japan's premier single-seater series and one of the fastest formula racing championships in the world outside of Formula 1. All cars use an identical Dallara SF23 chassis, making it a pure driver skill contest between Honda and Toyota-powered entries.",
     "history": "Japanese Formula racing traces back to 1973. Rebranded as 'Super Formula' in 2013 to signal ambition beyond Japan's borders, the series has attracted international talent including Heikki Kovalainen, Loïc Duval, and Jenson Button in its earlier years, and more recently stars like Romain Grosjean and Stoffel Vandoorne. Identical aerodynamic specifications and a single tyre supplier (Yokohama) ensure extremely close racing. Kakunoshin Ohta won the 2026 title, the 54th edition, with the Toyota–Honda manufacturer battle still at the heart of the series.",
+    "teamsSeason": 2027,
+    "teamsHeaders": ["#", "Driver", "Team", "Engine"],
+    "teamsRows": [
+      [
+        "1",
+        "Kakunoshin Ohta",
+        "DOCOMO Team Dandelion Racing",
+        "Honda"
+      ],
+      [
+        "5",
+        "Tadasuke Makino",
+        "DOCOMO Team Dandelion Racing",
+        "Honda"
+      ],
+      [
+        "3",
+        "TBC",
+        "Realize Kondo Racing",
+        "Toyota"
+      ],
+      [
+        "4",
+        "Ukyo Sasahara",
+        "Realize Kondo Racing",
+        "Toyota"
+      ],
+      [
+        "7",
+        "Kamui Kobayashi",
+        "KDDI TGMGP TGR-DC",
+        "Toyota"
+      ],
+      [
+        "28",
+        "Rikuto Kobayashi",
+        "KDDI TGMGP TGR-DC",
+        "Toyota"
+      ],
+      [
+        "8",
+        "Ayumu Iwasa",
+        "KCMG",
+        "Toyota"
+      ],
+      [
+        "9",
+        "Charlie Wurz",
+        "KCMG",
+        "Toyota"
+      ],
+      [
+        "10",
+        "Juju",
+        "Hazama Ando Triple Tree Racing",
+        "Honda"
+      ],
+      [
+        "12",
+        "Syun Koide",
+        "ThreeBond Racing",
+        "Honda"
+      ],
+      [
+        "14",
+        "Nirei Fukuzumi",
+        "NTT docomo Business Rookie",
+        "Toyota"
+      ],
+      [
+        "15",
+        "Yuto Nomura",
+        "Team Mugen Autobacs",
+        "Honda"
+      ],
+      [
+        "16",
+        "Tomoki Nojiri",
+        "Team Mugen Autobacs",
+        "Honda"
+      ],
+      [
+        "19",
+        "Victor Martins",
+        "Team Impul",
+        "Toyota"
+      ],
+      [
+        "20",
+        "Tokiya Suzuki",
+        "Team Impul",
+        "Toyota"
+      ],
+      [
+        "21",
+        "TBC",
+        "Delightworks Racing",
+        "Honda"
+      ],
+      [
+        "22",
+        "Nobuharu Matsushita",
+        "Delightworks Racing",
+        "Honda"
+      ],
+      [
+        "23",
+        "Kush Maini",
+        "Buzz MK Racing",
+        "Toyota"
+      ],
+      [
+        "24",
+        "Francisco Macedo",
+        "Buzz MK Racing",
+        "Toyota"
+      ],
+      [
+        "36",
+        "Kenta Yamashita",
+        "TOM'S",
+        "Toyota"
+      ],
+      [
+        "37",
+        "Ritomo Miyata",
+        "TOM'S",
+        "Toyota"
+      ],
+      [
+        "38",
+        "Sena Sakaguchi",
+        "Sanki Cerumo-Inging",
+        "Toyota"
+      ],
+      [
+        "39",
+        "Toshiki Oyu",
+        "Sanki Cerumo-Inging",
+        "Toyota"
+      ],
+      [
+        "50",
+        "Evan Giltaire",
+        "San-Ei Gen with B-Max",
+        "Honda"
+      ],
+      [
+        "64",
+        "Ren Sato",
+        "PONOS Nakajima Racing",
+        "Honda"
+      ],
+      [
+        "65",
+        "Igor Omura Fraga",
+        "PONOS Nakajima Racing",
+        "Honda"
+      ]
+    ],
+    "teamsNote": "From Honda's (15 December) and Toyota's (18 December) 2027 announcements: 24 of the 26 cars have a named driver. Toyota lists the Impul and TOM'S team names as provisional.",
     "socials": {
       "web": "https://superformula.net",
       "ig": "https://instagram.com/superformula_official",
@@ -1876,13 +2037,13 @@
         "Ford Racing M-Sport (Ford)",
         "Josh McErlean",
         "Eoin Treacy",
-        "TBC"
+        "Full season"
       ],
       [
         "Ford Racing M-Sport (Ford)",
         "Jon Armstrong",
         "Conor Mohan",
-        "TBC"
+        "Full season"
       ],
       [
         "Ford Racing M-Sport (Ford)",
@@ -2263,18 +2424,18 @@
       ],
       [
         "76",
-        "TBC",
-        "Juncos Hollinger Racing",
+        "Rinus VeeKay",
+        "Hollinger Motorsport",
         "Chevrolet"
       ],
       [
         "77",
-        "TBC",
-        "Juncos Hollinger Racing",
+        "Nolan Siegel",
+        "Hollinger Motorsport",
         "Chevrolet"
       ]
     ],
-    "teamsNote": "Full-time entries as of mid-December 2026. Juncos Hollinger has not announced its two drivers: Rinus VeeKay and Nolan Siegel are reported to be named once the split between its owners is settled. Indy 500 only: Colton Herta in a fourth Penske (#22) and Takuma Sato in a second Dreyer & Reinbold car."
+    "teamsNote": "Full-time entries as of 22 December 2026. Juncos Hollinger Racing is now Hollinger Motorsport. Indy 500 only: Colton Herta in a fourth Penske (#22) and Takuma Sato in a second Dreyer & Reinbold car."
   },
   {
     "slug": "nascar",
@@ -2495,7 +2656,7 @@
         "Ducati Lenovo Team",
         "Ducati",
         "Pedro Acosta",
-        "TBC"
+        "Raúl Fernández"
       ],
       [
         "Aprilia Racing",
@@ -2536,8 +2697,8 @@
       [
         "Trackhouse MotoGP Team",
         "Aprilia",
-        "Raúl Fernández",
-        "Enea Bastianini"
+        "Enea Bastianini",
+        "Manu González"
       ],
       [
         "Red Bull KTM Tech3",
@@ -2558,7 +2719,7 @@
         "Izan Guevara"
       ]
     ],
-    "teamsNote": "First season of the 850cc / Pirelli rules. Ducati's second seat is open after Marc Márquez retired at the end of 2026: Ducati CEO Claudio Domenicali said on 16 December that talks with Raúl Fernández are \"very close\", which would free his Trackhouse seat.",
+    "teamsNote": "First season of the 850cc / Pirelli rules. All 22 seats are confirmed: Raúl Fernández takes the Ducati seat left by the retired Marc Márquez, and Moto2 champion Manu González replaces Fernández at Trackhouse.",
     "socials": {
       "web": "https://www.motogp.com",
       "ig": "https://instagram.com/motogp",
