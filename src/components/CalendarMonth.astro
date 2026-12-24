@@ -1,0 +1,57 @@
+---
+/**
+ * One month of the home calendar: its header and its grid of week cards. Used
+ * by the home page and by /home-past, so both render a month the same way.
+ */
+import EventRow from './EventRow.astro';
+import { trackSlugForSvg } from '../lib/events';
+import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
+
+interface Props {
+  month: { name: string; year: number; weeks: any[] };
+}
+
+const { month } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// The circuit page comes from tracks.json, as on event pages; the SVG's file
+// name is not a reliable guide (madrid-f1.svg is not Jarama).
+const trackHref = (svg: string) => {
+  const slug = trackSlugForSvg(svg);
+  return slug ? `${base}/tracks/${slug}` : null;
+};
+---
+<div class="month-header" role="heading" aria-level="2" data-year={month.year}>{month.name}{month.year !== DEFAULT_CALENDAR_YEAR ? ` ${month.year}` : ''}</div>
+<div class="cal-grid" data-year={month.year}>
+  {month.weeks.map((week: any) => (
+    <div class="card wk-card" id={week.cardId}>
+      <div class="wk-head">
+        <div class="c-head">
+          {week.cardId
+            ? <a class="week-anchor" href={`#${week.cardId}`} aria-label={`Link to ${week.label}`}><span class="wk-num">{week.label.split(' • ')[0]}</span><span class="wk-sep"> • </span><span class="wk-dates">{week.label.split(' • ')[1]}</span></a>
+            : week.label}
+        </div>
+      </div>
+      <div class="c-body">
+        {week.events.map((ev: any) => (
+          <EventRow
+            series={ev.series}
+            tag={ev.tag}
+            title={ev.title}
+            time={ev.time}
+            track={ev.track}
+            date={ev.date}
+            weekLabel={week.label}
+            year={month.year}
+            sprint={ev.sprint}
+            classes={ev.classes}
+            sessions={ev.sessions}
+            sub={ev.sub}
+            races={ev.races}
+            results={ev.results}
+            trackHref={trackHref(ev.track)}
+          />
+        ))}
+      </div>
+    </div>
+  ))}
+</div>

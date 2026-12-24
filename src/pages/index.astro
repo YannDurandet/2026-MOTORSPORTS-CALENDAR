@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/calendar.css';
 import Banner from '../components/Banner.astro';
 import Nav from '../components/Nav.astro';
-import EventRow from '../components/EventRow.astro';
+import CalendarMonth from '../components/CalendarMonth.astro';
 import NewsletterBanner from '../components/NewsletterBanner.astro';
 import PostCard from '../components/PostCard.astro';
 import { POSTS, postCard } from '../lib/blog';
@@ -13,11 +13,11 @@ import FoundingSponsor from '../components/FoundingSponsor.astro';
 import Footer from '../components/Footer.astro';
 
 // Import data at build time
-import calendarData from '../../data/calendar.json';
 import seriesContent from '../../data/seriesContent.json';
 import seriesIndex from '../../data/series.json';
-import { ALL_EVENTS, trackSlugForSvg } from '../lib/events';
-import { DEFAULT_CALENDAR_YEAR, monthYear, weekAnchor } from '../lib/season';
+import { ALL_EVENTS } from '../lib/events';
+import { homeCalendar } from '../lib/homeCalendar';
+import { DEFAULT_CALENDAR_YEAR } from '../lib/season';
 import { seriesShort } from '../lib/seriesShort';
 import { seriesMissingSeason, seriesSeasonPath, seriesSeasons } from '../lib/seriesSeasons';
 import { jsonForScript } from '../lib/jsonForScript';
@@ -27,7 +27,12 @@ import { HOME_OG_IMAGE } from '../lib/ogPaths';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // Races whose start time isn't published carry `tbc: true` (see src/lib/tbc.ts).
-const seriesIndexJson = jsonForScript(withTbcFlags(seriesIndex));
+// Only from two weeks back: the "This Weekend" strip never looks further, and
+// /data/series.json keeps the full list.
+const since = Date.now() - 14 * 864e5;
+const seriesIndexJson = jsonForScript(Object.fromEntries(
+  Object.entries(withTbcFlags(seriesIndex)).map(([slug, races]) => [slug, races.filter(r => Date.parse(r.date) >= since)]),
+));
 // Slim series metadata for main.js's filters: generated from the same
 // data/seriesContent.json the pages are built from, so a new series needs no
 // second edit in client code (ADR-0002).
@@ -35,27 +40,29 @@ const seriesMetaJson = jsonForScript((seriesContent as any[]).map(s => ({
   slug: s.slug, name: s.name, category: s.category, region: s.region,
 })));
 
-// Find the calendar index of the current month so we can inject the newsletter
-// banner directly after it. Position is set at build time; the site is rebuilt
-// weekly for results anyway, so this stays current.
+// Past months are not in this page: main.js loads them from /home-past.
+const { past, shown } = homeCalendar();
+const pastYears = [...new Set(past.map(m => m.year))];
+
+// Find the current month so we can inject the newsletter banner directly after
+// it. Position is set at build time; the site is rebuilt daily, so this stays
+// current.
 const _today = new Date();
 const _monthNames = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 // The banner follows today's month; while the site already shows next season
 // (December, before 1 January) today's month is filed under past events, so it
 // follows the season's first month instead.
-const _currentMonthIdx = (calendarData as any[]).findIndex((m: any) =>
-  m.month.toLowerCase().includes(_monthNames[_today.getMonth()]) && monthYear(m) === _today.getFullYear()
+const _currentMonthIdx = shown.findIndex(m =>
+  m.name.toLowerCase().includes(_monthNames[_today.getMonth()]) && m.year === _today.getFullYear()
 );
 const newsletterAfterIdx = _today.getFullYear() >= DEFAULT_CALENDAR_YEAR && _currentMonthIdx >= 0
   ? _currentMonthIdx
-  : (calendarData as any[]).findIndex((m: any) => monthYear(m) === DEFAULT_CALENDAR_YEAR);
+  : shown.findIndex(m => m.year === DEFAULT_CALENDAR_YEAR);
 
 // Next season's published calendars, as plain links: the in-page 2027 preview
 // is a JS toggle, so without these nothing crawlable points at 2027.
 const season = DEFAULT_CALENDAR_YEAR;
 const nextYear = season + 1;
-// Week-card ids already given out: a week split across two months has two cards.
-const usedCardIds = new Set<string>();
 const SEASON_ORDER = ['f1', 'motogp', 'wec', 'fe', 'imsa', 'indycar', 'wrc', 'wsbk'];
 const nextSeasonSeries = [...new Set(ALL_EVENTS.map(e => e.series))]
   .filter(slug => seriesSeasons(slug).includes(nextYear))
@@ -77,21 +84,6 @@ const pendingSeries = seriesMissingSeason(season)
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
   })
   .map(slug => seriesShort(slug, (seriesContent as any[]).find(s => s.slug === slug)?.name));
-
-const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
-  ...month,
-  weeks: month.weeks.map((week: any) => ({
-    ...week,
-    events: week.events.map((ev: any) => {
-      // The circuit page comes from tracks.json, as on event pages; the SVG's
-      // file name is not a reliable guide (madrid-f1.svg is not Jarama).
-      const slug = trackSlugForSvg(ev.track);
-      const trackHref = slug ? `${base}/tracks/${slug}` : null;
-      return { ...ev, trackHref };
-    }),
-  })),
-}));
-
 ---
 <BaseLayout
   title={`${season} Motorsport Calendar — F1, MotoGP, WEC & 23 More | DORD`}
@@ -252,59 +244,26 @@ const enrichedCalendar = (calendarData as any[]).map((month: any) => ({
           Add to calendar<span class="fb-long"> app</span>
         </button>
       </div>
-      <details id="past-events-container" class="past-events-accordion cal-v2">
+      <details
+        id="past-events-container"
+        class="past-events-accordion cal-v2"
+        data-src={past.length ? `${base}/home-past` : undefined}
+        data-months={past.length}
+      >
         <summary id="past-events-summary">View Past Events</summary>
+        {/* Without JavaScript, or if the months don't load; main.js removes it. */}
+        {past.length > 0 && (
+          <p class="past-fallback">
+            {pastYears.map(y => <a class="season-link" href={`${base}/events/${y}`}>All {y} events →</a>)}
+          </p>
+        )}
       </details>
     </div>
 
     <div id="calendar-container" class="cal-v2" data-season={season}>
-      {enrichedCalendar.map((month: any, idx: number) => (
+      {shown.map((month, idx) => (
         <>
-          <div class="month-header" role="heading" aria-level="2" data-year={monthYear(month)}>{month.month}{monthYear(month) !== season ? ` ${monthYear(month)}` : ''}</div>
-          <div class="cal-grid" data-year={monthYear(month)}>
-            {month.weeks.map((week: any) => {
-              const weekYear = monthYear(month);
-              const weekNum = week.label.match(/WEEK (\d+)/)?.[1];
-              // Ids are link targets (search, newsletter, shared links): later seasons are prefixed.
-              const baseId = weekNum ? weekAnchor(weekYear, weekNum) : undefined;
-              // The first card keeps "week-09" (what search and the newsletter link to);
-              // the second card of a split week gets "week-09-b". check-data allows no third.
-              const cardId = baseId && usedCardIds.has(baseId) ? `${baseId}-b` : baseId;
-              if (cardId) usedCardIds.add(cardId);
-              return (
-              <div class="card wk-card" id={cardId}>
-                <div class="wk-head">
-                  <div class="c-head">
-                    {cardId
-                      ? <a class="week-anchor" href={`#${cardId}`} aria-label={`Link to ${week.label}`}><span class="wk-num">{week.label.split(' • ')[0]}</span><span class="wk-sep"> • </span><span class="wk-dates">{week.label.split(' • ')[1]}</span></a>
-                      : week.label}
-                  </div>
-                </div>
-                <div class="c-body">
-                  {week.events.map((ev: any) => (
-                    <EventRow
-                      series={ev.series}
-                      tag={ev.tag}
-                      title={ev.title}
-                      time={ev.time}
-                      track={ev.track}
-                      date={ev.date}
-                      weekLabel={week.label}
-                      year={weekYear}
-                      sprint={ev.sprint}
-                      classes={ev.classes}
-                      sessions={ev.sessions}
-                      sub={ev.sub}
-                      races={ev.races}
-                      results={ev.results}
-                      trackHref={ev.trackHref}
-                    />
-                  ))}
-                </div>
-              </div>
-              );
-            })}
-          </div>
+          <CalendarMonth month={month} />
           {idx === newsletterAfterIdx && (
             <>
               <NewsletterBanner />

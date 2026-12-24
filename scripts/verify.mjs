@@ -135,6 +135,16 @@ async function useHome(page, where) {
     await toggle.click();
     if ((await toggle.getAttribute('aria-expanded')) === before) throw new Error('did not open');
   });
+  await step('past events', async () => {
+    const box = page.locator('#past-events-container');
+    if (await box.isHidden()) return; // nothing is over yet
+    await box.locator('summary').click();
+    // These rows come from /home-past: wait for them, then open one.
+    const toggle = box.locator('.ev-toggle').first();
+    await toggle.click({ timeout: 5000 });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') throw new Error('a past event did not open');
+    await box.locator('summary').click();
+  });
   await step('search', async () => {
     await page.keyboard.press('/');
     await page.keyboard.type('monza', { delay: 20 });

@@ -11,6 +11,7 @@ Everything in `scripts/` is reachable through `npm run`, except the shared helpe
 |---|---|
 | `npm run check` | Data integrity, `docs/track-map-status.md` up to date, design-token checks, generated season files up to date, no season year typed into a template — run before every commit |
 | `npm run verify` | Open the built site in a browser: phone and desktop, dark and light, search, theme switch and event panels (`-- /watch` for given pages, `-- --all` for every page, `-- --live` for dord.racing). Needs a build and Playwright |
+| `npm run check:size` | The home page HTML is under 60 KB gzipped. Runs by itself after every `npm run build` |
 | `npm run check:tokens` | Just the token check: no colour/font/size/radius literals in site CSS |
 | `npm run check:support` | Just the support-series catalog + session status/source check |
 | `npm run gen:map-status` | Regenerate `docs/track-map-status.md` from the SVGs on disk, `tracks.json` and `calendar.json` |

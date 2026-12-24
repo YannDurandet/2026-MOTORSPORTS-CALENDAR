@@ -44,7 +44,6 @@ const mapImgClass = track?.endsWith('-wrc.svg') ? 'is-flag' : undefined;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const seriesHref = `${base}/series/${series}`;
 const eventPath = findEvent(year, series, title, weekLabel)?.path;
-const panelId = `evp-${`${year}-${weekLabel.match(/WEEK (\d+)/)?.[1] ?? ''}-${series}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 // ── Time chip ────────────────────────────────────────────────────────────────
 // Weekday comes from the event's date (Paris, the source timezone); the clock
@@ -83,14 +82,8 @@ const finished = !!results?.length;
   data-tbc={/\bTBC\b/.test(plain) ? 'true' : undefined}
 >
   <div class="ev-head">
-    <button
-      class="ev-toggle"
-      aria-expanded="false"
-      aria-controls={panelId}
-      aria-label={`${tag} ${title} — show details`}
-    >
-      <svg class="ev-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
+    {/* main.js gives it its name and aria-controls; the chevron is CSS. */}
+    <button class="ev-toggle" aria-expanded="false"></button>
     <a href={seriesHref} class={`tag t-${series}`}>{tag}</a>
     <span class="title">{title}</span>
     {sprint && <span class="class-tag">SPRINT</span>}
@@ -100,7 +93,7 @@ const finished = !!results?.length;
     </span>
   </div>
 
-  <div class="ev-panel" id={panelId} hidden="until-found">
+  <div class="ev-panel" hidden="until-found">
     <div class="ev-panel-body">
       <div class:list={['ev-panel-main', { 'has-many-sessions': manySessions }]}>
         {classes && classes.length > 0 && (

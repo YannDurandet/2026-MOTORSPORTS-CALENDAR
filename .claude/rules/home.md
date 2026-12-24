@@ -1,6 +1,8 @@
 ---
 paths:
-  - "src/pages/index.astro"
+  - "src/pages/{index,home-past}.astro"
+  - "src/components/CalendarMonth.astro"
+  - "src/lib/homeCalendar.ts"
   - "src/components/{EventRow,NextBigThing,Banner,Footer}.astro"
   - "src/client/{main,calendarDates,loopVideo}.js"
   - "src/styles/calendar.css"
@@ -9,7 +11,13 @@ paths:
 ---
 
 ## Home calendar (Week Card / Event Row)
-`src/components/EventRow.astro` + `src/styles/calendar.css` implement the Figma **Event Row** and **Week Card** components. Styles are scoped to `.cal-v2` (the calendar container) so shared `.card` / `.event` / `.tag` rules on other pages are unaffected. The calendar follows `DEFAULT_CALENDAR_YEAR`, not the visitor's clock: `index.astro` writes it as `data-season` on `#calendar-container`, and `main.js` files every earlier month under "View Past Events" and puts any later season behind the preview toggle (rules in `src/client/calendarDates.js`, tested by `npm run test:dates`). The "Not yet available for {season}" note above the filters is built by `seriesMissingSeason()` from the data (series that raced before the season and have no round in it): never edit it by hand. `main.js` depends on these hooks — keep them: `.card`, `.c-head` (text must end with the week's date range, it is parsed), `.event[data-series]` (filters), `.meta-time > .hl` (timezone conversion, including the time chip), `.ev-toggle` / `.ev-panel` (expand), `data-ts` (live state). The page does not auto-scroll to the current week on load (the Next Big Thing banner is meant to be seen first); only a `#week-…` hash scrolls.
+`src/components/EventRow.astro` + `src/styles/calendar.css` implement the Figma **Event Row** and **Week Card** components. Styles are scoped to `.cal-v2` (the calendar container) so shared `.card` / `.event` / `.tag` rules on other pages are unaffected. The calendar follows `DEFAULT_CALENDAR_YEAR`, not the visitor's clock: `index.astro` writes it as `data-season` on `#calendar-container`, and `main.js` files every earlier month under "View Past Events" and puts any later season behind the preview toggle (rules in `src/client/calendarDates.js`, tested by `npm run test:dates`). The "Not yet available for {season}" note above the filters is built by `seriesMissingSeason()` from the data (series that raced before the season and have no round in it): never edit it by hand. `main.js` depends on these hooks — keep them: `.card`, `.c-head` (text must end with the week's date range, it is parsed), `.event[data-series]` (filters), `.meta-time > .hl` (timezone conversion, including the time chip), `.ev-toggle` / `.ev-panel` (expand; main.js gives the toggle its `aria-label`, `aria-controls` and the panel its id), `data-ts` (live state). The page does not auto-scroll to the current week on load (the Next Big Thing banner is meant to be seen first); only a `#week-…` hash scrolls.
+
+### HTML budget: 60 KB gzipped
+`npm run build` fails when `index.html` is bigger (`scripts/check-home-size.mjs`). Two things keep it under:
+
+- **Past months are not in the page.** `homeCalendar()` (`src/lib/homeCalendar.ts`) splits the calendar at build time: months wholly behind the build's clock are rendered to `/home-past` (`src/pages/home-past.astro`, a fragment), which `main.js` fetches once the page has loaded and puts under "View Past Events". Both pages render a month with `CalendarMonth.astro`. Anything that walks the calendar at start-up must also run on the fetched months (`loadPastMonths()`).
+- **No repeated markup on event rows** that CSS or `main.js` can provide: a row is there ~550 times.
 
 ## The Next Big Thing banner (home)
 `src/components/NextBigThing.astro`, the home page's header banner: while an event is near it replaces the DORD banner (`Banner.astro`, passed in as its `fallback` slot, which shows otherwise) and carries the DORD logo top-left. It shows the biggest event starting in the next 28 days, picked at build time (daily rebuild) from `data/nextBigThing.json`: `{ event: "{year}/{slug}", image, why, title? }`, one entry per big event. Date, venue, start time, map and flag come from the event in `calendar.json`, so nothing here changes when a time is published.

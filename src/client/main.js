@@ -335,17 +335,19 @@ function isSeriesVisible(seriesKey) {
     return true;
 }
 
-function applyFilters() {
-    const events = document.querySelectorAll('.event[data-series]');
-    for (const ev of events) {
+function filterRows(root) {
+    for (const ev of root.querySelectorAll('.event[data-series]')) {
         ev.style.display = isSeriesVisible(ev.dataset.series) ? '' : 'none';
     }
-    const cards = document.querySelectorAll('.card');
-    for (const card of cards) {
+    for (const card of root.querySelectorAll('.card')) {
         const visibleEvents = card.querySelectorAll('.event[data-series]');
         const allHidden = Array.from(visibleEvents).every(ev => ev.style.display === 'none');
         card.style.display = allHidden ? 'none' : '';
     }
+}
+
+function applyFilters() {
+    filterRows(document);
     const calContainer = document.getElementById('calendar-container');
     const emptyState = document.getElementById('empty-state');
     if (calContainer && emptyState) {
@@ -371,6 +373,10 @@ function revealHashTarget() {
     if (!hash) return false;
 
     const el = document.getElementById(hash);
+    // A week of a past month may not be on the page yet.
+    if (!el && /week-\d/.test(hash)) {
+        loadPastMonths().then(() => { if (document.getElementById(hash)) revealHashTarget(); });
+    }
     if (!el || !el.classList.contains('card')) return false;
 
     const behavior = document.visibilityState === 'hidden'
@@ -390,6 +396,9 @@ function revealHashTarget() {
     // A card hidden by filters (display:none) simply doesn't scroll
     requestAnimationFrame(() => {
         el.scrollIntoView({ behavior, block: 'start' });
+        // Week cards are laid out only as they near the screen: aim again once
+        // the ones around the target have their real heights.
+        requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ behavior, block: 'start' })));
     });
 
     return true;
@@ -430,12 +439,54 @@ function dimPastEvents() {
         if (end && isPastWeek(end, now)) card.classList.add('past');
     }
 
+    // Months the build left out of the page (loadPastMonths) count too.
+    pastMonthCount += Number(pastContainer.dataset.months) || 0;
+
     if (pastMonthCount > 0 && pastSummary) {
         pastSummary.textContent = `View Past Events (${pastMonthCount} Month${pastMonthCount > 1 ? 's' : ''})`;
         // Note: <details>/<summary> manage open/closed state natively — no aria-expanded needed
     } else {
         pastContainer.hidden = true;
     }
+}
+
+// The months already over when the site was built are not in the page: they are
+// fetched from /home-past once it has loaded (or sooner, if "View Past Events"
+// is opened or a link points at one of their weeks).
+let pastMonths;
+function loadPastMonths() {
+    const box = document.getElementById('past-events-container');
+    if (!box?.dataset.src) return Promise.resolve();
+    pastMonths ??= fetch(box.dataset.src)
+        .then(res => {
+            if (!res.ok) throw new Error(`${res.status} on ${box.dataset.src}`);
+            return res.text();
+        })
+        .then(html => {
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            const months = template.content;
+            convertPreRenderedTimes(months);
+            wireEventRows(months.querySelectorAll('.ev-row'));
+            filterRows(months);
+            box.querySelector('.past-fallback')?.remove();
+            box.querySelector('summary').after(months); // older than anything moved in here
+        })
+        .catch(err => {
+            pastMonths = undefined; // the next open tries again
+            console.error('Failed to load past events', err);
+        });
+    return pastMonths;
+}
+
+function setupPastMonths() {
+    const box = document.getElementById('past-events-container');
+    if (!box?.dataset.src) return;
+    box.addEventListener('toggle', () => { if (box.open) loadPastMonths(); });
+    const whenIdle = window.requestIdleCallback ?? (fn => setTimeout(fn, 200));
+    const load = () => whenIdle(loadPastMonths, { timeout: 2000 });
+    if (document.readyState === 'complete') load();
+    else window.addEventListener('load', load);
 }
 
 // =============================================
@@ -643,10 +694,10 @@ document.addEventListener('visibilitychange', () => {
 // =============================================
 // TIMEZONE CONVERSION ON PRE-RENDERED HTML
 // =============================================
-function convertPreRenderedTimes() {
+function convertPreRenderedTimes(root) {
     if (!NEEDS_TZ_CONVERSION) return;
     // Find all meta-time spans and convert their hl times
-    document.querySelectorAll('.card').forEach(card => {
+    root.querySelectorAll('.card').forEach(card => {
         const headEl = card.querySelector('.c-head');
         if (!headEl) return;
         const weekLabel = headEl.textContent;
@@ -694,10 +745,19 @@ function focusRow(row) {
     setRowOpen(row, true);
 }
 
-function initEventRows() {
-    const rows = document.querySelectorAll('.cal-v2 .ev-row');
+// Ids and accessible names the toggle needs, added here so ~550 rows don't
+// carry them in the HTML.
+let panelCount = 0;
+function wireEventRows(rows) {
     for (const row of rows) {
         const btn = row.querySelector('.ev-toggle');
+        const panel = row.querySelector('.ev-panel');
+        if (btn && panel) {
+            panel.id = `evp-${++panelCount}`;
+            btn.setAttribute('aria-controls', panel.id);
+            const text = sel => row.querySelector(sel)?.textContent.trim() ?? '';
+            btn.setAttribute('aria-label', `${text('.ev-head .tag')} ${text('.title')} — show details`);
+        }
         btn?.addEventListener('click', () => {
             if (row.classList.contains('is-open')) setRowOpen(row, false);
             else focusRow(row);
@@ -708,6 +768,11 @@ function initEventRows() {
             btn?.click();
         });
     }
+}
+
+function initEventRows() {
+    const rows = document.querySelectorAll('.cal-v2 .ev-row');
+    wireEventRows(rows);
 
     // Live flag + focus the next race that hasn't finished yet.
     const now = Date.now();
@@ -775,7 +840,7 @@ function setSeriesData(data) {
     }
 
     // Convert times for non-Paris timezones
-    convertPreRenderedTimes();
+    convertPreRenderedTimes(document);
 
     // Initialize interactive features
     initFilters();
@@ -783,6 +848,7 @@ function setSeriesData(data) {
     dimPastEvents();
     setupPreviewToggle();
     initEventRows();
+    setupPastMonths();
     setupIcalModal();
 
     // Update timezone notice

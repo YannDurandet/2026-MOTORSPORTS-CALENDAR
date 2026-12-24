@@ -1,0 +1,15 @@
+---
+/**
+ * The home calendar's past months, as a fragment main.js puts under "View Past
+ * Events" after the page has loaded. Not a page: no <html>, kept out of the
+ * sitemap and search engines (public/_headers). Its styles come with the home
+ * page, which imports the same components.
+ */
+import CalendarMonth from '../components/CalendarMonth.astro';
+import { homeCalendar } from '../lib/homeCalendar';
+
+export const partial = true;
+
+const { past } = homeCalendar();
+---
+{past.map(month => <CalendarMonth month={month} />)}
