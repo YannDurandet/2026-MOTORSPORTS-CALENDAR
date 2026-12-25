@@ -110,7 +110,7 @@ if (current) {
   <section class="banner-container nbt theme-dark" aria-labelledby="nbt-title">
     <picture>
       <source media="(min-width: 768px)" srcset={`${base}/assets/next-big-thing/${view.image}--large.webp`} width="1800" height="450">
-      <img src={`${base}/assets/next-big-thing/${view.image}--mobile.webp`} alt="" class="nbt-bg" width="900" height="450" loading="eager" decoding="async">
+      <img src={`${base}/assets/next-big-thing/${view.image}--mobile.webp`} alt="" class="nbt-bg" width="900" height="450" loading="eager" fetchpriority="high" decoding="async">
     </picture>
     <div class="nbt-scrim" aria-hidden="true"></div>
     <a href={`${base}/`} class="nbt-brand" aria-label="DORD — The Department of Racing Drivers, home">
@@ -262,7 +262,8 @@ if (current) {
     font-weight: 700;
     color: var(--text-heading);
   }
-  .nbt-countdown:empty { display: none; }
+  /* Holds its line until the script fills it: no shift under the text. */
+  .nbt-countdown:empty::before { content: '\00a0'; }
 
   .nbt-art {
     position: absolute;
