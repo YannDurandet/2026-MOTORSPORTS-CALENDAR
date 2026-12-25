@@ -7333,7 +7333,7 @@
       "tag": "MOTOGP",
       "title": "Qatar Grand Prix (Lusail)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">14:00</span> • RACE: <span class=\"hl\">13:00</span>",
+      "time": "SPRINT: <span class=\"hl\">18:00</span> • RACE: <span class=\"hl\">18:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -7348,16 +7348,16 @@
        {
         "day": "SAT",
         "label": "Sprint",
-        "time": "14:00"
+        "time": "18:00"
        },
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "13:00"
+        "time": "18:00"
        }
       ],
       "track": "lusail.svg",
-      "date": "2027-03-14T13:00:00+01:00",
+      "date": "2027-03-14T18:00:00+01:00",
       "shortName": "QATAR (LUSAIL)",
       "start": "2027-03-12",
       "end": "2027-03-14"
@@ -7908,7 +7908,7 @@
       "tag": "MOTOGP",
       "title": "Americas Grand Prix",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">22:00</span>",
+      "time": "SPRINT: <span class=\"hl\">23:00</span> • RACE: <span class=\"hl\">21:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -7928,11 +7928,11 @@
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "22:00"
+        "time": "21:00"
        }
       ],
       "track": "cota-f1.svg",
-      "date": "2027-04-25T22:00:00+02:00",
+      "date": "2027-04-25T21:00:00+02:00",
       "shortName": "AMERICAS (COTA)",
       "start": "2027-04-23",
       "end": "2027-04-25"
@@ -8839,7 +8839,7 @@
       "tag": "MOTOGP",
       "title": "Dutch TT (Assen)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">16:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -8859,11 +8859,11 @@
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "15:00"
+        "time": "16:00"
        }
       ],
       "track": "assen.svg",
-      "date": "2027-06-27T15:00:00+02:00",
+      "date": "2027-06-27T16:00:00+02:00",
       "shortName": "NETHERLANDS (ASSEN)",
       "start": "2027-06-25",
       "end": "2027-06-27"
@@ -9076,7 +9076,7 @@
       "tag": "MOTOGP",
       "title": "German Grand Prix (Sachsenring)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -9091,16 +9091,16 @@
        {
         "day": "SAT",
         "label": "Sprint",
-        "time": "16:00"
+        "time": "15:00"
        },
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "15:00"
+        "time": "14:00"
        }
       ],
       "track": "sachsenring.svg",
-      "date": "2027-07-11T15:00:00+02:00",
+      "date": "2027-07-11T14:00:00+02:00",
       "shortName": "GERMANY",
       "start": "2027-07-09",
       "end": "2027-07-11"
@@ -9210,7 +9210,7 @@
       "tag": "MOTOGP",
       "title": "Czech Grand Prix (Brno)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">16:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -9230,11 +9230,11 @@
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "15:00"
+        "time": "16:00"
        }
       ],
       "track": "brno.svg",
-      "date": "2027-07-18T15:00:00+02:00",
+      "date": "2027-07-18T16:00:00+02:00",
       "shortName": "CZECH REPUBLIC",
       "start": "2027-07-16",
       "end": "2027-07-18"
@@ -9937,7 +9937,7 @@
       "tag": "MOTOGP",
       "title": "San Marino Grand Prix (Misano)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">16:00</span> • RACE: <span class=\"hl\">15:00</span>",
+      "time": "SPRINT: <span class=\"hl\">15:00</span> • RACE: <span class=\"hl\">14:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -9952,16 +9952,16 @@
        {
         "day": "SAT",
         "label": "Sprint",
-        "time": "16:00"
+        "time": "15:00"
        },
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "15:00"
+        "time": "14:00"
        }
       ],
       "track": "misano.svg",
-      "date": "2027-09-12T15:00:00+02:00",
+      "date": "2027-09-12T14:00:00+02:00",
       "shortName": "SAN MARINO (MISANO)",
       "start": "2027-09-10",
       "end": "2027-09-12"
@@ -10419,7 +10419,7 @@
       "tag": "MOTOGP",
       "title": "Japanese Grand Prix (Motegi)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">09:00</span> • RACE: <span class=\"hl\">08:00</span>",
+      "time": "SPRINT: <span class=\"hl\">08:00</span> • RACE: <span class=\"hl\">07:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -10434,16 +10434,16 @@
        {
         "day": "SAT",
         "label": "Sprint",
-        "time": "09:00"
+        "time": "08:00"
        },
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "08:00"
+        "time": "07:00"
        }
       ],
       "track": "motegi.svg",
-      "date": "2027-10-17T08:00:00+02:00",
+      "date": "2027-10-17T07:00:00+02:00",
       "shortName": "JAPAN (MOTEGI)",
       "start": "2027-10-15",
       "end": "2027-10-17"
@@ -10755,7 +10755,7 @@
       "tag": "MOTOGP",
       "title": "Australian Grand Prix (Adelaide)",
       "sprint": true,
-      "time": "SPRINT: <span class=\"hl\">06:30</span> • RACE: <span class=\"hl\">05:30</span>",
+      "time": "SPRINT: <span class=\"hl\">08:00</span> • RACE: <span class=\"hl\">07:00</span>",
       "sessions": [
        {
         "day": "FRI",
@@ -10770,16 +10770,16 @@
        {
         "day": "SAT",
         "label": "Sprint",
-        "time": "06:30"
+        "time": "08:00"
        },
        {
         "day": "SUN",
         "label": "RACE",
-        "time": "05:30"
+        "time": "07:00"
        }
       ],
       "track": "adelaide.svg",
-      "date": "2027-11-14T05:30:00+01:00",
+      "date": "2027-11-14T07:00:00+01:00",
       "shortName": "AUSTRALIA (ADELAIDE)",
       "start": "2027-11-12",
       "end": "2027-11-14"
