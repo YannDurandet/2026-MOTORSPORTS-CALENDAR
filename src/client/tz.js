@@ -35,19 +35,26 @@ function parseWeekDate(weekLabel, year) {
     return new Date(year, mo, day);
 }
 
+// Building a formatter is the slow part of a conversion, and the home page
+// converts thousands of times: build each one once, on first use.
+const formatters = {};
+const fmt = (key, locale, options) => (formatters[key] ??= new Intl.DateTimeFormat(locale, options));
+// A date and clock time that `new Date()` can read back.
+const WALL_CLOCK = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' };
+
 export function convertHHMM(hhmm, refDate) {
     const [h, mm] = hhmm.split(':').map(Number);
     const fakeUtc = new Date(Date.UTC(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), h, mm, 0));
-    const utcParsed = new Date(fakeUtc.toLocaleString('en-US', { timeZone: 'UTC' }));
-    const srcParsed = new Date(fakeUtc.toLocaleString('en-US', { timeZone: SOURCE_TIMEZONE }));
+    const utcParsed = new Date(fmt('utc', 'en-US', { ...WALL_CLOCK, timeZone: 'UTC' }).format(fakeUtc));
+    const srcParsed = new Date(fmt('src', 'en-US', { ...WALL_CLOCK, timeZone: SOURCE_TIMEZONE }).format(fakeUtc));
     const realUtc = new Date(fakeUtc.getTime() + (utcParsed - srcParsed));
 
-    const converted = realUtc.toLocaleTimeString('en-GB', {
+    const converted = fmt('time', 'en-GB', {
         timeZone: USER_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false
-    });
+    }).format(realUtc);
 
     const srcDay = refDate.getDate();
-    const tgtDay = parseInt(new Intl.DateTimeFormat('en-GB', {
+    const tgtDay = parseInt(fmt('day', 'en-GB', {
         timeZone: USER_TIMEZONE, day: 'numeric'
     }).format(realUtc));
 
@@ -63,7 +70,7 @@ export function convertHHMM(hhmm, refDate) {
 
 /** The Paris calendar day of an ISO timestamp, as a local Date at midnight. */
 export function parisDay(iso) {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    const p = Object.fromEntries(fmt('parisDay', 'en-CA', {
         timeZone: SOURCE_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
     return new Date(Number(p.year), Number(p.month) - 1, Number(p.day));
