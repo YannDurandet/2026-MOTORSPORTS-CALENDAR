@@ -329,6 +329,12 @@ check('event-display-fields', allEvents, ({ ev, week }) => {
       return `${id} "classes" must be a non-empty array of non-empty strings`;
     }
   }
+  if (ev.lineup !== undefined) {
+    const ok = Array.isArray(ev.lineup) && ev.lineup.length && ev.lineup.every(t =>
+      t.team && Array.isArray(t.drivers) && t.drivers.length &&
+      t.drivers.every(d => d.name && /^[A-Z]{2}$/.test(d.country)));
+    if (!ok) return `${id} "lineup" must be [{ team, drivers: [{ name, country: "NZ" }] }]`;
+  }
   for (const s of ev.sub ?? []) {
     if (s.time !== undefined && !HHMM_RE.test(s.time)) return `${id} sub "${s.label}" time "${s.time}" is not HH:MM`;
     if (s.day !== undefined && !DAYS.includes(s.day)) return `${id} sub "${s.label}" day "${s.day}" is not MON–SUN`;

@@ -41,6 +41,7 @@ export type RaceResult = {
 /** `round`, `day` and `time` (Paris) are set once the support race's timetable is published. */
 export type SupportRace = { badge: string; label: string; detail: string; round?: string; day?: string; time?: string };
 export type RaceLeg = { label: string; time: string };
+export type LineupTeam = { team: string; drivers: { name: string; country: string }[] };
 
 export type CalendarEvent = {
   year: number;
@@ -65,6 +66,8 @@ export type CalendarEvent = {
   results?: RaceResult[];
   support?: SupportRace[];
   legs?: RaceLeg[];
+  /** Who is racing, for an event with no series entry list. */
+  lineup?: LineupTeam[];
   hasSprint: boolean;
   /** First and last day of this event's own weekend (ISO dates), when known.
    *  The week label spans every event in the week, so it can start a day early. */
@@ -121,6 +124,7 @@ export const ALL_EVENTS: CalendarEvent[] = pages.map(({ year, weekLabel, ev }, i
   results: ev.results,
   support: ev.sub,
   legs: ev.races,
+  lineup: ev.lineup,
   hasSprint: ev.sprint === true,
   start: ev.start,
   end: ev.end,
