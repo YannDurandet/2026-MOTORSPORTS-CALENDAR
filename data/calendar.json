@@ -6971,7 +6971,17 @@
       "date": "2027-01-09T07:00:00+01:00",
       "shortName": "WELLINGTON",
       "start": "2027-01-09",
-      "end": "2027-01-10"
+      "end": "2027-01-10",
+      "lineup": [
+       { "team": "Team Germany", "drivers": [{ "name": "Sebastian Vettel", "country": "DE" }, { "name": "Maro Engel", "country": "DE" }] },
+       { "team": "Team GB", "drivers": [{ "name": "David Coulthard", "country": "GB" }, { "name": "Alisha Palmowski", "country": "GB" }] },
+       { "team": "Team USA", "drivers": [{ "name": "Travis Pastrana", "country": "US" }, { "name": "Carson Hocevar", "country": "US" }] },
+       { "team": "Australia Gold", "drivers": [{ "name": "Chaz Mostert", "country": "AU" }, { "name": "Jack Doohan", "country": "AU" }] },
+       { "team": "Australia Green", "drivers": [{ "name": "Will Brown", "country": "AU" }, { "name": "Brodie Kostecki", "country": "AU" }] },
+       { "team": "New Zealand White", "drivers": [{ "name": "Liam Lawson", "country": "NZ" }, { "name": "Ryan Wood", "country": "NZ" }] },
+       { "team": "New Zealand Black", "drivers": [{ "name": "Hayden Paddon", "country": "NZ" }, { "name": "\"Mad Mike\" Whiddett", "country": "NZ" }] },
+       { "team": "FINZAC All Stars", "drivers": [{ "name": "Valtteri Bottas", "country": "FI" }, { "name": "Brendon Hartley", "country": "NZ" }] }
+      ]
      },
      {
       "series": "oneoff",

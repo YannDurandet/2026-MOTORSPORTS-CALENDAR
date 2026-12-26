@@ -430,6 +430,26 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
           )}
         </section>
 
+        {ev.lineup?.length && (
+          <section class="ev-block" aria-labelledby="ev-lineup-h">
+            <h2 class="section-label" id="ev-lineup-h">DRIVER LINE-UP</h2>
+            <table class="ev-stakes-table">
+              <tbody>
+                {ev.lineup.map(t => (
+                  <tr>
+                    <th scope="row">{t.team}</th>
+                    <td>
+                      {t.drivers.map(d => (
+                        <div><span class="ev-stakes-flag" aria-hidden="true">{countryFlag(d.country)}</span> {d.name}</div>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
         {stakes && (
           <section class="ev-block" aria-labelledby="ev-stakes-h">
             <h2 class="section-label" id="ev-stakes-h">CHAMPIONSHIP STAKES · {stakes.tableLabel.toUpperCase()}</h2>
