@@ -18,6 +18,7 @@ import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from '.
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
+import { proudWalls, PROUD } from './public/js/walls.js';
 
 const DT = 1 / 120;
 
@@ -995,6 +996,22 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     for (const { kind } of JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))).landmarks ?? []) {
       assert.ok(drawings.has(kind), `${key}: nothing draws a ${kind}`);
     }
+  }
+}
+
+// Walls that lie on one another and face the same way are pulled apart; party walls are left alone
+{
+  const block = [0, 20, [0, 0, 10, 0, 10, 10, 0, 10]]; // [base, height, outline]
+  const tower = [0, 40, [0, 0, 6, 0, 6, 6, 0, 6]]; // two of its sides run along the block's
+  const next = [0, 20, [10, 0, 20, 0, 20, 10, 10, 10]]; // shares a party wall, facing it
+  const above = [20, 10, [0, 0, 10, 0, 10, 10, 0, 10]]; // a storey on top of the block, not in front of it
+  assert.deepEqual(proudWalls([block, tower, next]), [0, PROUD, 0]);
+  assert.deepEqual(proudWalls([block, above]), [0, 0]);
+  for (const key of onMenu()) {
+    const { data } = TRACKS[key];
+    if (!data) continue;
+    const walls = proudWalls(JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))).buildings ?? []);
+    assert.ok(walls.every((by) => by <= PROUD * 4), `${key}: a wall stands ${Math.max(...walls)} m proud`);
   }
 }
 

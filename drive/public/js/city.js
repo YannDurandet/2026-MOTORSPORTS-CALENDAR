@@ -12,6 +12,7 @@ import { SANFRANCISCO_LANDMARKS } from './sanfrancisco.js';
 import { LISBON_LANDMARKS } from './lisbon.js';
 import { TOKYO_LANDMARKS } from './tokyo.js';
 import { RING_LANDMARKS } from './ring.js';
+import { proudWalls } from './walls.js';
 
 // Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
 export function grassTexture({ painters, canvasTexture }) {
@@ -367,13 +368,14 @@ export function streetScenery(kit, data) {
   const roofs = new Map(data.mansards); // building -> the flat top its roof slopes in to
   const arcades = new Set(data.arcades);
   const wooden = new Set(data.victorian); // San Francisco's houses
+  const proud = proudWalls(data.buildings);
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
     const [seed, look] = data.haussmann ? [base, HAUSSMANN]
       : data.lisbon ? [base, arcades.has(i) ? ARCADE : PAINTED + ((i * 7) % 6) / 10]
         : [rnd(), wooden.has(i) ? VICTORIAN : timber.has(i) ? TIMBER : MODERN];
-    batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3);
+    batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3, proud[i]);
     if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + (data.lisbon ? 2.4 : 3.2), data.lisbon ? TILED : MANSARD);
   });
   for (const spot of data.landmarks ?? []) LANDMARKS[spot.kind]?.(kit, spot, square(spot.x, spot.z), rnd);
@@ -649,15 +651,18 @@ function rangitoto({ add, painters }) {
 function solids() {
   const pos = [], normal = [], seed = [], style = [];
   const push = (points, n, id, look) => {
+    // the shader picks windows by fract(seed * 91) and the like: keep the seed clear of where
+    // that rounds either way from one pixel to the next, or the whole wall turns to static
+    const kept = (Math.floor(id * 4096) + 0.5) / 4096;
     for (const p of points) {
       pos.push(...p);
       normal.push(...n);
-      seed.push(id);
+      seed.push(kept);
       style.push(look);
     }
   };
   // an outline [x, z, x, z, ...] raised from y0 to y1; holes are courtyards
-  const extrude = (ring, holes, y0, y1, id, look = MODERN, sink = 3) => {
+  const extrude = (ring, holes, y0, y1, id, look = MODERN, sink = 3, proud = 0) => {
     const rings = [ring, ...holes].map((flat) => {
       const points = [];
       for (let i = 0; i < flat.length; i += 2) points.push(new THREE.Vector2(flat[i], flat[i + 1]));
@@ -672,7 +677,9 @@ function solids() {
         if (!l) return;
         const n = [(dz / l) * out, 0, (-dx / l) * out];
         const low = y0 - sink; // sunk, so a slope never shows under a wall
-        push([[a.x, low, a.y], [b.x, low, b.y], [b.x, y1, b.y], [a.x, low, a.y], [b.x, y1, b.y], [a.x, y1, a.y]], n, id, look);
+        const ox = n[0] * proud, oz = n[2] * proud; // clear of another wall in the same place (walls.js)
+        const ax = a.x + ox, az = a.y + oz, bx = b.x + ox, bz = b.y + oz;
+        push([[ax, low, az], [bx, low, bz], [bx, y1, bz], [ax, low, az], [bx, y1, bz], [ax, y1, az]], n, id, look);
       });
     });
     const [outline, ...courts] = rings;
@@ -912,7 +919,7 @@ function facade({ scene, painters }) {
         } else if (vStyle > 7.5) {
           sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
           c = tiled();
-        } else if (vStyle > 6.5) {
+        } else if (vStyle > 6.75) { // not 6.5: that is the last of Lisbon's six paints
           c = abs(n.y) < .5 ? arcade(n) : tile;
         } else if (vStyle > 5.5) {
           c = abs(n.y) < .5 ? painted(n) : tile;

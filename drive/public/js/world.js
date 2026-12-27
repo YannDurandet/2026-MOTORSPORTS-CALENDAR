@@ -519,13 +519,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     for (let s = from + 3; s < to - 5; s += 6) {
       for (const side of [-1, 1]) band(lamps, [side * 2.3, CEILING - 0.03], [side * 2.75, CEILING - 0.03], { from: s, to: s + 2.6, step: 2.6 });
     }
-    band(dusk, ...over(0.004), { from, to: from + 7, step: 3.5 });
-    band(dark, ...over(0.004), { from: from + 7, to: to - 7, step: 4 });
-    band(dusk, ...over(0.004), { from: to - 7, to, step: 3.5 });
+    band(dusk, ...over(0.004), { from, to: from + 7, step: 1.75 });
+    band(dark, ...over(0.004), { from: from + 7, to: to - 7 });
+    band(dusk, ...over(0.004), { from: to - 7, to, step: 1.75 });
     meshes(roof, flat('ceiling'));
     meshes(lamps, flat('lamp'));
     for (const [part, opacity] of [[dusk, 0.24], [dark, 0.46]]) {
-      meshes(part, new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity, depthWrite: false }));
+      // offset, or the road's own slight twists would poke through it in patches
+      meshes(part, new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     }
 
     // the portals: a frame round the hole, and the tunnel's name over the way in
