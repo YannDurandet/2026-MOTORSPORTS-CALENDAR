@@ -350,10 +350,10 @@ export function ring() {
   const landmarks = [
     { kind: 'crossover', x: 0, z: 0, noPiers: 34 },
     { kind: 'pits', side: -1, ...stretch(line - 110, line + 170) },
-    { kind: 'stand', side: 1, gap: 6, tiers: 14, ...stretch(line - 130, line + 190) },
-    { kind: 'stand', side: 1, gap: 6, tiers: 10, ...stretch(kauri.from - 70, kauri.to) },
-    { kind: 'stand', side: -1, gap: 5, tiers: 12, ...stretch(bowlA.to - 40, bowlB.from + 60) },
-    { kind: 'stand', side: 1, gap: 5, tiers: 8, ...stretch(pohuA.from - 60, pohuD.to + 10) },
+    { kind: 'grandstand', side: 1, gap: 6, tiers: 14, ...stretch(line - 130, line + 190) },
+    { kind: 'grandstand', side: 1, gap: 6, tiers: 10, ...stretch(kauri.from - 70, kauri.to) },
+    { kind: 'grandstand', side: -1, gap: 5, tiers: 12, ...stretch(bowlA.to - 40, bowlB.from + 60) },
+    { kind: 'grandstand', side: 1, gap: 5, tiers: 8, ...stretch(pohuA.from - 60, pohuD.to + 10) },
     { kind: 'arch', s: round(tuiA.from - 50, 1) },
   ];
   // keep the trees off the stands and the paddock

@@ -252,4 +252,5 @@ function arch(kit, { s }) {
   }
 }
 
-export const RING_LANDMARKS = { stand, pits, arch };
+// Kinds are shared by every track (city.js merges them), so each needs a name of its own.
+export const RING_LANDMARKS = { grandstand: stand, pits, arch };

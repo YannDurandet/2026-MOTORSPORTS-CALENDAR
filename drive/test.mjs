@@ -975,4 +975,27 @@ for (const key of onMenu()) {
 const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));
 assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node drive/tools/outlines.mjs');
 
+// Every landmark a track asks for has a drawing, and only one: city.js merges each place's own by
+// name, so a second `stand` would take over the first and leave its tracks unable to load.
+{
+  const source = (file) => readFileSync(new URL(`./public/js/${file}.js`, import.meta.url), 'utf8');
+  const drawings = new Map([['parts', 'city'], ['crossover', 'world']]); // 3D parts, and no bridge piers
+  for (const [, name, file] of source('city').matchAll(/import \{[^}]*?\b(\w+_LANDMARKS)\b[^}]*\} from '\.\/(\w+)\.js'/g)) {
+    const [, list] = source(file).match(new RegExp(`export const ${name} = \\{([^}]*)\\}`));
+    for (const entry of list.split(',')) {
+      const kind = entry.split(':')[0].trim();
+      if (!kind) continue;
+      assert.ok(!drawings.has(kind), `two drawings are called ${kind}: ${drawings.get(kind)}.js and ${file}.js`);
+      drawings.set(kind, file);
+    }
+  }
+  for (const key of onMenu()) {
+    const { data } = TRACKS[key];
+    if (!data) continue;
+    for (const { kind } of JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))).landmarks ?? []) {
+      assert.ok(drawings.has(kind), `${key}: nothing draws a ${kind}`);
+    }
+  }
+}
+
 console.log('ok');
