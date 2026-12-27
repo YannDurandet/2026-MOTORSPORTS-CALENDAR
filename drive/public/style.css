@@ -50,6 +50,7 @@
 html, body { height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; }
 body { color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #view { display: block; width: 100%; height: 100%; touch-action: none; }
+body.rewinding #view { filter: saturate(0.35) contrast(1.05); } /* time running backwards */
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .label { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -71,6 +72,7 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .buttons { position: absolute; top: var(--gap); right: var(--gap); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 2 * var(--gap) - 220px); }
 .buttons button { padding: 8px 12px; min-height: 36px; }
 .buttons button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+#rewind { touch-action: none; user-select: none; -webkit-user-select: none; } /* held, not tapped */
 
 /* bottom right: the map over the speed */
 .corner { position: absolute; right: var(--gap); bottom: var(--gap); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -89,6 +91,7 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .revs i { display: block; height: 100%; width: 0; background: var(--accent); }
 
 .hint { position: absolute; left: var(--gap); bottom: calc(var(--gap) + 14px); padding: 8px 12px; background: var(--panel); border-radius: var(--radius); }
+.hint [data-solo] { color: inherit; font-weight: inherit; } /* there on your own, gone in a race */
 .toast { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); padding: 10px 18px; font-size: 1rem; font-weight: 600; color: var(--strong); white-space: nowrap; border-color: var(--accent); }
 /* two players: the first above, the second below */
 .halves { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--accent); }

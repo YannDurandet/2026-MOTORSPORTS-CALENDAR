@@ -6,6 +6,7 @@ const DRIVE = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyB: 'look', // behind you, for as long as it is held
+  KeyE: 'rewind', // back the way you came, for as long as it is held (on your own)
   // the second player's own (two on one keyboard): they drive on the arrows
   ShiftRight: 'hand', Enter: 'hand', NumpadEnter: 'hand', Slash: 'look',
 };
@@ -75,6 +76,7 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
         handbrake: hand?.handbrake ?? 0,
         steer: steer || (hand?.steer ?? 0),
         look: does.has('look') || hand?.look ? 1 : 0,
+        rewind: does.has('rewind') || hand?.rewind ? 1 : 0,
       };
     },
   };

@@ -43,6 +43,10 @@ export function createReplayer({ elements, format }) {
     clear() {
       tape?.clear();
     },
+    /** A rewind takes its `seconds` off the end of the tape. */
+    cut(seconds) {
+      tape?.cut(seconds);
+    },
     /** Seconds on the tape. */
     get length() {
       return tape ? tape.to - tape.from : 0;

@@ -44,6 +44,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
+| `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
@@ -125,6 +126,11 @@ formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drive
 Three numbers in `cars.js` are the rally car's own: `rotate` (full lock asks for more than the tyres
 hold, so it drifts, less the further sideways it is), `loose` (how much of what grass and gravel
 take from the others it loses) and `handbrake`. Space brakes a car that has no handbrake.
+
+On your own, holding E (or the Rewind button, or pressing the right stick in) takes you back
+the way you came, up to 20 s, at twice the speed; let go and drive on (`js/rewind.js`). The car,
+the lap clock, the ghost and the replay all go back with you. A lap with some of it rewound is
+not counted: no record, ghost, sector times or medal. There is none in a race.
 
 "Paint" beside the car on the menu opens the garage (`js/garage.js`): body and trim colours (or one
 of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (DORD, DRNDT Studio or
@@ -420,7 +426,7 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, seven cars to pick from
 (see "The cars", the last one a kart), a map in the corner, B to look back, lap medals, a ghost to chase for each
-medal, drift points, two players on one keyboard, a sunset setting, a pause, a track you draw
+medal, drift points, a rewind, two players on one keyboard, a sunset setting, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
 car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;

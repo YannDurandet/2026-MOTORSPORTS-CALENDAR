@@ -34,6 +34,7 @@
     <p class="label">Last <b id="last">–</b></p>
     <p class="label">Best <b id="best">–</b></p>
     <p class="label" id="target" hidden><i class="medal" id="target-medal"></i><b id="target-text"></b></p>
+    <p class="label" id="rewound" hidden>Rewound: lap won’t count</p>
     <p class="label logging" id="logging" hidden>Laps saved for Claude</p>
   </section>
   <div class="panel tower" id="tower" aria-label="Running order" hidden><ol id="order"></ol></div>
@@ -44,6 +45,7 @@
     <button type="button" id="line" aria-pressed="true">Line</button>
     <button type="button" id="ghost">Ghost: best</button>
     <button type="button" id="map">Map</button>
+    <button type="button" id="rewind" data-hold="rewind" title="Hold to go back">Rewind</button>
     <button type="button" id="reset">Reset</button>
     <button type="button" id="sound" aria-pressed="true">Sound</button>
     <button type="button" id="theme">Light</button>
@@ -74,8 +76,8 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · <span data-handbrake hidden>Space handbrake · </span>C camera · B look back · L line · G ghost · M map · P replay · F photo · R reset · V sound · T theme · Esc pause</p>
-  <p class="hint label pad-only">Left stick steers · RT go · LT brake · <span data-handbrake hidden>LB handbrake · </span>RB look back · Y camera · X reset · B replay · Back map · Start menu</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · <span data-handbrake hidden>Space handbrake · </span>C camera · B look back · L line · G ghost · M map · P replay · F photo · <span data-solo>E rewind (hold) · </span>R reset · V sound · T theme · Esc pause</p>
+  <p class="hint label pad-only">Left stick steers · RT go · LT brake · <span data-handbrake hidden>LB handbrake · </span>RB look back · Y camera · X reset · <span data-solo>R3 rewind · </span>B replay · Back map · Start menu</p>
   <div class="watch" id="replay" hidden>
     <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
     <div class="panel watch-bar">

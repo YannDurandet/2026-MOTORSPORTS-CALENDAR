@@ -27,6 +27,7 @@ import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
 import { createReplayer } from './replayer.js';
+import { createRewind } from './rewind.js';
 import { createPhoto } from './photo.js';
 import { createGarage } from './garage.js';
 import { painted } from './livery.js';
@@ -121,6 +122,9 @@ let ghosts = { best: null, last: null }, ghostAt, ghostOf; // the laps to replay
 // 'menu', 'garage', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
 let mode = 'menu';
 let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
+// on your own you can take back a mistake; a lap with some of it taken back does not count
+const rewinder = createRewind();
+let rewinding = false, rewound = false;
 const drift = createDrift();
 let drifted = null; // how your last chain of slides ended, while that is up
 // With two players: the second one's entry in the race, their camera and its chase. Else null.
@@ -648,6 +652,9 @@ function restart(s = track.length - 14) {
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
   replayer.clear();
+  rewinder.clear();
+  rewinding = rewound = false;
+  document.body.classList.remove('rewinding');
   coDriver?.reset();
   speech?.cancel();
   dash.reset();
@@ -682,6 +689,8 @@ function show() {
   $('splits').hidden = mode !== 'drive';
   $('notes').hidden = true; // the next frame driven brings it back
   $('tower').hidden = !inRace || mode === 'result';
+  $('rewind').hidden = mode !== 'drive';
+  for (const el of document.querySelectorAll('[data-solo]')) el.hidden = inRace;
   $('wrong').hidden = true;
   document.body.classList.toggle('garaging', mode === 'garage');
   $('results').hidden = mode !== 'result';
@@ -696,6 +705,10 @@ function setMode(next) {
   mode = next;
   pause(false);
   shake = 0;
+  if (mode !== 'drive') {
+    rewinding = false;
+    document.body.classList.remove('rewinding');
+  }
   if (mode !== 'drive' && mode !== 'race') speech?.cancel();
   if (mode === 'menu') { // the game's clock stops here, so a message would stay up
     $('toast').hidden = true;
@@ -1418,6 +1431,17 @@ function keysNow(who) {
   return keys;
 }
 
+// the first step of a rewind: what this lap has so far is given up
+function takeBack() {
+  rewinding = rewound = true;
+  recorder.reset();
+  dash.reset();
+  drift.reset();
+  drifted = null;
+  log?.stop();
+  toast('◀◀ Rewind');
+}
+
 function drive(dt) {
   pending += dt;
   const controls = keysNow();
@@ -1426,26 +1450,44 @@ function drive(dt) {
   model.setBrake(controls.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
+    const taken = controls.rewind ? rewinder.back(STEP, car, timer, clock + STEP) : null;
+    if (taken !== null) { // the car goes back the way it came, and nothing drives it
+      if (!rewinding) takeBack();
+      replayer.cut(taken);
+      clock += STEP;
+      toastUntil = clock + 0.4;
+      shake *= Math.exp(-STEP * 7);
+      pending -= STEP;
+      continue;
+    }
+    if (rewinding) {
+      rewinding = false;
+      coDriver?.reset(); // the corners ahead are called again
+    }
     stepCar(car, controls, track, STEP);
     clock += STEP;
     const slid = drift.step(car, track.surface(car.s, car.off) !== 'road', STEP);
     if (slid) bankDrift(slid);
     replayer.record(clock, [car], [controls]);
+    const began = timer.start;
     const lap = timer.update(car.s, clock, STEP);
     if (lap) finishLap(lap);
     else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
-    if (timer.start !== null) dash.step(lapDistance(), clock - timer.start);
+    if (timer.start !== began) rewound = false; // over the line: a new lap, a clean one
+    if (timer.start !== null && !rewound) dash.step(lapDistance(), clock - timer.start);
     if (log) {
       log.step(car, controls);
       if (lap) log.end(lap);
-      if (!log.active && timer.start !== null) log.begin(car, context());
+      if (!log.active && timer.start !== null && !rewound) log.begin(car, context());
     }
+    rewinder.record(STEP, car, timer, timer.start === null ? null : clock - timer.start);
     // kerbs and bumps move the car, never the view
     jolt(car.hit);
     shake *= Math.exp(-STEP * 7);
     pending -= STEP;
   }
-  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * (rewinding ? -2 : 1) * dt);
+  document.body.classList.toggle('rewinding', rewinding);
   log?.frame(dt);
 }
 
@@ -1649,7 +1691,7 @@ function say(words) {
 }
 // what is coming: the corner, how far off, and the one after
 function codrive(speed) {
-  const on = codriver !== 'off' && coDriver && !split() && (mode === 'drive' || (mode === 'race' && raceTime !== null));
+  const on = !rewinding && codriver !== 'off' && coDriver && !split() && (mode === 'drive' || (mode === 'race' && raceTime !== null));
   const now = on ? coDriver.step(car.s, speed) : null;
   $('notes').hidden = !now;
   if (!now) return;
@@ -1688,6 +1730,7 @@ function hud(speed) {
     write('position', `P${place} of ${raceday.race.entries.length}`);
   }
   $('watch').hidden = !(mode === 'drive' && replayer.length >= 3);
+  $('rewound').hidden = !(mode === 'drive' && rewound && timer.start !== null);
   const par = parOf(), show = mode === 'drive' && par;
   $('target').hidden = !show;
   if (show) {
@@ -1718,6 +1761,12 @@ function hud(speed) {
 }
 
 function finishLap(lap) {
+  if (rewound) { // some of it was taken back: no record, ghost, sector times or medal
+    recorder.finish(lap, clock - timer.start, car.x, car.z, car.psi);
+    dash.reset();
+    toast(`Lap ${format(lap)}: rewound, not counted`);
+    return;
+  }
   const record = best === null || lap < best;
   const before = medalFor(best, parOf());
   dash.finish(lap, record);

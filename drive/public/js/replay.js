@@ -16,6 +16,8 @@ const WIDTH = LAP + 1;
 /** The tape of one stint or race. `length` is the track's, for counting laps. */
 export function createTape(length) {
   let frames = [], next = 0, marks = [], hits = [], laps = [], last = [];
+  // lag: seconds taken out by rewinds, so that the tape's time runs on; end: where a rewind has got to
+  let lag = 0, end = null;
   const tape = {
     get from() { return frames[0]?.t ?? 0; },
     get to() { return frames.at(-1)?.t ?? 0; },
@@ -28,9 +30,25 @@ export function createTape(length) {
       laps = [];
       last = [];
       next = 0;
+      lag = 0;
+      end = null;
+    },
+    /** A rewind, called for each step of it: forgets the last `seconds`, and what is taped next
+     *  follows straight on. */
+    cut(seconds) {
+      end = (end ?? tape.to) - seconds;
+      while (frames.length && frames.at(-1).t > end + 1e-6) frames.pop();
+      marks = marks.filter((m) => m <= end);
+      hits = [];
     },
     /** Call every physics step; `pedals[k]` are what car `k` is holding. */
-    step(t, cars, pedals) {
+    step(time, cars, pedals) {
+      if (end !== null) {
+        if (frames.length) lag = time - end - EVERY;
+        next = 0;
+        end = null;
+      }
+      const t = time - lag;
       cars.forEach((car, k) => {
         // a hit lasts one step and the sparks take it away: keep the hardest until it is written
         hits[k] = Math.max(hits[k] ?? 0, car.struck ?? 0, car.hit ?? 0);

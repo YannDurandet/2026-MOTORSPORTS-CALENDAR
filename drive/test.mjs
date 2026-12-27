@@ -22,6 +22,7 @@ import { ring } from './tools/build-ring.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
+import { createRewind, REWIND } from './public/js/rewind.js';
 import { PALETTES, golden } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
@@ -976,6 +977,61 @@ tokyo.wet = false;
   assert.ok(restore(JSON.stringify(before), where) && !wet, 'an old season is dry');
   assert.equal(createSeason({ ...season, wet: true }).wet, true);
   assert.equal(restore('', where), null);
+}
+
+// Rewind: the car and the lap clock go back exactly as they were, driven the same way again they end
+// up in the very same place, and the tape is cut to match.
+{
+  const car = createCar(oval, oval.length - 14), timer = createLapTimer(oval.length, car.s);
+  const rewinder = createRewind(), tape = createTape(oval.length);
+  assert.equal(rewinder.back(DT, car, timer, 0), null, 'nothing to go back to before you have driven');
+  let clock = 0;
+  const step = (keys) => {
+    stepCar(car, keys, oval, DT);
+    clock += DT;
+    tape.step(clock, [car], [keys]);
+    timer.update(car.s, clock, DT);
+    rewinder.record(DT, car, timer, timer.start === null ? null : clock - timer.start);
+  };
+  const state = () => [car.x, car.z, car.psi, car.vx, car.vz, car.s, car.i, ...car.ride.wheels, car.ride.heave];
+  const keys = [], went = [];
+  for (let i = 0; i < 3000; i++) {
+    keys.push(autopilot(car, oval));
+    step(keys[i]);
+    went.push({ state: state(), lap: timer.start === null ? null : clock - timer.start });
+  }
+  const end = state(), taped = tape.to - tape.from, ride = car.ride, wheels = () => car.ride;
+  let back = 0; // held for two seconds: four seconds of driving
+  for (let i = 0; i < 240; i++) {
+    const taken = rewinder.back(DT, car, timer, (clock += DT));
+    back += taken;
+    tape.cut(taken);
+  }
+  assert.ok(Math.abs(back - 4) < 1e-6 && Math.abs(taped - (tape.to - tape.from) - 4) < 0.1, `${back.toFixed(2)} s back, ${(taped - (tape.to - tape.from)).toFixed(2)} s off the tape`);
+  const at = went.findIndex((w) => w.state.every((v, k) => v === state()[k]));
+  assert.ok(at >= 2515 && at <= 2521, `the car is as it was four seconds ago (step ${at})`);
+  assert.ok(Math.abs(clock - timer.start - went[at].lap) < 1e-9, 'and so is the time of the lap');
+  assert.ok(wheels() === ride, 'the same springs, which others hold on to');
+  for (let i = at + 1; i < keys.length; i++) step(keys[i]);
+  assert.deepEqual(state(), end, 'driven the same way again, it ends up in the same place');
+  assert.ok(Math.abs(tape.to - tape.from - taped) < 0.1, `the tape runs on with no gap: ${(tape.to - tape.from).toFixed(2)} s, ${taped.toFixed(2)} before`);
+  // all the way back: twenty seconds are kept, and there it waits
+  back = 0;
+  for (let i = 0; i < 3000; i++) back += rewinder.back(DT, car, timer, (clock += DT));
+  assert.ok(back > REWIND.keep - 0.1 && back <= REWIND.keep + 0.01, `${back.toFixed(2)} s is as far back as it goes`);
+  assert.equal(rewinder.back(DT, car, timer, clock), 0);
+  // back over the line: the lap that had begun has not
+  rewinder.clear();
+  placeCar(car, oval, oval.length - 14);
+  const fresh = createLapTimer(oval.length, car.s);
+  for (let i = 0; i < 360; i++) {
+    stepCar(car, autopilot(car, oval), oval, DT);
+    fresh.update(car.s, (clock += DT), DT);
+    rewinder.record(DT, car, fresh, fresh.start === null ? null : clock - fresh.start);
+  }
+  assert.ok(fresh.start !== null, 'over the line after three seconds');
+  for (let i = 0; i < 600; i++) rewinder.back(DT, car, fresh, (clock += DT));
+  assert.ok(fresh.start === null && fresh.laps === 0, 'and back before it, with no lap running');
 }
 
 // The replay: what was taped comes back, and between them the cameras show all of every lap.
