@@ -118,6 +118,22 @@ function inTrees(trees) {
   };
 }
 
+/** The four pedestals of the Pont d'Iéna (paris.js draws them), a man and his horse on each. */
+export function ienaCorners({ a: [ax, az], b: [bx, bz], half }) {
+  const length = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / length, uz = (bz - az) / length;
+  return [-4, length + 4].flatMap((t) => [-1, 1].map((side) => {
+    const off = side * (half + 3.4);
+    return { t, at: [ax + ux * t - uz * off, az + uz * t + ux * off] };
+  }));
+}
+
+/** What a camera has to see round, besides the ground: a map's trees, and the few big things by
+ * the road, each as [x, y, z, height, radius]. */
+export function solids(data) {
+  return [...(data?.trees ?? []), ...(data?.landmarks ?? []).flatMap((l) => l.sakura
+    ?? (l.kind === 'iena' ? ienaCorners(l).map(({ at: [x, z] }) => [x, l.y, z, 6.7, 3.35]) : []))];
+}
+
 // a place for a camera at `s`, on the outside of what comes before it
 function standAt(track, s, from, index) {
   let turn = 0;

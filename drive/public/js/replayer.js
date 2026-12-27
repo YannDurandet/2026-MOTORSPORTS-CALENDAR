@@ -101,6 +101,7 @@ export function createReplayer({ elements, format }) {
       on.stepped += Math.max(0, t - on.t);
       on.t = t;
       on.playing = false;
+      on.cut = true; // the camera follows at once, though no time has passed to pan in
       labels();
     },
     /** `part` of the way through, 0 to 1. */

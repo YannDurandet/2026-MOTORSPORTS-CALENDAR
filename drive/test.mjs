@@ -14,7 +14,7 @@ import { CARS } from './public/js/cars.js';
 import { medals } from './tools/medals.mjs';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
 import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
-import { createTape, cameraSpots, spotAt, zoomFor, EVERY, KEEP } from './public/js/replay.js';
+import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
 
@@ -809,7 +809,7 @@ tokyo.wet = false;
   for (const key of onMenu()) {
     const map = TRACKS[key].data && JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
     const track = map ? makeStreetTrack(map) : makeOval();
-    const trees = [...(map?.trees ?? []), ...(map?.landmarks ?? []).flatMap((l) => l.sakura ?? [])];
+    const trees = solids(map);
     const spots = cameraSpots(track, { trees });
     assert.equal(spots[0].from, 0);
     assert.ok(Math.abs(spots.at(-1).to - track.length) < 1e-6, `${key}: the last camera stops short of the line`);
@@ -845,7 +845,8 @@ tokyo.wet = false;
   assert.ok(!held.playing && !held.jumped && held.ran === 0, 'a still holds the last moment, and leaves the smoke');
   const end = [car.x, car.z];
   replayer.nudge(-0.5);
-  assert.equal(replayer.step(0.1, 1.6).ran, 0);
+  const back = replayer.step(0.1, 1.6);
+  assert.ok(back.ran === 0 && back.shot.cut, 'and the camera goes straight to where it now is');
   assert.ok(Math.hypot(car.x - end[0], car.z - end[1]) > 5, 'a step back moves the car back');
   replayer.nudge(0.2);
   assert.ok(Math.abs(replayer.step(0.1, 1.6).ran - 0.2) < 1e-6, 'a step forward runs the smoke on by as much');

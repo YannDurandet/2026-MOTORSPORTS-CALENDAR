@@ -100,7 +100,7 @@ function dress(g, w, h, { caption, line, credit }) {
  * moves the replay, and `words()` gives the caption's line, the map credit and the file's name.
  */
 export function createPhoto({ renderer, scene, camera, effects, canvas, elements, resize, confine, step, words }) {
-  const { root, frame, bar, format: formatButton, lens: lensButton, caption: captionButton, blur: blurButton, save: saveButton } = elements;
+  const { root, frame, bar, credit, format: formatButton, lens: lensButton, caption: captionButton, blur: blurButton, save: saveButton } = elements;
   const target = new THREE.Vector3();
   let on = false, yaw = 0, pitch = 0.2, distance = 8, shotFov = 60, fov = 60;
   let format = 0, lens = 0, caption = true, blur = false;
@@ -112,12 +112,16 @@ export function createPhoto({ renderer, scene, camera, effects, canvas, elements
     captionButton.setAttribute('aria-pressed', caption);
     blurButton.setAttribute('aria-pressed', blur);
   }
-  // the largest frame of the chosen shape above the panel
+  // the largest frame of the chosen shape in the room the panel and the map credit leave: above
+  // the panel, or beside it on a phone held sideways, where the panel stands at the side
   function layout() {
     const gap = 12, aspect = FORMATS[format][1];
-    const top = gap, bottom = bar.getBoundingClientRect().top - gap;
-    const h = Math.max(60, Math.min(bottom - top, (innerWidth - 2 * gap) / aspect)), w = h * aspect;
-    crop = { x: (innerWidth - w) / 2, y: top + Math.max(0, bottom - top - h) / 2, w, h };
+    const panel = bar.getBoundingClientRect(), side = panel.left > innerWidth / 2;
+    const note = credit.getBoundingClientRect(), above = note.height > 0 && note.bottom < innerHeight / 2;
+    const top = above ? note.bottom + gap / 2 : gap, right = side ? panel.left - gap : innerWidth - gap;
+    const bottom = side ? innerHeight - (above ? gap : note.height + gap) : panel.top - gap;
+    const h = Math.max(60, Math.min(bottom - top, (right - gap) / aspect)), w = h * aspect;
+    crop = { x: gap + Math.max(0, right - gap - w) / 2, y: top + Math.max(0, bottom - top - h) / 2, w, h };
     Object.assign(frame.style, { left: `${crop.x}px`, top: `${crop.y}px`, width: `${crop.w}px`, height: `${crop.h}px` });
   }
   // the screen is a window into a wider view, so that what the camera looks at is mid-frame

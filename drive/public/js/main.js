@@ -26,6 +26,7 @@ import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
 import { createReplayer } from './replayer.js';
 import { createPhoto } from './photo.js';
+import { solids } from './replay.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -179,7 +180,7 @@ let snapped = false; // photo mode was opened from the driving, so Done goes str
 const photo = createPhoto({
   renderer, scene, camera, effects, canvas: $('view'),
   elements: Object.fromEntries(Object.entries({
-    root: 'photo', frame: 'photo-frame', bar: 'photo-bar', format: 'photo-format', lens: 'photo-lens',
+    root: 'photo', frame: 'photo-frame', bar: 'photo-bar', credit: 'credit', format: 'photo-format', lens: 'photo-lens',
     caption: 'photo-caption', blur: 'photo-blur', save: 'photo-save',
   }).map(([key, id]) => [key, $(id)])),
   resize: () => resize(),
@@ -389,7 +390,7 @@ async function load(next) {
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
     minimap.load(track);
-    replayer.load(track, [...(data?.trees ?? []), ...(data?.landmarks ?? []).flatMap((l) => l.sakura ?? [])]);
+    replayer.load(track, solids(data));
     car = createCar(track, track.length - 14, 0, cls);
     loadRecords();
     showChoices();
@@ -674,7 +675,8 @@ showSeason();
 async function seasonRound() {
   if (mode === 'result') actions.menu();
   if (mode !== 'menu') return;
-  if (!season || !nextTrack(season)) {
+  // one not started yet takes what is picked now: car, weather, laps and rivals
+  if (!season?.results.length || !nextTrack(season)) {
     season = createSeason({ tracks: onMenu(), car: cls, skill, laps, wet });
     keepSeason();
   }
@@ -906,6 +908,10 @@ for (const button of ['replay-photo', 'photo-exit']) onPress($(button), () => tr
 for (const name of Object.keys(photo.press)) onPress($(`photo-${name}`), () => photo.on && photo.press[name]());
 // on a phone the map credit sits at the top, and the panels start under it, however long it is
 new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
+// the sector strip and the speed sit above the key hint, however many lines it takes
+const hints = [...document.querySelectorAll('.hint')];
+const hintSize = new ResizeObserver(() => $('hud').style.setProperty('--hint', `${Math.max(...hints.map((hint) => hint.offsetHeight))}px`));
+hints.forEach((hint) => hintSize.observe(hint));
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
 /* ---- frame ---- */

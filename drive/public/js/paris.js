@@ -4,6 +4,7 @@
 // (tools/build-paris.py); they are drawn by hand and simplified, they are not survey drawings.
 import * as THREE from 'three';
 import { solidColours, block } from './domain.js';
+import { ienaCorners } from './replay.js';
 
 export const PARIS_LANDMARKS = {
   arc, eiffel, obelisk, fountain, chaillot, grandpalais, petitpalais, temple, invalides, montparnasse, sacrecoeur,
@@ -533,21 +534,18 @@ function alexandre(kit, spot) {
 
 function iena(kit, spot) {
   const made = seen(kit);
-  const { length, where, yaw } = spanOf(spot);
-  const { y, half } = spot;
-  for (const t of [-4, length + 4]) {
-    for (const side of [-1, 1]) {
-      const [px, pz] = where(t, side * (half + 3.4));
-      const base = Math.min(kit.ground(px, pz), y) - 2;
-      const f = frameAt(px, y, pz, t < 0 ? yaw + Math.PI : yaw);
-      made.into('portlandShade', f.box(4.4, y - base + 0.8, 5, 0, base - y, 0));
-      made.into('portland', f.box(3, 5.4, 4, 0, 0.8, 0));
-      made.into('portlandShade', f.box(3.6, 0.5, 4.6, 0, 6.2, 0));
-      const top = frameAt(px, y + 6.7, pz, t < 0 ? yaw + Math.PI : yaw);
-      horse(made, top, 'portland');
-      made.into('portland', top.place(new THREE.CylinderGeometry(0.22, 0.3, 1.9, 8).translate(0.95, 0.95, 0.9)));
-      made.into('portland', top.place(new THREE.SphereGeometry(0.27, 8, 6).translate(0.95, 2.15, 0.9)));
-    }
+  const { yaw } = spanOf(spot);
+  const { y } = spot;
+  for (const { t, at: [px, pz] } of ienaCorners(spot)) {
+    const base = Math.min(kit.ground(px, pz), y) - 2;
+    const f = frameAt(px, y, pz, t < 0 ? yaw + Math.PI : yaw);
+    made.into('portlandShade', f.box(4.4, y - base + 0.8, 5, 0, base - y, 0));
+    made.into('portland', f.box(3, 5.4, 4, 0, 0.8, 0));
+    made.into('portlandShade', f.box(3.6, 0.5, 4.6, 0, 6.2, 0));
+    const top = frameAt(px, y + 6.7, pz, t < 0 ? yaw + Math.PI : yaw);
+    horse(made, top, 'portland');
+    made.into('portland', top.place(new THREE.CylinderGeometry(0.22, 0.3, 1.9, 8).translate(0.95, 0.95, 0.9)));
+    made.into('portland', top.place(new THREE.SphereGeometry(0.27, 8, 6).translate(0.95, 2.15, 0.9)));
   }
   made.build();
 }
