@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen or through Paris, or of a banked oval, against your own ghost or in a race. It goes to
+through Rouen or through Paris, or of a banked tri-oval, against your own ghost or in a race. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -39,7 +39,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
-| `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's made-up blocks. `tower.js` comes from durandet.studio |
+| `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
@@ -65,6 +65,14 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   needs "LINZ data, CC BY 4.0", Rouen names its height tiles (both are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
+
+## The oval
+American style, made up: a 4 km tri-oval banked 31° in the turns, 18° through the dogleg where
+the lap starts and 3° on the straights, with no kerbs. A flat lap takes about 48 s. Inside the
+double yellow line is a flat apron (`apron` on the track): it has no banking, it slows you like a
+run-off, and the rivals stay off it. The oval also takes away some steering at speed (`lock`), so
+that holding a key drifts down the track no faster than it did on the first, smaller oval. All of
+it is in `makeOval()`.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats

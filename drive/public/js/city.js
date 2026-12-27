@@ -3,6 +3,7 @@
 // as on durandet.studio: plain blocks with a window grid made in the shader, or half-timbered,
 // or in stone with tall windows, or Paris's stone fronts under zinc roofs.
 import * as THREE from 'three';
+import { rightOf } from './track.js';
 import { tower, CONCRETE, PANEL, GLASS, LOUVRE, STEEL } from './tower.js';
 import { DOMAIN_LANDMARKS, trees } from './domain.js';
 import { PARIS_LANDMARKS } from './paris.js';
@@ -24,61 +25,208 @@ function groundTexture({ painters, canvasTexture }) {
 /* ---- the oval ---- */
 
 export function ovalScenery(kit) {
-  const { add, track } = kit;
+  const { add, random } = kit;
   const grid = groundTexture(kit);
   grid.repeat.set(4000 / 16, 4000 / 16);
   add(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2).translate(0, -0.03, 0), new THREE.MeshBasicMaterial({ map: grid }));
-
+  grandstands(kit);
+  floodlights(kit);
   const city = solids();
-  for (const b of cityBlocks(track, kit.random)) {
-    city.box(b.w, b.h, b.d, b.x, b.h / 2, b.z, b.yaw, b.seed);
-    if (b.seed > 0.55) city.box(b.w * 0.4, 2.2, b.d * 0.35, b.x, b.h + 1.1, b.z, b.yaw, b.seed); // plant room on the roof
-  }
+  infield(kit, city, random(2027));
+  skyline(kit, city, random(2028));
   add(city.geometry(), facade(kit));
 }
 
-/** Where the buildings stand: a street wall beside the barriers, some in the middle, a skyline. */
-function cityBlocks(track, random) {
-  const rnd = random(2027);
-  const blocks = [];
-  const { length } = track;
-  const edge = track.frame(0).w;
-  const slopeAt = (f, side) => Math.max(0, track.height(f, side * (edge + 0.45))) * 0.9;
+const TIERS = 14, DEEP = 1.5, RISE = 0.95; // m, of each row of seats
 
-  // keeps a block's whole footprint clear of the road, its barriers and its slopes
-  const place = (x, z, yaw, w, d, h, keep) => {
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    for (const [u, v] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]]) {
-      const lx = (u * w) / 2, lz = (v * d) / 2;
-      const p = track.locate(x + lx * c + lz * s, z - lx * s + lz * c);
-      const margin = keep ?? edge + 2 + slopeAt(p.frame, Math.sign(p.off));
-      if (Math.abs(p.off) < margin) return;
+// Full stands along the front stretch, outside the wall, rising and falling with its banking.
+function grandstands({ add, group, painters, canvasTexture, track, random }) {
+  const crowd = canvasTexture(512, 32, true); // 16 m of one row, with an aisle
+  painters.push((p) => {
+    const { ctx, texture } = crowd;
+    const rnd = random(5);
+    ctx.fillStyle = p.slate;
+    ctx.fillRect(0, 0, 512, 32);
+    const shirts = [p.wallA, p.wallB, p.stripe, p.lit, p.kerbA];
+    for (let i = 0; i < 260; i++) {
+      const x = 14 + rnd() * 490, y = 8 + rnd() * 8;
+      ctx.fillStyle = shirts[Math.floor(rnd() * shirts.length)];
+      ctx.fillRect(x, y + 7, 8, 17);
+      ctx.fillStyle = p.wallB;
+      ctx.fillRect(x + 1.5, y, 5, 6);
     }
-    blocks.push({ x, z, yaw, w, d, h, seed: rnd() });
+    ctx.fillStyle = p.post;
+    ctx.fillRect(0, 0, 12, 32);
+    texture.needsUpdate = true;
+  });
+
+  const parts = { seats: [], steps: [], walls: [], trim: [], roof: [] };
+  const uv = [];
+  const quad = (into, a, b, c, d) => into.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const out = -track.apron.side; // the stands look in from the outside of the oval
+  const { from, to } = track.front;
+  const long = (to - from + track.length) % track.length;
+  const slices = Math.ceil(long / 8);
+  // the cross-section at `s`: a point `d` metres out from the middle of the road and `y` up
+  const section = (s) => {
+    const f = track.frame(s);
+    const wall = f.w + 0.45, lip = track.height(f, out * wall);
+    const front = wall + 0.9 * lip + 2, floor = lip + 1.2; // clear of the wall and the slope behind it
+    const [rx, rz] = rightOf(f.psi);
+    return {
+      front,
+      floor,
+      at: (d, y) => [f.x + rx * out * d, y, f.z + rz * out * d],
+    };
   };
-
-  for (const side of [-1, 1]) {
-    for (let s = 0; s < length - 6;) {
-      const f = track.frame(s);
-      const turning = Math.abs(f.kappa) > 0.001;
-      const inside = turning && side === -Math.sign(f.kappa); // kept open, to see through the corner
-      const along = 12 + rnd() * 12, depth = 12 + rnd() * 10;
-      if (!inside) {
-        const off = side * (edge + 0.45 + slopeAt(f, side) + (turning ? 5 + rnd() * 9 : 3 + rnd() * 3) + depth / 2);
-        const p = track.point(s, off);
-        place(p.x, p.z, f.psi, depth, along, turning ? 9 + rnd() * 14 : 11 + rnd() ** 2 * 30);
-      }
-      s += along + 2 + rnd() * (turning ? 10 : 6);
+  const posts = [];
+  for (let i = 0; i < slices; i++) {
+    const s0 = from + (long * i) / slices, s1 = from + (long * (i + 1)) / slices;
+    const a = section(s0), b = section(s1);
+    // a strip from (d, y) to (e, z) of this slice, both measured from the front row
+    const strip = (into, d, y, e, z) => quad(into, a.at(a.front + d, a.floor + y), b.at(b.front + d, b.floor + y), b.at(b.front + e, b.floor + z), a.at(a.front + e, a.floor + z));
+    quad(parts.walls, a.at(a.front, 0), b.at(b.front, 0), b.at(b.front, b.floor), a.at(a.front, a.floor));
+    strip(parts.trim, -0.02, -0.5, -0.02, -0.1);
+    for (let k = 0; k < TIERS; k++) {
+      strip(parts.seats, k * DEEP, k * RISE, k * DEEP, (k + 1) * RISE);
+      uv.push(s0 / 16, 0, s1 / 16, 0, s1 / 16, 1, s0 / 16, 0, s1 / 16, 1, s0 / 16, 1);
+      strip(parts.steps, k * DEEP, (k + 1) * RISE, (k + 1) * DEEP, (k + 1) * RISE);
+    }
+    const deep = TIERS * DEEP, top = TIERS * RISE;
+    quad(parts.walls, a.at(a.front + deep, 0), b.at(b.front + deep, 0), b.at(b.front + deep, b.floor + top), a.at(a.front + deep, a.floor + top));
+    strip(parts.walls, deep, top, deep, top + 4.6);
+    strip(parts.roof, deep - 9, top + 4.6, deep + 0.6, top + 5.2);
+    strip(parts.trim, deep - 9, top + 4.1, deep - 9, top + 4.6);
+    posts.push(a.at(a.front + deep - 0.4, a.floor + top + 2.3));
+  }
+  // the two ends, closed by the outline of the steps
+  for (const s of [from, to]) {
+    const e = section(s);
+    const outline = [[0, -e.floor], [0, 0]];
+    for (let k = 0; k < TIERS; k++) outline.push([k * DEEP, (k + 1) * RISE], [(k + 1) * DEEP, (k + 1) * RISE]);
+    outline.push([TIERS * DEEP, -e.floor]);
+    const flat = outline.map(([d, y]) => new THREE.Vector2(d, y));
+    for (const face of THREE.ShapeUtils.triangulateShape(flat, [])) {
+      for (const i of face) parts.walls.push(...e.at(e.front + outline[i][0], e.floor + outline[i][1]));
     }
   }
-  for (let i = 0; i < 40; i++) { // low blocks in the middle of the oval
-    place((rnd() - 0.5) * 120, (rnd() - 0.5) * 320, rnd() < 0.5 ? 0 : Math.PI / 2, 10 + rnd() * 16, 10 + rnd() * 16, 4 + rnd() * 9, 45);
+
+  const mesh = (positions, material, uvs) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    if (uvs) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.computeVertexNormals();
+    add(g, material);
+  };
+  mesh(parts.seats, new THREE.MeshBasicMaterial({ map: crowd.texture, side: THREE.DoubleSide }), uv);
+  for (const [name, key] of [['steps', 'post'], ['walls', 'wallB'], ['trim', 'stripe'], ['roof', 'roof']]) {
+    const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    painters.push((p) => material.color.set(p[key]));
+    mesh(parts[name], material);
   }
-  for (let i = 0; i < 90; i++) { // skyline
-    const a = rnd() * Math.PI * 2, far = 90 + rnd() * 240;
-    place(Math.cos(a) * (130 + far), Math.sin(a) * (320 + far), rnd() * Math.PI, 16 + rnd() * 18, 16 + rnd() * 18, 22 + rnd() ** 2 * 80, 70);
+  const steel = new THREE.MeshLambertMaterial();
+  painters.push((p) => steel.color.set(p.post));
+  const set = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 4.6, 0.3), steel, posts.length);
+  const dummy = new THREE.Object3D();
+  posts.forEach(([x, y, z], i) => {
+    dummy.position.set(x, y, z);
+    dummy.updateMatrix();
+    set.setMatrixAt(i, dummy.matrix);
+  });
+  set.computeBoundingSphere();
+  group.add(set);
+}
+
+// Inside the oval: the garages behind the front stretch, motorhomes in rows and the scoring pylon.
+function infield({ group, painters, track }, city, rnd) {
+  const { from } = track.front;
+  const inward = (s, far) => track.point(s, track.apron.side * (track.frame(s).w + track.apron.width + far));
+  for (let i = 0; i < 6; i++) {
+    const s = from + 180 + i * 140;
+    const p = inward(s, 34);
+    city.box(14, 7, 96, p.x, 3.5, p.z, p.psi, rnd());
+    city.box(5, 2.4, 96, p.x, 8.2, p.z, p.psi, rnd());
   }
-  return blocks;
+  const pylon = inward(0, 12);
+  city.box(3, 30, 3, pylon.x, 15, pylon.z, pylon.psi, 0.9);
+  city.box(1.2, 16, 7, pylon.x, 24, pylon.z, pylon.psi, 0.95);
+
+  // motorhomes and trailers, parked in blocks with roads between them
+  const ring = [];
+  for (let s = 0; s < track.length; s += 20) {
+    const p = track.point(s);
+    ring.push(p.x, p.z);
+  }
+  const clear = track.frame(0).w + track.apron.width + 80;
+  const homes = [];
+  for (let bx = -200; bx <= 200; bx += 80) {
+    for (let bz = -420; bz <= 420; bz += 105) {
+      if (rnd() < 0.4) continue;
+      const tidy = 0.7 + rnd() * 0.3;
+      for (let x = bx - 24; x <= bx + 24; x += 16) {
+        for (let z = bz - 36; z <= bz + 36; z += 6) {
+          if (rnd() < tidy && inRing(ring, x, z) && Math.abs(track.locate(x, z).off) > clear) homes.push([x, z, rnd()]);
+        }
+      }
+    }
+  }
+  const rows = (geometry, tint) => {
+    const material = new THREE.MeshLambertMaterial();
+    const set = new THREE.InstancedMesh(geometry, material, homes.length);
+    const dummy = new THREE.Object3D();
+    homes.forEach(([x, z, k], i) => {
+      dummy.position.set(x + (k - 0.5) * 3, 0, z);
+      dummy.scale.set(0.75 + k * 0.5, 1, 1);
+      dummy.updateMatrix();
+      set.setMatrixAt(i, dummy.matrix);
+    });
+    set.computeBoundingSphere();
+    painters.push((p) => {
+      const colour = new THREE.Color();
+      homes.forEach(([, , k], i) => set.setColorAt(i, colour.set(tint(p, k))));
+      if (set.instanceColor) set.instanceColor.needsUpdate = true;
+    });
+    group.add(set);
+  };
+  rows(new THREE.BoxGeometry(9, 2.8, 3).translate(0, 1.6, 0), (p, k) => (k < 0.55 ? p.wallB : k < 0.8 ? p.wall : p.roof));
+  rows(new THREE.BoxGeometry(9.1, 0.45, 3.1).translate(0, 1.5, 0), (p) => p.stripe);
+}
+
+// Floodlight masts round the outside, for racing into the night.
+function floodlights({ group, painters, track }) {
+  const places = [];
+  const { from, to } = track.front;
+  const long = (to - from + track.length) % track.length;
+  const out = -track.apron.side;
+  for (let s = to + 60; s < from - 60; s += 150) places.push(track.point(s, out * (track.frame(s).w + 24)));
+  for (let s = from + 100; s < from + long - 60; s += 180) places.push(track.point(s, out * (track.frame(s).w + 62))); // behind the stands
+  const stand = (geometry, material) => {
+    const set = new THREE.InstancedMesh(geometry, material, places.length);
+    const dummy = new THREE.Object3D();
+    places.forEach(({ x, z, psi }, i) => {
+      dummy.position.set(x, 0, z);
+      dummy.rotation.set(0, psi, 0);
+      dummy.updateMatrix();
+      set.setMatrixAt(i, dummy.matrix);
+    });
+    set.computeBoundingSphere();
+    group.add(set);
+  };
+  const steel = new THREE.MeshLambertMaterial();
+  painters.push((p) => steel.color.set(p.post));
+  stand(new THREE.BoxGeometry(0.8, 40, 0.8).translate(0, 20, 0), steel);
+  const glow = new THREE.MeshBasicMaterial({ fog: false });
+  painters.push((p) => glow.color.set(p.lamp));
+  stand(new THREE.BoxGeometry(1.2, 2.6, 7).translate(0, 41, 0), glow);
+}
+
+// The town a long way off.
+function skyline({ track }, city, rnd) {
+  for (let i = 0; i < 70; i++) {
+    const a = rnd() * Math.PI * 2, x = Math.cos(a) * (760 + rnd() * 420), z = Math.sin(a) * (1180 + rnd() * 420);
+    const w = 16 + rnd() * 18, h = 14 + rnd() ** 2 * 70;
+    if (Math.abs(track.locate(x, z).off) > 150) city.box(w, h, 16 + rnd() * 18, x, h / 2, z, rnd() * Math.PI, rnd());
+  }
 }
 
 /* ---- a real city ---- */

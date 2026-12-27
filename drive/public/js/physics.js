@@ -58,7 +58,8 @@ export function stepCar(car, input, track, dt) {
   const rate = want === 0 ? 7 : want * car.steer < 0 ? 9 : CAR.steerRate;
   car.steer += clamp(want - car.steer, -rate * dt, rate * dt);
 
-  const { frame } = track.locate(car.x, car.z, car.i);
+  const { frame, off } = track.locate(car.x, car.z, car.i);
+  const bank = track.bankAt(frame, off); // none out on a flat apron
   const [roadRx, roadRz] = rightOf(frame.psi);
   const [roadFx, roadFz] = forwardOf(frame.psi);
   const speed = Math.hypot(car.vx, car.vz);
@@ -66,12 +67,12 @@ export function stepCar(car, input, track, dt) {
 
   // Banking presses the car into the road when it corners with it, dips do the same and
   // crests lift it: N = g cos θ + v²κ sin θ + v²y''.
-  const load = Math.max(0.3 * G, G * Math.cos(frame.bank) + along * along * (frame.kappa * Math.sin(frame.bank) + frame.crest));
+  const load = Math.max(0.3 * G, G * Math.cos(bank) + along * along * (frame.kappa * Math.sin(bank) + frame.crest));
   const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
   const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? 0.05 : 0);
   const grip = CAR.mu * (load + CAR.downforce * speed * speed) * planted;
   // The bank leans the car toward the low side, a hill pulls it back down the road.
-  const lean = -load * Math.sin(frame.bank);
+  const lean = -load * Math.sin(bank);
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
   const pullX = lean * roadRx + hill * roadFx, pullZ = lean * roadRz + hill * roadFz;
 
@@ -80,8 +81,9 @@ export function stepCar(car, input, track, dt) {
   let [rx, rz] = rightOf(car.psi);
   const backing = car.vx * fx + car.vz * fz < -0.5;
   const help = -Math.sign(car.steer) * lean * (roadRx * rx + roadRz * rz);
-  const yawMax = Math.min(speed / CAR.minRadius, (1.05 * (grip * Math.cos(frame.bank) + help)) / Math.max(speed, 1));
-  const yawWant = car.steer * Math.max(0, yawMax) * (backing ? -1 : 1);
+  const yawMax = Math.min(speed / CAR.minRadius, (1.05 * (grip * Math.cos(bank) + help)) / Math.max(speed, 1));
+  const lock = 1 - (1 - track.lock) * clamp(speed / 60, 0, 1); // an oval takes away lock at speed
+  const yawWant = car.steer * Math.max(0, yawMax) * lock * (backing ? -1 : 1);
   car.yawRate += (yawWant - car.yawRate) * Math.min(1, 12 * dt);
   car.psi = wrapAngle(car.psi + car.yawRate * dt);
 

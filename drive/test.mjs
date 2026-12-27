@@ -76,21 +76,54 @@ function barriersHold(track, every) {
 
 const oval = makeOval();
 closes(oval);
-const banks = [0, oval.length / 4].map((s) => Math.round((oval.frame(s).bank * 180) / Math.PI));
-assert.deepEqual(banks, [4, 24], `banking on the straight and in the turn: ${banks}`);
+assert.ok(Math.abs(oval.length - 4013) < 20, `a 2.5 mile oval, not ${Math.round(oval.length)} m`);
+const banks = [0, oval.length / 4, oval.length / 2].map((s) => Math.round((oval.frame(s).bank * 180) / Math.PI));
+assert.deepEqual(banks, [18, 31, 3], `banking at the dogleg, in the turn and on the back straight: ${banks}`);
 
-const banked = run(oval, 100, flatOut);
+const banked = run(oval, 200, flatOut);
 console.log('oval', summary(banked, oval));
 assert.ok(banked.laps.length >= 3, 'laps were not counted');
-assert.ok(banked.laps.every((l) => l > 15 && l < 32), 'lap times are off');
+assert.ok(banked.laps.slice(1).every((l) => l > 45 && l < 50), 'a flying lap takes about 48 s, two and a half times the first oval');
 assert.ok(banked.top * 3.6 > 280, 'too slow on the straight');
 assert.equal(banked.hits, 0, 'the middle of the road should not reach a barrier');
+assert.equal(oval.kerbs.length, 0, 'no kerbs on this oval');
 
 // Banking has to earn its keep: flat, the same corners can't be taken flat out.
-const flat = run(makeOval({ turnBank: 0, straightBank: 0 }), 100, flatOut);
+const flat = run(makeOval({ turnBank: 0, doglegBank: 0, straightBank: 0 }), 200, flatOut);
 console.log('oval without banking', { laps: flat.laps.map((l) => +l.toFixed(2)), hits: flat.hits });
 assert.ok(flat.hits > 0 || flat.laps[1] > banked.laps[1] + 2, 'banking makes no difference');
 barriersHold(oval, 97);
+
+// The apron inside the yellow line is flat, stands level with the infield and slows you down.
+{
+  for (const s of [0, oval.length / 4, oval.length / 2]) {
+    const f = oval.frame(s);
+    const edge = -(f.w - oval.margin); // the inside edge of the racing surface
+    for (const off of [edge - 2, edge - 5, edge - 9]) {
+      assert.equal(oval.height(f, off), 0, `the apron is not flat at ${s.toFixed(0)} m, ${off.toFixed(1)} m across`);
+      assert.equal(oval.bankAt(f, off), 0, 'no banking out on the apron');
+    }
+    assert.ok(Math.abs(oval.bankAt(f, 0) - f.bank) < 1e-9, 'the road itself keeps its banking');
+    assert.equal(oval.run(s, -1), 9, 'the wall stands back beyond the apron');
+    assert.equal(oval.run(s, 1), 0, 'the outside wall is at the edge of the road');
+  }
+  const coast = (off) => {
+    const car = createCar(oval, oval.length / 2, off);
+    car.vx = Math.sin(car.psi) * 60;
+    car.vz = Math.cos(car.psi) * 60;
+    for (let i = 0; i < 120; i++) stepCar(car, { throttle: 0, brake: 0, steer: 0 }, oval, DT);
+    return Math.hypot(car.vx, car.vz);
+  };
+  assert.ok(coast(0) - coast(-14) > 2, 'the apron should cost speed');
+}
+
+// What the camera sits on never steps, anywhere across the road or round the lap.
+for (const off of [-12, -8.5, -6, 0, 6, 9]) {
+  for (let at = 0; at < oval.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => oval.height(oval.frame(v), off));
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the oval at ${at} m, ${off} m across`);
+  }
+}
 
 /* ---- Auckland ---- */
 
@@ -475,6 +508,7 @@ function raceOn(track, best) {
         if (!(time - lastHit[e.name] < 0.5)) hits++;
         lastHit[e.name] = time;
       }
+      if (track.apron && !e.you) assert.ok(e.car.off > -(track.frame(e.car.s).w - track.margin + 0.5), `${e.name} dropped onto the apron at ${e.car.s.toFixed(0)} m`);
       const at = was.get(e);
       if (at && Math.hypot(e.car.x - at[0], e.car.z - at[1]) > 3) rescues++;
       was.set(e, [e.car.x, e.car.z]);
@@ -497,7 +531,7 @@ function raceOn(track, best) {
 }
 raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
-raceOn(oval, 20.5);
+raceOn(oval, 48.5);
 raceOn(paris, null);
 
 console.log('ok');
