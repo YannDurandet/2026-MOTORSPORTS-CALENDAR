@@ -105,6 +105,12 @@ h1 svg { display: block; width: 100%; }
 .track .meta { min-height: 2.4em; font-size: 0.68rem; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
 .track[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 .track[aria-pressed='true'] path { stroke: var(--accent-bright); }
+/* the car: one row of names, and a line on the one picked */
+.cars { display: grid; gap: 6px; justify-items: center; width: 100%; }
+#cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#cars button { padding: 7px 14px; min-height: 36px; font-family: var(--font-title); font-weight: 900; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+#cars button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+#car-about { font-size: 0.85rem; color: var(--muted); }
 
 /* the gap to the ghost, and the lap in sectors */
 .splits { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); padding: 8px 12px; display: grid; gap: 6px; }
@@ -164,9 +170,19 @@ body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem;
 /* between the two pairs of pads */
 body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(300px, calc(100% - 340px)); }
 
+/* a narrow phone: tighter, so that Drive and Race are not pushed off the screen */
 @media (max-width: 440px) {
-  .tracks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .track svg { height: 44px; }
+  #start { padding: 16px 12px; gap: 10px; }
+  h1 { gap: 4px; }
+  h1 [data-logo] { width: 170px; min-height: 33px; }
+  .tracks { gap: 6px; }
+  .track { padding: 6px 2px; gap: 2px; }
+  .track svg { height: 34px; }
+  .track b { font-size: 0.6rem; letter-spacing: 0.02em; }
+  .track .meta { font-size: 0.62rem; }
+  #about, #car-about { font-size: 0.8rem; line-height: 1.3; }
+  #cars { gap: 6px; }
+  #cars button { padding: 6px 9px; font-size: 0.65rem; letter-spacing: 0.02em; }
 }
 @media (max-width: 560px) {
   .timing { min-width: 0; padding: 10px 12px; }
@@ -192,7 +208,8 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .sub { font-size: 0.8rem; }
   .row button, .row .go { padding: 9px 28px; }
   .options select { min-height: 30px; padding: 3px 6px; }
-  #start .touch-only, #start .keys-only, #about { display: none; }
+  #start .touch-only, #start .keys-only, #about, #car-about { display: none; }
+  #cars button { padding: 4px 10px; min-height: 30px; }
   .tracks { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
   .track { padding: 4px 2px; gap: 2px; }
   .track svg { height: 30px; }

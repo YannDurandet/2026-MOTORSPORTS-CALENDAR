@@ -2,8 +2,7 @@
 // keeps to the line's speed, scaled by its own pace. The rivals in a race drive with it, and
 // drive/test.mjs uses it to check that the line can be driven. No three.js.
 import { clamp, wrapAngle } from './track.js';
-import { CAR } from './physics.js';
-import { TOP } from './line.js';
+import { specOf } from './cars.js';
 
 /**
  * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
@@ -11,20 +10,21 @@ import { TOP } from './line.js';
  */
 export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity, tow = 0 } = {}) {
   const speed = Math.hypot(car.vx, car.vz);
+  const P = specOf(car);
   const s = car.s + 3 + 0.3 * speed; // look further the faster it goes, or it saws at the wheel
-  const room = track.frame(s).w - track.margin - 0.9;
+  const room = track.frame(s).w - track.margin - (P.radius - 0.1);
   const aim = track.point(s, clamp(line.near(s).off + shift, -room, room));
   // where it is going, not where the nose points, once it is moving
   const heading = speed > 8 ? Math.atan2(car.vx, car.vz) : car.psi;
   const turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - heading);
   const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
-  const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
+  const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (P.mu * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
     const v = line.paced(car.s + d, shift);
     // Flat out is flat out, for everyone: a driver's pace shows in the bends and on the brakes.
-    if (v >= TOP - 1) continue;
-    const share = clamp((TOP - v) / 14, 0.1, 1); // fast sweepers are nearly flat too
+    if (v >= line.top - 1) continue;
+    const share = clamp((line.top - v) / 14, 0.1, 1); // fast sweepers are nearly flat too
     target = Math.min(target, v * (1 - (1 - pace) * share) + (v > 60 ? 6 * tow : 0));
   }
   return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };

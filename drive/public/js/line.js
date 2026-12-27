@@ -1,10 +1,9 @@
 // The ideal racing line: the path round a track that turns as gently as the road allows, how
 // fast it can be taken, and so where to brake. Plain maths (drive/test.mjs drives it).
 import { clamp, wrapAngle, rightOf } from './track.js';
-import { CAR } from './physics.js';
+import { CARS, DEFAULT_CAR } from './cars.js';
 
 const G = 9.81;
-export const TOP = 84; // m/s, about where the air stops the car
 const LANE = 3; // m off the line, the other two paths speeds are worked out for
 
 /**
@@ -13,9 +12,10 @@ const LANE = 3; // m off the line, the other two paths speeds are worked out for
  * shares of the car's limit it asks for, so a keyboard can manage it; `inset` is how far inside
  * the white line the middle of the car stays.
  */
-export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } = {}) {
-  const { x, z, off, s, n } = leastTurning(track, inset);
-  const { speed, step, slope } = speeds(track, x, z, s, n, grip, braking);
+export function racingLine(track, { cls = DEFAULT_CAR, inset, grip = 0.94, braking = 0.85 } = {}) {
+  const car = CARS[cls] ?? CARS[DEFAULT_CAR];
+  const { x, z, off, s, n } = shape(track, inset ?? car.radius - 0.2);
+  const { speed, step, slope } = speeds(track, x, z, s, n, grip, braking, car);
   // The same road driven a few metres to either side of the line, as a car going by another must:
   // tighter or edge-bound paths are slower, and a driver off the line has to know it.
   const lanes = [-LANE, LANE].map((shift) => {
@@ -25,7 +25,7 @@ export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } =
       const p = track.point(s[i], clamp(off[i] + shift, -room, room));
       [px[i], pz[i]] = [p.x, p.z];
     }
-    return speeds(track, px, pz, s, n, grip, braking).speed;
+    return speeds(track, px, pz, s, n, grip, braking, car).speed;
   });
 
   // braking is where lifting off would not be enough
@@ -33,7 +33,7 @@ export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } =
   for (let i = 0; i < n; i++) {
     const v = speed[i], next = speed[(i + 1) % n];
     const needed = (v * v - next * next) / (2 * step[i]);
-    brake[i] = needed > CAR.engineBrake + CAR.drag * v * v + CAR.rolling + slope(i) + 3 ? 1 : 0;
+    brake[i] = needed > car.engineBrake + car.drag * v * v + car.rolling + slope(i) + 3 ? 1 : 0;
   }
   const points = zones(brake, speed, step);
 
@@ -55,11 +55,21 @@ export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } =
     return mine + (there - mine) * Math.min(1, Math.abs(shift) / LANE);
   }
 
-  return { n, s, x, z, off, speed, brake, points, near, paced };
+  return { n, s, x, z, off, speed, brake, points, near, paced, cls, top: car.top };
+}
+
+// The shape of the line depends on the road and how close to its edge it goes, not on the car:
+// worked out once, as it takes a moment.
+const shapes = new WeakMap();
+function shape(track, inset) {
+  if (!shapes.has(track)) shapes.set(track, new Map());
+  const known = shapes.get(track), key = inset.toFixed(3);
+  if (!known.has(key)) known.set(key, leastTurning(track, inset));
+  return known.get(key);
 }
 
 // How fast each station of a path can be taken.
-function speeds(track, x, z, s, n, grip, braking) {
+function speeds(track, x, z, s, n, grip, braking, car) {
   const step = new Float64Array(n); // metres from each station to the next
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -76,23 +86,23 @@ function speeds(track, x, z, s, n, grip, braking) {
     const bend = wrapAngle(heading((i + 3) % n) - heading((i - 3 + n) % n)) / run; // positive turns left
     const cos = Math.cos(f.bank), lean = Math.sign(bend) * Math.sin(f.bank);
     const load = f.kappa * Math.sin(f.bank) + f.crest;
-    const tyres = grip * CAR.mu * cos;
+    const tyres = grip * car.mu * cos;
     const still = G * cos * (tyres + lean); // what can be held at walking pace
-    const more = tyres * (load + CAR.downforce) + load * lean; // and what speed adds, times v²
+    const more = tyres * (load + car.downforce) + load * lean; // and what speed adds, times v²
     const short = Math.abs(bend) - more;
-    speed[i] = short > 1e-6 ? Math.min(TOP, Math.sqrt(Math.max(1, still / short))) : TOP;
+    speed[i] = short > 1e-6 ? Math.min(car.top, Math.sqrt(Math.max(1, still / short))) : car.top;
   }
 
   // you can only arrive as fast as the brakes, and leave as fast as the engine, allow
   const slope = (i) => (G * frames[i].grade) / Math.hypot(1, frames[i].grade);
   for (let k = 2 * n - 1; k >= 0; k--) {
     const i = k % n, v = speed[(i + 1) % n];
-    const slowing = braking * (CAR.brake + CAR.brakeAero * v * v) + CAR.drag * v * v + CAR.rolling + slope(i);
+    const slowing = braking * (car.brake + car.brakeAero * v * v) + car.drag * v * v + car.rolling + slope(i);
     speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * Math.max(1, slowing) * step[i]));
   }
   for (let k = 0; k < 2 * n; k++) {
     const i = k % n, j = (i + 1) % n, v = speed[i];
-    const pull = Math.min(CAR.maxDrive, CAR.power / Math.max(v, 1)) - CAR.drag * v * v - CAR.rolling - slope(i);
+    const pull = Math.min(car.maxDrive, car.power / Math.max(v, 1)) - car.drag * v * v - car.rolling - slope(i);
     speed[j] = Math.min(speed[j], Math.sqrt(v * v + 2 * Math.max(0, pull) * step[i]));
   }
 

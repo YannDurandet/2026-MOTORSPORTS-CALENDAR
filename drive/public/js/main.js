@@ -16,6 +16,7 @@ import { createDash } from './dash.js';
 import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { TRACKS, HOME, onMenu } from './tracks.js';
+import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 
@@ -23,20 +24,14 @@ THREE.ColorManagement.enabled = false; // the colours on screen are the ones wri
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
-const CAMERAS = ['chase', 'tv', 'cockpit'];
-// The cameras fixed to the car, in its own metres (+z is forward): where each is and looks,
-// its angle of view and how much that opens with speed, and how close it can see.
-const MOUNTS = {
-  tv: { at: [0, 1.22, -0.78], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
-  cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
-};
+const CAMERAS = ['chase', 'tv', 'cockpit']; // tv and cockpit are fixed to the car (cars.js)
 const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
-const GEARS = [0, 95, 135, 170, 205, 235, 265, 285, 310]; // km/h where each gear starts
 /** The gear for a speed, and how far through it (0 to 1). */
 function gearAt(kmh) {
+  const gears = CARS[cls].gears;
   let gear = 1;
-  while (gear < 8 && kmh >= GEARS[gear]) gear++;
-  return [gear, clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1)];
+  while (gear < gears.length - 1 && kmh >= gears[gear]) gear++;
+  return [gear, clamp((kmh - gears[gear - 1]) / (gears[gear] - gears[gear - 1]), 0, 1)];
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -46,6 +41,9 @@ const stored = (key) => {
 const store = (key, value) => {
   try { localStorage.setItem(key, value); } catch { /* storage off */ }
 };
+// the car you are in (cars.js)
+const wanted = new URLSearchParams(location.search).get('car') ?? stored('dord-drive.car');
+let cls = Object.hasOwn(CARS, wanted) ? wanted : DEFAULT_CAR;
 
 for (const el of document.querySelectorAll('[data-logo]')) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -70,6 +68,7 @@ try {
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const effects = createEffects(renderer, { calm });
 const sound = createSound({ on: stored('dord-drive.sound') !== 'off', gearAt });
+sound.setEngine(CARS[cls].engine);
 const debug = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
 const gpu = debug ? renderer.getContext().getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
 
@@ -80,10 +79,17 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x445588, 2.3);
 const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(-0.5, 0.8, 0.35);
 scene.add(hemi, sun);
-const model = buildCar();
-const phantom = buildCar({ ghost: true });
-phantom.group.visible = false;
-scene.add(model.group, phantom.group);
+const builds = new Map(); // kind of car -> yours and its ghost, built the first time it is picked
+function modelsFor(kind) {
+  if (!builds.has(kind)) {
+    const made = { model: buildCar({ cls: kind }), phantom: buildCar({ cls: kind, ghost: true }) };
+    made.phantom.group.visible = false;
+    scene.add(made.model.group, made.phantom.group);
+    builds.set(kind, made);
+  }
+  return builds.get(kind);
+}
+let { model, phantom } = modelsFor(cls);
 const fx = createFx(scene, { calm }); // tyre smoke, skid marks and sparks
 
 // everything that changes with the track
@@ -103,7 +109,8 @@ const recorder = createRecorder();
 let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
-const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}`;
+// records are kept per track, layout and car (the formula's under its old names)
+const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${cls === DEFAULT_CAR ? '' : `.${cls}`}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
@@ -157,7 +164,7 @@ window.claude?.use?.('db').then((db) => {
 
 // what else to know about a lap
 const context = () => ({
-  track: id, rev: TRACKS[id].rev ?? 1, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
+  track: id, rev: TRACKS[id].rev ?? 1, car: cls, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
 });
@@ -279,13 +286,11 @@ async function load(next) {
     world?.dispose();
     overview?.dispose();
     [scene.fog.near, scene.fog.far] = spec.fog;
-    world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data });
+    world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data, cls });
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
-    car = createCar(track, track.length - 14);
-    best = Number(stored(recordKey('best'))) || null;
-    ghosts = { best: unpackLap(stored(recordKey('ghost'))), last: null };
-    dash.load(track, ghosts.best);
+    car = createCar(track, track.length - 14, 0, cls);
+    loadRecords();
     showChoices();
     restart();
     $('credit').hidden = !data;
@@ -294,6 +299,55 @@ async function load(next) {
   }
   $('go').disabled = $('race').disabled = false;
   $('go').textContent = 'Drive';
+}
+
+// your best lap, its ghost and splits, on this track in this car
+function loadRecords() {
+  best = Number(stored(recordKey('best'))) || null;
+  ghosts = { best: unpackLap(stored(recordKey('ghost'))), last: null };
+  dash.load(track, ghosts.best);
+}
+
+/* ---- cars ---- */
+
+const garage = new Map(); // kind -> its button on the menu
+for (const [kind, spec] of Object.entries(CARS)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = spec.name;
+  button.addEventListener('click', () => {
+    useCar(kind);
+    button.blur();
+  });
+  $('cars').append(button);
+  garage.set(kind, button);
+}
+function showCar() {
+  for (const [kind, button] of garage) button.setAttribute('aria-pressed', kind === cls);
+  $('car-about').textContent = CARS[cls].about;
+}
+showCar();
+
+/** Gets you into another kind of car. Only from the menu. */
+function useCar(next) {
+  if (mode !== 'menu' || next === cls || !Object.hasOwn(CARS, next)) return;
+  model.group.visible = phantom.group.visible = false;
+  cls = next;
+  store('dord-drive.car', cls);
+  ({ model, phantom } = modelsFor(cls));
+  model.group.visible = true;
+  const p = paletteFor(theme);
+  model.setPalette(p);
+  phantom.setPalette(p);
+  sound.setEngine(CARS[cls].engine);
+  showCar();
+  showRecords();
+  if (!track) return;
+  car.cls = cls;
+  world.setCar(cls);
+  loadRecords();
+  showChoices();
+  restart();
 }
 
 /** Puts the car back behind the line (or at `s`) and starts the timing again. */
@@ -366,7 +420,7 @@ function begin(kind) {
   if (kind === 'race') {
     restart();
     log?.stop();
-    const race = raceday.setup(track, world.line, car, best, PALETTES[theme], { laps, grid: Number(grid) || grid, skill });
+    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), { laps, grid: Number(grid) || grid, skill });
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
@@ -441,10 +495,14 @@ const actions = {
 const input = createInput({
   onAction: (name) => track && actions[name](),
   // in the menu, left and right pick a track and forward drives it
-  onDrive(what, repeat) {
+  onDrive(what, repeat, code) {
     if (mode !== 'menu') return;
     if (what === 'throttle') begin('drive');
     else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
+    else if (what === 'brake' && code !== 'Space' && !repeat) {
+      const kinds = Object.keys(CARS);
+      useCar(kinds[(kinds.indexOf(cls) + 1) % kinds.length]);
+    }
   },
   onLayout(layout) {
     keyLayout = layout;
@@ -518,7 +576,7 @@ function place(group, x, z, psi, hint, forward, up) {
 
 const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
 function aimCamera(dt, speed, psi) {
-  const mount = MOUNTS[CAMERAS[view]];
+  const mount = CARS[cls].views[CAMERAS[view]];
   const p = model.group.position, q = model.group.quaternion;
   let fov = 60, widen = 16, near = 0.5;
   if (mount) { // bolted to the car
@@ -820,6 +878,8 @@ load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRAC
     get mode() { return mode; },
     get race() { return raceday.race; },
     get sound() { return sound; },
+    get cls() { return cls; },
+    useCar,
     get fx() { return fx; },
     get raceTime() { return raceTime; },
     timer: () => timer,

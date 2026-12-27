@@ -31,7 +31,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | File | What it holds |
 |---|---|
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
-| `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
+| `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
+| `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
@@ -44,7 +45,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
-| `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
+| `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
+| `js/closed.js`, `js/shapes.js` | The GT, stock and prototype bodies and insides, and the shapes all cars are lofted from |
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
@@ -60,8 +62,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
-- `track.js`, `physics.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`, `race.js` and
-  `timing.js` stay free of three.js, so the test runs in Node.
+- `track.js`, `physics.js`, `cars.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`,
+  `race.js` and `timing.js` stay free of three.js, so the test runs in Node.
 - When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
@@ -80,6 +82,20 @@ double yellow line is a flat apron (`apron` on the track): it has no banking, it
 run-off, and the rivals stay off it. The oval also takes away some steering at speed (`lock`), so
 that holding a key drifts down the track no faster than it did on the first, smaller oval. All of
 it is in `makeOval()`.
+
+## The cars
+Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
+best laps and ghosts are kept per car. All four are original shapes.
+
+| Car | Top | Feel |
+|---|---|---|
+| Formula | 305 km/h | The original: the most grip and the sharpest |
+| Prototype | 335 km/h | An endurance racer: fastest on the straights, calm |
+| GT | 255 km/h | Softer, less grip from the air, happy to slide |
+| Stock | 300 km/h | Heavy V8: slides, brakes early, drafts hard (the oval's car) |
+
+To add one: an entry in `js/cars.js` and, for a closed car, a design in `js/closed.js`. The
+formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drives every car.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
@@ -273,8 +289,8 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo and new San Francisco laps. Still to do, in this order: car
-classes to pick from that drive differently, a minimap with the rivals, lap medals and a
+marks and sparks, the Lisbon, Tokyo and new San Francisco laps, and four cars to pick from
+(see "The cars"). Still to do, in this order: a minimap with the rivals, lap medals and a
 championship over every track, gamepad. Then a second review of the code, before any merge.
 None of tonight's work has been driven by Yann yet.
 

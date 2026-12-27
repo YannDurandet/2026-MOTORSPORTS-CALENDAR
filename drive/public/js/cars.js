@@ -1,0 +1,100 @@
+// The cars you can take out. Each drives by its own numbers, changes gear and sounds its own way,
+// and is looked out of from its own seat; the shapes are car.js and closed.js. No three.js.
+//
+// `formula` is the original: its driving numbers must not change without raising BUILD
+// (telemetry.js), or old laps replay wrong.
+
+// where the tyres touch, [metres left of the middle, metres ahead]: fl, fr, rl, rr
+const wheels = (x, front, rear) => [[x, front], [-x, front], [x, rear], [-x, rear]];
+
+export const CARS = {
+  formula: {
+    name: 'Formula',
+    about: 'Open wheels and big wings: the sharpest of the lot.',
+    power: 780,        // W per kg
+    maxDrive: 13,      // m/s² the rear tyres can put down
+    drag: 0.00125,     // air, times speed²
+    rolling: 0.35,     // m/s²
+    engineBrake: 2.5,  // m/s² with no pedal held
+    runoffDrag: 3,     // m/s² more when out on a run-off
+    brake: 26,         // m/s²
+    brakeAero: 0.0025, // extra braking, times speed²
+    reverse: 7,        // m/s²
+    maxReverse: 12,    // m/s
+    mu: 1.35,          // tyre grip
+    downforce: 0.0012, // extra load, times speed²
+    steerRate: 5,      // how fast a held key reaches full lock, per second
+    turnIn: 12,        // how quickly the car takes up the turn asked of it, per second
+    minRadius: 7,      // m, the tightest turn at walking pace
+    radius: 1.0,       // half the car's width, for the barriers
+    probe: 1.8,        // how far ahead and behind the middle the barriers are felt
+    bounce: 0.2,
+    wallBite: 0.025,   // share of the speed a hit takes, for each m/s into the barrier
+    wallMost: 0.5,     // but never more than this much at once
+    scrape: 1.2,       // and this share a second while dragging along it
+    spring: 28,        // rad/s, how fast the body follows the ground
+    damping: 0.38,     // of 1, how soon it stops bouncing
+    spinSide: 10,      // m/s sliding sideways that spins it, and a little more the faster you go
+    tow: 0.3,          // share of the air it is spared close behind another car
+    top: 84,           // m/s, about where the air stops it
+    wheels: wheels(0.8, 1.75, -1.65),
+    gears: [0, 95, 135, 170, 205, 235, 265, 285, 310], // km/h where each gear starts, and the last ends
+    engine: { cylinders: 6, idle: 4200, max: 12200, tone: 1, rough: 0.35, lope: 0, sub: 1, whistle: 1 },
+    views: {
+      tv: { at: [0, 1.22, -0.78], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
+    },
+  },
+  prototype: {
+    name: 'Prototype',
+    about: 'An endurance racer: the fastest down the straights, and calm about it.',
+    power: 820, maxDrive: 11.5, drag: 0.00095, rolling: 0.35, engineBrake: 2.2, runoffDrag: 3,
+    brake: 24, brakeAero: 0.0028, reverse: 7, maxReverse: 12, mu: 1.32, downforce: 0.0013,
+    steerRate: 4.2, turnIn: 10, minRadius: 7.5, radius: 1.02, probe: 1.95,
+    bounce: 0.2, wallBite: 0.022, wallMost: 0.5, scrape: 1.1, spring: 24, damping: 0.44,
+    spinSide: 10, tow: 0.3, top: 93,
+    wheels: wheels(0.86, 1.55, -1.45),
+    gears: [0, 100, 150, 195, 240, 280, 315, 345],
+    engine: { cylinders: 8, idle: 3000, max: 9000, tone: 0.85, rough: 0.3, lope: 0, sub: 1, whistle: 1.8 },
+    views: {
+      tv: { at: [0, 1.45, -0.7], to: [0, 0.4, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0.17, 0.93, -0.08], to: [0.13, 0.52, 14], fov: 64, widen: 8, near: 0.08 },
+    },
+  },
+  gt: {
+    name: 'GT',
+    about: 'A road-going shape with a big wing: softer, slower and happy to slide.',
+    power: 540, maxDrive: 10, drag: 0.0014, rolling: 0.4, engineBrake: 2.8, runoffDrag: 3,
+    brake: 21, brakeAero: 0.0012, reverse: 7, maxReverse: 12, mu: 1.3, downforce: 0.0006,
+    steerRate: 4.4, turnIn: 10, minRadius: 6.8, radius: 1.0, probe: 1.75,
+    bounce: 0.22, wallBite: 0.022, wallMost: 0.5, scrape: 1.1, spring: 20, damping: 0.34,
+    spinSide: 11, tow: 0.25, top: 71,
+    wheels: wheels(0.84, 1.36, -1.34),
+    gears: [0, 80, 120, 155, 190, 225, 265],
+    engine: { cylinders: 6, idle: 1800, max: 8600, tone: 0.92, rough: 0.45, lope: 0.06, sub: 1.1, whistle: 0 },
+    views: {
+      tv: { at: [0, 1.6, -0.75], to: [0, 0.5, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0.33, 1.15, -0.28], to: [0.3, 0.88, 12], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
+  stock: {
+    name: 'Stock',
+    about: 'A heavy V8 saloon: it slides, it drafts like mad, and it loves the oval.',
+    power: 720, maxDrive: 9.5, drag: 0.00118, rolling: 0.4, engineBrake: 2.4, runoffDrag: 3,
+    brake: 18, brakeAero: 0.0008, reverse: 7, maxReverse: 12, mu: 1.18, downforce: 0.0005,
+    steerRate: 4.4, turnIn: 10, minRadius: 7.2, radius: 1.05, probe: 1.9,
+    bounce: 0.25, wallBite: 0.02, wallMost: 0.45, scrape: 1.0, spring: 17, damping: 0.32,
+    spinSide: 12, tow: 0.45, top: 83,
+    wheels: wheels(0.87, 1.46, -1.46),
+    gears: [0, 110, 170, 230, 320],
+    engine: { cylinders: 8, idle: 1500, max: 9200, tone: 0.62, rough: 0.6, lope: 0.28, sub: 1.5, whistle: 0 },
+    views: {
+      tv: { at: [0, 1.76, -0.85], to: [0, 0.55, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0.38, 1.29, -0.3], to: [0.34, 1.0, 12], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
+};
+
+export const DEFAULT_CAR = 'formula';
+/** The numbers of a car (the formula's if it has none, or one we no longer make). */
+export const specOf = (car) => CARS[car?.cls] ?? CARS[DEFAULT_CAR];

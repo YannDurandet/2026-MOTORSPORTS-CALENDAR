@@ -3,6 +3,7 @@
 // order with its gaps. No three.js (drive/test.mjs).
 import { clamp, wrapAngle, forwardOf } from './track.js';
 import { createCar, placeCar, stepCar, loseIt, createLapTimer, INERTIA, SPIN } from './physics.js';
+import { specOf } from './cars.js';
 import { pilot } from './pilot.js';
 
 export const LAPS = 3; // unless you choose otherwise
@@ -25,9 +26,6 @@ export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
 const APART = 2.3; // m between the middles of two cars side by side
-// three circles along a car, this far ahead of its middle, and how wide they are
-const CIRCLES = [-1.8, 0, 1.8];
-const WIDE = 1.0;
 const BOUNCE = 0.2;
 const STEP = 1 / 120;
 
@@ -44,7 +42,7 @@ export function lineTime(track, line) {
  */
 export function calibrate(track, line) {
   const lap = (pace) => {
-    const car = createCar(track, track.length - 14);
+    const car = createCar(track, track.length - 14, 0, line.cls);
     const [fx, fz] = forwardOf(car.psi), speed = line.near(car.s).speed * pace;
     [car.vx, car.vz] = [fx * speed, fz * speed];
     const timer = createLapTimer(track.length, car.s);
@@ -97,7 +95,7 @@ export function createRace(track, line, {
       entry.car = player;
       placeCar(player, track, s, off);
     } else {
-      entry.car = createCar(track, s, off);
+      entry.car = createCar(track, s, off, player.cls);
       // where it is flat out there is no pace to speak of: a slower driver's car has a touch more drag
       entry.car.air = 1 + (entry.share - 1) * 1.5;
     }
@@ -311,12 +309,14 @@ export function createRace(track, line, {
   function bump(a, b, time) {
     const p = a.car, q = b.car;
     if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7) return 0;
+    // three circles along each car, as long and wide as it is
+    const P = specOf(p), Q = specOf(q);
     let deepest = 0, nx = 0, nz = 0, x = 0, z = 0;
-    for (const i of CIRCLES) {
-      for (const j of CIRCLES) {
+    for (const i of [-P.probe, 0, P.probe]) {
+      for (const j of [-Q.probe, 0, Q.probe]) {
         const px = p.x + Math.sin(p.psi) * i, pz = p.z + Math.cos(p.psi) * i;
         const qx = q.x + Math.sin(q.psi) * j, qz = q.z + Math.cos(q.psi) * j;
-        const d = Math.hypot(qx - px, qz - pz), over = 2 * WIDE - d;
+        const d = Math.hypot(qx - px, qz - pz), over = P.radius + Q.radius - d;
         if (over > deepest && d > 0.01) [deepest, nx, nz, x, z] = [over, (qx - px) / d, (qz - pz) / d, (px + qx) / 2, (pz + qz) / 2];
       }
     }

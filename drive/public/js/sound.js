@@ -10,7 +10,7 @@ export const ENGINE = { cylinders: 6, idle: 4200, max: 12200, tone: 1, whistle: 
  * An engine as a short loop: one pulse each time a cylinder fires, each cylinder a little
  * different, rung through the resonances of an exhaust. It joins up end to end.
  */
-export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, seed = 1 } = {}) {
+export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, lope = 0, seed = 1 } = {}) {
   let s = seed;
   const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const cycle = 120 / BASE; // s for a four-stroke to fire every cylinder once
@@ -18,9 +18,11 @@ export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, seed =
   const length = Math.round(cycles * cycle * rate);
   const dry = new Float32Array(length), out = new Float32Array(length);
   const weights = Array.from({ length: cylinders }, () => 0.7 + random() * 0.6);
+  // a V8 with a cross-plane crank fires unevenly, which is its burble
+  const offsets = lope ? Array.from({ length: cylinders }, () => (random() - 0.5) * 2 * lope) : null;
   const pulse = Math.round(rate * 0.006);
   for (let k = 0; k < cycles * cylinders; k++) {
-    const at = Math.round(((k + (random() - 0.5) * 0.03) / (cycles * cylinders)) * length);
+    const at = Math.round(((k + (offsets?.[k % cylinders] ?? 0) + (random() - 0.5) * 0.03) / (cycles * cylinders)) * length);
     const weight = weights[k % cylinders] * (0.9 + random() * 0.2);
     for (let i = 0; i < pulse; i++) {
       const t = i / rate;
@@ -95,12 +97,29 @@ export function createSound({ on = true, gearAt }) {
 
   function loops() {
     const make = (options) => {
-      const data = engineLoop(ctx.sampleRate, { cylinders: engine.cylinders, tone: engine.tone, ...options });
+      const data = engineLoop(ctx.sampleRate, { cylinders: engine.cylinders, tone: engine.tone, lope: engine.lope ?? 0, ...options });
       const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
       buffer.copyToChannel(data, 0);
       return buffer;
     };
-    return { drive: make({ rough: 0.35 }), coast: make({ rough: 0.9, seed: 7 }) };
+    const rough = engine.rough ?? 0.35;
+    return { drive: make({ rough }), coast: make({ rough: Math.min(0.95, rough + 0.55), seed: 7 }) };
+  }
+
+  // the loops that play the engine, yours and the rivals': made again when the car changes
+  function voices() {
+    for (const source of [nodes.driving, nodes.coasting, ...nodes.others.map((v) => v.source)]) {
+      source?.stop();
+      source?.disconnect();
+    }
+    nodes.driving = loop(built.drive);
+    nodes.coasting = loop(built.coast, 0.3);
+    nodes.driving.connect(nodes.drive);
+    nodes.coasting.connect(nodes.coast);
+    nodes.others.forEach((voice, i) => {
+      voice.source = loop(built.drive, 0.15 * (i + 1));
+      voice.source.connect(voice.band);
+    });
   }
 
   function build() {
@@ -131,9 +150,8 @@ export function createSound({ on = true, gearAt }) {
     const shift = node('Gain');
     chain(filter, shift, outside);
     const drive = node('Gain', { gain: 0 }), coast = node('Gain', { gain: 0.25 });
-    const driving = loop(built.drive), coasting = loop(built.coast, 0.3);
-    chain(driving, drive, filter);
-    chain(coasting, coast, filter);
+    drive.connect(filter);
+    coast.connect(filter);
     const sub = node('Oscillator', { type: 'triangle', frequency: 100 }), subGain = node('Gain', { gain: 0 });
     chain(sub, subGain, filter);
     sub.start();
@@ -168,14 +186,15 @@ export function createSound({ on = true, gearAt }) {
     chain(loop(noise, 0.4), node('BiquadFilter', { type: 'bandpass', frequency: 2600, Q: 0.9 }), scrape, outside);
 
     // the three nearest cars
-    const others = [0, 1, 2].map((i) => {
-      const source = loop(built.drive, 0.15 * (i + 1)), band = node('BiquadFilter', { type: 'lowpass', frequency: 2600 });
+    const others = [0, 1, 2].map(() => {
+      const band = node('BiquadFilter', { type: 'lowpass', frequency: 2600 });
       const gain = node('Gain', { gain: 0 }), pan = ctx.createStereoPanner ? node('StereoPanner') : null;
-      chain(source, band, gain, ...(pan ? [pan] : []), outside);
-      return { source, gain, pan, band, who: null };
+      chain(band, gain, ...(pan ? [pan] : []), outside);
+      return { source: null, gain, pan, band, who: null };
     });
 
-    nodes = { master, wet, outside, filter, shift, drive, coast, driving, coasting, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, wind, windBand, scrape, others, noise };
+    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, wind, windBand, scrape, others, noise };
+    voices();
   }
 
   // a burst of noise or a tone that dies away, on top of everything
@@ -219,6 +238,14 @@ export function createSound({ on = true, gearAt }) {
       if (value) unlock();
       else ctx?.suspend().catch(() => {});
     },
+    /** Another car's engine (cars.js). */
+    setEngine(next) {
+      if (next === engine) return;
+      engine = next;
+      if (!nodes) return;
+      built = loops();
+      voices();
+    },
 
     /** Nothing but quiet: the menu and the circuit from the air. */
     hush() {
@@ -259,7 +286,7 @@ export function createSound({ on = true, gearAt }) {
       toward(nodes.shift.gain, cut > 0 ? 0.2 : 1, 0.01);
       const firing = (rpm / 60) * (engine.cylinders / 2);
       toward(nodes.sub.frequency, firing / 2, 0.025);
-      toward(nodes.subGain.gain, 0.1 + 0.06 * push, 0.05);
+      toward(nodes.subGain.gain, (0.1 + 0.06 * push) * (engine.sub ?? 1), 0.05);
       toward(nodes.whistle.frequency, 2200 + 3800 * high, 0.15);
       toward(nodes.whistleGain.gain, engine.whistle * push * high * 0.012, 0.2);
       // pops on the overrun

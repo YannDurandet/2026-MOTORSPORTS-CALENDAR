@@ -14,7 +14,7 @@ const CUT = 1.2; // m the street has to stand above the road before the side of 
 const RUN = 280, UNIT = 14; // m of one sponsor along a barrier, and from one copy of its name to the next
 
 /** `data` is a street circuit's map data; without it the scenery is the oval's. */
-export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
+export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const painters = []; // each applies the current palette to something
   const group = new THREE.Group();
   scene.add(group);
@@ -500,10 +500,21 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
 
   /* ---- the racing line: light blue where the foot is down, red where it brakes ---- */
 
-  const ideal = racingLine(track);
   const drawn = new THREE.Group();
   group.add(drawn);
-  {
+  const lineMaterials = ['go', 'stop'].map((key) => {
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    painters.push((p) => material.color.set(p.line[key]));
+    return material;
+  });
+  let ideal;
+  // where the line runs hangs on the road; how fast it goes, and where it brakes, on the car
+  function drawLine(kind) {
+    for (const mesh of [...drawn.children]) {
+      mesh.geometry.dispose();
+      drawn.remove(mesh);
+    }
+    ideal = racingLine(track, { cls: kind });
     const go = ribbon(), stop = ribbon();
     const ds = length / ideal.n;
     const beside = (by) => [(s) => ideal.near(s).off + by, 0.035];
@@ -512,12 +523,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
     }
     // a bar across at each braking point
     for (const { i } of ideal.points) band(stop, beside(-1.6), beside(1.6), { from: i * ds - 0.5, to: i * ds + 0.5, step: 1 });
-    for (const [part, key] of [[go, 'go'], [stop, 'stop']]) {
-      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      painters.push((p) => material.color.set(p.line[key]));
-      for (const mesh of meshes(part, material)) drawn.add(mesh);
-    }
+    [go, stop].forEach((part, k) => {
+      for (const mesh of meshes(part, lineMaterials[k])) drawn.add(mesh);
+    });
   }
+  drawLine(cls);
 
   /* ---- start line and gantry ---- */
 
@@ -581,7 +591,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
 
   return {
     sky,
-    line: ideal,
+    get line() { return ideal; },
+    /** Draws the line again for another kind of car (cars.js), if it is another. */
+    setCar(kind) {
+      if (kind !== ideal.cls) drawLine(kind);
+    },
     setLine(on) {
       drawn.visible = on;
     },

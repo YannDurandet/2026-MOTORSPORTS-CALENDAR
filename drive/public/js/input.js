@@ -34,7 +34,7 @@ export function createInput({ onAction, onLayout, onDrive }) {
     e.preventDefault();
     if (drive) {
       held.set(e.code, drive);
-      onDrive(drive, e.repeat);
+      onDrive(drive, e.repeat, e.code);
     } else if (!e.repeat) onAction(action);
   });
   addEventListener('keyup', (e) => held.delete(e.code));

@@ -5,16 +5,16 @@ import { wrapAngle } from './track.js';
 import { createRace, calibrate } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
-// the running order, where the body's would not show
+// the running order, where the body's would not show; `number` is painted on the car
 const LIVERIES = {
-  FAB: { body: '#0b0d14', accent: '#ffffff', team: 'drndt', chip: '#9aa3b5' },
-  OPU: { body: '#ffffff', accent: '#0b0d14', team: 'drndt' },
-  SON: { body: '#031d2f', accent: '#ece7d4', team: 'vantage', chip: '#2d6a94' },
-  HAI: { body: '#ece7d4', accent: '#031d2f', team: 'vantage' },
-  AST: { body: '#ff7a1a', accent: '#12182b' },
-  SOL: { body: '#f4c20d', accent: '#12182b' },
-  TER: { body: '#17a36b', accent: '#ffffff' },
-  LUN: { body: '#7b3ff2', accent: '#ffffff' },
+  FAB: { number: '1', body: '#0b0d14', accent: '#ffffff', team: 'drndt', chip: '#9aa3b5' },
+  OPU: { number: '2', body: '#ffffff', accent: '#0b0d14', team: 'drndt' },
+  SON: { number: '3', body: '#031d2f', accent: '#ece7d4', team: 'vantage', chip: '#2d6a94' },
+  HAI: { number: '4', body: '#ece7d4', accent: '#031d2f', team: 'vantage' },
+  AST: { number: '5', body: '#ff7a1a', accent: '#12182b' },
+  SOL: { number: '6', body: '#f4c20d', accent: '#12182b' },
+  TER: { number: '7', body: '#17a36b', accent: '#ffffff' },
+  LUN: { number: '8', body: '#7b3ff2', accent: '#ffffff' },
 };
 
 /**
@@ -22,19 +22,20 @@ const LIVERIES = {
  * `elements` are {lights, order, title, result}.
  */
 export function createRaceDay({ scene, place, format, elements }) {
-  const cars = new Map(); // name -> its model, built once and used in every race
-  const pacing = new WeakMap(); // track -> how quick the pilot is round it, which takes a moment to find
+  const cars = new Map(); // kind and name -> its model, built once and used in every race
+  const pacing = new WeakMap(); // track -> kind of car -> how quick the pilot is round it, which takes a moment to find
+  let kind = 'formula'; // the car everyone is in this race: the same as yours
   const lamps = [...elements.lights.children];
   let race = null, start = null, written = 0, lit = 0;
 
   function model(name) {
-    let car = cars.get(name);
+    let car = cars.get(`${kind} ${name}`);
     if (!car) {
-      car = { model: buildCar(), forward: null, up: null, was: null };
+      car = { name, model: buildCar({ cls: kind }), forward: null, up: null, was: null };
       car.forward = car.model.group.position.clone();
       car.up = car.forward.clone();
       scene.add(car.model.group);
-      cars.set(name, car);
+      cars.set(`${kind} ${name}`, car);
     }
     return car;
   }
@@ -43,9 +44,9 @@ export function createRaceDay({ scene, place, format, elements }) {
   const pose = ({ x, z, psi }) => ({ x, z, psi });
 
   function paint(palette) {
-    for (const [name, { model: car }] of cars) {
-      const { body, accent, team } = LIVERIES[name];
-      car.setPalette({ ...palette, car: { ...palette.car, body, accent, team, hub: accent, helmet: accent } });
+    for (const { name, model: car } of cars.values()) {
+      const { body, accent, team, number } = LIVERIES[name];
+      car.setPalette({ ...palette, car: { ...palette.car, body, accent, team, number, hub: accent, helmet: accent } });
     }
   }
 
@@ -70,8 +71,11 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
     setup(track, racingLine, player, best, palette, { laps, grid, skill }) {
-      if (!pacing.has(track)) pacing.set(track, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: pacing.get(track) });
+      kind = player.cls;
+      if (!pacing.has(track)) pacing.set(track, new Map());
+      const known = pacing.get(track);
+      if (!known.has(kind)) known.set(kind, calibrate(track, racingLine));
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: known.get(kind) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);

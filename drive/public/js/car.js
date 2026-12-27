@@ -1,11 +1,13 @@
-// The open-wheeler: an original modern formula car built in code from lofted bodywork, aerofoil
-// wings and turned wheels. Metres, nose toward +z, +x is its left, tyres on y = 0. Every part
-// shares one shader and carries a paint number per vertex, so the whole car is a dozen draw
-// calls and a change of theme only swaps the paints.
+// The cars. The open-wheeler is here: an original modern formula car built in code from lofted
+// bodywork, aerofoil wings and turned wheels; the closed cars are in closed.js. Metres, nose
+// toward +z, +x is its left, tyres on y = 0. Every part shares one shader and carries a paint
+// number per vertex, so a whole car is a dozen draw calls and a change of theme only swaps the
+// paints.
 import * as THREE from 'three';
 import { SPONSORS, stamp } from './sponsors.js';
+import { BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP, span, grid, skin, cap, oval, ball, holed, plate, solid, bar, foil, wing, spline, sculpt, turned } from './shapes.js';
+import { closedKit } from './closed.js';
 
-const [BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
 const FINISH = [
   [0.3, 40, 0.02, 0.16], // body
@@ -17,203 +19,14 @@ const FINISH = [
   [0.8, 80, 0, 0.4], // glass
   [0.6, 14, 0.04, 0.2], // metal
   [0.2, 20, 0.1, 0], // lamp
+  [0.2, 20, 0.95, 0], // headlights
 ];
 
 // fl, fr, rl, rr: the order setRide() takes the ground heights in
 const WHEELS = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([side, end]) =>
   (end > 0
-    ? { side, front: true, x: side * 0.8, z: 1.75, radius: 0.34, half: 0.15 }
-    : { side, front: false, x: side * 0.8, z: -1.65, radius: 0.35, half: 0.19 }));
-
-/* ---- shapes are lists of triangles [a, b, c, paint], with points as [x, y, z] ---- */
-
-const quad = (a, b, c, d, paint) => [[a, b, c, paint], [a, c, d, paint]];
-const span = (from, to, n) => Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
-
-// a surface of n by m cells; point(i, j) gives the corners, paint may depend on the cell
-function grid(n, m, point, paint) {
-  const tris = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < m; j++) {
-      const colour = typeof paint === 'function' ? paint(i, j) : paint;
-      tris.push(...quad(point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), colour));
-    }
-  }
-  return tris;
-}
-
-// a skin over a run of closed rings, and the fan that closes one
-const skin = (rings, paint) => grid(rings.length - 1, rings[0].length, (i, j) => rings[i][j % rings[0].length], paint);
-function cap(ring, paint) {
-  const mid = [0, 1, 2].map((k) => ring.reduce((sum, p) => sum + p[k], 0) / ring.length);
-  return ring.map((p, j) => [mid, p, ring[(j + 1) % ring.length], paint]);
-}
-
-// a ring facing z: n = 2 is an ellipse, higher is squarer
-const oval = (x, y, z, a, b, n = 2, count = 12) => Array.from({ length: count }, (_, k) => {
-  const c = Math.cos((k / count) * Math.PI * 2), s = Math.sin((k / count) * Math.PI * 2);
-  return [x + a * Math.sign(c) * Math.abs(c) ** (2 / n), y + b * Math.sign(s) * Math.abs(s) ** (2 / n), z];
-});
-
-// an egg shape about (x, y, z) with half sizes (a, b, c)
-const ball = ([x, y, z], [a, b, c], paint, down = 8, round = 12) => grid(down, round, (i, j) => {
-  const v = (Math.PI * i) / down, u = (Math.PI * 2 * j) / round;
-  return [x + a * Math.sin(v) * Math.sin(u), y + b * Math.cos(v), z + c * Math.sin(v) * Math.cos(u)];
-}, paint);
-
-// a flat face with a hole in it, both facing z
-function holed(outline, hole, paint) {
-  const flat = (ring) => ring.map(([x, y]) => new THREE.Vector2(x, y));
-  const points = [...outline, ...hole];
-  return THREE.ShapeUtils.triangulateShape(flat(outline), [flat(hole)]).map((f) => [...f.map((i) => points[i]), paint]);
-}
-
-// a flat outline of [u, v] given a thickness; place(u, v, w) puts it in the car
-function plate(outline, place, thick, paint) {
-  const at = (i, w) => place(outline[i][0], outline[i][1], w);
-  const faces = THREE.ShapeUtils.triangulateShape(outline.map(([u, v]) => new THREE.Vector2(u, v)), []);
-  const tris = [];
-  for (const w of [thick / 2, -thick / 2]) for (const [a, b, c] of faces) tris.push([at(a, w), at(b, w), at(c, w), paint]);
-  outline.forEach((_, i) => {
-    const j = (i + 1) % outline.length;
-    tris.push(...quad(at(i, thick / 2), at(j, thick / 2), at(j, -thick / 2), at(i, -thick / 2), paint));
-  });
-  return tris;
-}
-
-function solid(geometry, paint) {
-  const p = (geometry.index ? geometry.toNonIndexed() : geometry).attributes.position;
-  const point = (i) => [p.getX(i), p.getY(i), p.getZ(i)];
-  return Array.from({ length: p.count / 3 }, (_, t) => [point(3 * t), point(3 * t + 1), point(3 * t + 2), paint]);
-}
-
-// a bar along a smooth curve through the points, `wide` and `tall` being its level and upright half sizes
-function bar(points, wide, tall, paint, sides = 8, steps = points.length > 2 ? 12 : 1) {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  const sky = new THREE.Vector3(0, 1, 0), across = new THREE.Vector3(), up = new THREE.Vector3();
-  const rings = span(0, 1, steps).map((t) => {
-    const at = curve.getPointAt(t), along = curve.getTangentAt(t);
-    across.crossVectors(along, sky).normalize();
-    up.crossVectors(across, along).normalize();
-    return Array.from({ length: sides }, (_, k) => {
-      const a = (k / sides) * Math.PI * 2;
-      return at.clone().addScaledVector(across, Math.cos(a) * wide).addScaledVector(up, Math.sin(a) * tall).toArray();
-    });
-  });
-  return skin(rings, paint);
-}
-
-// a point on an upside-down aerofoil: u along the chord, face +1 on top and -1 underneath.
-// A section is [x, y, z] of its leading edge, the chord, and how far the back is tipped up.
-function foil([x, y, z, chord, angle], u, face) {
-  const thick = 0.5 * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4);
-  const v = (face * thick - 0.32 * u * (1 - u)) * chord, d = u * chord;
-  return [x, y + d * Math.sin(angle) + v * Math.cos(angle), z - d * Math.cos(angle) + v * Math.sin(angle)];
-}
-const CHORD = [0, 0.04, 0.14, 0.32, 0.56, 0.8, 1];
-function wing(sections, paint) {
-  const rings = sections.map((s) => [...CHORD.map((u) => foil(s, u, 1)), ...CHORD.slice(1, -1).reverse().map((u) => foil(s, u, -1))]);
-  return [...skin(rings, paint), ...cap(rings[0], paint), ...cap(rings.at(-1), paint)];
-}
-
-// smooth curves through rows of [z, a, b, …], listed from the back
-function spline(rows) {
-  const slope = (i, k) => {
-    const p = rows[Math.max(i - 1, 0)], n = rows[Math.min(i + 1, rows.length - 1)];
-    return (n[k] - p[k]) / (n[0] - p[0]);
-  };
-  return (z) => {
-    let i = 0;
-    while (i < rows.length - 2 && z > rows[i + 1][0]) i++;
-    const a = rows[i], b = rows[i + 1], h = b[0] - a[0];
-    const t = Math.min(1, Math.max(0, (z - a[0]) / h)), t2 = t * t, t3 = t2 * t;
-    return a.slice(1).map((v, j) => (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * h * slope(i, j + 1)
-      + (3 * t2 - 2 * t3) * b[j + 1] + (t3 - t2) * h * slope(i + 1, j + 1));
-  };
-}
-
-/* ---- from triangles to geometry ---- */
-
-// Normals are shared where the surface bends gently and split where it folds.
-function smooth(tris) {
-  const faces = [];
-  for (const [a, b, c, paint] of tris) {
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const size = Math.hypot(...n);
-    if (size > 1e-9) faces.push({ points: [a, b, c], n, size, paint });
-  }
-  const key = ([x, y, z]) => `${Math.round(x * 1e4)} ${Math.round(y * 1e4)} ${Math.round(z * 1e4)}`;
-  const meeting = new Map();
-  for (const face of faces) {
-    for (const p of face.points) {
-      const k = key(p);
-      if (!meeting.has(k)) meeting.set(k, []);
-      meeting.get(k).push(face);
-    }
-  }
-  return faces.map((face) => [face.points.map((p) => {
-    const sum = [0, 0, 0];
-    for (const other of meeting.get(key(p))) {
-      const same = face.n[0] * other.n[0] + face.n[1] * other.n[1] + face.n[2] * other.n[2];
-      if (same > 0.7 * face.size * other.size) for (let k = 0; k < 3; k++) sum[k] += other.n[k];
-    }
-    const length = Math.hypot(...sum);
-    return { p, n: sum.map((x) => x / length) };
-  }), face.paint]);
-}
-
-// Paints what lies where f(point) > 0, cutting the triangles that cross, so livery lines are sharp.
-function repaint(faces, f, paint) {
-  const out = [];
-  for (const [corners, old] of faces) {
-    const inside = corners.map((c) => f(c.p) > 0);
-    const count = inside.filter(Boolean).length;
-    if (count === 0 || count === 3) {
-      out.push([corners, count ? paint : old]);
-      continue;
-    }
-    const lone = inside.indexOf(count === 1);
-    const [a, b, c] = [0, 1, 2].map((k) => corners[(lone + k) % 3]);
-    const cut = (from, to) => {
-      const t = f(from.p) / (f(from.p) - f(to.p));
-      const mix = (x, y) => x.map((v, k) => v + (y[k] - v) * t);
-      return { p: mix(from.p, to.p), n: mix(from.n, to.n) };
-    };
-    const ab = cut(a, b), ac = cut(a, c);
-    const alone = inside[lone] ? paint : old, rest = inside[lone] ? old : paint;
-    out.push([[a, ab, ac], alone], [[ab, b, c], rest], [[ab, c, ac], rest]);
-  }
-  return out;
-}
-
-// Collects parts into one geometry, each smoothed on its own. `livery` is [f, paint] pairs.
-function sculpt() {
-  const position = [], normal = [], paints = [];
-  return {
-    get count() {
-      return paints.length;
-    },
-    add(tris, ...livery) {
-      let faces = smooth(tris);
-      for (const [f, paint] of livery) faces = repaint(faces, f, paint);
-      for (const [corners, paint] of faces) {
-        for (const { p, n } of corners) {
-          position.push(...p);
-          normal.push(...n);
-          paints.push(paint);
-        }
-      }
-    },
-    geometry() {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-      g.setAttribute('paint', new THREE.Float32BufferAttribute(paints, 1));
-      return g;
-    },
-  };
-}
+    ? { side, front: true, x: side * 0.8, z: 1.75, radius: 0.34, half: 0.15, open: true }
+    : { side, front: false, x: side * 0.8, z: -1.65, radius: 0.35, half: 0.19, open: true }));
 
 /* ---- the wordmark and the number, drawn on a canvas and laid over the paintwork ---- */
 
@@ -229,6 +42,7 @@ function decals() {
   map.anisotropy = 8;
   const position = [], uv = [];
   return {
+    kinds: { NUMBER, WORDMARK, BADGE },
     // place(s, t) runs s left to right and t bottom to top, as the reader sees it
     add({ rect: [x, y, w, h], twin }, white, place, nu = 1, nv = 1) {
       const left = x + (white ? twin : 0);
@@ -240,7 +54,7 @@ function decals() {
         for (let j = 0; j < nv; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) corner(i + a, j + b);
       }
     },
-    paint({ body, accent, team = 'dord' }) {
+    paint({ body, accent, team = 'dord', number = '27' }) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, 1024, 256);
       [accent, body].forEach((ink, i) => {
@@ -249,7 +63,7 @@ function decals() {
         ctx.font = 'italic 900 124px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('27', 256 * i + 128, 194, 176);
+        ctx.fillText(number, 256 * i + 128, 194, 176);
       });
       const [x, y, w, h] = BADGE.rect, plate = SPONSORS.vantage;
       ctx.fillStyle = plate.bg;
@@ -554,12 +368,6 @@ function steering() {
 
 /* ---- wheels ---- */
 
-// turned about the axle: the profile is [distance out along it, radius]
-const turned = (side, profile, steps, paint) => grid(steps, profile.length - 1, (i, j) => {
-  const a = (i / steps) * Math.PI * 2, [x, r] = profile[j];
-  return [side * x, r * Math.cos(a), r * Math.sin(a)];
-}, paint);
-
 // the parts that spin
 function tyre({ side, radius: r, half: w }) {
   const mesh = sculpt();
@@ -579,14 +387,14 @@ function tyre({ side, radius: r, half: w }) {
 }
 
 // the parts that steer and ride with the wheel but don't spin
-function upright({ side, front, radius: r, half: w }) {
+function upright({ side, front, radius: r, half: w, open }) {
   const mesh = sculpt();
   mesh.add(turned(side, [[-w - 0.022, 0], [-w - 0.022, 0.12], [-w - 0.006, 0.2], [-w + 0.024, 0.236]], 24, DARK)); // brake drum
   const duct = [[0.02, 0.028, 0.11], [0.15, 0.036, 0.1], [0.215, 0.03, 0.085]].map(([z, a, b]) => oval(side * (-w - 0.036), 0.012, z, a, b, 4, 12));
   mesh.add(skin(duct, (i) => (i ? ACCENT : DARK)));
   mesh.add(cap(duct[2], GLASS));
   for (const y of [-0.15, 0.15]) mesh.add(plate([[-w - 0.075, -0.09], [-w - 0.075, 0.07], [-w - 0.012, 0.1], [-w - 0.012, -0.11]], (x, z, t) => [side * x, y + t, z], 0.01, DARK));
-  if (front) { // the winglet that arches over the front tyre
+  if (front && open) { // the winglet that arches over the front tyre
     mesh.add(grid(10, 3, (i, j) => {
       const a = 0.3 + i * 0.19, out = r + 0.052 + (j === 1 || j === 2 ? 0.008 : 0);
       return [side * (-w - 0.012 + j * 0.055), out * Math.sin(a), out * Math.cos(a)];
@@ -650,8 +458,8 @@ function suspension() {
 
 const VERTEX = `
   attribute float paint;
-  uniform vec3 paints[9];
-  uniform vec4 finishes[9];
+  uniform vec3 paints[10];
+  uniform vec4 finishes[10];
   varying vec3 vColour, vFace, vView;
   varying vec4 vFinish;
   void main() {
@@ -684,8 +492,44 @@ const FRAGMENT = `
     gl_FragColor = vec4(mix(c * shade, tint, tinted), opacity);
   }`;
 
-/** `ghost` makes the see-through car that replays a lap: tinted, with no shadow or stickers. */
-export function buildCar({ ghost = false } = {}) {
+/* ---- the open-wheeler's parts, ready to put together ---- */
+
+function formulaKit({ material, seeThrough, sticker }) {
+  const shell = sculpt();
+  for (const part of [tub, sidepods, cowl, floor, rearWing, frontWing, cockpit]) part(shell.add, sticker);
+  const lid = sculpt(), full = sculpt(), slim = sculpt();
+  helmet(lid.add);
+  halo(full.add, false);
+  halo(slim.add, true);
+  const head = new THREE.Mesh(lid.geometry(), material);
+  const hoop = new THREE.Mesh(full.geometry(), material);
+  const sight = new THREE.Mesh(slim.geometry(), seeThrough);
+  sight.visible = false;
+  const controls = steering();
+  const wheelMesh = new THREE.Mesh(controls.wheelGeometry, material);
+  wheelMesh.position.copy(HUB_AT);
+  return {
+    parts: [new THREE.Mesh(shell.geometry(), material), head, hoop, sight, wheelMesh, new THREE.Mesh(controls.armGeometry, material)],
+    wheels: WHEELS,
+    suspension: true,
+    lamps: [[0, 0.33, -2.57]],
+    // soft dark patches [x, z, wide, long, how dark, blur], the tyres' own added after
+    shadow: [[0, -0.45, 1.35, 3.1, 0.55, 16], [0, 0.3, 0.6, 5, 0.3, 14], [0, 2.72, 1.9, 0.4, 0.4, 10], [0, -2.35, 1.05, 0.5, 0.35, 12]],
+    steer: (amount) => controls.turn(wheelMesh, amount * 0.75),
+    cockpit(on) {
+      head.visible = hoop.visible = !on;
+      sight.visible = on;
+    },
+  };
+}
+
+/* ---- a car ---- */
+
+/**
+ * A car of kind `cls` (cars.js). `ghost` makes the see-through one that replays a lap: tinted,
+ * with no shadow or stickers.
+ */
+export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const uniforms = {
     paints: { value: FINISH.map(() => new THREE.Color()) },
     finishes: { value: FINISH.map((f) => new THREE.Vector4(...f)) },
@@ -703,25 +547,13 @@ export function buildCar({ ghost = false } = {}) {
 
   const group = new THREE.Group();
   const chassis = new THREE.Group(); // everything the springs carry
-  const shell = sculpt(), sticker = decals();
-  for (const part of [tub, sidepods, cowl, floor, rearWing, frontWing, cockpit]) part(shell.add, sticker);
-  const lid = sculpt(), full = sculpt(), slim = sculpt();
-  helmet(lid.add);
-  halo(full.add, false);
-  halo(slim.add, true);
-  const head = new THREE.Mesh(lid.geometry(), material);
-  const hoop = new THREE.Mesh(full.geometry(), material);
-  const sight = new THREE.Mesh(slim.geometry(), seeThrough);
-  sight.visible = false;
-  const controls = steering();
-  const wheelMesh = new THREE.Mesh(controls.wheelGeometry, material);
-  wheelMesh.position.copy(HUB_AT);
-  chassis.add(new THREE.Mesh(shell.geometry(), material), head, hoop, sight,
-    wheelMesh, new THREE.Mesh(controls.armGeometry, material));
-  const light = glow();
-  if (!ghost) chassis.add(sticker.mesh(), light);
+  const sticker = decals();
+  const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker }) : closedKit(cls, { material, sticker });
+  chassis.add(...kit.parts);
+  const lights = kit.lamps.map(glow);
+  if (!ghost) chassis.add(sticker.mesh(), ...lights);
 
-  const corners = WHEELS.map((wheel) => {
+  const corners = kit.wheels.map((wheel) => {
     const hub = new THREE.Group(), pivot = new THREE.Group();
     const spinner = new THREE.Mesh(tyre(wheel), material);
     hub.position.set(wheel.x, wheel.radius, wheel.z);
@@ -731,15 +563,16 @@ export function buildCar({ ghost = false } = {}) {
     group.add(hub);
     return { ...wheel, hub, pivot, spinner };
   });
-  const arms = suspension();
-  group.add(chassis, new THREE.Mesh(arms.geometry, material));
-  if (!ghost) group.add(shadow());
+  const arms = kit.suspension ? suspension() : null;
+  group.add(chassis);
+  if (arms) group.add(new THREE.Mesh(arms.geometry, material));
+  if (!ghost) group.add(shadow(kit.shadow, kit.wheels));
 
   let braking = false;
   const paintLamp = () => {
     uniforms.paints.value[LAMP].set(braking ? '#ff2626' : '#7a1430');
     uniforms.finishes.value[LAMP].z = braking ? 0.9 : FINISH[LAMP][2];
-    light.visible = braking;
+    for (const light of lights) light.visible = braking;
   };
   paintLamp();
 
@@ -749,17 +582,16 @@ export function buildCar({ ghost = false } = {}) {
       // Show less lock as speed rises: full at rest, about a fifth at 300 km/h.
       const shown = amount / (1 + Math.max(0, speed) / 20);
       for (const { front, pivot } of corners) if (front) pivot.rotation.y = shown * 0.32;
-      controls.turn(wheelMesh, amount * 0.75);
+      kit.steer(amount);
     },
     setBrake(on) {
       if (on === braking) return;
       braking = on;
       paintLamp();
     },
-    /** The view from the driver's seat: no helmet in the way, and a slim halo to look through. */
+    /** The view from the driver's seat: nothing in the way of looking out. */
     setCockpit(on) {
-      head.visible = hoop.visible = !on;
-      sight.visible = on;
+      kit.cockpit(on);
     },
     /** How much light reaches the car: 1 outside, less in a tunnel. */
     setShade(value) {
@@ -771,8 +603,9 @@ export function buildCar({ ghost = false } = {}) {
     },
     setPalette(p) {
       const c = p.car;
-      // the last two are the visor and bare metal, the same in both themes
+      // the last three are the visor, bare metal and the headlights, the same in both themes
       [c.body, c.accent, c.dark, c.tyre, c.hub, c.helmet, '#0a1128', '#8793b8'].forEach((hex, i) => uniforms.paints.value[i].set(hex));
+      uniforms.paints.value[9].set('#fff1cc');
       uniforms.sky.value.set(p.hemiSky);
       uniforms.ground.value.set(p.hemiGround);
       uniforms.tint.value.set(c.ghost);
@@ -788,13 +621,13 @@ export function buildCar({ ghost = false } = {}) {
       corners.forEach(({ hub, radius }, i) => {
         hub.position.y = radius + wheels[i];
       });
-      arms.ride(chassis.matrix, wheels);
+      arms?.ride(chassis.matrix, wheels);
     },
   };
 }
 
-// the bloom round the rain light while braking
-function glow() {
+// the bloom round a rain light while braking
+function glow(at) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -806,12 +639,12 @@ function glow() {
   ctx.fillRect(0, 0, 64, 64);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), blending: THREE.AdditiveBlending, depthWrite: false }));
   sprite.scale.setScalar(0.5);
-  sprite.position.set(0, 0.33, -2.57);
+  sprite.position.set(...at);
   return sprite;
 }
 
 // A soft dark patch under the car, cheaper than real shadows: darkest where the tyres touch.
-function shadow() {
+function shadow(patches, wheels) {
   const W = 2.6, L = 6.4, MID = 0.1;
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -824,11 +657,8 @@ function shadow() {
     ctx.shadowOffsetX = 1000;
     ctx.fillRect((x / W + 0.5) * 128 - ((w / W) * 128) / 2 - 1000, ((z - MID) / L + 0.5) * 320 - ((l / L) * 320) / 2, (w / W) * 128, (l / L) * 320);
   };
-  soft(0, -0.45, 1.35, 3.1, 0.55, 16);
-  soft(0, 0.3, 0.6, 5, 0.3, 14);
-  soft(0, 2.72, 1.9, 0.4, 0.4, 10);
-  soft(0, -2.35, 1.05, 0.5, 0.35, 12);
-  for (const { x, z, half } of WHEELS) soft(x, z, half * 2, 0.5, 0.75, 9);
+  for (const patch of patches) soft(...patch);
+  for (const { x, z, half } of wheels) soft(x, z, half * 2, 0.5, 0.75, 9);
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(W, L).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }),

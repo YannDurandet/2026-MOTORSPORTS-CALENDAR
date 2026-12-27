@@ -2,34 +2,12 @@
 // grip, crests take it away, kerbs bounce the car on its springs, and a big enough hit spins it.
 // Units are metres and seconds. No three.js, so drive/test.mjs can run it.
 import { clamp, wrapAngle, forwardOf, rightOf } from './track.js';
+import { CARS, DEFAULT_CAR, specOf } from './cars.js';
 
 const G = 9.81;
 
-// The numbers that decide how it feels. Change these first.
-export const CAR = {
-  power: 780,        // W per kg
-  maxDrive: 13,      // m/s² the rear tyres can put down
-  drag: 0.00125,     // air, times speed²
-  rolling: 0.35,     // m/s²
-  engineBrake: 2.5,  // m/s² with no pedal held
-  runoffDrag: 3,     // m/s² more when out on a run-off
-  brake: 26,         // m/s²
-  brakeAero: 0.0025, // extra braking, times speed²
-  reverse: 7,        // m/s²
-  maxReverse: 12,    // m/s
-  mu: 1.35,          // tyre grip
-  downforce: 0.0012, // extra load, times speed²
-  steerRate: 5,      // how fast a held key reaches full lock, per second
-  minRadius: 7,      // m, the tightest turn at walking pace
-  radius: 1.0,       // half the car's width, for the barriers
-  probe: 1.8,        // how far ahead and behind the middle the barriers are felt
-  bounce: 0.2,
-  wallBite: 0.025,   // share of the speed a hit takes, for each m/s into the barrier
-  wallMost: 0.5,     // but never more than this much at once
-  scrape: 1.2,       // and this share a second while dragging along it
-  spring: 28,        // rad/s, how fast the body follows the ground
-  damping: 0.38,     // of 1, how soon it stops bouncing
-};
+// The numbers that decide how each car feels are in cars.js. These are the original's.
+export const CAR = CARS[DEFAULT_CAR];
 
 // Losing it. Nothing you do on a clear road will: it takes another car or a wall.
 export const SPIN = {
@@ -37,7 +15,6 @@ export const SPIN = {
   kick: 1.4,     // rad/s of twist from a wall that breaks the rear loose
   contact: 1.8,  // and from another car
   wall: 17,      // m/s into a barrier, at an angle, that does the same
-  side: 10,      // m/s sliding sideways that does the same, and a little more the faster you go
   most: 4.5,     // rad/s, as fast as it ever goes round
   damp: 0.7,     // share of the spin lost each second
   friction: 1.1, // and rad/s lost each second on top
@@ -46,11 +23,9 @@ export const SPIN = {
 };
 export const INERTIA = 2.6; // m², how hard a car is to turn, per kilogram
 
-// where the tyres touch, [metres left of the middle, metres ahead]: fl, fr, rl, rr
-const WHEELS = [[0.8, 1.75], [-0.8, 1.75], [0.8, -1.65], [-0.8, -1.65]];
-
-export function createCar(track, s = 0, off = 0) {
-  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, struck: 0, spin: 0, draft: 0, air: 1, ride: null };
+/** A car of kind `cls` (cars.js) on the road at `s`. */
+export function createCar(track, s = 0, off = 0, cls = DEFAULT_CAR) {
+  const car = { cls, x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, struck: 0, spin: 0, draft: 0, air: 1, ride: null };
   placeCar(car, track, s, off);
   return car;
 }
@@ -70,7 +45,8 @@ export function placeCar(car, track, s, off = 0) {
 export function stepCar(car, input, track, dt) {
   // The wheel eases toward the key and comes back faster than it went.
   const want = clamp(input.steer, -1, 1);
-  const rate = want === 0 ? 7 : want * car.steer < 0 ? 9 : CAR.steerRate;
+  const P = specOf(car);
+  const rate = want === 0 ? 7 : want * car.steer < 0 ? 9 : P.steerRate;
   car.steer += clamp(want - car.steer, -rate * dt, rate * dt);
 
   const { frame, off } = track.locate(car.x, car.z, car.i);
@@ -85,7 +61,7 @@ export function stepCar(car, input, track, dt) {
   const load = Math.max(0.3 * G, G * Math.cos(bank) + along * along * (frame.kappa * Math.sin(bank) + frame.crest));
   const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
   const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? 0.05 : 0);
-  const grip = CAR.mu * (load + CAR.downforce * speed * speed) * planted;
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted;
   // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(bank);
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
@@ -120,7 +96,7 @@ function spinning(car, input, pullX, pullZ, dt) {
   car.vx += pullX * dt;
   car.vz += pullZ * dt;
   const speed = Math.hypot(car.vx, car.vz);
-  const drag = (SPIN.slide + (input.brake > 0 ? 3 : 0) + CAR.drag * speed * speed) * dt;
+  const drag = (SPIN.slide + (input.brake > 0 ? 3 : 0) + specOf(car).drag * speed * speed) * dt;
   const keep = speed <= drag ? 0 : 1 - drag / speed;
   car.vx *= keep;
   car.vz *= keep;
@@ -132,15 +108,16 @@ function spinning(car, input, pullX, pullZ, dt) {
 
 // The car on its wheels.
 function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed }, dt) {
+  const P = specOf(car);
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
   let [rx, rz] = rightOf(car.psi);
   const backing = car.vx * fx + car.vz * fz < -0.5;
   const help = -Math.sign(car.steer) * lean * (roadRx * rx + roadRz * rz);
-  const yawMax = Math.min(speed / CAR.minRadius, (1.05 * (grip * Math.cos(bank) + help)) / Math.max(speed, 1));
+  const yawMax = Math.min(speed / P.minRadius, (1.05 * (grip * Math.cos(bank) + help)) / Math.max(speed, 1));
   const lock = 1 - (1 - track.lock) * clamp(speed / 60, 0, 1); // an oval takes away lock at speed
   const yawWant = car.steer * Math.max(0, yawMax) * lock * (backing ? -1 : 1);
-  car.yawRate += (yawWant - car.yawRate) * Math.min(1, 12 * dt);
+  car.yawRate += (yawWant - car.yawRate) * Math.min(1, P.turnIn * dt);
   car.psi = wrapAngle(car.psi + car.yawRate * dt);
 
   [fx, fz] = forwardOf(car.psi);
@@ -151,21 +128,21 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // Pedals. Holding brake at a standstill reverses.
   const was = ahead;
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
-  if (input.throttle > 0) push += ahead < -0.5 ? CAR.brake : Math.min(CAR.maxDrive, CAR.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.throttle > 0) push += ahead < -0.5 ? P.brake : Math.min(P.maxDrive, P.power / Math.max(ahead, 1)) * input.throttle;
   if (input.brake > 0) {
-    if (ahead > 0.5) push -= (CAR.brake + CAR.brakeAero * ahead * ahead) * input.brake;
-    else if (ahead > -CAR.maxReverse) push -= CAR.reverse * input.brake;
+    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * input.brake;
+    else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
   }
   ahead += push * dt;
   if (input.brake > 0 && was > 0.5 && ahead < 0) ahead = 0;
 
   // Resistance slows the car but never pushes it backwards.
-  const idle = input.throttle || input.brake ? 0 : CAR.engineBrake;
+  const idle = input.throttle || input.brake ? 0 : P.engineBrake;
   // out on a run-off, past the white line, the loose paint and marbles slow the car
   const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
   // tucked in behind another car there is less air to push (js/race.js sets car.draft)
-  const air = CAR.drag * (1 - 0.3 * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
-  const drag = (air * ahead * ahead + CAR.rolling + idle + (wide ? CAR.runoffDrag : 0)) * dt;
+  const air = P.drag * (1 - P.tow * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
+  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.
@@ -176,7 +153,7 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   car.vx = fx * ahead + rx * side;
   car.vz = fz * ahead + rz * side;
   // knocked this far sideways the tyres are not getting it back
-  if (Math.abs(side) > SPIN.side + 0.05 * speed) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
+  if (Math.abs(side) > P.spinSide + 0.05 * speed) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
 }
 
 // Kerbs under the four tyres, and the body following them on its springs.
@@ -185,7 +162,8 @@ function ride(car, track, at, along, crest, dt) {
   const [fx, fz] = forwardOf(car.psi);
   const [rx, rz] = rightOf(car.psi);
   const nearEdge = Math.abs(at.off) > at.frame.w - track.margin - 2.5;
-  WHEELS.forEach(([left, ahead], i) => {
+  const P = specOf(car);
+  P.wheels.forEach(([left, ahead], i) => {
     if (!nearEdge) {
       ground[i] = 0;
       return;
@@ -195,7 +173,7 @@ function ride(car, track, at, along, crest, dt) {
   });
   const [fl, fr, rl, rr] = ground;
   const spring = (key, speed, target) => {
-    body[speed] += (CAR.spring ** 2 * (target - body[key]) - 2 * CAR.damping * CAR.spring * body[speed]) * dt;
+    body[speed] += (P.spring ** 2 * (target - body[key]) - 2 * P.damping * P.spring * body[speed]) * dt;
     body[key] += body[speed] * dt;
   };
   spring('heave', 'vHeave', (fl + fr + rl + rr) / 4 - clamp(along * along * crest * 0.0009, -0.02, 0.02));
@@ -208,11 +186,12 @@ function ride(car, track, at, along, crest, dt) {
 
 // Two feelers, nose and tail, so an angled hit swings the car straight.
 function hitWalls(car, track, dt) {
+  const P = specOf(car);
   car.hit = 0;
-  for (const reach of [CAR.probe, -CAR.probe]) {
+  for (const reach of [P.probe, -P.probe]) {
     const [fx, fz] = forwardOf(car.psi);
     const p = track.locate(car.x + fx * reach, car.z + fz * reach, car.i);
-    const over = Math.abs(p.off) - (p.frame.w + track.run(p.s, Math.sign(p.off)) - CAR.radius);
+    const over = Math.abs(p.off) - (p.frame.w + track.run(p.s, Math.sign(p.off)) - P.radius);
     if (over <= 0) continue;
     const [rx, rz] = rightOf(p.frame.psi);
     const wx = rx * Math.sign(p.off), wz = rz * Math.sign(p.off); // into the barrier
@@ -223,9 +202,9 @@ function hitWalls(car, track, dt) {
     const twist = (reach * into * (fx * wz - fz * wx)) / INERTIA;
     const thrown = into > SPIN.wall && Math.abs(twist) > SPIN.kick;
     if (into > 0) {
-      const keep = (1 - Math.min(CAR.wallMost, into * CAR.wallBite)) * (1 - CAR.scrape * dt); // the hit, then the scrape
-      car.vx = (car.vx - (1 + CAR.bounce) * into * wx) * keep;
-      car.vz = (car.vz - (1 + CAR.bounce) * into * wz) * keep;
+      const keep = (1 - Math.min(P.wallMost, into * P.wallBite)) * (1 - P.scrape * dt); // the hit, then the scrape
+      car.vx = (car.vx - (1 + P.bounce) * into * wx) * keep;
+      car.vz = (car.vz - (1 + P.bounce) * into * wz) * keep;
       car.hit = Math.max(car.hit, into);
       car.struck = Math.max(car.struck, into); // kept until the sparks have been drawn (fx.js)
     }

@@ -10,6 +10,7 @@ import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
 import { createRace, calibrate, lineTime, LAPS } from './public/js/race.js';
 import { outlines } from './tools/outlines.mjs';
+import { CARS } from './public/js/cars.js';
 
 const DT = 1 / 120;
 
@@ -645,6 +646,52 @@ raceOn(paris, null);
 raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
+
+/* ---- the other cars ---- */
+
+{
+  const flying = (track, cls) => {
+    const line = racingLine(track, { cls }), car = createCar(track, track.length - 14, 0, cls), timer = createLapTimer(track.length, car.s);
+    let laps = 0, hits = 0, spins = 0, top = 0, hit = false, spun = false;
+    for (let t = 0; t < 600; t += DT) {
+      stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
+      top = Math.max(top, Math.hypot(car.vx, car.vz));
+      if (car.hit > 1 && !hit) hits++;
+      if (car.spin > 0 && !spun) spins++;
+      [hit, spun] = [car.hit > 1, car.spin > 0];
+      const lap = timer.update(car.s, t, DT);
+      if (lap && ++laps === 2) return { lap: +lap.toFixed(1), hits, spins, kmh: Math.round(top * 3.6), line };
+    }
+    throw new Error(`${cls} could not get round`);
+  };
+  for (const track of [domain, oval]) {
+    const out = Object.fromEntries(Object.keys(CARS).map((cls) => [cls, flying(track, cls)]));
+    for (const [cls, r] of Object.entries(out)) {
+      assert.ok(r.hits <= 3 && r.spins === 0, `${cls} keeps out of the walls: ${r.hits} hits, ${r.spins} spins`);
+      assert.ok(Math.abs(r.kmh / 3.6 - CARS[cls].top) < 4, `${cls} reaches about its top speed: ${r.kmh} km/h`);
+    }
+    assert.ok(out.gt.lap > out.formula.lap * 1.05 && out.stock.lap > out.formula.lap * 0.99, 'the closed cars are not quicker than the formula');
+    console.log('cars', Object.fromEntries(Object.entries(out).map(([cls, r]) => [cls, r.lap])));
+  }
+  // a race is run in your own car, and its laps replay
+  const line = racingLine(oval, { cls: 'stock' }), player = createCar(oval, 0, 0, 'stock');
+  const race = createRace(oval, line, { player, best: null, random: () => 0.5, pacing: calibrate(oval, line) });
+  assert.ok(race.entries.every((e) => e.car.cls === 'stock'), 'the rivals drive what you drive');
+  const laps = new Map(), recorder = createTelemetry((name, lap) => laps.set(name, JSON.stringify(lap)), 'gt');
+  const gt = createCar(domain, domain.length - 14, 0, 'gt'), gtLine = racingLine(domain, { cls: 'gt' }), path = [];
+  recorder.begin(gt, { track: 'auckland' });
+  for (let i = 0; i < 120 * 30; i++) {
+    const keys = pilot(gt, domain, gtLine);
+    stepCar(gt, keys, domain, DT);
+    recorder.step(gt, keys);
+    path.push([gt.x, gt.z]);
+  }
+  recorder.stop();
+  const again = JSON.parse(laps.get('gt-001'));
+  let drift = 0;
+  driveAgain(again, domain, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - path[at - 1][0], car.z - path[at - 1][1])); });
+  assert.equal(drift, 0, `a GT lap replays ${drift} m astray`);
+}
 
 // every track on the menu has a shape for its card, and it is the track's as it is now
 const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));
