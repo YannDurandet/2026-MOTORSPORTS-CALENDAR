@@ -147,6 +147,28 @@ export const CARS = {
       cockpit: { at: [0, 0.87, -0.3], to: [0, -1.6, 10], fov: 66, widen: 8, near: 0.06 },
     },
   },
+  truck: {
+    name: 'Truck',
+    about: 'Five tonnes of shove, slow to turn, flat out at 160. H honks.',
+    size: 1.45,
+    power: 240, maxDrive: 6, drag: 0.0011, rolling: 0.5, engineBrake: 3, runoffDrag: 2,
+    brake: 13, brakeAero: 0, reverse: 4, maxReverse: 6, mu: 1.15, downforce: 0.0001,
+    steerRate: 3.4, turnIn: 6.5, minRadius: 8.5, radius: 1.25, probe: 2.9,
+    inertia: 7, // m², long and heavy: walls and other trucks turn it round less (physics.js)
+    apart: 3, // m between the middles of two side by side, in a race (race.js)
+    limit: 160 / 3.6, // m/s: the governor, as in the European championship (FIA Appendix J, art. 290)
+    bounce: 0.15, wallBite: 0.016, wallMost: 0.35, scrape: 0.8, spring: 10, damping: 0.32,
+    spinSide: 9, tow: 0.35, top: 160 / 3.6,
+    wheels: wheels(1.02, 1.85, -1.75),
+    gears: [0, 20, 36, 52, 70, 88, 108, 130, 165],
+    engine: { cylinders: 6, idle: 700, max: 2600, tone: 0.45, rough: 0.8, lope: 0.18, sub: 1.8, whistle: 1.6, turbo: true, horn: [233, 294] },
+    chase: { back: 11.5, up: 4.3, aim: 1.6 }, // the camera behind stands further off, and higher
+    look: { at: [0, 3.5, -5], to: [0, 1.2, -24], fov: 68, widen: 6, near: 0.5 },
+    views: {
+      tv: { at: [0, 3.25, 2.4], to: [0, 0.6, 14], fov: 62, widen: 12, near: 0.2 }, // on the roof
+      cockpit: { at: [0.55, 2.14, 2.24], to: [0.45, 0.7, 14], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

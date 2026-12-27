@@ -38,6 +38,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
+| `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
@@ -69,7 +70,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/garage.js`, `js/livery.js` | Your own paint: the view that goes round your car, and what a livery is made of |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js`, `js/gamepad.js` | Keys and touch buttons; a gamepad (stick, triggers, buttons, rumble on a crash) |
-| `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights and flag |
+| `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights, flag and the truck's horn |
 | `js/fx.js` | Tyre smoke, skid marks, sparks (wall scrapes, and the floor touching down flat out) and spray, out of fixed pools |
 | `js/rain.js` | The rain itself: streaks in a box that goes about with the camera, moved in the shader |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
@@ -107,7 +108,7 @@ it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All seven are original shapes.
+best laps and ghosts are kept per car. All eight are original shapes.
 
 | Car | Top | Feel |
 |---|---|---|
@@ -118,10 +119,14 @@ best laps and ghosts are kept per car. All seven are original shapes.
 | Rally | 250 km/h | A four-wheel-drive turbo hatchback: drifts, pops, loses little on grass and gravel; Space (left bumper) is its handbrake |
 | Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest of the full-size cars round most laps |
 | Kart | 140 km/h | Tiny and pin-sharp: it turns in a few metres and feels faster than it is. Laps are 35% to 70% longer than the formula's, twice as long on the oval |
+| Truck | 160 km/h | A racing truck (`js/truck.js`): five tonnes of shove, slow to turn, long to stop, and an air horn on H (left stick pressed in). Its governor holds it at 160 km/h, the limit in the European championship |
 
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
 `js/classic.js`). The
 formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drives every car.
+
+The truck has numbers of its own too: `limit` (the governor cuts the drive there), `inertia` (walls
+and other trucks spin it less) and `apart` (how much room rivals give each other to pass).
 
 Three numbers in `cars.js` are the rally car's own: `rotate` (full lock asks for more than the tyres
 hold, so it drifts, less the further sideways it is), `loose` (how much of what grass and gravel
@@ -134,7 +139,7 @@ not counted: no record, ghost, sector times or medal. There is none in a race.
 
 "Paint" beside the car on the menu opens the garage (`js/garage.js`): body and trim colours (or one
 of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (DORD, DRNDT Studio or
-Vantage). It goes on all six cars and is kept between visits; the ghost and the rivals keep
+Vantage). It goes on all the cars and is kept between visits; the ghost and the rivals keep
 their own colours. Only what differs from the theme is stored (`js/livery.js`), so an unpainted car
 still follows light and dark.
 
@@ -424,8 +429,8 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, seven cars to pick from
-(see "The cars", the last one a kart), a map in the corner, B to look back, lap medals, a ghost to chase for each
+marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, eight cars to pick from
+(see "The cars", a kart and a truck among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
 medal, drift points, a rewind, two players on one keyboard, a sunset setting, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your

@@ -1,6 +1,6 @@
 // A gamepad, in the usual layout: the left stick or d-pad steers, the right trigger (or A) goes,
 // the left one (or B) brakes, the left bumper pulls a handbrake and the right one looks back.
-// Pressing the right stick in rewinds.
+// Pressing the right stick in rewinds, and the left one sounds the truck's horn.
 // main.js decides what the other presses do. It is read once a frame.
 
 const DEAD = 0.12; // of the stick's travel, which rests a little off centre
@@ -9,7 +9,7 @@ const hundredths = (value) => Math.round(value * 100) / 100;
 
 /** `onPress(name)` hears each button as it goes down, and each flick of the stick. */
 export function createGamepad(onPress) {
-  const state = { steer: 0, throttle: 0, brake: 0, handbrake: 0, look: 0, rewind: 0 };
+  const state = { steer: 0, throttle: 0, brake: 0, handbrake: 0, look: 0, rewind: 0, horn: 0 };
   let pad = null, down = new Set();
 
   const find = () => {
@@ -38,6 +38,7 @@ export function createGamepad(onPress) {
       state.handbrake = held(4) ? 1 : 0;
       state.look = held(5) ? 1 : 0;
       state.rewind = held(11) ? 1 : 0;
+      state.horn = held(10) ? 1 : 0;
 
       const now = new Set(Object.entries(NAMES).filter(([i]) => held(Number(i))).map(([, name]) => name));
       // the stick's flicks have their own names: they work the menu, not the game's keys

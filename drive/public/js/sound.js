@@ -197,7 +197,15 @@ export function createSound({ on = true, gearAt }) {
       return { source: null, gain, pan, band, who: null };
     });
 
-    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, rain, wind, windBand, scrape, others, noise };
+    // an air horn, for the car that has one (`horn`, two notes)
+    const horn = node('Gain', { gain: 0 }), pipes = [0, 1].map(() => node('Oscillator', { type: 'sawtooth', frequency: 220 }));
+    chain(horn, node('BiquadFilter', { type: 'lowpass', frequency: 1800 }), outside);
+    for (const pipe of pipes) {
+      pipe.connect(horn);
+      pipe.start();
+    }
+
+    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, rain, wind, windBand, scrape, others, noise, horn, pipes };
     voices();
   }
 
@@ -293,6 +301,9 @@ export function createSound({ on = true, gearAt }) {
       toward(nodes.filter.frequency, 700 + 4200 * push + 3200 * high, 0.05);
       toward(nodes.shift.gain, cut > 0 ? 0.2 : 1, 0.01);
       const firing = (rpm / 60) * (engine.cylinders / 2);
+      const honk = engine.horn && controls.horn;
+      if (honk) nodes.pipes.forEach((pipe, i) => toward(pipe.frequency, engine.horn[i] * pitch, 0.005));
+      toward(nodes.horn.gain, honk ? 0.3 : 0, honk ? 0.012 : 0.06);
       toward(nodes.sub.frequency, (firing / 2) * pitch, 0.025);
       toward(nodes.subGain.gain, (0.1 + 0.06 * push) * (engine.sub ?? 1), 0.05);
       toward(nodes.whistle.frequency, 2200 + 3800 * high, 0.15);

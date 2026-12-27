@@ -620,6 +620,7 @@ function showCar() {
   $('car-about').textContent = CARS[cls].about;
   const hand = Boolean(CARS[cls].handbrake);
   for (const el of document.querySelectorAll('[data-handbrake]')) el.hidden = !hand;
+  for (const el of document.querySelectorAll('[data-horn]')) el.hidden = !CARS[cls].engine.horn;
   document.querySelector('[data-space]').textContent = hand ? 'Space handbrake' : 'Space brakes';
 }
 showCar();
@@ -1228,12 +1229,15 @@ function place(group, x, z, psi, hint, forward, up) {
 const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
 // held B: from just behind your car, at whoever is following
 const LOOK_BACK = { at: [0, 1.75, -3.4], to: [0, 1, -24], fov: 68, widen: 6, near: 0.5 };
+// the camera that follows: m behind the car and above it, and how high it looks (a car's `chase`)
+const CHASE = { back: 7.6, up: 2.5, aim: 0.9 };
 const nose = new THREE.Vector3(), roof = new THREE.Vector3();
 // `group` is the car on screen the camera goes with and `body` its physics: yours unless a replay
 // is following another. `seat` names one of the car's own viewpoints, or is 'chase'.
 function aimCamera(dt, speed, psi, group = model.group, body = car, seat = CAMERAS[view], eye = camera, look = input.read(split() ? 'one' : undefined).look) {
   const back = (mode === 'drive' || mode === 'race') && look;
-  const mount = back ? LOOK_BACK : CARS[cls].views[seat];
+  const spec = CARS[body.cls] ?? CARS[DEFAULT_CAR];
+  const mount = back ? spec.look ?? LOOK_BACK : spec.views[seat];
   const p = group.position, q = group.quaternion;
   nose.set(0, 0, 1).applyQuaternion(q);
   roof.set(0, 1, 0).applyQuaternion(q);
@@ -1264,9 +1268,10 @@ function aimCamera(dt, speed, psi, group = model.group, body = car, seat = CAMER
     chase.up.lerp(tilt, 1 - Math.exp(-dt * 5)).normalize();
     const [fx, fz] = forwardOf(chase.psi);
     ahead.set(fx, chase.slope / 2, fz).normalize();
-    eye.position.copy(p).addScaledVector(ahead, -7.6).addScaledVector(chase.up, 2.5);
+    const { back: behind, up: above, aim } = spec.chase ?? CHASE;
+    eye.position.copy(p).addScaledVector(ahead, -behind).addScaledVector(chase.up, above);
     keepInside(body, eye);
-    target.copy(p).addScaledVector(ahead, 5).addScaledVector(chase.up, 0.9);
+    target.copy(p).addScaledVector(ahead, 5).addScaledVector(chase.up, aim);
     eye.up.copy(chase.up);
   }
   if (shake > 0.002 && !calm && eye === camera) { // only a real hit

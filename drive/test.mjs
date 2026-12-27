@@ -956,8 +956,8 @@ tokyo.wet = false;
   for (const [id, { wet, ...dry }] of Object.entries(pars)) {
     for (const [cls, time] of Object.entries(dry)) {
       // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some
-      // cars, and the kart is flat out for much of a long lap
-      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : cls === 'kart' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+      // cars, the kart is flat out for much of a long lap, and the truck spends much of it on its governor
+      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
   }
 

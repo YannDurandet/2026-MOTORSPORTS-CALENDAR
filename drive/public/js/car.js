@@ -10,6 +10,7 @@ import { BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP, span, grid, 
 import { closedKit } from './closed.js';
 import { classicKit } from './classic.js';
 import { kartKit } from './kart.js';
+import { truckKit } from './truck.js';
 
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
 const FINISH = [
@@ -553,7 +554,8 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const sticker = decals();
   const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
     : cls === 'classic' ? classicKit({ material, sticker })
-      : cls === 'kart' ? kartKit({ material, sticker }) : closedKit(cls, { material, sticker });
+      : cls === 'kart' ? kartKit({ material, sticker })
+        : cls === 'truck' ? truckKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);
   const lights = kit.lamps.map(glow);
   if (!ghost) chassis.add(sticker.mesh(), ...lights);
@@ -571,7 +573,7 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const arms = kit.suspension ? suspension(kit.wheels, ...kit.suspension) : null;
   group.add(chassis);
   if (arms) group.add(new THREE.Mesh(arms.geometry, material));
-  if (!ghost) group.add(shadow(kit.shadow, kit.wheels));
+  if (!ghost) group.add(shadow(kit.shadow, kit.wheels, kit.shadowSize));
 
   let braking = false;
   const paintLamp = () => {
@@ -649,8 +651,8 @@ function glow(at) {
 }
 
 // A soft dark patch under the car, cheaper than real shadows: darkest where the tyres touch.
-function shadow(patches, wheels) {
-  const W = 2.6, L = 6.4, MID = 0.1;
+function shadow(patches, wheels, [W, L] = [2.6, 6.4]) { // m, wide and long
+  const MID = 0.1;
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 320;

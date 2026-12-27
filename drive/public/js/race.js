@@ -25,7 +25,7 @@ const MARK = 100; // m between timing points, for the gaps
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
-const APART = 2.3; // m between the middles of two cars side by side
+const APART = 2.3; // m between the middles of two cars side by side (a wider one says its own, `apart`)
 const BOUNCE = 0.2;
 const STEP = 1 / 120;
 
@@ -109,6 +109,7 @@ export function createRace(track, line, {
     });
   });
   const you = order.find((e) => e.you);
+  const apart = specOf(player).apart ?? APART; // everyone has the same car
   const speedOf = (entry) => Math.hypot(entry.car.vx, entry.car.vz);
   // metres from a to b along the lap, the short way round (positive: b is ahead)
   const gapAlong = (a, b) => {
@@ -132,7 +133,7 @@ export function createRace(track, line, {
     let chosen = 0, most = -Infinity;
     for (const side of [-1, 1]) {
       const room = half - side * other.car.off; // between them and that edge of the road
-      if (room < APART - 0.3) continue;
+      if (room < apart - 0.3) continue;
       let worth = Math.min(room, 5) + (side === inside ? 1.5 : 0) + (side * (entry.car.off - other.car.off) > 1 ? 2 : 0);
       for (const third of order) {
         if (third !== entry && third !== other && Math.abs(gapAlong(entry, third)) < 14 && side * (third.car.off - other.car.off) > 1) worth -= 3;
@@ -159,13 +160,13 @@ export function createRace(track, line, {
       // is going, and a car that is slow or sideways takes up far more road
       const askew = other.car.spin > 0 || v < 8 || Math.abs(wrapAngle(other.car.psi - track.frame(other.car.s).psi)) > 0.6;
       const wide = askew ? 2 : 0;
-      if (ahead > 0 && (Math.abs(across) < APART - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide)) {
+      if (ahead > 0 && (Math.abs(across) < apart - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide)) {
         limit = Math.min(limit, Math.sqrt(v * v + 26 * Math.max(0, ahead - 6.5 - 0.05 * speed)));
       }
-      if (ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 && v < speed + 2 && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
+      if (ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 + (apart - APART) && v < speed + 2 && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
       if (Math.abs(ahead) <= 6.5) { // alongside: leave them their road
-        if (across > 0) hi = Math.min(hi, other.car.off - APART);
-        else lo = Math.max(lo, other.car.off + APART);
+        if (across > 0) hi = Math.min(hi, other.car.off - apart);
+        else lo = Math.max(lo, other.car.off + apart);
         beside = Math.min(beside, v);
       }
       if (ahead < -6 && v > speed + 1.5) chaser = other;
@@ -186,8 +187,8 @@ export function createRace(track, line, {
       const over = pass.side * (car.off - them.off); // how far over to that side already
       // crossing behind them needs room to do it in
       const room = ahead > 7 + 0.9 * Math.max(0, speed - speedOf(pass.who));
-      if (ahead < 10 + speed * 0.4 && (over > APART * 0.6 || room)) {
-        const edge = them.off + pass.side * APART;
+      if (ahead < 10 + speed * 0.4 && (over > apart * 0.6 || room)) {
+        const edge = them.off + pass.side * apart;
         // no way through, past whoever else is there: think again
         if (pass.side > 0 ? edge > hi : edge < lo) pass = null;
         else if (pass.side > 0) lo = Math.max(lo, edge);
@@ -297,7 +298,7 @@ export function createRace(track, line, {
   // where the front tyres can hold it
   function twist(entry, x, z, jx, jz, closing, time, hard) {
     const car = entry.car, [fx, fz] = forwardOf(car.psi);
-    let turn = ((z - car.z) * jx - (x - car.x) * jz) / INERTIA;
+    let turn = ((z - car.z) * jx - (x - car.x) * jz) / (specOf(car).inertia ?? INERTIA);
     if ((x - car.x) * fx + (z - car.z) * fz > 0.5) turn *= 0.4;
     // not in the squeeze of the first bend, nor again straight after a spin
     if (Math.abs(turn) > SPIN.contact && closing > hard && time > 14 && time > entry.steady) loseIt(car, turn);

@@ -143,7 +143,8 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // Pedals. Holding brake at a standstill reverses.
   const was = ahead;
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
-  if (input.throttle > 0) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet, P.power / Math.max(ahead, 1)) * input.throttle;
+  // (a truck's governor cuts the drive at its limit; the others have none)
+  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet, P.power / Math.max(ahead, 1)) * input.throttle;
   if (input.brake > 0) {
     if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * input.brake;
     else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
@@ -216,7 +217,7 @@ function hitWalls(car, track, dt) {
     car.z -= wz * over;
     const into = car.vx * wx + car.vz * wz;
     // a hard hit on one end at an angle throws the car round, the wall pushing that end away
-    const twist = (reach * into * (fx * wz - fz * wx)) / INERTIA;
+    const twist = (reach * into * (fx * wz - fz * wx)) / (P.inertia ?? INERTIA);
     const thrown = into > SPIN.wall && Math.abs(twist) > SPIN.kick;
     if (into > 0) {
       const keep = (1 - Math.min(P.wallMost, into * P.wallBite)) * (1 - P.scrape * dt); // the hit, then the scrape

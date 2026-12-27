@@ -7,6 +7,7 @@ const DRIVE = {
   KeyD: 'right', ArrowRight: 'right',
   KeyB: 'look', // behind you, for as long as it is held
   KeyE: 'rewind', // back the way you came, for as long as it is held (on your own)
+  KeyH: 'horn', // the truck's
   // the second player's own (two on one keyboard): they drive on the arrows
   ShiftRight: 'hand', Enter: 'hand', NumpadEnter: 'hand', Slash: 'look',
 };
@@ -77,6 +78,7 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
         steer: steer || (hand?.steer ?? 0),
         look: does.has('look') || hand?.look ? 1 : 0,
         rewind: does.has('rewind') || hand?.rewind ? 1 : 0,
+        horn: does.has('horn') || hand?.horn ? 1 : 0,
       };
     },
   };
