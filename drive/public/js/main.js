@@ -475,6 +475,9 @@ for (const [kind, spec] of Object.entries(CARS)) {
 function showCar() {
   for (const [kind, button] of garage) button.setAttribute('aria-pressed', kind === cls);
   $('car-about').textContent = CARS[cls].about;
+  const hand = Boolean(CARS[cls].handbrake);
+  for (const el of document.querySelectorAll('[data-handbrake]')) el.hidden = !hand;
+  document.querySelector('[data-space]').textContent = hand ? 'Space handbrake' : 'Space brakes';
 }
 showCar();
 
@@ -1172,9 +1175,17 @@ function jolt(speed) { // only a real hit moves the view
 // how far into the lap you are
 const lapDistance = () => clamp(timer.progress - (timer.line - track.length), 0, track.length);
 
+// What is held now. Space is the handbrake of a car that has one, and the brake of one that hasn't.
+function keysNow() {
+  const keys = input.read(), has = Boolean(CARS[cls].handbrake);
+  if (keys.space && !has) keys.brake = 1;
+  keys.handbrake = has && (keys.space || keys.handbrake) ? 1 : 0;
+  return keys;
+}
+
 function drive(dt) {
   pending += dt;
-  const controls = input.read();
+  const controls = keysNow();
   pedals = controls;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
   model.setBrake(controls.brake > 0 || flashing());
@@ -1214,7 +1225,7 @@ function race(dt) {
   }
   if (raceTime > 1) raceday.hideLights();
   pending += dt;
-  const held = input.read();
+  const held = keysNow();
   const rivals = others(), taped = [car, ...rivals.map((e) => e.car)];
   while (pending >= STEP) {
     previous = pose();

@@ -26,7 +26,9 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
     const tyres = P.mu * (load + P.downforce * speed * speed) * Math.cos(bank), banking = load * Math.sin(bank);
     grip = (tyres * grip + banking) / (tyres + banking);
   }
-  const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (P.mu * grip * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
+  // (a car that turns further than its tyres hold, as the rally car does, needs less lock for it)
+  const sharp = (P.rotate ?? 1.05) / 1.05;
+  const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (sharp * P.mu * grip * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
     const v = line.paced(car.s + d, shift);

@@ -93,6 +93,27 @@ export const CARS = {
       cockpit: { at: [0.38, 1.29, -0.3], to: [0.34, 1.0, 12], fov: 62, widen: 8, near: 0.08 },
     },
   },
+  rally: {
+    name: 'Rally',
+    about: 'A turbo hatchback on four driven wheels, with a handbrake: Space.',
+    power: 600, maxDrive: 12.5, drag: 0.00165, rolling: 0.42, engineBrake: 2.6, runoffDrag: 1.5,
+    brake: 21, brakeAero: 0.0007, reverse: 7, maxReverse: 12, mu: 1.28, downforce: 0.0005,
+    steerRate: 5.2, turnIn: 11, minRadius: 6, radius: 0.95, probe: 1.7,
+    rotate: 1.2,      // of what the tyres can hold, what full lock asks for (1.05 if unsaid): it drifts
+    loose: 0.4,        // of what grass and gravel take from the others, the share they take from this
+    // pulled, the back end lets go: what full lock then asks for, the share of the grip still
+    // holding it sideways, and m/s² of scrubbing
+    handbrake: { turn: 1.9, grip: 0.45, drag: 3 },
+    bounce: 0.24, wallBite: 0.022, wallMost: 0.5, scrape: 1.1, spring: 16, damping: 0.36,
+    spinSide: 14, tow: 0.3, top: 70,
+    wheels: wheels(0.78, 1.3, -1.25),
+    gears: [0, 65, 100, 130, 160, 195, 255],
+    engine: { cylinders: 5, idle: 1600, max: 8500, tone: 1.05, rough: 0.55, lope: 0.14, sub: 1.1, whistle: 2.4, turbo: true },
+    views: {
+      tv: { at: [0, 1.74, -0.75], to: [0, 0.55, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0.36, 1.22, -0.2], to: [0.33, 0.96, 12], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
   classic: {
     name: 'Classic',
     about: 'Nineteen-sixties and no wings: it wants patience, and drifts if you have it.',

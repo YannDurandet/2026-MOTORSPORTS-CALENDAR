@@ -68,7 +68,7 @@ export function revs(gear, through, engine = ENGINE) {
  */
 export function createSound({ on = true, gearAt }) {
   let ctx = null, nodes = null, enabled = on, engine = ENGINE, built = null;
-  let gear = 1, cut = 0, popIn = 0, scraping = 0, quiet = true, heard = 1;
+  let gear = 1, cut = 0, popIn = 0, scraping = 0, quiet = true, heard = 1, pushed = 0;
 
   const noiseBuffer = () => {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -297,11 +297,14 @@ export function createSound({ on = true, gearAt }) {
       toward(nodes.subGain.gain, (0.1 + 0.06 * push) * (engine.sub ?? 1), 0.05);
       toward(nodes.whistle.frequency, 2200 + 3800 * high, 0.15);
       toward(nodes.whistleGain.gain, engine.whistle * push * high * 0.012, 0.2);
-      // pops on the overrun
+      // pops on the overrun; a turbo also sighs as you lift, and bangs as it waits for you
+      if (engine.turbo && pushed && !push && high > 0.35) burst({ noise: true, level: 0.16, time: 0.3, filter: { type: 'highpass', frequency: 3200 } });
+      pushed = push;
       popIn -= dt;
-      if (!push && high > 0.45 && speed > 20 && popIn <= 0) {
+      if (!push && high > (engine.turbo ? 0.25 : 0.45) && speed > (engine.turbo ? 8 : 20) && popIn <= 0) {
         popIn = 0.05 + Math.random() * 0.22;
-        if (Math.random() < 0.7) burst({ noise: true, level: 0.05 + Math.random() * 0.1, time: 0.04, filter: { type: 'bandpass', frequency: 500 + Math.random() * 900, Q: 1.2 } });
+        const loud = engine.turbo ? 2.4 : 1;
+        if (Math.random() < 0.7) burst({ noise: true, level: loud * (0.05 + Math.random() * 0.1), time: 0.04, filter: { type: 'bandpass', frequency: 500 + Math.random() * 900, Q: 1.2 } });
       }
 
       const slide = Math.max(car.slide, car.spin > 0 ? 9 : 0);

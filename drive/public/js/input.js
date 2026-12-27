@@ -57,10 +57,14 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
     read() {
       const does = new Set(held.values());
       const steer = (does.has('left') ? 1 : 0) - (does.has('right') ? 1 : 0);
+      // Space is apart: the brake, or the handbrake of a car that has one (main.js)
+      const braking = [...held].some(([code, what]) => what === 'brake' && code !== 'Space');
       // whichever is pushing: the keys, or a gamepad
       return {
         throttle: Math.max(does.has('throttle') ? 1 : 0, pad?.throttle ?? 0),
-        brake: Math.max(does.has('brake') ? 1 : 0, pad?.brake ?? 0),
+        brake: Math.max(braking ? 1 : 0, pad?.brake ?? 0),
+        space: held.has('Space') ? 1 : 0,
+        handbrake: pad?.handbrake ?? 0,
         steer: steer || (pad?.steer ?? 0),
         look: does.has('look') || pad?.look ? 1 : 0,
       };

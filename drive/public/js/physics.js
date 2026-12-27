@@ -68,7 +68,9 @@ export function stepCar(car, input, track, dt) {
   const load = Math.max(0.3 * G, G * Math.cos(bank) + along * along * (frame.kappa * Math.sin(bank) + frame.crest));
   const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
   const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? (track.wet ? WET.kerb : 0.05) : 0);
-  const soft = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
+  const ground = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
+  // rally tyres lose less to it (cars.js `loose`)
+  const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose } : ground;
   const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track) * (soft?.grip ?? 1);
   // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(bank);
@@ -122,7 +124,12 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   let [rx, rz] = rightOf(car.psi);
   const backing = car.vx * fx + car.vz * fz < -0.5;
   const help = -Math.sign(car.steer) * lean * (roadRx * rx + roadRz * rz);
-  const yawMax = Math.min(speed / P.minRadius, (1.05 * (grip * Math.cos(bank) + help)) / Math.max(speed, 1));
+  // The rally car turns further than its tyres hold, so it drifts: less the further sideways it
+  // already is, and no more at 20°, where it can be held.
+  const asks = P.rotate ? P.rotate - (P.rotate - 1) * clamp(car.slide / (0.2 * Math.max(speed, 1)), 0, 1) : 1.05;
+  // with the handbrake on, the back end lets go: it swings round and slides where it was going
+  const hand = input.handbrake > 0 && speed > 6 ? P.handbrake : undefined;
+  const yawMax = Math.min(speed / P.minRadius, ((hand?.turn ?? asks) * (grip * Math.cos(bank) + help)) / Math.max(speed, 1));
   const lock = 1 - (1 - track.lock) * clamp(speed / 60, 0, 1); // an oval takes away lock at speed
   const yawWant = car.steer * Math.max(0, yawMax) * lock * (backing ? -1 : 1);
   car.yawRate += (yawWant - car.yawRate) * Math.min(1, P.turnIn * dt);
@@ -150,18 +157,20 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
   // tucked in behind another car there is less air to push (js/race.js sets car.draft)
   const air = P.drag * (1 - P.tow * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
-  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0) + (soft?.drag ?? 0)) * dt;
+  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0) + (soft?.drag ?? 0) + (hand?.drag ?? 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.
   const pullSide = pullX * rx + pullZ * rz;
-  side += (pullSide + clamp(-side / dt - pullSide, -grip, grip)) * dt;
+  const holds = hand ? grip * hand.grip : grip;
+  side += (pullSide + clamp(-side / dt - pullSide, -holds, holds)) * dt;
   car.slide = Math.abs(side);
 
   car.vx = fx * ahead + rx * side;
   car.vz = fz * ahead + rz * side;
   // knocked this far sideways the tyres are not getting it back
-  if (Math.abs(side) > P.spinSide + 0.05 * speed) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
+  // (further, while the handbrake holds it there on purpose)
+  if (Math.abs(side) > P.spinSide + 0.05 * speed + (hand ? 6 : 0)) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
 }
 
 // Kerbs under the four tyres, and the body following them on its springs.

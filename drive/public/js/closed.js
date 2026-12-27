@@ -1,5 +1,5 @@
-// The closed cars: GT, stock and prototype, each lofted from a few measurements. All three are
-// original shapes, not copies of anyone's. Metres, nose toward +z, +x the car's left (where the
+// The closed cars: GT, stock, prototype and rally, each lofted from a few measurements. All four
+// are original shapes, not copies of anyone's. Metres, nose toward +z, +x the car's left (where the
 // driver sits), tyres on y = 0.
 import * as THREE from 'three';
 import { BODY, ACCENT, DARK, HUB, HELMET, GLASS, METAL, LAMP, LIGHT, grid, skin, cap, oval, ball, plate, bar, wing, span, spline, sculpt, quad } from './shapes.js';
@@ -22,6 +22,8 @@ const DESIGNS = {
     house: { zw0: 0.74, zw1: 0.04, zr: -0.64, zt: -1.45, y0: 0.82, yt: 0.89, roof: 1.27, w0: 0.78, w1: 0.56 },
     door: 0.64, // the number's height, clear of the stripe
     driver: 0.33,
+    lamps: [[0.58, 0.77, -2.33], [-0.58, 0.77, -2.33]],
+    shadow: [[0, 0, 1.9, 4.4, 0.6, 18], [0, 2.2, 1.6, 0.5, 0.3, 10]],
   },
   stock: {
     wheels: { front: 1.46, rear: -1.46, x: 0.87, radius: [0.36, 0.36], half: [0.16, 0.17] },
@@ -33,6 +35,8 @@ const DESIGNS = {
     house: { zw0: 0.88, zw1: 0.12, zr: -0.82, zt: -1.62, y0: 0.93, yt: 0.99, roof: 1.43, w0: 0.85, w1: 0.64 },
     door: 0.6,
     driver: 0.38,
+    lamps: [[0.6, 0.83, -2.58], [-0.6, 0.83, -2.58]],
+    shadow: [[0, 0, 1.95, 4.9, 0.6, 18], [0, 2.4, 1.7, 0.5, 0.3, 10]],
   },
   prototype: {
     wheels: { front: 1.55, rear: -1.45, x: 0.86, radius: [0.34, 0.355], half: [0.165, 0.2] },
@@ -44,6 +48,22 @@ const DESIGNS = {
     house: { zw0: 1.05, zw1: 0.12, zr: -0.42, zt: -1.3, y0: 0.55, yt: 0.64, roof: 1.05, w0: 0.52, w1: 0.31 },
     door: 0.5, // over the sill's name: the body is low
     driver: 0.17,
+    lamps: [[0.68, 0.63, -2.42], [-0.68, 0.63, -2.42]],
+    shadow: [[0, 0.05, 1.95, 4.7, 0.62, 16], [0, 2.3, 1.7, 0.5, 0.3, 10]],
+  },
+  // a short, tall hatchback on chunky tyres
+  rally: {
+    wheels: { front: 1.3, rear: -1.25, x: 0.78, radius: [0.33, 0.33], half: [0.135, 0.135] },
+    body: [
+      [-2.02, 0.8, 0.44, 0.98, 1.0], [-1.9, 0.89, 0.3, 1.0, 1.03], [-1.6, 0.92, 0.22, 1.0, 1.03], [-1.25, 0.94, 0.19, 0.99, 1.05],
+      [-0.8, 0.87, 0.17, 0.97, 0.99], [0, 0.85, 0.17, 0.95, 0.95], [0.8, 0.87, 0.17, 0.93, 0.95], [1.3, 0.94, 0.17, 0.87, 0.98],
+      [1.7, 0.9, 0.18, 0.81, 0.91], [2.0, 0.86, 0.2, 0.73, 0.79], [2.1, 0.79, 0.28, 0.62, 0.66],
+    ],
+    house: { zw0: 0.78, zw1: 0.22, zr: -1.5, zt: -1.95, y0: 0.94, yt: 1.02, roof: 1.46, w0: 0.79, w1: 0.66 },
+    door: 0.58,
+    driver: 0.36,
+    lamps: [[0.68, 0.84, -2.08], [-0.68, 0.84, -2.08]],
+    shadow: [[0, 0, 1.85, 4.2, 0.6, 18], [0, 1.95, 1.6, 0.5, 0.3, 10]],
   },
 };
 
@@ -242,6 +262,51 @@ function prototypeParts(design, add, sticker, body) {
   decorate(design, sticker, body, { rearZ: -2.362, rearY: 0.39, badge: (side) => [side * 1.008, 0.83, -2.1, -2.42] });
 }
 
+function rallyParts(design, add, sticker, body) {
+  const { wheels } = design;
+  // bumpers, the lip under the front one and the sills
+  add(plate([[0.6, 2.2], [0.86, 2.06], [0.87, 1.9], [-0.87, 1.9], [-0.86, 2.06], [-0.6, 2.2]], (x, z, w) => [x, 0.19 + w, z], 0.03, DARK));
+  add(bar([[0.86, 0.2, 2.06], [0.6, 0.2, 2.2], [-0.6, 0.2, 2.2], [-0.86, 0.2, 2.06]], 0.014, 0.014, ACCENT, 5, 18));
+  for (const side of [1, -1]) add(bar([[side * 0.87, 0.19, 0.86], [side * 0.86, 0.19, 0], [side * 0.87, 0.19, -0.8]], 0.04, 0.035, DARK, 6, 12));
+  // flared arches, and mud flaps behind all four wheels
+  for (const [zc, r] of [[wheels.front, wheels.radius[0]], [wheels.rear, wheels.radius[1]]]) {
+    const reach = r + 0.085;
+    for (const side of [1, -1]) {
+      add(bar(span(8, 172, 8).map((a) => {
+        const z = zc + reach * Math.cos(a * deg), y = r + reach * Math.sin(a * deg);
+        return [side * (body.flank(z, y) + 0.012), y, z];
+      }), 0.045, 0.028, DARK, 6, 24));
+      add(flatFront(zc - r - 0.16, [[side * 0.66, 0.07], [side * 0.93, 0.07], [side * 0.92, 0.38], [side * 0.68, 0.38]], DARK));
+    }
+  }
+  // four lamps across the nose for the night stages
+  add(bar([[0.58, 0.83, 1.9], [-0.58, 0.83, 1.9]], 0.022, 0.022, DARK, 5));
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) {
+    const rim = (z, r) => oval(x, 0.93, z, r, r, 2, 14);
+    add(skin([rim(1.86, 0.09), rim(1.97, 0.115)], DARK));
+    add(cap(rim(1.86, 0.09), DARK));
+    add(cap(rim(1.97, 0.115), ACCENT));
+    add(cap(rim(1.975, 0.092), LIGHT));
+  }
+  // the spoiler over the back window on its end plates, a lip below it, and a scoop on the roof
+  add(wing(span(-0.74, 0.74, 10).map((x) => [x, 1.53, -1.44, 0.4, 13 * deg]), ACCENT));
+  for (const side of [1, -1]) add(plate([[-1.4, 1.42], [-1.52, 1.56], [-1.9, 1.66], [-1.82, 1.5]], (z, y, w) => [side * (0.73 + w), y, z], 0.03, BODY));
+  add(plate([[0.84, -2.0], [-0.84, -2.0], [-0.82, -2.14], [0.82, -2.14]], (x, z, w) => [x, 1.02 + w, z], 0.035, DARK));
+  add(plate([[0.14, 0.14], [-0.14, 0.14], [-0.11, -0.2], [0.11, -0.2]], (x, z, w) => [x, 1.545 + w, z], 0.07, DARK));
+  for (const side of [1, -1]) {
+    add(flatFront(2.11, [[side * 0.42, 0.5], [side * 0.7, 0.5], [side * 0.68, 0.61], [side * 0.44, 0.61]], LIGHT));
+    add(flatFront(-2.025, [[side * 0.55, 0.74], [side * 0.8, 0.74], [side * 0.8, 0.94], [side * 0.55, 0.94]], LAMP));
+    add(bar([[side * 0.8, 0.96, 0.62], [side * 0.98, 1.04, 0.56]], 0.016, 0.012, DARK, 5)); // mirrors
+    add(skin([oval(side * 1.02, 1.05, 0.6, 0.08, 0.06, 3, 12), oval(side * 1.02, 1.05, 0.5, 0.075, 0.055, 3, 12)], ACCENT));
+    add(cap(oval(side * 1.02, 1.05, 0.6, 0.08, 0.06, 3, 12), ACCENT));
+    add(cap(oval(side * 1.02, 1.05, 0.5, 0.075, 0.055, 3, 12), GLASS));
+  }
+  add(flatFront(2.112, [[-0.36, 0.42], [0.36, 0.42], [0.36, 0.62], [-0.36, 0.62]], DARK)); // grille
+  add(skin([[-1.98, 0.075], [-2.1, 0.08]].map(([z, r]) => oval(-0.5, 0.3, z, r, r, 2, 12)), METAL));
+  add(cap(oval(-0.5, 0.3, -2.08, 0.062, 0.062, 2, 12), DARK));
+  decorate(design, sticker, body, { rearZ: -2.03, rearY: 0.56, badge: (side) => [side * 0.935, 0.79, -1.6, -1.94] });
+}
+
 // The number on the doors and the roof, the name along the sills and across the back, and the
 // sponsor's plate on the rear corners.
 function decorate(design, sticker, body, { rearZ, rearY, badge, sillInBody = false }) {
@@ -265,7 +330,7 @@ function decorate(design, sticker, body, { rearZ, rearY, badge, sillInBody = fal
   sticker.add(NUMBER, false, (s, t) => [0.24 - 0.48 * s, h.roof + 0.056, h.zr + 0.08 + 0.3 * t], 6, 1);
 }
 
-const PARTS = { gt: gtParts, stock: stockParts, prototype: prototypeParts };
+const PARTS = { gt: gtParts, stock: stockParts, prototype: prototypeParts, rally: rallyParts };
 const LIVERY = {
   gt: [
     [([x, y, z]) => Math.min(0.16 - Math.abs(x), y - 0.6, z - 0.8), ACCENT], // two stripes over the bonnet
@@ -276,6 +341,11 @@ const LIVERY = {
     [([, y, z]) => 0.42 + 0.09 * z - y, ACCENT], // the lower half, climbing toward the nose
     [([, y, z]) => Math.min(y - (0.44 + 0.09 * z), 0.49 + 0.09 * z - y), ACCENT],
     [([x, y]) => Math.min(0.14 - Math.abs(x), y - 0.6), ACCENT],
+  ],
+  rally: [
+    [([x, y, z]) => Math.min(0.1 - Math.abs(x), y - 0.6, z - 0.7), ACCENT], // down the bonnet
+    [([x, y, z]) => Math.min(y - (0.5 - 0.13 * z), 0.62 - 0.13 * z - y, Math.abs(x) - 0.5), ACCENT], // two bands climbing to the tail
+    [([x, y, z]) => Math.min(y - (0.68 - 0.13 * z), 0.73 - 0.13 * z - y, Math.abs(x) - 0.5), ACCENT],
   ],
   prototype: [
     [([x, y, z]) => Math.min(0.1 - Math.abs(x), y - 0.15, z - 0.9), ACCENT], // down the nose
@@ -303,8 +373,8 @@ export function closedKit(cls, { material, sticker }) {
     parts: [new THREE.Mesh(shell.geometry(), material), glass, head, controls.mesh],
     wheels: [[1, 0], [-1, 0], [1, 1], [-1, 1]].map(([side, end]) => ({ side, front: end === 0, x: side * x, z: end ? rear : front, radius: radius[end], half: half[end], open: false })),
     suspension: false,
-    lamps: cls === 'prototype' ? [[0.68, 0.63, -2.42], [-0.68, 0.63, -2.42]] : cls === 'gt' ? [[0.58, 0.77, -2.33], [-0.58, 0.77, -2.33]] : [[0.6, 0.83, -2.58], [-0.6, 0.83, -2.58]],
-    shadow: cls === 'prototype' ? [[0, 0.05, 1.95, 4.7, 0.62, 16], [0, 2.3, 1.7, 0.5, 0.3, 10]] : cls === 'gt' ? [[0, 0, 1.9, 4.4, 0.6, 18], [0, 2.2, 1.6, 0.5, 0.3, 10]] : [[0, 0, 1.95, 4.9, 0.6, 18], [0, 2.4, 1.7, 0.5, 0.3, 10]],
+    lamps: design.lamps,
+    shadow: design.shadow,
     steer: (amount) => controls.turn(amount * 1.1),
     cockpit(on) {
       glass.visible = head.visible = !on;

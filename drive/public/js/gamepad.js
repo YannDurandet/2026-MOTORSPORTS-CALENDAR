@@ -1,6 +1,6 @@
 // A gamepad, in the usual layout: the left stick or d-pad steers, the right trigger (or A) goes,
-// the left one (or B) brakes and the right bumper looks back. main.js decides what the other
-// presses do. It is read once a frame.
+// the left one (or B) brakes, the left bumper pulls a handbrake and the right one looks back.
+// main.js decides what the other presses do. It is read once a frame.
 
 const DEAD = 0.12; // of the stick's travel, which rests a little off centre
 const NAMES = { 0: 'a', 1: 'b', 2: 'x', 3: 'y', 4: 'lb', 5: 'rb', 8: 'back', 9: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
@@ -8,7 +8,7 @@ const hundredths = (value) => Math.round(value * 100) / 100;
 
 /** `onPress(name)` hears each button as it goes down, and each flick of the stick. */
 export function createGamepad(onPress) {
-  const state = { steer: 0, throttle: 0, brake: 0, look: 0 };
+  const state = { steer: 0, throttle: 0, brake: 0, handbrake: 0, look: 0 };
   let pad = null, down = new Set();
 
   const find = () => {
@@ -34,6 +34,7 @@ export function createGamepad(onPress) {
       state.steer = held(14) ? 1 : held(15) ? -1 : hundredths(-Math.min(1, Math.max(-1, bent))) || 0;
       state.throttle = hundredths(Math.max(squeeze(7), held(0) ? 1 : 0));
       state.brake = hundredths(Math.max(squeeze(6), held(1) ? 1 : 0));
+      state.handbrake = held(4) ? 1 : 0;
       state.look = held(5) ? 1 : 0;
 
       const now = new Set(Object.entries(NAMES).filter(([i]) => held(Number(i))).map(([, name]) => name));

@@ -59,7 +59,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
 | `js/classic.js` | The 1960s car: its cigar body, open engine, driver, wire wheels and suspension |
-| `js/closed.js`, `js/shapes.js` | The GT, stock and prototype bodies and insides, and the shapes all cars are lofted from |
+| `js/closed.js`, `js/shapes.js` | The GT, stock, prototype and rally bodies and insides, and the shapes all cars are lofted from |
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/garage.js`, `js/livery.js` | Your own paint: the view that goes round your car, and what a livery is made of |
@@ -101,7 +101,7 @@ it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All five are original shapes.
+best laps and ghosts are kept per car. All six are original shapes.
 
 | Car | Top | Feel |
 |---|---|---|
@@ -109,15 +109,20 @@ best laps and ghosts are kept per car. All five are original shapes.
 | Prototype | 335 km/h | An endurance racer: fastest on the straights, calm |
 | GT | 255 km/h | Softer, less grip from the air, happy to slide |
 | Stock | 300 km/h | Heavy V8: slides, brakes early, drafts hard (the oval's car) |
-| Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest round a lap |
+| Rally | 250 km/h | A four-wheel-drive turbo hatchback: drifts, pops, loses little on grass and gravel; Space (left bumper) is its handbrake |
+| Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest round most laps |
 
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
 `js/classic.js`). The
 formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drives every car.
 
+Three numbers in `cars.js` are the rally car's own: `rotate` (full lock asks for more than the tyres
+hold, so it drifts, less the further sideways it is), `loose` (how much of what grass and gravel
+take from the others it loses) and `handbrake`. Space brakes a car that has no handbrake.
+
 "Paint" beside the car on the menu opens the garage (`js/garage.js`): body and trim colours (or one
 of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (DORD, DRNDT Studio or
-Vantage). It goes on all five cars and is kept between visits; the ghost and the rivals keep
+Vantage). It goes on all six cars and is kept between visits; the ghost and the rivals keep
 their own colours. Only what differs from the theme is stored (`js/livery.js`), so an unpainted car
 still follows light and dark.
 
@@ -352,7 +357,7 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, five cars to pick from
+marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, six cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
 a TV replay, a garage to paint your car, a ghost to chase for each medal, shorter run-offs where buildings stood inside them (three on the Domain, one in

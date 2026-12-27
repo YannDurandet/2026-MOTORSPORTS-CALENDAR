@@ -786,6 +786,43 @@ tokyo.wet = false;
   let drift = 0;
   driveAgain(again, domain, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - path[at - 1][0], car.z - path[at - 1][1])); });
   assert.equal(drift, 0, `a GT lap replays ${drift} m astray`);
+  assert.equal(again.hand, undefined, 'a lap with no handbrake is kept as before');
+}
+
+// the handbrake: a car that has one swings round a hairpin and drives on, others take no notice,
+// and a lap with it in replays
+{
+  const flat = makeOval();
+  Object.assign(flat, { lock: 1, run: () => 500, bankAt: () => 0 });
+  const turn = (cls, handbrake) => {
+    const car = createCar(flat, 100, 0, cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 16, Math.cos(car.psi) * 16];
+    const from = car.psi;
+    let slip = 0;
+    for (let i = 0; i < 120 * 2.5; i++) {
+      stepCar(car, { steer: i < 130 ? 1 : 0, throttle: i < 80 ? 0 : 1, brake: 0, handbrake: handbrake && i < 80 ? 1 : 0 }, flat, DT);
+      slip = Math.max(slip, car.slide / Math.max(1, Math.hypot(car.vx, car.vz)));
+    }
+    return { round: (wrapAngle(car.psi - from) * 180) / Math.PI, slip, spun: car.spin > 0, speed: Math.hypot(car.vx, car.vz) };
+  };
+  const plain = turn('rally', false), pulled = turn('rally', true);
+  assert.ok(pulled.round > plain.round + 20 && pulled.slip > 0.4, `the handbrake swings it round: ${pulled.round.toFixed(0)}° against ${plain.round.toFixed(0)}°`);
+  assert.ok(!pulled.spun && pulled.speed > 15, 'and it drives out of it');
+  assert.deepEqual(turn('gt', true), turn('gt', false), 'a car without one takes no notice');
+
+  const laps = new Map(), recorder = createTelemetry((name, lap) => laps.set(name, JSON.stringify(lap)), 'rally');
+  const rally = createCar(domain, domain.length - 14, 0, 'rally'), line = racingLine(domain, { cls: 'rally' }), path = [];
+  recorder.begin(rally, { track: 'auckland' });
+  for (let i = 0; i < 120 * 30; i++) {
+    const keys = { ...pilot(rally, domain, line), handbrake: i % 900 > 840 ? 1 : 0 };
+    stepCar(rally, keys, domain, DT);
+    recorder.step(rally, keys);
+    path.push([rally.x, rally.z]);
+  }
+  recorder.stop();
+  let drift = 0;
+  driveAgain(JSON.parse(laps.get('rally-001')), domain, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - path[at - 1][0], car.z - path[at - 1][1])); });
+  assert.equal(drift, 0, `a lap with the handbrake replays ${drift} m astray`);
 }
 
 /* ---- rain ---- */

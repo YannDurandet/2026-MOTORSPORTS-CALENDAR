@@ -7,7 +7,7 @@
 // back exactly, with all that the samples leave out.
 import { placeCar, stepCar } from './physics.js';
 
-export const BUILD = '2026-12-27.14'; // raise when physics.js or a track changes: replays need that code
+export const BUILD = '2026-12-27.15'; // raise when physics.js or a track changes: replays need that code
 const EVERY = 12;              // physics steps between samples: ten a second
 const SHORTEST = 120 * 3;      // less than three seconds is not worth keeping
 const AUTOSAVE = 120 * 20;     // keep an unfinished lap this often, in case the tab is closed
@@ -29,9 +29,9 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
 
   function write(done, time = null) {
     if (!lap || lap.step < SHORTEST) return;
-    const { head, step, start, keys, samples, events, frames, ms, worst, slow } = lap;
+    const { head, step, start, keys, hand, samples, events, frames, ms, worst, slow } = lap;
     save(lap.id, {
-      ...head, done, time, steps: step, start, keys, samples, events,
+      ...head, done, time, steps: step, start, keys, ...(hand.length && { hand }), samples, events,
       frames: { count: frames, meanMs: frames ? round(ms / frames, 1) : 0, worstMs: round(worst, 1), over25ms: slow },
     });
   }
@@ -44,17 +44,18 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
       lap = {
         id: `${session}-${String(count).padStart(3, '0')}`,
         head: { build: BUILD, session, lap: count, at: new Date().toISOString(), ...head },
-        step: 0, start: structuredClone(car), keys: [], samples: [], events: [],
+        step: 0, start: structuredClone(car), keys: [], hand: [], samples: [], events: [],
         frames: 0, ms: 0, worst: 0, slow: 0, hitAt: -Infinity,
       };
       sample(car);
     },
     /** After every physics step, with the keys that step was driven with. */
-    step(car, { throttle, brake, steer }) {
+    step(car, { throttle, brake, steer, handbrake = 0 }) {
       if (!lap) return;
       lap.step++;
       const k = lap.keys;
       if (!k.length || k.at(-3) !== throttle || k.at(-2) !== brake || k.at(-1) !== steer) k.push(lap.step, throttle, brake, steer);
+      if (handbrake !== (lap.hand.at(-1) ?? 0)) lap.hand.push(lap.step, handbrake); // kept apart: most cars have none
       if (car.hit > 2 && lap.step - lap.hitAt > 60) {
         event(car, 'hit', car.hit);
         lap.hitAt = lap.step;
@@ -103,11 +104,15 @@ export function replay(lap, track, seen) {
   const controls = { throttle: 0, brake: 0, steer: 0 };
   const resets = new Set();
   for (let i = 0; i < lap.events.length; i += 5) if (lap.events[i + 1] === 'reset') resets.add(lap.events[i]);
-  for (let step = 1, k = 0; step <= lap.steps; step++) {
+  for (let step = 1, k = 0, h = 0; step <= lap.steps; step++) {
     if (resets.has(step - 1)) placeCar(car, track, car.s, 0);
     if (lap.keys[k] === step) {
       [controls.throttle, controls.brake, controls.steer] = lap.keys.slice(k + 1, k + 4);
       k += 4;
+    }
+    if (lap.hand?.[h] === step) {
+      controls.handbrake = lap.hand[h + 1];
+      h += 2;
     }
     stepCar(car, controls, track, 1 / 120);
     seen?.(car, step, controls);
