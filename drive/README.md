@@ -76,7 +76,7 @@ it is in `makeOval()`.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
-your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps against
+your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps (or what you choose) against
 eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
 lap. `race.js` finds each one's pace by driving the track once at start-up (`calibrate`). They
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
@@ -189,14 +189,14 @@ Yann's race list, in the order it was given:
 
 | # | Asked | State |
 |---|---|---|
-| 1 | Lap timer keeps running after the chequered flag | **To do.** `hud()` in `main.js` writes `time`; freeze it once `raceday.race.you.finished !== null`, and keep the lap at 3/3 |
-| 2 | Choose your grid slot, or random | **Half.** `createRace` takes `grid: 'quali' \| 'random' \| 1..9`. No menu control yet: add it to `#start`, pass it through `raceday.setup`, store it. Arrows in a `<select>` must not start the car (`input.js`) |
+| 1 | Lap timer keeps running after the chequered flag | **Done**: it stops on your race time |
+| 2 | Choose your grid slot, or random | **Done**: "Start" on the menu (On pace, Random, P1 to P9), kept between visits |
 | 3 | Cars in DRNDT livery | **To do.** `LIVERIES` in `raceday.js`, the decals in `car.js`, paths in `js/drndt.js` |
 | 4 | Vantage sponsors on walls and cars | **To do.** Vantage Automobiles: cream `rgb(236,231,212)` on dark blue `rgb(3,29,47)`, without the small "Consulting Automobile" line. Vector: key `vantage` in `next/shapes.json` of the `yann-durandet-portfolio` repo |
 | 5 | Sponsors fill the full height of the barriers (not the fence), one sponsor for a few hundred metres, then the next | **To do.** `world.js`, the barriers block and the "boards" block after it, which the new runs replace. Text must read left to right from the track on both sides |
 | 6 | Better rivals (24 s behind over 3 laps was too much) | **Mostly written, needs tuning.** Domain simulations now show about 10 to 17 s between first and last rival over 3 laps (was 23 to 28). Most of what is left is lost in the first-lap traffic |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` in `race.js` |
-| 8 | Choose the number of laps | **Half.** `createRace` takes `laps`. No menu control; `main.js` still uses `LAPS` in `hud()` and `intro()` |
+| 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done.** Their colours are placeholders |
 
@@ -205,8 +205,6 @@ Open from the review of the pull request:
 - The pull request says a DNS record at `drive.dord.racing` would make the deploy fail. Wrong:
   wrangler, run by the workflow, **overwrites** it without asking. Yann should check the
   Cloudflare DNS for a `drive` record before merging, and the description needs correcting.
-- Phones 320 to 375 px wide: the sector strip covers the Reset, theme and Track buttons. In
-  landscape the race order hides under the steering buttons, and the lap message covers the strip.
 - `src/pages/legal/privacy.astro` doesn't say the game loads three.js from jsDelivr and keeps
   times in `localStorage` (`docs/SECURITY.md` asks for it in the same pull request).
 - The meta description in `public/index.html` leaves out Rouen, Paris and racing.

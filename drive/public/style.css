@@ -83,6 +83,10 @@ h1 [data-logo] { display: block; width: 220px; min-height: 43px; }
 h1 svg { display: block; width: 100%; }
 .sub { font-family: var(--font-title); font-weight: 900; font-size: 1.1rem; letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: var(--accent-bright); }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+.options label { display: flex; align-items: center; gap: 8px; }
+.options select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; min-height: 36px; cursor: pointer; }
+.options select:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
 .row button { padding: 12px 24px; font-family: var(--font-title); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
 .row .go { padding: 12px 40px; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .row button:disabled { opacity: 0.6; cursor: progress; }
@@ -164,6 +168,9 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .toast { top: 36%; }
   .wrong { top: 44%; }
   .tower { font-size: 0.7rem; }
+  .tower li:not(.near) { display: none; }
+  /* on a phone the buttons take the top: the strip goes above the pads, beside the speed */
+  body.touch .splits { left: var(--gap); transform: none; top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); width: calc(100% - 2 * var(--gap) - 158px); }
 }
 
 /* a phone on its side: a shorter start card, clear of the buttons */
@@ -173,6 +180,9 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   h1 [data-logo] { width: 150px; min-height: 29px; }
   .sub { font-size: 0.8rem; }
   .row button, .row .go { padding: 9px 28px; }
+  .options select { min-height: 30px; padding: 3px 6px; }
+  #start .touch-only, #start .keys-only { display: none; }
   .tower { font-size: 0.65rem; padding: 6px 10px; }
   .tower ol { gap: 1px; }
+  .tower li:not(.near) { display: none; }
 }

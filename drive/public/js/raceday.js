@@ -65,9 +65,9 @@ export function createRaceDay({ scene, place, format, elements }) {
     get race() { return race; },
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
-    setup(track, racingLine, player, best, palette) {
+    setup(track, racingLine, player, best, palette, { laps, grid }) {
       if (!pacing.has(track)) pacing.set(track, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, pacing: pacing.get(track) });
+      race = createRace(track, racingLine, { player, best, laps, grid, pacing: pacing.get(track) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -127,7 +127,10 @@ export function createRaceDay({ scene, place, format, elements }) {
       const leader = running[0];
       elements.order.replaceChildren(...running.map((entry, i) => {
         const gap = i ? race.gap(leader, entry) : null;
-        return line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`);
+        const item = line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`);
+        // the leader and those round you: all a small screen has room for
+        if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
+        return item;
       }));
       return you;
     },

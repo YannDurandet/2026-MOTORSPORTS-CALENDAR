@@ -11,7 +11,7 @@ import { createInput } from './input.js';
 import { PALETTES, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS } from './race.js';
+import { LAPS, RIVALS } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -102,6 +102,23 @@ let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
 const recordKey = (kind) => `dord-drive.${kind}.${id}${TRACKS[id].rev ? `.${TRACKS[id].rev}` : ''}`;
+// the next race: how long, and where you start ('quali' is wherever your best lap puts you)
+let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
+let grid = stored('dord-drive.grid') ?? 'quali';
+const places = RIVALS.map((r, i) => String(i + 1)).concat(String(RIVALS.length + 1));
+if (!['quali', 'random', ...places].includes(grid)) grid = 'quali';
+for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps));
+for (const [value, text] of [['quali', 'On pace'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])]) {
+  $('grid').add(new Option(text, value, false, value === grid));
+}
+for (const id of ['laps', 'grid']) {
+  $(id).addEventListener('change', () => {
+    if (id === 'laps') laps = Number($(id).value);
+    else grid = $(id).value;
+    store(`dord-drive.${id}`, $(id).value);
+    $(id).blur(); // so the keys go back to driving
+  });
+}
 function showChoices() {
   model.setCockpit(CAMERAS[view] === 'cockpit');
   world?.setLine(lineOn);
@@ -263,7 +280,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [`${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${LAPS} laps`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [`${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -281,7 +298,7 @@ function begin(kind) {
   if (kind === 'race') {
     restart();
     log?.stop();
-    const race = raceday.setup(track, world.line, car, best, PALETTES[theme]);
+    const race = raceday.setup(track, world.line, car, best, PALETTES[theme], { laps, grid: Number(grid) || grid });
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
@@ -643,8 +660,9 @@ function hud(speed) {
   write('speed', String(kmh));
   write('gear', backwards ? 'R' : kmh < 2 ? 'N' : String(gear));
   $('revs').style.width = `${clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1) * 100}%`;
-  write('lap', racing() ? `${Math.min(LAPS, timer.laps + 1)}/${LAPS}` : String(timer.laps + 1));
-  write('time', format(timer.start === null ? 0 : (racing() ? raceTime ?? 0 : clock) - timer.start));
+  const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
+  write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
+  write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
   write('last', timer.last === null ? '–' : format(timer.last));
   write('best', best === null ? '–' : format(best));
   if (racing()) {
