@@ -182,7 +182,7 @@ h1 svg { display: block; width: 100%; }
 .legend span:nth-child(3)::before { background: var(--s3); }
 
 /* touch screens */
-.pads, .touch-only { display: none; }
+.pads, .touch-only, .pad-only { display: none; }
 body.touch .touch-only { display: block; }
 body.touch .keys-only, body.touch .hint { display: none; }
 body.touch .pads:not([hidden]) { display: flex; justify-content: space-between; position: absolute; left: var(--gap); right: var(--gap); bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -195,6 +195,10 @@ body.touch .map { --map-scale: 0.66; padding: 4px; }
 body.touch .big { font-size: 1.8rem; }
 body.touch .buttons button { padding: 6px 10px; }
 body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem; }
+/* with a gamepad in hand: its buttons instead of the keys and the touch pads */
+body.pad .pad-only, body.pad .hint.pad-only { display: block; }
+body.pad .keys-only, body.pad .hint:not(.pad-only), body.pad #start .touch-only { display: none; }
+body.touch.pad .pads { display: none; }
 /* between the two pairs of pads */
 body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(300px, calc(100% - 340px)); }
 
@@ -258,7 +262,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .sub { font-size: 0.8rem; }
   .row button, .row .go { padding: 9px 28px; }
   .options select { min-height: 30px; padding: 3px 6px; }
-  #start .touch-only, #start .keys-only, #about, #car-about, #targets { display: none; }
+  #start .touch-only, #start .keys-only, #start .pad-only, #about, #car-about, #targets { display: none; }
   #cars button { padding: 4px 10px; min-height: 30px; }
   .tracks { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
   .track { padding: 4px 2px; gap: 2px; }

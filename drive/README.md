@@ -57,7 +57,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
-| `js/input.js` | Keys and touch buttons |
+| `js/input.js`, `js/gamepad.js` | Keys and touch buttons; a gamepad (stick, triggers, buttons, rumble on a crash) |
 | `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights and flag |
 | `js/fx.js` | Tyre smoke, skid marks and sparks (wall scrapes, and the floor touching down flat out), out of fixed pools |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
@@ -297,8 +297,9 @@ overwrite it without asking (the pull request says so too).
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, four cars to pick from
-(see "The cars"), a map in the corner, B to look back, lap medals and a season over every track.
-Still to do: gamepad. Then a second review of the code, before any merge.
+(see "The cars"), a map in the corner, B to look back, lap medals, a season over every track and
+a gamepad (tried with a pretend one only, never a real one). Still to do: a second review of the
+code, before any merge.
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on

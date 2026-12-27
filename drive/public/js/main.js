@@ -20,6 +20,7 @@ import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createMinimap } from './minimap.js';
+import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
 
@@ -595,17 +596,42 @@ const actions = {
     setMode('menu');
   },
 };
+const gamepad = createGamepad(padPress);
+const nextCar = (step) => {
+  const kinds = Object.keys(CARS);
+  useCar(kinds[(kinds.indexOf(cls) + step + kinds.length) % kinds.length]);
+};
+// after a race: the season's next one, or the same again
+const again = () => (inSeason ? seasonRound() : begin('race'));
+// what a gamepad's buttons do depends on where you are
+function padPress(name) {
+  if (!track) return;
+  if (mode === 'intro') {
+    if (performance.now() - introAt > 400) endIntro();
+  } else if (mode === 'menu') {
+    const way = name.replace('stick-', '');
+    if (way === 'left' || way === 'right') choose(way === 'left' ? -1 : 1);
+    else if (way === 'up' || way === 'down') nextCar(way === 'up' ? -1 : 1);
+    else if (name === 'a' || name === 'start') begin('drive');
+    else if (name === 'x') begin('race');
+    else if (name === 'y') seasonRound();
+  } else if (mode === 'result') {
+    if (name === 'a') again();
+    else if (name === 'b' || name === 'start') actions.menu();
+  } else {
+    const action = { y: 'camera', x: 'reset', up: 'line', down: 'ghost', back: 'map', start: 'menu' }[name];
+    if (action) actions[action]();
+  }
+}
 const input = createInput({
+  pad: gamepad.state,
   onAction: (name) => track && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
     if (mode !== 'menu') return;
     if (what === 'throttle') begin('drive');
     else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
-    else if (what === 'brake' && code !== 'Space' && !repeat) {
-      const kinds = Object.keys(CARS);
-      useCar(kinds[(kinds.indexOf(cls) + 1) % kinds.length]);
-    }
+    else if (what === 'brake' && code !== 'Space' && !repeat) nextCar(1);
   },
   onLayout(layout) {
     keyLayout = layout;
@@ -640,7 +666,7 @@ for (const [button, kind] of [['go', 'drive'], ['race', 'race']]) {
     $(button).blur();
   });
 }
-for (const [button, start] of [['season', seasonRound], ['again', () => (inSeason ? seasonRound() : begin('race'))]]) {
+for (const [button, start] of [['season', seasonRound], ['again', again]]) {
   $(button).addEventListener('click', () => {
     $(button).blur();
     start();
@@ -802,6 +828,7 @@ function drawIntro(dt) {
 
 function jolt(speed) { // only a real hit moves the view
   sound.hit(speed);
+  if (speed > 2) gamepad.rumble(Math.min(1, speed / 14), 180);
   if (speed > 4) shake = Math.max(shake, Math.min(0.3, (speed - 4) * 0.02));
 }
 
@@ -884,6 +911,8 @@ function race(dt) {
 
 /** Advances the game by `dt` seconds and draws it. */
 function tick(dt) {
+  gamepad.poll();
+  document.body.classList.toggle('pad', gamepad.connected);
   if (!track) return;
   if (mode === 'intro') {
     sound.hush();
