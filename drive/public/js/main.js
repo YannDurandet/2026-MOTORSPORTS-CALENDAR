@@ -15,6 +15,7 @@ import { LAPS, RIVALS } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
+import { TRACKS, HOME, onMenu } from './tracks.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -28,18 +29,6 @@ const MOUNTS = {
   cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
 };
 const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
-const TRACKS = {
-  // `rev` goes up when a track's layout changes, so that times set on the old one don't count.
-  // A `parked` track is off the menu but still opens at ?track=…
-  auckland: { name: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
-  domain: { name: 'Auckland Domain', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
-  rouen: { name: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
-  rouen2: { name: 'Rouen', about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
-  paris: { name: 'Paris', about: 'Paris streets · 7.2 km · round the Arc, over to the Eiffel Tower and back past the Obelisk', data: 'data/paris.json', fog: [260, 1700], rev: 1 },
-  sanfrancisco: { name: 'San Francisco', about: 'San Francisco · 5.9 km · Presidio hills, Crissy Field and the Marina', data: 'data/sanfrancisco.json', fog: [240, 1700], rev: 1 },
-  oval: { name: 'Oval 01', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
-};
-const HOME = 'domain';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const stored = (key) => {
@@ -102,7 +91,7 @@ const recorder = createRecorder();
 let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
-const recordKey = (kind) => `dord-drive.${kind}.${id}${TRACKS[id].rev ? `.${TRACKS[id].rev}` : ''}`;
+const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
@@ -179,13 +168,68 @@ function applyTheme(next) {
 applyTheme(preferredTheme());
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => applyTheme(preferredTheme()));
 
+/* ---- the menu's track cards ---- */
+
+const SVG = 'http://www.w3.org/2000/svg';
+const cards = new Map(); // track id -> its card on the menu
+for (const key of onMenu()) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'track';
+  card.dataset.track = key;
+  card.setAttribute('aria-pressed', 'false');
+  const shape = document.createElementNS(SVG, 'svg');
+  shape.setAttribute('viewBox', '0 0 100 100');
+  shape.setAttribute('aria-hidden', 'true');
+  const name = document.createElement('b'), meta = document.createElement('span');
+  name.textContent = TRACKS[key].short;
+  meta.className = 'meta';
+  card.append(shape, name, meta);
+  card.addEventListener('click', () => {
+    load(key);
+    card.blur();
+  });
+  $('tracks').append(card);
+  cards.set(key, { card, shape, meta, km: null });
+}
+// their shapes are worked out ahead of time (drive/tools/outlines.mjs): the maps are big
+fetch('data/outlines.json').then((response) => response.json()).then((all) => {
+  for (const [key, { km, d, start }] of Object.entries(all)) {
+    const entry = cards.get(key);
+    if (!entry) continue;
+    const path = document.createElementNS(SVG, 'path'), dot = document.createElementNS(SVG, 'circle');
+    path.setAttribute('d', d);
+    dot.setAttribute('cx', start[0]);
+    dot.setAttribute('cy', start[1]);
+    dot.setAttribute('r', 5);
+    entry.shape.append(path, dot);
+    entry.km = km;
+  }
+  showRecords();
+}).catch((error) => console.warn('no track outlines', error.message));
+function showRecords() {
+  for (const [key, { meta, km }] of cards) {
+    const record = Number(stored(recordKey('best', key))) || null;
+    meta.textContent = [km && `${km} km`, record && format(record)].filter(Boolean).join(' · ');
+  }
+}
+// the next card along, for the arrow keys
+function choose(step) {
+  const list = onMenu();
+  const at = list.indexOf(asking);
+  const next = list[(at + step + list.length) % list.length];
+  load(next);
+  cards.get(next).card.scrollIntoView({ block: 'nearest' });
+}
+
 /* ---- tracks ---- */
 
-let loading = 0;
+let loading = 0, asking = HOME; // the track last asked for
 async function load(next) {
   const turn = ++loading; // a second choice made while the first downloads wins
   const spec = TRACKS[next];
-  document.querySelectorAll('[data-track]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.track === next));
+  asking = next;
+  for (const [key, { card }] of cards) card.setAttribute('aria-pressed', key === next);
   $('about').textContent = spec.about;
   $('go').disabled = $('race').disabled = true;
   $('go').textContent = 'Loading';
@@ -260,12 +304,14 @@ function show() {
   $('results').hidden = mode !== 'result';
   $('position').hidden = !inRace;
   $('ghost').hidden = inRace;
+  document.querySelector('.pads').hidden = mode === 'menu'; // the menu has its own buttons
 }
 function setMode(next) {
   mode = next;
   if (mode === 'menu') { // the game's clock stops here, so a message would stay up
     $('toast').hidden = true;
     toastUntil = 0;
+    showRecords();
   }
   show();
 }
@@ -368,7 +414,12 @@ const actions = {
 };
 const input = createInput({
   onAction: (name) => track && actions[name](),
-  onDrive: () => mode === 'menu' && begin('drive'),
+  // in the menu, left and right pick a track and forward drives it
+  onDrive(what, repeat) {
+    if (mode !== 'menu') return;
+    if (what === 'throttle') begin('drive');
+    else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
+  },
   onLayout(layout) {
     keyLayout = layout;
     const keys = layout === 'zqsd' ? ['Z', 'Q', 'S', 'D'] : ['W', 'A', 'S', 'D'];
@@ -406,12 +457,6 @@ for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 
   $(button).addEventListener('click', () => {
     if (track) actions[name]();
     $(button).blur(); // so Space goes back to braking
-  });
-}
-for (const button of document.querySelectorAll('[data-track]')) {
-  button.addEventListener('click', () => {
-    load(button.dataset.track);
-    button.blur();
   });
 }
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
