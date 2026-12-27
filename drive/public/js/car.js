@@ -9,6 +9,7 @@ import { SPONSORS, stamp } from './sponsors.js';
 import { BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP, span, grid, skin, cap, oval, ball, holed, plate, solid, bar, foil, wing, spline, sculpt, turned } from './shapes.js';
 import { closedKit } from './closed.js';
 import { classicKit } from './classic.js';
+import { kartKit } from './kart.js';
 
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
 const FINISH = [
@@ -551,7 +552,8 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const chassis = new THREE.Group(); // everything the springs carry
   const sticker = decals();
   const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
-    : cls === 'classic' ? classicKit({ material, sticker }) : closedKit(cls, { material, sticker });
+    : cls === 'classic' ? classicKit({ material, sticker })
+      : cls === 'kart' ? kartKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);
   const lights = kit.lamps.map(glow);
   if (!ghost) chassis.add(sticker.mesh(), ...lights);

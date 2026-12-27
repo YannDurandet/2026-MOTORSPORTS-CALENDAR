@@ -1347,7 +1347,7 @@ function drawGarage(dt) {
   model.setRide(car.ride);
   shade(dt);
   phantom.group.visible = false;
-  garageRoom.aim(model.group.position, dt, calm);
+  garageRoom.aim(model.group.position, dt, calm, CARS[cls].size);
   world.sky.position.copy(camera.position);
   rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);

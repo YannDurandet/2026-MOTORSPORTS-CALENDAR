@@ -130,6 +130,23 @@ export const CARS = {
       cockpit: { at: [0, 0.99, -0.2], to: [0, 0.28, 12], fov: 64, widen: 8, near: 0.08 },
     },
   },
+  kart: {
+    name: 'Kart',
+    about: 'Tiny, slow and pin-sharp: it turns on a coin and feels faster than it is.',
+    size: 0.55, // of the others' length, so the garage camera comes in close
+    power: 230, maxDrive: 7.5, drag: 0.0033, rolling: 0.35, engineBrake: 2.2, runoffDrag: 2,
+    brake: 15, brakeAero: 0, reverse: 4, maxReverse: 6, mu: 1.55, downforce: 0,
+    steerRate: 7, turnIn: 18, minRadius: 3.5, radius: 0.7, probe: 0.9,
+    bounce: 0.3, wallBite: 0.025, wallMost: 0.5, scrape: 1.2, spring: 34, damping: 0.5,
+    spinSide: 9, tow: 0.35, top: 40,
+    wheels: wheels(0.56, 0.53, -0.52),
+    gears: [0, 150],
+    engine: { cylinders: 2, idle: 2600, max: 14500, tone: 1.3, rough: 0.6, lope: 0.08, sub: 0.3, whistle: 0 },
+    views: {
+      tv: { at: [0, 1.35, -2.2], to: [0, 0.2, 9], fov: 62, widen: 12, near: 0.15 }, // just behind your head
+      cockpit: { at: [0, 0.87, -0.3], to: [0, -1.6, 10], fov: 66, widen: 8, near: 0.06 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

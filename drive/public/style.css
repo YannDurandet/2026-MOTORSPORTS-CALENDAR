@@ -169,7 +169,7 @@ h1 svg { display: block; width: 100%; }
 /* the car: one row of names, and a line on the one picked */
 .cars { display: grid; gap: 6px; justify-items: center; width: 100%; }
 #cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-#cars button { padding: 7px 11px; min-height: 36px; font-family: var(--font-title); font-weight: 900; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+#cars button { padding: 7px 8px; min-height: 36px; font-family: var(--font-title); font-weight: 900; font-size: 0.7rem; letter-spacing: 0.02em; text-transform: uppercase; }
 #cars button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 #car-about { font-size: 0.85rem; color: var(--muted); }
 
@@ -391,7 +391,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
 
 /* a phone on its side: a shorter start card, clear of the buttons */
 @media (max-height: 460px) {
-  #start { padding: 14px 20px; gap: 8px; }
+  #start { padding: 14px 20px; gap: 8px; width: min(720px, calc(100% - 24px)); }
   h1 { gap: 4px; }
   h1 [data-logo] { width: 150px; min-height: 29px; }
   .sub { font-size: 0.8rem; }
@@ -399,7 +399,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .options select { min-height: 30px; padding: 3px 6px; }
   #start .touch-only, #start .keys-only, #start .pad-only, #about, #car-about, #targets { display: none; }
   #cars button { padding: 4px 8px; min-height: 30px; }
-  .tracks { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
+  .tracks { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
   .track { padding: 4px 2px; gap: 2px; }
   .track svg { height: 30px; }
   .track b { font-size: 0.62rem; letter-spacing: 0; }

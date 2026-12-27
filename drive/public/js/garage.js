@@ -100,18 +100,18 @@ export function createGarage({ camera, canvas, elements, change, confine }) {
       spinning = false;
     },
     /** Each frame: the camera round `car`, with the car in the room the panel leaves. */
-    aim(car, dt, calm) {
+    aim(car, dt, calm, size = 1) { // `size`: the car's length against the others'
       if (spinning && !calm) yaw += TURN * dt;
       const panel = bar.getBoundingClientRect(), side = panel.left > innerWidth / 2;
       const width = side ? panel.left : innerWidth; // what the car has beside the panel
-      const away = width < innerHeight ? 10.5 : 7.4; // a phone held upright stands further back
-      target.copy(car).y += 0.45;
+      const away = (width < innerHeight ? 10.5 : 7.4) * size; // a phone held upright stands further back
+      target.copy(car).y += 0.45 * Math.sqrt(size);
       camera.position.set(target.x + away * Math.sin(yaw), target.y + away * 0.24, target.z + away * Math.cos(yaw));
       confine(camera.position);
       camera.up.set(0, 1, 0);
       camera.lookAt(target);
       // wide enough for the whole car (6.4 m end to end) however near the fences have it
-      const need = (Math.atan((3.2 / camera.position.distanceTo(target)) * (innerHeight / width)) * 360) / Math.PI;
+      const need = (Math.atan(((3.2 * size) / camera.position.distanceTo(target)) * (innerHeight / width)) * 360) / Math.PI;
       camera.fov = Math.min(72, Math.max(38, need));
       camera.near = 0.5;
       // the middle of what is left: beside the panel on a phone held sideways, else above it

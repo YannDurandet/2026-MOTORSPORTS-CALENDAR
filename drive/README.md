@@ -60,6 +60,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
 | `js/classic.js` | The 1960s car: its cigar body, open engine, driver, wire wheels and suspension |
+| `js/kart.js` | The kart: a tube frame, side pods, a number panel, and the driver sitting out in the air |
 | `js/closed.js`, `js/shapes.js` | The GT, stock, prototype and rally bodies and insides, and the shapes all cars are lofted from |
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
@@ -103,7 +104,7 @@ it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All six are original shapes.
+best laps and ghosts are kept per car. All seven are original shapes.
 
 | Car | Top | Feel |
 |---|---|---|
@@ -112,7 +113,8 @@ best laps and ghosts are kept per car. All six are original shapes.
 | GT | 255 km/h | Softer, less grip from the air, happy to slide |
 | Stock | 300 km/h | Heavy V8: slides, brakes early, drafts hard (the oval's car) |
 | Rally | 250 km/h | A four-wheel-drive turbo hatchback: drifts, pops, loses little on grass and gravel; Space (left bumper) is its handbrake |
-| Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest round most laps |
+| Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest of the full-size cars round most laps |
+| Kart | 140 km/h | Tiny and pin-sharp: it turns in a few metres and feels faster than it is. Laps are 35% to 70% longer than the formula's, twice as long on the oval |
 
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
 `js/classic.js`). The
@@ -389,8 +391,8 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, six cars to pick from
-(see "The cars"), a map in the corner, B to look back, lap medals, a ghost to chase for each
+marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, seven cars to pick from
+(see "The cars", the last one a kart), a map in the corner, B to look back, lap medals, a ghost to chase for each
 medal, drift points, two players on one keyboard, a sunset setting, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your

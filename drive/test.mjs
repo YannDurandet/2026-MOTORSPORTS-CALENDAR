@@ -921,8 +921,9 @@ tokyo.wet = false;
   assert.ok(Math.abs(timeAt(profileOf(slow, track), track.length / 2) / timeAt(profileOf(lap, track), track.length / 2) - 1.1) < 0.001, 'the gap is read off the stretched lap');
   for (const [id, { wet, ...dry }] of Object.entries(pars)) {
     for (const [cls, time] of Object.entries(dry)) {
-      // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some cars
-      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+      // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some
+      // cars, and the kart is flat out for much of a long lap
+      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : cls === 'kart' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
   }
 
