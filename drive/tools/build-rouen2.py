@@ -15,7 +15,7 @@ borrows):
 Options: --cache DIR for the downloads (default: dord-rouen in the temp folder), --out FILE.
 
 Sources are build-rouen.py's: OpenStreetMap, (c) OpenStreetMap contributors (ODbL), and
-Terrain Tiles (SRTM). The trees are the ones mapped in OpenStreetMap.
+Terrain Tiles (EU-DEM here). The trees are the ones mapped in OpenStreetMap.
 
 The design file:
   one LineString       the lap in driving order, closed. Its corners are the vertices; `radius`
@@ -331,7 +331,7 @@ def main():
     data = {
         'id': 'rouen2',
         'name': 'Rouen',
-        'credit': '© OpenStreetMap contributors · Terrain Tiles (SRTM)',
+        'credit': '© OpenStreetMap contributors · Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers',
         'water': ba.number(ba.WATER),
         'track': {'points': [[ba.number(x, 2), ba.number(h, 3), ba.number(z, 2), ba.number(w, 2)]
                              for (x, z), h, w in zip(points, height, width)]},

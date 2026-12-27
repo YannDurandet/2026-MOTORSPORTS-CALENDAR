@@ -141,8 +141,8 @@ python drive/tools/build-rouen.py
 It borrows the line matching and road building from `build-auckland.py`. Guesses in it: the
 tunnel is 5.6 m under the street with ramps no steeper than 8.5%, the two bridges stand 10 m
 above the Seine, building heights come from OpenStreetMap or else from the kind of building,
-and which old-town houses are half-timbered is a pick, not a survey. The height data is a 30 m
-radar surface, so hills are about right and small bumps are not there.
+and which old-town houses are half-timbered is a pick, not a survey. The height data is EU-DEM, a 30 m
+surface model, so hills are about right and small bumps are not there.
 
 ## Rouen, the second lap
 `?track=rouen2`, made because the first lap did not feel like the real streets. From Cours

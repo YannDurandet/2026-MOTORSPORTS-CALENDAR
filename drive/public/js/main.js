@@ -65,7 +65,7 @@ try {
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
 } catch (error) {
   $('fail').hidden = false;
-  $('start').hidden = true;
+  $('start').hidden = $('hud').hidden = true;
   throw error;
 }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -87,7 +87,7 @@ scene.add(model.group, phantom.group);
 
 // everything that changes with the track
 let id, track, world, overview, car, timer, previous, best;
-let ghosts = { best: null, last: null }, ghostAt; // the laps to replay, and where the ghost last was
+let ghosts = { best: null, last: null }, ghostAt, ghostOf; // the laps to replay, where the ghost last was and on which
 // 'menu', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
 let mode = 'menu';
 let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
@@ -191,6 +191,7 @@ async function load(next) {
   }
   if (turn !== loading) return;
   if (next !== id) {
+    if (mode === 'intro') endIntro(); // M pressed while this was downloading: it was showing the old track
     id = next;
     track = data ? makeStreetTrack(data) : makeOval();
     world?.dispose();
@@ -244,6 +245,10 @@ function show() {
 }
 function setMode(next) {
   mode = next;
+  if (mode === 'menu') { // the game's clock stops here, so a message would stay up
+    $('toast').hidden = true;
+    toastUntil = 0;
+  }
   show();
 }
 
@@ -333,6 +338,7 @@ const actions = {
   },
   // the circuit again, with everything stopped while you look
   map() {
+    if ($('go').disabled) return; // the next track is still on its way
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
   },
@@ -356,7 +362,18 @@ function skip(e) {
   if (mode !== 'intro' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(F\d+|Tab)$/.test(e.key)) return;
   e.preventDefault();
   e.stopPropagation();
-  if (performance.now() - introAt > 400) endIntro();
+  if (performance.now() - introAt <= 400) return;
+  if (e.type === 'pointerdown') swallowClick();
+  endIntro();
+}
+// the click that ends a tap would press whatever the intro was covering
+function swallowClick() {
+  const eat = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => removeEventListener('click', eat, true), 600);
 }
 addEventListener('keydown', skip, true);
 addEventListener('pointerdown', skip, true);
@@ -469,6 +486,8 @@ let ghostWas = null;
 function drawGhost(blend) {
   const lap = ghostMode === 'off' || racing() ? null : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
+  // the place it was last on the track only helps while it is the same lap, still being driven
+  if (!pose || lap !== ghostOf) [ghostOf, ghostAt] = [lap, undefined];
   const gap = pose ? Math.hypot(pose.x - car.x, pose.z - car.z) : 0;
   const solid = 0.5 * clamp((gap - 2.5) / 10, 0, 1);
   phantom.group.visible = solid > 0.02;
@@ -634,7 +653,7 @@ function hud(speed) {
   $('place').hidden = !street;
   write('place', street);
   const road = track.frame(car.s);
-  $('wrong').hidden = !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
+  $('wrong').hidden = mode === 'menu' || !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
   if (toastUntil && clock > toastUntil) {
     $('toast').hidden = true;
     toastUntil = 0;

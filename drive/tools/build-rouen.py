@@ -13,7 +13,7 @@ Sources (downloaded once, about 60 MB, into the cache):
   drive/tracks/rouen.geojson               the route, drawn on a map
   api.openstreetmap.org                    streets, buildings, the Seine and the 3D shapes of the
                                            cathedral and churches: (c) OpenStreetMap contributors (ODbL)
-  s3.amazonaws.com/elevation-tiles-prod    Terrain Tiles (SRTM, about 30 m), AWS Open Data
+  s3.amazonaws.com/elevation-tiles-prod    Terrain Tiles (EU-DEM here, about 30 m), AWS Open Data
 
 The frame: x = metres east, z = metres south of 1.09 E 49.44 N.
 """
@@ -477,7 +477,7 @@ def main():
     data = {
         'id': 'rouen',
         'name': 'Rouen',
-        'credit': '© OpenStreetMap contributors · Terrain Tiles (SRTM)',
+        'credit': '© OpenStreetMap contributors · Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers',
         'water': ba.number(ba.WATER),
         'track': {'points': [[ba.number(x, 2), ba.number(h, 3), ba.number(z, 2), ba.number(w, 2)]
                              for (x, z), h, w in zip(points, height, width)]},

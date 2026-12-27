@@ -14,7 +14,7 @@ Run from the repository root, with build-rouen.py's setup:
 Options: --cache DIR for the downloads (default: dord-paris in the temp folder), --out FILE.
 
 Sources are build-rouen.py's: OpenStreetMap, (c) OpenStreetMap contributors (ODbL), and
-Terrain Tiles (SRTM). The road heights are written by hand in the design file (a radar surface
+Terrain Tiles (EU-DEM here). The road heights are written by hand in the design file (a radar surface
 is too lumpy in a dense city); the terrain tiles only give the far hills. The landmarks stand
 where OpenStreetMap has them and are drawn by hand in js/paris.js.
 """
@@ -453,7 +453,7 @@ def main():
     data = {
         'id': 'paris',
         'name': 'Paris',
-        'credit': '© OpenStreetMap contributors · Terrain Tiles (SRTM)',
+        'credit': '© OpenStreetMap contributors · Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers',
         'water': number(ba.WATER),
         'track': {'points': [[number(x, 2), number(h, 3), number(z, 2), number(w, 2)]
                              for (x, z), h, w in zip(points, height, width)]},

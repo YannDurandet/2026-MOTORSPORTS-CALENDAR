@@ -7,8 +7,13 @@ on:
     paths: ['drive/**', '.github/workflows/deploy-drive.yml']
   workflow_dispatch:
 
+# one at a time, in order, so an older build can't land on top of a newer one
+concurrency:
+  group: deploy-drive
+
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' # a run started by hand only ships main
     runs-on: ubuntu-latest
     permissions:
       contents: read
