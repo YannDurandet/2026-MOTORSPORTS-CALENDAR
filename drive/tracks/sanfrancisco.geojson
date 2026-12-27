@@ -1,0 +1,23 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"kind":"lap","radius":[30,500,600,400,500,300,160,28,20,45,26,18,18,70],"street":["The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","Jefferson Street","Hyde Street","Lombard Street","Columbus Avenue","Washington Street","Mason Street","California Street","Market Street"]},"geometry":{"type":"LineString","coordinates":[[-122.3942,37.79494],[-122.39534,37.79659],[-122.39741,37.79893],[-122.40045,37.80255],[-122.40445,37.80576],[-122.40893,37.80806],[-122.41205,37.80866],[-122.42078,37.80759],[-122.41963,37.80199],[-122.41372,37.80275],[-122.40333,37.79553],[-122.41138,37.79452],[-122.41083,37.79184],[-122.39574,37.79376],[-122.3942,37.79494]]}},
+{"type":"Feature","properties":{"kind":"start"},"geometry":{"type":"Point","coordinates":[-122.39482,37.79584]}},
+{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.39482,37.79584]}},
+{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.40445,37.80576]}},
+{"type":"Feature","properties":{"kind":"width","half":9},"geometry":{"type":"Point","coordinates":[-122.412,37.80866]}},
+{"type":"Feature","properties":{"kind":"width","half":9.0},"geometry":{"type":"Point","coordinates":[-122.419,37.80779]}},
+{"type":"Feature","properties":{"kind":"width","half":8.5},"geometry":{"type":"Point","coordinates":[-122.4206,37.8066]}},
+{"type":"Feature","properties":{"kind":"width","half":8.0},"geometry":{"type":"Point","coordinates":[-122.41975,37.8026]}},
+{"type":"Feature","properties":{"kind":"width","half":7.8},"geometry":{"type":"Point","coordinates":[-122.4192,37.80205]}},
+{"type":"Feature","properties":{"kind":"width","half":7.8},"geometry":{"type":"Point","coordinates":[-122.4165,37.8024]}},
+{"type":"Feature","properties":{"kind":"width","half":8.5},"geometry":{"type":"Point","coordinates":[-122.4148,37.80261]}},
+{"type":"Feature","properties":{"kind":"width","half":9},"geometry":{"type":"Point","coordinates":[-122.412,37.8016]}},
+{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.405,37.7967]}},
+{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.4037,37.7957]}},
+{"type":"Feature","properties":{"kind":"width","half":8.0},"geometry":{"type":"Point","coordinates":[-122.406,37.7952]}},
+{"type":"Feature","properties":{"kind":"width","half":7.5},"geometry":{"type":"Point","coordinates":[-122.411,37.792]}},
+{"type":"Feature","properties":{"kind":"width","half":8},"geometry":{"type":"Point","coordinates":[-122.409,37.79207]}},
+{"type":"Feature","properties":{"kind":"width","half":8},"geometry":{"type":"Point","coordinates":[-122.398,37.79348]}},
+{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.3956,37.79385]}},
+{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.3945,37.7947]}},
+{"type":"Feature","properties":{"kind":"wiggle","length":230,"waves":2,"amplitude":8,"name":"Lombard Street"},"geometry":{"type":"Point","coordinates":[-122.41928,37.80204]}}
+]}
