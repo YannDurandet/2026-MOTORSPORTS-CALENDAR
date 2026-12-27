@@ -22,6 +22,7 @@ import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createGovernor } from './governor.js';
+import { dayOf, challengeFor, fill } from './cabinet.js';
 import { createRain } from './rain.js';
 import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
@@ -152,7 +153,7 @@ let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
 // records are kept per track, layout, car and weather (the dry formula's under its old names)
-const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${cls === DEFAULT_CAR ? '' : `.${cls}`}${wet ? '.wet' : ''}`;
+const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${car === DEFAULT_CAR ? '' : `.${car}`}${rain ? '.wet' : ''}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
@@ -404,7 +405,7 @@ fetch('data/medals.json').then((response) => response.json()).then((all) => {
   pars = { ...all, ...(pars.yours && { yours: pars.yours }) };
   showRecords();
 }).catch((error) => console.warn('no medal times', error.message));
-const parOf = (track = id) => (wet ? pars[track]?.wet : pars[track])?.[cls];
+const parOf = (track = id, car = cls, rain = wet) => (rain ? pars[track]?.wet : pars[track])?.[car];
 
 /** A medal's dot: gold, silver, bronze, or a ring for none yet. */
 function medalDot(medal, dot = document.createElement('i')) {
@@ -435,6 +436,7 @@ function showRecords() {
     meta.append(time);
   }
   showTargets();
+  $('medals-open').toggleAttribute('data-new', !dailyBest(today().day));
 }
 // the times to beat on the track picked, in the car picked
 function showTargets() {
@@ -610,6 +612,65 @@ function closeEditor() {
 $('draw').addEventListener('click', () => {
   $('draw').blur();
   openEditor();
+});
+
+/* ---- the medal cabinet, and the day's challenge ---- */
+
+const today = () => challengeFor(dayOf(new Date()), onMenu(), Object.keys(CARS));
+// your best lap on the day's challenge, kept for that day alone
+function dailyBest(day) {
+  try {
+    const kept = JSON.parse(stored('dord-drive.daily'));
+    return kept?.day === day ? kept.time : null;
+  } catch {
+    return null;
+  }
+}
+function dailyLap(lap) {
+  const c = today();
+  if (id !== c.track || cls !== c.cls || weather() !== c.weather) return;
+  const was = dailyBest(c.day);
+  if (!was || lap < was) store('dord-drive.daily', JSON.stringify({ day: c.day, time: lap }));
+}
+const cabinetOpen = () => !$('cabinet').hidden;
+function openCabinet() {
+  const c = today(), par = parOf(c.track, c.cls, c.weather === 'wet'), best = dailyBest(c.day), medal = medalFor(best, par);
+  const sky = c.weather === 'wet' ? 'rain' : c.weather;
+  $('daily').textContent = `Today: ${TRACKS[c.track].short} · ${CARS[c.cls].name} · ${sky}${par ? ` · gold ${formatShort(targets(par)[0].time)}` : ''}${best ? ` · your best ${format(best)}${medal ? ` (${medal})` : ''}` : ''}`;
+  const tracks = onMenu().map((key) => [key, TRACKS[key].short]), cars = Object.entries(CARS).map(([key, car]) => [key, car.name]);
+  const count = fill($('cabinet-table'), {
+    tracks, cars, format, dot: medalDot,
+    cell(track, car) {
+      const time = Number(stored(recordKey('best', track, car, false))) || null;
+      return { time, medal: medalFor(time, parOf(track, car, false)) };
+    },
+    pick(track, car) {
+      closeCabinet();
+      useCar(car);
+      load(track);
+    },
+  });
+  $('cabinet-count').textContent = `${count.gold} gold · ${count.silver} silver · ${count.bronze} bronze of ${tracks.length * cars.length}, in the dry`;
+  $('start').hidden = true;
+  $('cabinet').hidden = false;
+  $('cabinet').scrollTop = 0;
+  $('cabinet-close').focus({ preventScroll: true });
+}
+function closeCabinet() {
+  if (!cabinetOpen()) return;
+  $('cabinet').hidden = true;
+  $('start').hidden = false;
+  document.activeElement?.blur();
+}
+$('medals-open').addEventListener('click', openCabinet);
+$('cabinet-close').addEventListener('click', closeCabinet);
+$('daily-go').addEventListener('click', async () => {
+  const c = today();
+  closeCabinet();
+  setWeather(c.weather);
+  useCar(c.cls);
+  await load(c.track);
+  if (mode === 'menu' && asking === c.track && !$('go').disabled) begin('drive');
 });
 
 /* ---- cars ---- */
@@ -1028,7 +1089,7 @@ const actions = {
   },
   replay: () => (paused ? null : photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (paused ? null : photo.on ? closePhoto() : openPhoto()),
-  exit: () => (mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
+  exit: () => (cabinetOpen() ? closeCabinet() : mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
   menu() {
     closeGarage();
     leaveReplay();
@@ -1047,7 +1108,9 @@ const again = () => (inSeason ? seasonRound() : begin(duel ? 'duel' : 'race'));
 // what a gamepad's buttons do depends on where you are
 function padPress(name) {
   if (!track) return;
-  if (mode === 'intro') {
+  if (cabinetOpen()) {
+    if (name === 'b' || name === 'start') closeCabinet();
+  } else if (mode === 'intro') {
     if (performance.now() - introAt > 400) endIntro();
   } else if (mode === 'draw') {
     if (name === 'a') editor.drive();
@@ -1099,9 +1162,10 @@ function padPress(name) {
 }
 const input = createInput({
   pad: gamepad.state,
-  onAction: (name) => track && (mode !== 'draw' || ['exit', 'theme', 'sound'].includes(name)) && actions[name](),
+  onAction: (name) => track && ((mode !== 'draw' && !cabinetOpen()) || ['exit', 'theme', 'sound'].includes(name)) && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
+    if (cabinetOpen()) return; // the arrows don't pick a car behind it
     if (photo.on) { // the driving keys walk round the car
       if (what === 'left' || what === 'right') photo.turn(what === 'left' ? -0.09 : 0.09, 0);
       else if (what === 'throttle') photo.turn(0, 0.05);
@@ -1850,6 +1914,7 @@ function finishLap(lap) {
     toast(`Lap ${format(lap)}: rewound, not counted`);
     return;
   }
+  dailyLap(lap);
   const record = best === null || lap < best;
   const before = medalFor(best, parOf());
   dash.finish(lap, record);

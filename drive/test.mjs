@@ -24,6 +24,7 @@ import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './publ
 import { createDrift, DRIFT } from './public/js/drift.js';
 import { createRewind, REWIND } from './public/js/rewind.js';
 import { createGovernor } from './public/js/governor.js';
+import { dayOf, challengeFor } from './public/js/cabinet.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
@@ -1386,6 +1387,22 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   const poor = createGovernor();
   run(poor, 100, (scale) => 0.1 * scale * scale);
   assert.ok(poor.scale >= 0.55 - 1e-9 && poor.scale < 0.6, `${poor.scale}`);
+}
+
+/* ---- the day's challenge ---- */
+{
+  assert.equal(dayOf(new Date(2027, 0, 5, 23, 59)), '2027-01-05', 'the day where you are');
+  const tracks = onMenu(), cars = Object.keys(CARS), seen = new Set();
+  const days = Array.from({ length: 365 }, (_, i) => dayOf(new Date(2027, 0, 1 + i)));
+  for (const day of days) {
+    const c = challengeFor(day, tracks, cars);
+    assert.deepEqual(challengeFor(day, tracks, cars), c, 'the same all day');
+    assert.ok(tracks.includes(c.track) && cars.includes(c.cls) && ['dry', 'sunset', 'night', 'wet'].includes(c.weather));
+    for (const x of [c.track, c.cls, c.weather]) seen.add(x);
+  }
+  assert.equal(seen.size, tracks.length + cars.length + 4, 'every track, car and sky comes round in a year');
+  const same = days.slice(1).filter((day, i) => challengeFor(day, tracks, cars).track === challengeFor(days[i], tracks, cars).track).length;
+  assert.ok(same < 70, `the same track two days running ${same} times in a year`);
 }
 
 console.log('ok');

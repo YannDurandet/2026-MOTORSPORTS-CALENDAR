@@ -55,6 +55,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
+| `js/cabinet.js` | The medal page (every track against every car) and the day's challenge: one track, car and weather a day, the same for everyone on that date |
 | `js/pacelap.js` | The pilot's lap: what the medal times are measured on, and what the medal ghost drives |
 | `js/replay.js`, `js/replayer.js` | The replay: every car taped thirty times a second, the cameras at the side of the track (found from the track and its trees), and the panel that works it |
 | `js/photo.js` | Photo mode: the camera you walk round the car, the frame shapes, and the saved picture with its caption |
@@ -157,6 +158,9 @@ further sideways and the faster, up to five times as many for a chain that swaps
 long. Straight driving banks the chain after a moment; a wall, a spin or the grass loses it. The
 best chain is kept per track, car and weather. It is mostly the rally car's handbrake that earns
 them; in the rain the formula car finds some too.
+
+"Medals" on the menu shows every track against every car, and the day's challenge (the dot on the
+button says it is still to be driven).
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
@@ -449,7 +453,7 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, nine cars to pick from
 (see "The cars", a kart, a truck and a motorbike among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
-medal, drift points, a rewind, two players on one keyboard, sunset and night settings, a podium, a pause, a track you draw
+medal, a medal page with a challenge for each day, drift points, a rewind, two players on one keyboard, sunset and night settings, a podium, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
 car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;

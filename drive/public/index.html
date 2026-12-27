@@ -225,6 +225,7 @@
   <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
   <div class="draw-row">
     <button type="button" id="draw">Draw your own track</button>
+    <button type="button" id="medals-open">Medals</button>
   </div>
   <p id="about"></p>
   <p class="label targets" id="targets"></p>
@@ -249,6 +250,15 @@
     <button type="button" id="season" disabled>Season</button>
   </div>
   <p class="label season-line" id="season-line" hidden><span id="season-state"></span> <button type="button" id="season-new">Start over</button></p>
+</div>
+
+<div id="cabinet" class="panel" hidden role="dialog" aria-labelledby="cabinet-title">
+  <h2 id="cabinet-title">Medals</h2>
+  <p class="label" id="daily"></p>
+  <button type="button" id="daily-go">Drive today’s challenge</button>
+  <div class="cabinet-scroll"><table id="cabinet-table"></table></div>
+  <p class="label" id="cabinet-count"></p>
+  <button type="button" id="cabinet-close">Close</button>
 </div>
 
 <p id="fail" class="panel" hidden>This browser can’t start 3D graphics (WebGL), which the game needs.</p>
