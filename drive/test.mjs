@@ -300,7 +300,7 @@ console.log('telemetry', { lapBytes: saved.get('test-001').length, keyChanges: s
 
 const domain = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/domain.json', import.meta.url))));
 closes(domain);
-assert.ok(Math.abs(domain.length - 6119) < 150, `the Domain lap is ${Math.round(domain.length)} m`);
+assert.ok(Math.abs(domain.length - 6090) < 150, `the Domain lap is ${Math.round(domain.length)} m`);
 const parkLap = run(domain, 330);
 console.log('domain', summary(parkLap, domain), { corners: domain.corners.length, kerbs: domain.kerbs.length });
 assert.ok(parkLap.laps.length >= 1, 'no lap of the Domain in 330 s');
@@ -324,6 +324,16 @@ const inside = racingLine(domain);
 for (let i = 0; i < inside.n; i++) {
   const f = domain.frame(inside.s[i]);
   assert.ok(Math.abs(inside.off[i]) <= f.w - domain.margin, `the line leaves the road at ${inside.s[i].toFixed(0)} m`);
+}
+// Where the lap felt tight: the climb through the park is wide, with open hairpins, and Anzac
+// Avenue keeps its full width past the bend that runs a car wide.
+const from = (name) => domain.places.find((p) => p.name === name).s;
+for (let at = from('Lower Domain Drive') + 100; at < from('Museum Circuit') - 100; at += 1) {
+  const f = domain.frame(at);
+  assert.ok(f.w > 10.4 && Math.abs(f.kappa) < 1 / 18, `the climb squeezes at ${at} m`);
+}
+for (let at = from('Anzac Avenue'); at < from('Anzac Avenue') + 550; at += 1) {
+  assert.ok(domain.frame(at).w > 9.4, `Anzac Avenue narrows at ${at} m`);
 }
 
 console.log('ok');
