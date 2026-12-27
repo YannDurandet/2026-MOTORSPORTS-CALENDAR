@@ -68,7 +68,7 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · <span data-handbrake hidden>Space handbrake · </span>C camera · B look back · L line · G ghost · M map · P replay · F photo · R reset · V sound · T theme</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · <span data-handbrake hidden>Space handbrake · </span>C camera · B look back · L line · G ghost · M map · P replay · F photo · R reset · V sound · T theme · Esc pause</p>
   <p class="hint label pad-only">Left stick steers · RT go · LT brake · <span data-handbrake hidden>LB handbrake · </span>RB look back · Y camera · X reset · B replay · Back map · Start menu</p>
   <div class="watch" id="replay" hidden>
     <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
@@ -156,6 +156,17 @@
   <p class="legend"><span>Sector 1</span><span>Sector 2</span><span>Sector 3</span></p>
   <p class="label keys-only">Any key to skip</p>
   <p class="label touch-only">Tap to skip</p>
+</div>
+
+<div id="paused" class="panel" hidden role="dialog" aria-labelledby="paused-title">
+  <h2 id="paused-title">Paused</h2>
+  <div class="row">
+    <button type="button" id="resume" class="go">Resume</button>
+    <button type="button" id="paused-restart">Restart</button>
+    <button type="button" id="paused-quit">Menu</button>
+  </div>
+  <p class="label keys-only">Esc carries on</p>
+  <p class="label pad-only">A carries on · B menu</p>
 </div>
 
 <div id="results" class="panel" hidden>

@@ -121,6 +121,7 @@ const drift = createDrift();
 let drifted = null; // how your last chain of slides ended, while that is up
 // With two players: the second one's entry in the race, their camera and its chase. Else null.
 let duel = null;
+let paused = false; // in a drive or a race: everything stands still until you carry on
 const camera2 = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const split = () => duel !== null && (mode === 'race' || mode === 'result');
 let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
@@ -569,12 +570,33 @@ function show() {
 }
 function setMode(next) {
   mode = next;
+  pause(false);
   if (mode === 'menu') { // the game's clock stops here, so a message would stay up
     $('toast').hidden = true;
     toastUntil = 0;
     showRecords();
   }
   show();
+}
+
+function pause(on = !paused) {
+  if (on && mode !== 'drive' && mode !== 'race') return;
+  paused = on;
+  $('paused').hidden = !on;
+  $('paused-restart').hidden = inSeason; // a season's race is run once
+  if (on) sound.hush();
+}
+// a call, or another tab: it waits for you
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+/** The same race or drive from the start. */
+function startOver() {
+  if (!paused || inSeason) return;
+  pause(false);
+  if (!racing()) return restart();
+  const kind = duel ? 'duel' : 'race';
+  actions.menu();
+  begin(kind);
+  endIntro();
 }
 
 /** Shows the circuit from the air, then carries on with `after`. */
@@ -847,7 +869,7 @@ const actions = {
   },
   replay: () => (photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (photo.on ? closePhoto() : openPhoto()),
-  exit: () => (photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : leaveReplay()),
+  exit: () => (photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
   menu() {
     closeGarage();
     leaveReplay();
@@ -904,8 +926,12 @@ function padPress(name) {
     else if (name === 'x') replayer.follow();
     else if (way === 'left' || way === 'right') replayer.seek(way === 'left' ? -5 : 5);
     else if (way === 'up' || way === 'down') replayer.faster(way === 'up' ? 1 : -1);
-  } else {
-    const action = { y: 'camera', x: duel ? 'reset2' : 'reset', up: 'line', down: 'ghost', back: 'map', start: 'menu', b: 'replay' }[name];
+  } else if (paused) {
+    if (name === 'a' || name === 'start') pause(false);
+    else if (name === 'b') actions.menu();
+  } else if (name === 'start') pause(true);
+  else {
+    const action = { y: 'camera', x: duel ? 'reset2' : 'reset', up: 'line', down: 'ghost', back: 'map', b: 'replay' }[name];
     if (action) actions[action]();
   }
 }
@@ -993,9 +1019,14 @@ function onPress(button, act) {
   });
 }
 onPress($('again'), again);
-for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu'], ['watch', 'replay'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
+onPress($('resume'), () => pause(false));
+onPress($('paused-restart'), startOver);
+onPress($('paused-quit'), () => actions.menu());
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['back', 'menu'], ['watch', 'replay'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
   onPress($(button), () => track && actions[name]());
 }
+// in a race "Track" stops the clock first, so that one press never throws the race away
+onPress($('menu'), () => (mode === 'race' && !paused ? pause(true) : track && actions.menu()));
 for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-play', () => replayer.toggle()], ['replay-forward', () => replayer.seek(5)], ['replay-rate', () => replayer.faster()]]) {
   onPress($(button), () => replayer.on && act());
 }
@@ -1370,6 +1401,10 @@ function tick(dt) {
     sound.hush();
     fx.update(dt, track, []);
     return drawGarage(dt);
+  }
+  if (paused) { // drawn again as it is, with nothing moving
+    sound.hush();
+    return draw(0, clamp(pending / STEP, 0, 1));
   }
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);

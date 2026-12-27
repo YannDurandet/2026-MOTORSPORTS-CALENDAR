@@ -151,6 +151,10 @@ a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales
 and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
 
+Esc (Start on a gamepad) pauses a drive or a race: resume, start it again or go to the menu. So
+does leaving the tab. In a race the "Track" button pauses first, so that one press never throws
+the race away. A season's race can't be started again.
+
 "2 players" is that race with a friend on the same keyboard, the screen split: player 1 above on
 W A S D (or Z Q S D) and Space, player 2 below in a yellow car on the arrows, with right Shift or
 Enter for Space, / to look back and Backspace to get back on the road. A gamepad drives player 2.
@@ -376,7 +380,7 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, six cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a ghost to chase for each
-medal, drift points, two players on one keyboard, a sunset setting, a season over every track, a
+medal, drift points, two players on one keyboard, a sunset setting, a pause, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
 car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;
 `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks are a first
