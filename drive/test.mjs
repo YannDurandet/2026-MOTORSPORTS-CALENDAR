@@ -539,6 +539,37 @@ const tokyo = makeStreetTrack(tokyoMap);
   }
 }
 
+/* ---- Wellington ---- */
+
+const wellingtonMap = JSON.parse(readFileSync(new URL('./public/data/wellington.json', import.meta.url)));
+const wellington = makeStreetTrack(wellingtonMap);
+{
+  closes(wellington);
+  assert.ok(Math.abs(wellington.length - 7586) < 150, `Wellington is ${Math.round(wellington.length)} m`);
+  const lap = run(wellington, 600);
+  console.log('wellington', summary(lap, wellington), { corners: wellington.corners.length, kerbs: wellington.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Wellington in 600 s');
+  assert.ok(lap.laps.every((l) => l > 160 && l < 340), 'Wellington lap time is off');
+  assert.ok(lap.hits < 60, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(wellington, 131);
+  for (let at = 0; at < wellington.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => wellington.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(wellington.frame(at).grade) < 0.22, `too steep at ${at} m`);
+    assert.ok(wellington.frame(at).w - wellington.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(wellington.frame(at).y > wellingtonMap.water + 1, `the road is in the harbour at ${at} m`);
+  }
+  assert.ok(wellingtonMap.credit.includes('OpenStreetMap') && wellingtonMap.credit.includes('LINZ'), 'the map and elevation credits are missing');
+  for (const name of ['Oriental Parade', 'Majoribanks Street', 'Palliser Road', 'Alexandra Road', 'Carlton Gore Road']) {
+    assert.ok(wellington.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  const line = racingLine(wellington);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= wellington.frame(line.s[i]).w - wellington.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- DORD Ring ---- */
 
 const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
@@ -741,6 +772,7 @@ raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
 raceOn(dordRing, null);
+raceOn(wellington, null);
 // two on one keyboard: the second takes a rival's place beside you, neither is steered by the race,
 // and the rivals' rubber band follows whichever of you is ahead
 {
@@ -1219,7 +1251,8 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     if (!track) continue;
     const notes = paceNotes(track);
     if (id === 'oval') continue; // flat out all round: nothing to call
-    assert.ok(notes.length >= 8 && notes.length < 45, `${id}: ${notes.length} notes`);
+    // a twisty street lap has many calls, but never many more than it has corners
+    assert.ok(notes.length >= 8 && notes.length <= Math.max(45, 1.2 * track.corners.length), `${id}: ${notes.length} notes`);
     for (const [i, note] of notes.entries()) {
       assert.ok(note.grade >= 1 && note.grade <= 6 && Math.abs(note.way) === 1, `${id}: note ${i}`);
       assert.ok(note.from >= 0 && note.from < track.length && note.to > note.from && note.gap >= 0, `${id}: note ${i} is where on the road?`);

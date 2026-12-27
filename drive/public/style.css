@@ -127,7 +127,7 @@ h1 svg { display: block; width: 100%; }
 /* the map and height data ask to be named in full: it wraps rather than run off a phone */
 .credit { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 54rem); padding: 1px 8px; font-size: 0.6rem; line-height: 1.25; text-align: center; color: var(--muted); background: var(--panel); border-radius: 4px; }
 /* a card for each track: its shape, name, length and your best lap */
-.tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.tracks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .track { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; min-width: 0; }
 .track svg { display: block; width: 100%; height: 56px; }
 .track path { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linejoin: round; }
@@ -342,6 +342,10 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   #cars button { padding: 6px 2px; font-size: 0.6rem; letter-spacing: 0; }
 }
 @media (max-width: 560px) {
+  /* three to a row, low ones, so that the names fit and Drive stays in sight */
+  .tracks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .track { padding-block: 4px; gap: 2px; }
+  .track svg { height: 30px; }
   .timing { min-width: 0; max-width: 140px; padding: 10px 12px; }
   .now { font-size: 1.15rem; }
   /* two or three buttons to a row, beside the narrower timing card */
@@ -410,7 +414,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
 
 /* a phone on its side: a shorter start card, clear of the buttons */
 @media (max-height: 460px) {
-  #start { padding: 14px 20px; gap: 8px; width: min(720px, calc(100% - 24px)); }
+  #start { padding: 14px 20px; gap: 8px; width: min(780px, calc(100% - 24px)); }
   h1 { gap: 4px; }
   h1 [data-logo] { width: 150px; min-height: 29px; }
   .sub { font-size: 0.8rem; }
@@ -418,7 +422,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .options select { min-height: 30px; padding: 3px 6px; }
   #start .touch-only, #start .keys-only, #start .pad-only, #about, #car-about, #targets { display: none; }
   #cars button { padding: 4px 8px; min-height: 30px; }
-  .tracks { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
+  .tracks { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
   .track { padding: 4px 2px; gap: 2px; }
   .track svg { height: 30px; }
   .track b { font-size: 0.62rem; letter-spacing: 0; }
@@ -435,4 +439,12 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .notes b { font-size: 0.75rem; }
   .tower ol { gap: 1px; }
   .tower li:not(.near) { display: none; }
+}
+/* too narrow for the nine cards in one row: two rows of low ones, each with its shape beside its name */
+@media (max-height: 460px) and (max-width: 759px) {
+  .tracks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .track { grid-template-columns: 22px minmax(0, 1fr); align-content: center; justify-items: start; column-gap: 4px; text-align: left; }
+  .track svg { grid-row: span 2; align-self: center; width: 22px; height: 28px; }
+  .track b { font-size: 0.56rem; }
+  .track .meta { min-height: 0; font-size: 0.56rem; }
 }

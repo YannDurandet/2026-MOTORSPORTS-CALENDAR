@@ -190,6 +190,11 @@ export function cameraSpots(track, { reach = 220, least = 40, past = 30, trees =
       const tried = standAt(track, from + d, from, spots.length);
       if (sees(track, tried, from, from + d + past, wooded)) spot = tried;
     }
+    // twisty streets: a camera closer in, for a shorter stretch, may still see all of it
+    for (let d = least - 8; d >= 16 && !spot; d -= 8) {
+      const tried = standAt(track, from + d, from, spots.length);
+      if (sees(track, tried, from, from + d + past, wooded)) spot = tried;
+    }
     // nowhere sees it all: stand close and make the best of it, out of the trees if it can
     for (let d = least; d <= 2 * least && !spot; d += 8) {
       const tried = standAt(track, from + d, from, spots.length);
