@@ -564,7 +564,7 @@ const lapDistance = () => clamp(timer.progress - (timer.line - track.length), 0,
 function drive(dt) {
   pending += dt;
   const controls = input.read();
-  model.setSteer(car.steer);
+  model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
   model.setBrake(controls.brake > 0);
   while (pending >= STEP) {
     previous = pose();
@@ -603,7 +603,7 @@ function race(dt) {
     raceday.remember();
     // after the flag your car drives itself round
     const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8 });
-    model.setSteer(car.steer);
+    model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0);
     stepCar(car, keys, track, STEP);
     clock += STEP;

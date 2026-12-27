@@ -6,8 +6,8 @@ import { createCar, placeCar, stepCar, loseIt, createLapTimer, INERTIA, SPIN } f
 import { pilot } from './pilot.js';
 
 export const LAPS = 3; // unless you choose otherwise
-// The rivals. `lap` is what each aims for against your best lap, `edge` how readily they fight
-// for a place (0 to 1) and `slips` how often they get something wrong.
+// The rivals. `lap` is what each aims for against your best lap (or the line's time without one),
+// `edge` how readily they fight for a place (0 to 1) and `slips` how often they get something wrong.
 export const RIVALS = [
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3 },
   { name: 'OPU', lap: 0.996, edge: 0.6, slips: 0.3 },
@@ -19,7 +19,7 @@ export const RIVALS = [
   { name: 'LUN', lap: 1.012, edge: 0.6, slips: 1.2 },
 ];
 const MARK = 100; // m between timing points, for the gaps
-const OFF_THE_LINE = 7; // s after the lights that everyone holds their side of the grid
+const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
 const APART = 2.3; // m between the middles of two cars side by side
 // three circles along a car, this far ahead of its middle, and how wide they are
@@ -66,7 +66,7 @@ export function createRace(track, line, {
   player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line),
 }) {
   const paceFor = (seconds) => clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04);
-  const base = best ?? pacing.a + pacing.b / 0.92; // without a lap of yours: a tidy first go
+  const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
   const field = rivals.map((r) => {
     const aim = r.lap * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
     return { ...r, you: false, aim, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };
@@ -332,8 +332,8 @@ export function createRace(track, line, {
     return closing;
   }
 
-  // To keep a race on: rivals well ahead of you ease a touch, and any rival cut adrift from the
-  // front pushes harder and gets a tow of its own on the straights.
+  // To keep a race on: any rival cut adrift from the front pushes harder and gets a tow of its own
+  // on the straights. A leader only eases after a big gap, and by at most 0.3%: leading must pay.
   function pull() {
     const front = Math.max(...order.map((e) => e.timer.progress));
     for (const entry of order) {
@@ -341,7 +341,7 @@ export function createRace(track, line, {
       const seconds = (metres) => (metres * base) / track.length;
       const adrift = seconds(front - entry.timer.progress);
       const ahead = you.finished === null ? seconds(entry.timer.progress - you.timer.progress) : 0;
-      entry.band = adrift > 3 ? Math.min(0.02, (adrift - 3) * 0.003) : -clamp((ahead - 2.5) * 0.002, 0, 0.012);
+      entry.band = adrift > 3 ? Math.min(0.02, (adrift - 3) * 0.003) : -clamp((ahead - 4) * 0.001, 0, 0.003);
       if (adrift > 4) entry.car.draft = Math.max(entry.car.draft, Math.min(1, (adrift - 4) / 8));
     }
   }

@@ -81,11 +81,12 @@ it is in `makeOval()`.
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
 your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps (or what you choose) against
 eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
-lap. `race.js` finds each one's pace by driving the track once at start-up (`calibrate`). They
+lap, or of the racing line's time when you have none. `race.js` finds each one's pace by driving
+the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
 late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
 To keep the race together, a rival cut adrift from the front gets a little more pace and a tow
-on the straights, and one well ahead of you eases a touch.
+on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
 
 ## Laps
@@ -237,12 +238,13 @@ Yann's race list, in the order it was given:
 | 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
 | 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
 | 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
-| 6 | Better rivals (24 s behind over 3 laps was too much) | **Done in simulation, not yet driven by Yann.** First to last rival over 3 Domain laps is now about 12 to 15 s (was 23 to 28). Drivers off the racing line brake for the path they are really on (`line.paced`), which stopped most wall hits, and a car cut adrift gets a push (`pull()` in `race.js`) |
+| 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** A first race uses the racing line's lap time, rivals can race after 4 s (was 7), and leader easing is capped at 0.3% (was 1.2%). The flat-out P9 oval regression is P3 at a quarter lap; off-line braking and adrift catch-up remain |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` and `bump()` in `race.js`: your own mistakes spin at 7 m/s of closing speed, a rival running into your back needs 13 |
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
-| 11 | A new real-road San Francisco lap | **Done in simulation and Chrome, not yet driven by Yann.** The 5.9 km Presidio–Marina route uses OSM centrelines and USGS 3DEP terrain; menu, race, touch phone and both themes checked. Its generator, sources and simplified Palace are documented above |
+| 11 | Front wheels show less lock at speed | **Done in Chrome, not yet driven by Yann.** `setSteer()` in `car.js` shows full lock at rest, half at 72 km/h and about a fifth at 300 km/h; physics untouched |
+| 12 | A new real-road San Francisco lap | **Done in simulation and Chrome, not yet driven by Yann.** The 5.9 km Presidio–Marina route uses OSM centrelines and USGS 3DEP terrain; menu, race, touch phone and both themes checked. Its generator, sources and simplified Palace are documented above |
 
 Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
 overwrite it without asking (the pull request says so too).

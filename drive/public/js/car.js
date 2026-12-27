@@ -745,8 +745,10 @@ export function buildCar({ ghost = false } = {}) {
 
   return {
     group,
-    setSteer(amount) {
-      for (const { front, pivot } of corners) if (front) pivot.rotation.y = amount * 0.32;
+    setSteer(amount, speed = 0) {
+      // Show less lock as speed rises: full at rest, about a fifth at 300 km/h.
+      const shown = amount / (1 + Math.max(0, speed) / 20);
+      for (const { front, pivot } of corners) if (front) pivot.rotation.y = shown * 0.32;
       controls.turn(wheelMesh, amount * 0.75);
     },
     setBrake(on) {
