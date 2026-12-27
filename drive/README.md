@@ -40,6 +40,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
+| `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
@@ -167,6 +168,10 @@ a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales
 (`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
 and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
+
+A race on your own ends on the podium: the first three on their steps by the start line under
+confetti, with a fanfare, and the result beside them (`js/podium.js`; the cars are put there by
+`drawPodium` in `main.js`). Two players keep their two views instead.
 
 Esc (Start on a gamepad) pauses a drive or a race: resume, start it again or go to the menu. So
 does leaving the tab. In a race the "Track" button pauses first, so that one press never throws
@@ -437,7 +442,7 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, eight cars to pick from
 (see "The cars", a kart and a truck among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
-medal, drift points, a rewind, two players on one keyboard, sunset and night settings, a pause, a track you draw
+medal, drift points, a rewind, two players on one keyboard, sunset and night settings, a podium, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
 car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;

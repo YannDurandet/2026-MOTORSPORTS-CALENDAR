@@ -287,6 +287,13 @@ body.photographing .credit { z-index: 1; }
 .garage input[type='number'] { width: 4.5em; padding: 6px 8px; }
 .garage input:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
 body.garaging #hud > :not(.credit) { display: none !important; }
+/* the podium: the screen is the winners', with the result to one side */
+body.podium #hud > :not(.credit) { display: none !important; }
+body.podium .pads { display: none !important; }
+body.podium #results { left: auto; right: max(16px, env(safe-area-inset-right)); transform: translateY(-50%); background: color-mix(in srgb, var(--panel) 85%, transparent); }
+@media (max-aspect-ratio: 23/20) {
+  body.podium #results { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); right: auto; left: 50%; transform: translateX(-50%); max-height: 52%; }
+}
 body.garaging #view { cursor: grab; }
 body.garaging .credit { bottom: 2px; }
 /* a phone on its side: the panel stands at the side, and the car gets the height */

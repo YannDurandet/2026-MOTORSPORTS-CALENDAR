@@ -37,6 +37,7 @@ import { createEditor } from './editor.js';
 import { trace, stamp } from './draw.js';
 import { shape } from './outline.js';
 import { headlights } from './night.js';
+import { createPodium } from './podium.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -99,6 +100,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x000000, 160, 950);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const lamps = headlights(scene);
+const podium = createPodium(scene);
+let winners = []; // the first three of the race just run, by name
 const hemi = new THREE.HemisphereLight(0xffffff, 0x445588, 2.3);
 const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(-0.5, 0.8, 0.35);
@@ -701,6 +704,7 @@ function show() {
   $('wrong').hidden = true;
   document.body.classList.toggle('garaging', mode === 'garage');
   $('results').hidden = mode !== 'result';
+  stage();
   $('table-title').hidden = $('table-list').hidden = !inSeason;
   if (!inSeason) $('again').textContent = 'Race again';
   document.querySelector('.map').hidden = mode === 'menu'; // the menu has the track's picture
@@ -805,6 +809,7 @@ function begin(kind) {
     previous = pose();
     raceTime = null;
     resultAt = resultNext = flagged = 0;
+    winners = [];
     intro(() => {
       raceday.lights();
       setMode('race');
@@ -1371,6 +1376,7 @@ function draw(dt, blend) {
   shade(dt);
   drawGhost(blend);
   if (racing()) raceday.draw(blend, dt, flashing());
+  if (podium.on && winners.length) return drawPodium(dt);
   shine();
   const speed = Math.hypot(car.vx, car.vz);
   if (split()) return drawSplit(dt, speed, psi);
@@ -1379,6 +1385,43 @@ function draw(dt, blend) {
   rain.update(dt, camera, track.inTunnel(car.s));
   hud(speed);
   effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
+}
+
+// a race on your own ends on the podium (two players keep their two views)
+function stage() {
+  const up = mode === 'result' && !duel;
+  if (up === podium.on) return;
+  if (up) {
+    podium.show(track, cls);
+    sound.fanfare();
+  } else {
+    podium.hide();
+    model.group.visible = true;
+    for (const e of raceday.race?.entries ?? []) if (!e.you) raceday.group(e.name).visible = true;
+  }
+  document.body.classList.toggle('podium', up);
+}
+// the first three stand on their steps; everyone else is put away
+const AT_REST = { wheels: [0, 0, 0, 0], heave: 0, pitch: 0, roll: 0 };
+function drawPodium(dt) {
+  for (const entry of raceday.race.entries) {
+    const shown = entry.you ? model : raceday.car(entry.name), place = winners.indexOf(entry.you ? 'YOU' : entry.name);
+    shown.group.visible = place >= 0;
+    if (place < 0) continue;
+    const { x, y, z, psi } = podium.seat(place);
+    shown.group.position.set(x, y, z);
+    shown.group.rotation.set(0, psi, 0);
+    shown.setRide(AT_REST);
+    shown.setSteer(0, 0);
+    shown.setBrake(false);
+    shown.setCockpit(false);
+    shown.setShade(1);
+  }
+  podium.update(dt, camera);
+  shine();
+  world.sky.position.copy(camera.position);
+  rain.update(dt, camera, false);
+  effects.render(scene, camera, 0, dt);
 }
 
 // at night the headlights go where your car (and the second player's) goes
@@ -1578,6 +1621,7 @@ function race(dt) {
   if (mode === 'result' && raceTime >= resultNext) {
     resultNext = raceTime + 1;
     const order = raceday.result(raceTime);
+    winners = order.slice(0, 3);
     if (inSeason) score(order);
   }
 }
@@ -1611,8 +1655,13 @@ function tick(dt) {
     fx.update(dt, track, []); // what is in the air settles
   } else {
     const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
-    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
-    fx.update(dt, track, [car, ...rivals]);
+    if (podium.on) { // your engine idles on the step, and the smoke settles
+      sound.update(dt, { car: { ...car, vx: 0, vz: 0, slide: 0, spin: 0 }, controls: { throttle: 0, brake: 0 }, wet });
+      fx.update(dt, track, []);
+    } else {
+      sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
+      fx.update(dt, track, [car, ...rivals]);
+    }
   }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
 }

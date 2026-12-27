@@ -378,6 +378,12 @@ export function createSound({ on = true, gearAt }) {
     lamp(out) {
       burst({ type: 'square', from: out ? 988 : 494, level: out ? 0.16 : 0.11, time: out ? 0.45 : 0.14, filter: { type: 'lowpass', frequency: 2400 } });
     },
+    /** The winners on their steps. */
+    fanfare() {
+      if (!nodes) return;
+      [[392, 0, 0.16], [392, 150, 0.16], [392, 300, 0.16], [523, 480, 0.5], [659, 900, 0.22], [784, 1120, 0.22], [1047, 1340, 0.9]]
+        .forEach(([f, at, time]) => setTimeout(() => burst({ type: 'square', from: f, level: 0.09, time, filter: { type: 'lowpass', frequency: 2600 } }), 400 + at));
+    },
     /** The chequered flag. */
     flag() {
       if (!nodes) return;

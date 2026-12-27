@@ -98,6 +98,8 @@ export function createRaceDay({ scene, place, format, elements }) {
     cockpit: (name, on) => model(name).model.setCockpit(on),
     /** A rival's car on screen. */
     group: (name) => model(name).model.group,
+    /** All of a rival's car (car.js). */
+    car: (name) => model(name).model,
 
     /** Starts the lights: one more every second, then out after a moment of the starter's choosing. */
     lights() {
