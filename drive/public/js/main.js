@@ -562,9 +562,12 @@ const editor = createEditor({
   onClose: closeEditor,
   onDrive({ line, city, hills }, { data, length }) {
     const { d, start } = shape(makeStreetTrack(data));
+    const old = TRACKS.yours?.rev;
     drawing = { line, city, hills, km: (length / 1000).toFixed(1), d, start };
     store(DRAWING, JSON.stringify(drawing));
     enrol(drawing);
+    if (old !== undefined && old !== TRACKS.yours.rev) forget(old);
+    seen.delete('yours'); // another track: from the air first
     maps.set('yours', data);
     delete pars.yours;
     if (id === 'yours') id = null; // the same name, another road
@@ -572,6 +575,13 @@ const editor = createEditor({
     load('yours').then(() => begin('drive'));
   },
 });
+// the records and ghosts of a drawing nobody can drive again, so that they do not fill the store
+function forget(rev) {
+  try {
+    const gone = new RegExp(`\\.yours\\.${rev}(\\.|$)`);
+    for (const key of Object.keys(localStorage)) if (gone.test(key)) localStorage.removeItem(key);
+  } catch { /* storage off */ }
+}
 function openEditor() {
   if (mode !== 'menu') return;
   sound.hush();
@@ -685,6 +695,8 @@ function show() {
 function setMode(next) {
   mode = next;
   pause(false);
+  shake = 0;
+  if (mode !== 'drive' && mode !== 'race') speech?.cancel();
   if (mode === 'menu') { // the game's clock stops here, so a message would stay up
     $('toast').hidden = true;
     toastUntil = 0;
@@ -701,6 +713,7 @@ function pause(on = !paused) {
   if (on) {
     sound.hush();
     speech?.cancel();
+    shake = 0; // it only dies down while the game runs
   }
 }
 // a call, or another tab: it waits for you
@@ -932,7 +945,7 @@ $('season-new').addEventListener('click', () => {
 const stillRacing = (entry) => mode === 'result' && duel !== null && entry.finished === null;
 const actions = {
   reset() {
-    if (photo.on) return;
+    if (photo.on || paused) return;
     if (mode === 'replay') return replayer.restart();
     if (mode !== 'drive' && mode !== 'race' && !(duel && stillRacing(raceday.race.you))) return;
     drift.reset(); // the slide you were on does not count
@@ -942,7 +955,7 @@ const actions = {
   },
   // the second player back on the road
   reset2() {
-    if (!duel || (mode !== 'race' && !stillRacing(duel.entry))) return;
+    if (paused || !duel || (mode !== 'race' && !stillRacing(duel.entry))) return;
     placeCar(duel.entry.car, track, duel.entry.car.s, 0);
   },
   camera() {
@@ -970,6 +983,7 @@ const actions = {
   },
   sound() {
     sound.set(!sound.on);
+    if (!sound.on) speech?.cancel();
     store('dord-drive.sound', sound.on ? 'on' : 'off');
     showChoices();
   },
@@ -980,12 +994,12 @@ const actions = {
   },
   // the circuit again, with everything stopped while you look
   map() {
-    if ($('go').disabled || mode === 'replay' || mode === 'garage') return; // the next track is still on its way
+    if (paused || $('go').disabled || mode === 'replay' || mode === 'garage') return; // the next track may still be on its way
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
   },
-  replay: () => (photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
-  photo: () => (photo.on ? closePhoto() : openPhoto()),
+  replay: () => (paused ? null : photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
+  photo: () => (paused ? null : photo.on ? closePhoto() : openPhoto()),
   exit: () => (mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
   menu() {
     closeGarage();

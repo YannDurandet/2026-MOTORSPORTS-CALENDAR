@@ -41,6 +41,30 @@ const smoothed = (line, sigma) => {
   return xs.map((x, i) => ({ x, z: zs[i] }));
 };
 
+/**
+ * A loop closed by running on past where it began would leave a kink there: the tail is cut off
+ * where it comes nearest the start again, going the same way.
+ */
+function cutTail(points) {
+  if (points.length < 8) return points;
+  // the way the line goes, over some 30 m at `i`
+  const way = (i, on) => {
+    let j = i;
+    for (let far = 0; far < 30 && j + on >= 0 && j + on < points.length; j += on) far += hypot(points[j + on].x - points[j].x, points[j + on].z - points[j].z);
+    const x = (points[j].x - points[i].x) * on, z = (points[j].z - points[i].z) * on, d = hypot(x, z) || 1;
+    return [x / d, z / d];
+  };
+  const [ax, az] = way(0, 1), room = lengthOf(points) * 0.2;
+  let cut = -1, near = 60;
+  for (let i = points.length - 1, back = 0; i > 0 && back < room; i--) {
+    back += hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
+    const d = hypot(points[i].x - points[0].x, points[i].z - points[0].z);
+    const [bx, bz] = way(i, -1);
+    if (d < near && ax * bx + az * bz > 0.5) [near, cut] = [d, i];
+  }
+  return cut > 0 ? points.slice(0, cut) : points;
+}
+
 /** The radius of the circle through three points. */
 function radius(a, b, c) {
   const ab = hypot(b.x - a.x, b.z - a.z), bc = hypot(c.x - b.x, c.z - b.z), ca = hypot(a.x - c.x, a.z - c.z);
@@ -117,7 +141,7 @@ export function trace(raw, { city = false, hills = false } = {}) {
   const kind = city ? 'city' : 'country';
   const half = HALF[kind], margin = VERGE[kind], w = half + margin;
 
-  const points = raw.map(([x, z]) => ({ x, z })).filter((p, i, all) => !i || hypot(p.x - all[i - 1].x, p.z - all[i - 1].z) > 0.5);
+  const points = cutTail(raw.map(([x, z]) => ({ x, z })).filter((p, i, all) => !i || hypot(p.x - all[i - 1].x, p.z - all[i - 1].z) > 0.5));
   if (points.length < 3 || lengthOf(points) < LIMITS.short) return { error: `Too short. Draw at least ${LIMITS.short} m.` };
   if (lengthOf(points) > LIMITS.long) return { error: `Too long. ${LIMITS.long / 1000} km is the most.` };
   let line = ease(points, TIGHT[kind]);
@@ -297,7 +321,7 @@ export function trace(raw, { city = false, hills = false } = {}) {
     name: 'Your track',
     credit: 'Your own line: no map data',
     country: !city,
-    plain: city ? round(Math.min(...ground.y) - 0.1, 1) : undefined, // flat land all round a drawn city
+    plain: city ? round(ground.y.reduce((a, b) => Math.min(a, b)) - 0.1, 1) : undefined, // flat land all round a drawn city
     verge: city ? null : 'grass',
     margin,
     kerbRadius: city ? 70 : 100,

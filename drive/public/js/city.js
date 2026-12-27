@@ -336,7 +336,7 @@ export function streetScenery(kit, data) {
     add(new THREE.PlaneGeometry(9000, to - from).rotateX(-Math.PI / 2).translate(0, y, (from + to) / 2), material);
   };
   if (data.country) { // the land runs on under it all, out of sight below the lowest of it
-    flat(-4500, 4500, Math.min(...data.ground.y) / 10 - 8, 'lawn');
+    flat(-4500, 4500, data.ground.y.reduce((a, b) => Math.min(a, b)) / 10 - 8, 'lawn'); // too many to spread
   } else if (data.plain !== undefined) { // a city you drew: flat land all round
     flat(-4500, 4500, data.plain, 'ground');
   } else if (data.river) { // a river town: the water, and the hills that hold it

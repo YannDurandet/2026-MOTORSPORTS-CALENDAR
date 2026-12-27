@@ -40,6 +40,6 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   const steer = clamp((speed * bend) / yawMax, -1, 1);
   // Past the kerbs of a circuit with a verge there is grass, not a wall to lean on: out of
   // lock and running wide, it lifts until it is back.
-  const wide = track.verge && Math.abs(steer) > 0.9 && (car.off - line.near(car.s).off) * Math.sign(steer) > 1.2;
+  const wide = track.verge && speed > 10 && Math.abs(steer) > 0.9 && (car.off - line.near(car.s).off) * Math.sign(steer) > 1.2;
   return { throttle: speed < target && !wide ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer };
 }

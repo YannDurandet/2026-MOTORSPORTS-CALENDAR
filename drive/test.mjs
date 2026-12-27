@@ -1238,6 +1238,20 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     }
     assert.ok(createPaceLap(track, 'formula').run().time > 20, `${name}: the pilot gets round`);
   }
+
+  // the biggest the board takes: the ground is then too many numbers to spread into a call
+  const big = around(600, (t) => [1420 * Math.cos(t), 1420 * Math.sin(t)]);
+  for (const city of [false, true]) assert.equal(trace(big, { city, hills: true }).error, undefined, `a big loop${city ? ' in town' : ''}`);
+  // run on past where you started, a little to one side, and there is no kink where the ends meet
+  const overshot = Array.from({ length: 259 }, (_, i) => {
+    const t = (i / 240) * 2 * Math.PI, r = 1 + ((i / 259 - 0.5) * 8) / 600;
+    return [700 * r * Math.cos(t), 420 * r * Math.sin(t)];
+  });
+  const closed = makeStreetTrack(trace(overshot).data);
+  for (let at = 0; at < closed.length; at += 2) assert.ok(Math.abs(closed.frame(at).kappa) < 1 / 40, `a kink at ${at} m of a loop that ran on`);
+  // on a circuit with grass, a rival standing beside its line still moves off
+  const ground = makeStreetTrack(trace(square).data), way = racingLine(ground), stood = createCar(ground, 0, 4);
+  assert.equal(pilot(stood, ground, way, { pace: 1 }).throttle, 1, 'stuck on the grid');
 }
 
 // the co-driver: every corner worth calling, once a lap, and not again for a car thrown back

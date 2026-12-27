@@ -12,7 +12,7 @@ export function createEditor({ onDrive, onClose }) {
   const $ = (id) => document.getElementById(id);
   const root = $('editor'), canvas = $('sketch'), ctx = canvas.getContext('2d'), say = $('sketch-say'), go = $('sketch-drive');
   const options = { city: false, hills: false };
-  let line = [], made = null, finger = null, scale = 1, midX = 0, midY = 0, building = 0;
+  let line = [], before = [], made = null, finger = null, scale = 1, midX = 0, midY = 0, building = 0;
   // a picture to trace over (a screenshot of a map): {bitmap, across} with `across` its width in
   // metres. It stays on this computer and is forgotten with the page.
   let map = null;
@@ -55,7 +55,7 @@ export function createEditor({ onDrive, onClose }) {
     ctx.fillRect(0, 0, width, height);
     ctx.lineJoin = ctx.lineCap = 'round';
     if (map) {
-      const [w, h] = fitted();
+      const w = map.across * scale, h = (w * map.bitmap.height) / map.bitmap.width;
       ctx.globalAlpha = 0.6;
       ctx.drawImage(map.bitmap, midX - w / 2, midY - h / 2, w, h);
       ctx.globalAlpha = 1;
@@ -217,6 +217,7 @@ export function createEditor({ onDrive, onClose }) {
     canvas.setPointerCapture(finger);
     building++; // whatever was being built is not wanted now
     made = null;
+    before = line;
     line = [toMetres(e)];
     go.disabled = true;
     tell('Keep going, then let go to close the loop.');
@@ -233,6 +234,7 @@ export function createEditor({ onDrive, onClose }) {
     canvas.addEventListener(end, (e) => {
       if (e.pointerId !== finger) return;
       finger = null;
+      if (lengthOf(line) < 150 && before.length > 2) line = before; // a tap, not a new line
       update();
     });
   }
@@ -258,7 +260,6 @@ export function createEditor({ onDrive, onClose }) {
     if (!map) return $('sketch-file').click();
     map.bitmap.close();
     map = null;
-    line = [];
     showMap();
   });
   $('sketch-file').addEventListener('change', (e) => {
