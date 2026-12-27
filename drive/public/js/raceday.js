@@ -4,15 +4,17 @@ import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
 import { createRace, calibrate } from './race.js';
 
+// `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
+// the running order, where the body's would not show
 const LIVERIES = {
-  FAB: { body: '#e0263a', accent: '#ffffff' },
-  OPU: { body: '#ff7a1a', accent: '#12182b' },
-  SON: { body: '#f4c20d', accent: '#12182b' },
-  HAI: { body: '#17a36b', accent: '#ffffff' },
-  AST: { body: '#1b2033', accent: '#35c8ff' },
-  SOL: { body: '#7b3ff2', accent: '#ffffff' },
-  TER: { body: '#0fb5c9', accent: '#ffffff' },
-  LUN: { body: '#8a93a8', accent: '#12182b' },
+  FAB: { body: '#0b0d14', accent: '#ffffff', team: 'drndt', chip: '#9aa3b5' },
+  OPU: { body: '#ffffff', accent: '#0b0d14', team: 'drndt' },
+  SON: { body: '#031d2f', accent: '#ece7d4', team: 'vantage', chip: '#2d6a94' },
+  HAI: { body: '#ece7d4', accent: '#031d2f', team: 'vantage' },
+  AST: { body: '#ff7a1a', accent: '#12182b' },
+  SOL: { body: '#f4c20d', accent: '#12182b' },
+  TER: { body: '#17a36b', accent: '#ffffff' },
+  LUN: { body: '#7b3ff2', accent: '#ffffff' },
 };
 
 /**
@@ -42,8 +44,8 @@ export function createRaceDay({ scene, place, format, elements }) {
 
   function paint(palette) {
     for (const [name, { model: car }] of cars) {
-      const { body, accent } = LIVERIES[name];
-      car.setPalette({ ...palette, car: { ...palette.car, body, accent, hub: accent, helmet: accent } });
+      const { body, accent, team } = LIVERIES[name];
+      car.setPalette({ ...palette, car: { ...palette.car, body, accent, team, hub: accent, helmet: accent } });
     }
   }
 
@@ -51,7 +53,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     const item = document.createElement('li');
     if (entry.you) item.className = 'you';
     const colour = document.createElement('i');
-    colour.style.background = entry.you ? 'var(--accent)' : LIVERIES[entry.name].body;
+    colour.style.background = entry.you ? 'var(--accent)' : LIVERIES[entry.name].chip ?? LIVERIES[entry.name].body;
     const parts = [String(place), entry.name, text].map((value) => {
       const span = document.createElement('span');
       span.textContent = value;

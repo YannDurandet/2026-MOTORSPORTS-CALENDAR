@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE, APRON_BEND } from './track.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
-import { DRNDT_BOX, DRNDT_PATHS } from './drndt.js';
+import { SPONSORS, stamp } from './sponsors.js';
 import { ovalScenery, streetScenery, groundHeight } from './city.js';
 import { racingLine } from './line.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
 const CEILING = 4.8; // m of air in a tunnel
 const CUT = 1.2; // m the street has to stand above the road before the side of a cutting is walled
+const RUN = 280, UNIT = 14; // m of one sponsor along a barrier, and from one copy of its name to the next
 
 /** `data` is a street circuit's map data; without it the scenery is the oval's. */
 export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
@@ -144,7 +145,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   meshes(kerbA, lambert('kerbA'));
   meshes(kerbB, lambert('kerbB'));
 
-  /* ---- barriers: concrete blocks, a blue line and the catch fence (a railing on a bridge) ---- */
+  /* ---- barriers: sponsors' panels, concrete tops and the catch fence (a railing on a bridge) ---- */
 
   const ground = data && groundHeight(data.ground);
   // the road's height above the ground, on a bridge
@@ -160,6 +161,10 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   };
   const wallA = ribbon(), wallB = ribbon(), stripe = ribbon(), slope = ribbon(), mesh = ribbon(), cable = ribbon();
   const inside = ribbon(), retaining = ribbon(), strip = ribbon();
+  // The whole face of a barrier is one sponsor's name over and over for a few hundred metres, then
+  // the next one's; the two sides of the road are never showing the same.
+  const names = Object.keys(SPONSORS), panels = names.map(ribbon);
+  const panel = (s, side) => panels[(Math.floor((s + (side > 0 ? RUN / 2 : 0)) / RUN) + (side > 0 ? 1 : 0)) % names.length];
   for (const side of [-1, 1]) {
     const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
@@ -168,8 +173,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       const block = { from: s, to: Math.min(s + 4, length) };
       const deck = track.onDeck(s + 2);
       const top = deck ? 0.75 : 1.1; // a low parapet on a bridge, to see over
-      band(i % 2 ? wallB : wallA, [inner, 0], [inner, top], block);
-      band(stripe, [from(-0.02), top - 0.68], [from(-0.02), top - 0.38], block);
+      // the name reads left to right from the track, on either side
+      band(panel(s + 2, side), [inner, 0], [inner, top], { ...block, uv: (t, k) => [(side > 0 ? -t : t) / UNIT, k] });
       if (track.inTunnel(s + 2)) { // the wall goes on up to the roof, with a line of light along it
         band(inside, [inner, top], [inner, CEILING], block);
         band(strip, [from(-0.02), 3], [from(-0.02), 3.12], block);
@@ -221,6 +226,16 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       });
     }
   }
+  names.forEach((name, i) => {
+    const sponsor = SPONSORS[name], art = canvasTexture(1024, 80);
+    art.texture.wrapS = THREE.RepeatWrapping;
+    art.ctx.fillStyle = sponsor.bg;
+    art.ctx.fillRect(0, 0, 1024, 80);
+    stamp(art.ctx, sponsor, sponsor.ink, 0, 40 * (1 - sponsor.tall), 1024, 80 * sponsor.tall);
+    const material = new THREE.MeshBasicMaterial({ map: art.texture, side: THREE.DoubleSide });
+    painters.push((p) => material.color.set(p.panel));
+    meshes(panels[i], material);
+  });
   meshes(wallA, lambert('wallA'));
   meshes(wallB, lambert('wallB'));
   meshes(stripe, lambert('stripe'));
@@ -272,25 +287,6 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
     }
   }
   stand(new THREE.BoxGeometry(0.1, 2.7, 0.1).translate(0, 1.35, 0), lambert('post'), posts);
-
-  // boards: DORD and DRNDT Studio turn and turn about
-  const boards = [canvasTexture(768, 96), canvasTexture(768, 96), canvasTexture(768, 96)];
-  const boardRuns = [ribbon(), ribbon(), ribbon()];
-  const order = [0, 2, 1, 2];
-  for (const side of [-1, 1]) {
-    for (let s = side > 0 ? 8 : 22, i = side > 0 ? 0 : 1; s + 6 < length; s += 30, i++) {
-      const off = (t) => side * (faceAt(t, side) - 0.04), start = s;
-      // text runs left to right as seen from the track, on both sides
-      const high = track.onDeck(s) || track.onDeck(s + 6) ? 0.7 : 1;
-      band(boardRuns[order[i % 4]], [off, high - 0.8 < 0.05 ? 0.05 : high - 0.8], [off, high], { from: s, to: s + 6, uv: (t, k) => [side > 0 ? 1 - (t - start) / 6 : (t - start) / 6, k] });
-    }
-  }
-  boards.forEach((board, i) => meshes(boardRuns[i], new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.DoubleSide })));
-  painters.push((p) => {
-    drawLogo(boards[0], p.boardA);
-    drawLogo(boards[1], p.boardB);
-    drawDrndt(boards[2], p.boardC);
-  });
 
   /* ---- braking markers before the tight corners ---- */
 
@@ -628,16 +624,6 @@ function drawLogo(target, { bg, ink }) {
   board(target, LOGO_BOX, bg, 0.62);
   ctx.fillStyle = ink;
   ctx.fill(new Path2D(LOGO_PATH), 'evenodd');
-  ctx.restore();
-  texture.needsUpdate = true;
-}
-
-function drawDrndt(target, { bg, ink }) {
-  const { ctx, texture } = target;
-  ctx.save();
-  board(target, DRNDT_BOX, bg, 0.64);
-  ctx.fillStyle = ink;
-  for (const [path, rule] of DRNDT_PATHS) ctx.fill(new Path2D(path), rule);
   ctx.restore();
   texture.needsUpdate = true;
 }

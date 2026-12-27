@@ -3,7 +3,7 @@
 // shares one shader and carries a paint number per vertex, so the whole car is a dozen draw
 // calls and a change of theme only swaps the paints.
 import * as THREE from 'three';
-import { LOGO_BOX, LOGO_PATH } from './logo.js';
+import { SPONSORS, stamp } from './sponsors.js';
 
 const [BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
@@ -219,6 +219,7 @@ function sculpt() {
 
 // canvas rectangles [x, y, w, h] of the accent-inked copies; `twin` is how far right the body-inked ones are
 const WORDMARK = { rect: [6, 14, 500, 100], twin: 512 }, NUMBER = { rect: [40, 140, 176, 104], twin: 256 };
+const BADGE = { rect: [490, 138, 330, 110], twin: 0 }; // a sponsor's plate, in its own colours
 
 function decals() {
   const canvas = document.createElement('canvas');
@@ -239,22 +240,21 @@ function decals() {
         for (let j = 0; j < nv; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) corner(i + a, j + b);
       }
     },
-    paint({ body, accent }) {
+    paint({ body, accent, team = 'dord' }) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, 1024, 256);
-      const [lx, ly, lw, lh] = LOGO_BOX, k = 500 / lw;
       [accent, body].forEach((ink, i) => {
+        stamp(ctx, SPONSORS[team], ink, 512 * i + 6, 14, 500, 100);
         ctx.fillStyle = ink;
-        ctx.save();
-        ctx.translate(512 * i + 6 - lx * k, 64 - (ly + lh / 2) * k);
-        ctx.scale(k, k);
-        ctx.fill(new Path2D(LOGO_PATH), 'evenodd');
-        ctx.restore();
         ctx.font = 'italic 900 124px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('27', 256 * i + 128, 194, 176);
       });
+      const [x, y, w, h] = BADGE.rect, plate = SPONSORS.vantage;
+      ctx.fillStyle = plate.bg;
+      ctx.fillRect(x, y, w, h);
+      stamp(ctx, plate, plate.ink, x + 18, y + 8, w - 36, h - 16);
       map.needsUpdate = true;
     },
     mesh() {
@@ -451,7 +451,7 @@ function rearWing(add, sticker) {
     add(plate(end, (z, y, w) => [side * (0.513 + w), y, z], 0.028, ACCENT), ...SWOOSH);
     add(solid(new THREE.BoxGeometry(0.018, 0.2, 0.012).translate(side * 0.513, 0.78, -2.617), LAMP));
     add(plate([[-2.08, 0.37], [-2.2, 0.35], [-2.35, 0.6], [-2.38, 0.732], [-2.28, 0.74], [-2.2, 0.58]], (z, y, w) => [side * 0.09 + w, y, z], 0.018, DARK));
-    sticker.add(WORDMARK, true, (s, t) => [side * 0.53, 0.77 + 0.07 * t, side > 0 ? -2.2 - 0.36 * s : -2.56 + 0.36 * s]);
+    sticker.add(BADGE, false, (s, t) => [side * 0.53, 0.755 + 0.11 * t, side > 0 ? -2.22 - 0.33 * s : -2.55 + 0.33 * s]);
   }
 }
 

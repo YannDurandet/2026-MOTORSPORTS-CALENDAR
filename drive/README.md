@@ -44,7 +44,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
-| `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers and cars |
+| `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js` | Keys and touch buttons |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
@@ -191,14 +191,14 @@ Yann's race list, in the order it was given:
 |---|---|---|
 | 1 | Lap timer keeps running after the chequered flag | **Done**: it stops on your race time |
 | 2 | Choose your grid slot, or random | **Done**: "Start" on the menu (On pace, Random, P1 to P9), kept between visits |
-| 3 | Cars in DRNDT livery | **To do.** `LIVERIES` in `raceday.js`, the decals in `car.js`, paths in `js/drndt.js` |
-| 4 | Vantage sponsors on walls and cars | **To do.** Vantage Automobiles: cream `rgb(236,231,212)` on dark blue `rgb(3,29,47)`, without the small "Consulting Automobile" line. Vector: key `vantage` in `next/shapes.json` of the `yann-durandet-portfolio` repo |
-| 5 | Sponsors fill the full height of the barriers (not the fence), one sponsor for a few hundred metres, then the next | **To do.** `world.js`, the barriers block and the "boards" block after it, which the new runs replace. Text must read left to right from the track on both sides |
+| 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
+| 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
+| 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
 | 6 | Better rivals (24 s behind over 3 laps was too much) | **Mostly written, needs tuning.** Domain simulations now show about 10 to 17 s between first and last rival over 3 laps (was 23 to 28). Most of what is left is lost in the first-lap traffic |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` in `race.js` |
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
-| 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done.** Their colours are placeholders |
+| 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
 
 Open from the review of the pull request:
 

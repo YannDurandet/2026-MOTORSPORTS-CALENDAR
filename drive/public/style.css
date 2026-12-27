@@ -125,7 +125,7 @@ h1 svg { display: block; width: 100%; }
 .tower { padding: 8px 12px; }
 .tower ol, #result-list { list-style: none; display: grid; gap: 3px; }
 .tower li, #result-list li { display: grid; grid-template-columns: 1.2em 4px 3em 1fr; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
-.tower li i, #result-list li i { height: 0.9em; border-radius: 1px; }
+.tower li i, #result-list li i { height: 0.9em; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
 .tower li span:last-child, #result-list li span:last-child { text-align: right; color: var(--muted); }
 .tower li.you, #result-list li.you { color: var(--strong); font-weight: 700; }
 .lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
