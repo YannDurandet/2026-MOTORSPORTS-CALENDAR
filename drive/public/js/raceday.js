@@ -25,7 +25,7 @@ export function createRaceDay({ scene, place, format, elements }) {
   const cars = new Map(); // name -> its model, built once and used in every race
   const pacing = new WeakMap(); // track -> how quick the pilot is round it, which takes a moment to find
   const lamps = [...elements.lights.children];
-  let race = null, start = null, written = 0;
+  let race = null, start = null, written = 0, lit = 0;
 
   function model(name) {
     let car = cars.get(name);
@@ -65,11 +65,13 @@ export function createRaceDay({ scene, place, format, elements }) {
 
   return {
     get race() { return race; },
+    /** How many start lights are on. */
+    get lit() { return lit; },
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
-    setup(track, racingLine, player, best, palette, { laps, grid }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill }) {
       if (!pacing.has(track)) pacing.set(track, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, pacing: pacing.get(track) });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: pacing.get(track) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -87,6 +89,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     /** Starts the lights: one more every second, then out after a moment of the starter's choosing. */
     lights() {
       start = { t: 0, out: 5.4 + Math.random() * 1.2 };
+      lit = 0;
       lamps.forEach((lamp) => lamp.classList.remove('on'));
       elements.lights.hidden = false;
     },
@@ -94,7 +97,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     wait(dt) {
       if (!start) return false;
       start.t += dt;
-      const lit = start.t >= start.out ? 0 : Math.min(5, Math.floor(start.t));
+      lit = start.t >= start.out ? 0 : Math.min(5, Math.floor(start.t));
       lamps.forEach((lamp, i) => lamp.classList.toggle('on', i < lit));
       return start.t >= start.out;
     },

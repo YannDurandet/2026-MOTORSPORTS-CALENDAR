@@ -50,7 +50,7 @@ export const INERTIA = 2.6; // m², how hard a car is to turn, per kilogram
 const WHEELS = [[0.8, 1.75], [-0.8, 1.75], [0.8, -1.65], [-0.8, -1.65]];
 
 export function createCar(track, s = 0, off = 0) {
-  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, spin: 0, draft: 0, ride: null };
+  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, spin: 0, draft: 0, air: 1, ride: null };
   placeCar(car, track, s, off);
   return car;
 }
@@ -164,7 +164,7 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // out on a run-off, past the white line, the loose paint and marbles slow the car
   const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
   // tucked in behind another car there is less air to push (js/race.js sets car.draft)
-  const air = CAR.drag * (1 - 0.3 * car.draft);
+  const air = CAR.drag * (1 - 0.3 * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
   const drag = (air * ahead * ahead + CAR.rolling + idle + (wide ? CAR.runoffDrag : 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 

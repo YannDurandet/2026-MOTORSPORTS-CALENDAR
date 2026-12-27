@@ -1,8 +1,8 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris or San Francisco, or of a banked tri-oval, against your own ghost or in a race. It
-goes to drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
+through Rouen, Paris, Lisbon or San Francisco, through Tokyo at night, or of a banked tri-oval, against your own ghost or in a race. It goes to
+drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
 Once:
@@ -11,9 +11,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `sanfrancisco` or `oval`
-picks a track; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland`
-and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo` or `oval` picks a track;
+the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -44,15 +43,18 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
+| `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
+| `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js` | Keys and touch buttons |
+| `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights and flag |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/sanfrancisco.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -86,8 +88,10 @@ lap, or of the racing line's time when you have none. `race.js` finds each one's
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
 late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
-To keep the race together, a rival cut adrift from the front gets a little more pace and a tow
-on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
+A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
+a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales all of it
+(`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
+and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
 
 ## Laps
@@ -208,6 +212,39 @@ stays in sight; the Bay Bridge's towers are placed by its published spans from t
 The landmarks in `js/sanfrancisco.js` are simple shapes, not survey drawings. Mistral built a
 first, different lap through the Presidio on 2026-12-27; it is in the history.
 
+## Lisbon
+`?track=lisbon`, 8.2 km. Down Avenida da Liberdade from the Marquês de Pombal, through Rossio
+and Rua Áurea, across Praça do Comércio in front of the arch, out under Alfama to a hairpin at
+Santa Apolónia, flat out back along the Tagus towards the 25 de Abril bridge, up Rua do Alecrim
+(8.6%), past Camões, São Pedro de Alcântara and Príncipe Real to Rato, and back to the top. To
+rebuild it after changing `tracks/lisbon.geojson` (the Paris design file's kinds, plus `tram` and
+`south-bank`), with the same setup as Rouen:
+
+```
+python drive/tools/build-lisbon.py
+```
+
+It borrows from `build-paris.py`. Chosen by hand: the road heights; widths wider than the old
+streets, with buildings cut back to the barrier; the river road 2.3 m above the water with the
+Tagus right up to it, where the real quays are wider; the far bank; the two river landmarks
+(bridge and Cristo Rei) nearer than in life; which fronts are tiled or painted; the trams, the
+pines on the castle hill and the grandstands. The landmarks in `js/lisbon.js` are simple shapes,
+not survey drawings. Some streets are driven against their real direction.
+
+## Tokyo
+`?track=tokyo`, 7.3 km, by night in both themes (violet dusk in the light one). Down Chuo-dori
+through Ginza and the Daiichi Keihin, under the Daimon gate, past Zojo-ji and Tokyo Tower, up
+Sakurada-dori and back along Harumi-dori by the palace moat. To rebuild it after changing
+`tracks/tokyo.geojson`, with the same setup as Rouen:
+
+```
+python drive/tools/build-tokyo.py
+```
+
+Chosen by hand: the road heights (no radar tiles), the landmarks, which are simple shapes, the
+signs, which are made up, and the viaducts, which are approximate. Buildings that reached past
+the barriers are cut back to them. The colours are `palette` on the track's entry in `tracks.js`.
+
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
 drive.dord.racing, so it waits for Yann and a review by a fresh session (`REVIEW.md`).
@@ -221,7 +258,7 @@ Yann's race list, in the order it was given:
 | 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
 | 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
 | 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
-| 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** A first race uses the racing line's lap time, rivals can race after 4 s (was 7), and leader easing is capped at 0.3% (was 1.2%). The flat-out P9 oval regression is P3 at a quarter lap; off-line braking and adrift catch-up remain |
+| 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** Rivals are flat out on straights like you (their pace shows in the bends), with a difficulty choice (Rookie, Pro, Legend). A simulated driver starting P9 on the oval is about P3 after a quarter lap and finishes P1 to P3 on Pro |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` and `bump()` in `race.js`: your own mistakes spin at 7 m/s of closing speed, a rival running into your back needs 13 |
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |

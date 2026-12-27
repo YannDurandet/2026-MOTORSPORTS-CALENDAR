@@ -390,7 +390,7 @@ def main():
         'runoffs': runs,
         'tunnels': [],
         'buildings': [[ba.number(v[0]), ba.number(v[1])] + [[ba.number(c) for c in r] for r in v[2:]] for v in buildings],
-        'painted': painted,
+        'victorian': painted,
         'trees': trees,
         'landmarks': landmarks,
         'ground': {'x0': ba.number(x0), 'z0': ba.number(z0), 'step': ba.number(ba.GRID), 'cols': cols, 'rows': rows,

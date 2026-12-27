@@ -471,6 +471,59 @@ const sanfrancisco = makeStreetTrack(sanfranciscoMap);
   }
 }
 
+/* ---- Lisbon ---- */
+
+{
+  const map = JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)));
+  const track = makeStreetTrack(map);
+  closes(track);
+  assert.ok(Math.abs(track.length - 8194) < 150, `Lisbon is ${Math.round(track.length)} m`);
+  const lap = run(track, 420);
+  console.log('lisbon', summary(lap, track), { corners: track.corners.length, kerbs: track.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Lisbon in 420 s');
+  assert.ok(lap.laps.every((l) => l > 110 && l < 270), 'Lisbon lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(track, 131);
+  for (let at = 0; at < track.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => track.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(track.frame(at).grade) < 0.1, `too steep at ${at} m`);
+    assert.ok(track.frame(at).w - track.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(track.frame(at).y > map.water + map.quay, `the road is in the river at ${at} m`);
+  }
+  const line = racingLine(track);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= track.frame(line.s[i]).w - track.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
+/* ---- Tokyo ---- */
+
+const tokyoMap = JSON.parse(readFileSync(new URL('./public/data/tokyo.json', import.meta.url)));
+const tokyo = makeStreetTrack(tokyoMap);
+{
+  closes(tokyo);
+  assert.ok(Math.abs(tokyo.length - 7287) < 150, `Tokyo is ${Math.round(tokyo.length)} m`);
+  const lap = run(tokyo, 380);
+  console.log('tokyo', summary(lap, tokyo), { corners: tokyo.corners.length, kerbs: tokyo.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Tokyo in 380 s');
+  assert.ok(lap.laps.every((l) => l > 100 && l < 240), 'Tokyo lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(tokyo, 131);
+  for (let at = 0; at < tokyo.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => tokyo.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(tokyo.frame(at).grade) < 0.09, `too steep at ${at} m`);
+    assert.ok(tokyo.frame(at).w - tokyo.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+  }
+  const line = racingLine(tokyo);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= tokyo.frame(line.s[i]).w - tokyo.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
@@ -590,6 +643,8 @@ raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.jso
 raceOn(oval, 48.5);
 raceOn(paris, null);
 raceOn(sanfrancisco, null);
+raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
+raceOn(tokyo, null);
 
 // every track on the menu has a shape for its card, and it is the track's as it is now
 const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));

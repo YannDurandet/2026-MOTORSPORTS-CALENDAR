@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>DORD Drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A small driving game from DORD: street circuits in Auckland, Rouen, Paris and San Francisco and a banked tri-oval, alone or in a race, in the browser.">
+<meta name="description" content="A small driving game from DORD: street circuits in Auckland, Rouen, Paris, Lisbon, San Francisco and Tokyo and a banked tri-oval, alone or in a race, in the browser.">
 <meta name="theme-color" content="#0c3392">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
@@ -44,6 +44,7 @@
     <button type="button" id="ghost">Ghost: best</button>
     <button type="button" id="map">Map</button>
     <button type="button" id="reset">Reset</button>
+    <button type="button" id="sound" aria-pressed="true">Sound</button>
     <button type="button" id="theme">Light</button>
     <button type="button" id="menu">Track</button>
   </nav>
@@ -62,7 +63,7 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · L line · G ghost · M map · R reset · T theme</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · L line · G ghost · M map · R reset · V sound · T theme</p>
   <p class="credit" id="credit" hidden></p>
   <p class="toast panel" id="toast" role="status" hidden></p>
   <p class="wrong panel" id="wrong" hidden>Wrong way</p>
@@ -106,6 +107,7 @@
   <div class="options" role="group" aria-label="Race settings">
     <label class="label">Laps <select id="laps"></select></label>
     <label class="label">Start <select id="grid"></select></label>
+    <label class="label">Rivals <select id="skill"></select></label>
   </div>
   <div class="row">
     <button type="button" id="go" class="go" disabled>Loading</button>
