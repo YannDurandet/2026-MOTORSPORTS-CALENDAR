@@ -810,6 +810,7 @@ const actions = {
     showChoices();
     log?.note(`camera ${CAMERAS[view]}`, car);
     chase = null;
+    if (duel) duel.chase = null;
   },
   line() {
     if (mode === 'replay') return;
@@ -1224,7 +1225,7 @@ function drawIntro(dt) {
 
 function jolt(speed) { // only a real hit moves the view
   sound.hit(speed);
-  if (speed > 2) gamepad.rumble(Math.min(1, speed / 14), 180);
+  if (speed > 2 && !duel) gamepad.rumble(Math.min(1, speed / 14), 180);
   if (speed > 4) shake = Math.max(shake, Math.min(0.3, (speed - 4) * 0.02));
 }
 
@@ -1312,6 +1313,11 @@ function race(dt) {
     }
     replayer.record(clock, taped, [keys, ...rivals.map((e) => e.keys)]);
     jolt(Math.max(car.hit, bumped * 1.5));
+    if (duel) { // their walls are heard too, and felt in the gamepad, which is theirs
+      const theirs = duel.entry.car.hit;
+      sound.hit(theirs);
+      if (theirs > 2) gamepad.rumble(Math.min(1, theirs / 14), 180);
+    }
     shake *= Math.exp(-STEP * 7);
     pending -= STEP;
   }

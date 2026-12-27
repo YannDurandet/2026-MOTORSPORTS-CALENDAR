@@ -110,7 +110,7 @@ export const CARS = {
     gears: [0, 65, 100, 130, 160, 195, 255],
     engine: { cylinders: 5, idle: 1600, max: 8500, tone: 1.05, rough: 0.55, lope: 0.14, sub: 1.1, whistle: 2.4, turbo: true },
     views: {
-      tv: { at: [0, 1.74, -0.75], to: [0, 0.55, 12], fov: 60, widen: 12, near: 0.2 },
+      tv: { at: [0, 1.98, -0.8], to: [0, 0.6, 12], fov: 60, widen: 12, near: 0.2 }, // over the roof scoop
       cockpit: { at: [0.36, 1.22, -0.2], to: [0.33, 0.96, 12], fov: 62, widen: 8, near: 0.08 },
     },
   },

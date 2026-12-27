@@ -376,7 +376,7 @@ export function createRace(track, line, {
       for (let i = 0; i < order.length; i++) {
         for (let j = i + 1; j < order.length; j++) {
           const closing = bump(order[i], order[j], time);
-          if (driven(order[i]) || driven(order[j])) hit = Math.max(hit, closing);
+          if (order[i].you || order[j].you) hit = Math.max(hit, closing);
         }
       }
       for (const entry of order) {
