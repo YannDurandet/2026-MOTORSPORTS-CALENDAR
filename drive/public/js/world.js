@@ -7,6 +7,7 @@ import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { SPONSORS, stamp } from './sponsors.js';
 import { ovalScenery, streetScenery, groundHeight, grassTexture } from './city.js';
 import { racingLine } from './line.js';
+import { streetLamps } from './night.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
 const CEILING = 4.8; // m of air in a tunnel
@@ -640,10 +641,10 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const sky = add(new THREE.SphereGeometry(1400, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { high: { value: new THREE.Color() }, low: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0, 0.1, 1).normalize() }, sunny: { value: 0 } },
+    uniforms: { high: { value: new THREE.Color() }, low: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0, 0.1, 1).normalize() }, sunny: { value: 0 }, stars: { value: 0 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    // a gradient from the horizon up, and at the golden hour a low sun with its glow
-    fragmentShader: `uniform vec3 high, low, glow, sunAt; uniform float sunny; varying vec3 v;
+    // a gradient from the horizon up; at the golden hour a low sun with its glow, at night stars
+    fragmentShader: `uniform vec3 high, low, glow, sunAt; uniform float sunny, stars; varying vec3 v;
 void main() {
   vec3 d = normalize(v);
   vec3 c = mix(low, high, smoothstep(0., .45, d.y));
@@ -651,6 +652,11 @@ void main() {
     float near = max(dot(d, sunAt), 0.);
     c += glow * (.3 * pow(near, 10.) + .45 * pow(near, 90.));
     c = mix(c, vec3(1., .94, .82), smoothstep(.9991, .9995, near));
+  }
+  if (stars > 0.) {
+    // one in a few hundred of the sky's little cells holds a star, brighter or fainter
+    float h = fract(sin(dot(floor(d * 330.), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    c += smoothstep(.996, 1., h) * smoothstep(.04, .35, d.y) * vec3(.85, .9, 1.) * stars;
   }
   gl_FragColor = vec4(c, 1.);
 }`,
@@ -661,6 +667,7 @@ void main() {
     sky.material.uniforms.high.value.set(p.sky);
     sky.material.uniforms.low.value.set(p.fog);
     sky.material.uniforms.sunny.value = p.sun ? 1 : 0;
+    sky.material.uniforms.stars.value = p.lamps ?? 0;
     if (p.sun) sky.material.uniforms.glow.value.set(p.sun);
   });
   // ahead and a little left of the grid, not far above the houses
@@ -670,6 +677,8 @@ void main() {
   const kit = { scene, group, add, painters, canvasTexture, track, random, grass };
   if (data) streetScenery(kit, data);
   else ovalScenery(kit);
+  // the Tokyo night has street lamps of its own
+  if (!data?.landmarks?.some((l) => l.kind === 'tokyo')) streetLamps(kit);
 
   return {
     sky,

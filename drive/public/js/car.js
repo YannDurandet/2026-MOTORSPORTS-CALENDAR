@@ -575,11 +575,14 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   if (arms) group.add(new THREE.Mesh(arms.geometry, material));
   if (!ghost) group.add(shadow(kit.shadow, kit.wheels, kit.shadowSize));
 
-  let braking = false;
+  let braking = false, dark = false; // dark: at night the tail lamps glow all the time
   const paintLamp = () => {
-    uniforms.paints.value[LAMP].set(braking ? '#ff2626' : '#7a1430');
-    uniforms.finishes.value[LAMP].z = braking ? 0.9 : FINISH[LAMP][2];
-    for (const light of lights) light.visible = braking;
+    uniforms.paints.value[LAMP].set(braking ? '#ff2626' : dark ? '#d01c2c' : '#7a1430');
+    uniforms.finishes.value[LAMP].z = braking || dark ? 0.9 : FINISH[LAMP][2];
+    for (const light of lights) {
+      light.visible = braking || dark;
+      light.scale.setScalar(braking ? 0.5 : 0.32);
+    }
   };
   paintLamp();
 
@@ -617,6 +620,8 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
       uniforms.ground.value.set(p.hemiGround);
       uniforms.tint.value.set(c.ghost);
       sticker.paint(c);
+      dark = Boolean(p.lamps);
+      paintLamp();
     },
     spin(metres) {
       for (const { spinner, radius } of corners) spinner.rotation.x = (spinner.rotation.x + metres / radius) % (Math.PI * 2);

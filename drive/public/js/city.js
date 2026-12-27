@@ -765,7 +765,7 @@ function facade({ scene, painters }) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     fog: true,
-    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
+    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 }, late: { value: 0 } },
     vertexShader: `
       attribute float seed, style;
       varying vec3 vWorld, vNormal2;
@@ -782,7 +782,7 @@ function facade({ scene, painters }) {
       }`,
     fragmentShader: `
       uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, trim, paints[6], wallA, ochre, rose, pale, azul, tile, fogColor;
-      uniform float fogNear, fogFar;
+      uniform float fogNear, fogFar, late; // late: 1 at night, when far more windows are lit
       varying vec3 vWorld, vNormal2;
       varying float vSeed, vStyle, vDepth;
       float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -796,7 +796,7 @@ function facade({ scene, painters }) {
         float beam = 1. - smoothstep(.06, .06 + aw.y, min(f.y, 1. - f.y));
         float brace = r < .34 ? 1. - smoothstep(.07, .07 + aw.x, abs(f.x - (r < .17 ? f.y : 1. - f.y))) : 0.;
         float pane = r > .55 ? (1. - step(.3, abs(f.x - .5))) * (1. - step(.24, abs(f.y - .55))) : 0.;
-        vec3 face = mix(plaster, r > .92 ? lit : glass, pane);
+        vec3 face = mix(plaster, r > .92 - .3 * late ? lit : glass, pane);
         face = mix(face, timber, max(post, max(beam, brace)));
         return mix(mix(plaster, timber, .3), face, clamp(1.5 - max(aw.x, aw.y) * 1.6, 0., 1.));
       }
@@ -823,7 +823,7 @@ function facade({ scene, painters }) {
           // the pavement is given to 10 cm: rounded, not floored, so one window is one colour
           float r = hash(vec3(floor(g.x), storey, floor(vSeed * 10. + .5)));
           float window = (1. - smoothstep(.52, .52 + soft, x)) * smoothstep(.1, .1 + aw.y, f) * (1. - smoothstep(.78, .78 + aw.y, f));
-          face = mix(stone, r > .88 ? lit : glass, window);
+          face = mix(stone, r > .88 - .3 * late ? lit : glass, window);
           face = mix(face, stone * .8, 1. - smoothstep(.04, .04 + aw.y, f)); // the string course
           if (storey == 1. || storey == 4.) face = mix(face, timber, .7 * step(.04, f) * (1. - step(.3, f))); // the rail
         }
@@ -863,7 +863,7 @@ function facade({ scene, painters }) {
           float r = hash(vec3(floor(g.x), floor(g.y), floor(vSeed * 10. + .5)));
           float frame = (1. - smoothstep(.64, .64 + soft, x)) * smoothstep(.04, .04 + aw.y, f) * (1. - smoothstep(.82, .82 + aw.y, f));
           float window = (1. - smoothstep(.48, .48 + soft, x)) * smoothstep(.09, .09 + aw.y, f) * (1. - smoothstep(.76, .76 + aw.y, f));
-          face = mix(mix(paint, stone, frame), r > .9 ? lit : glass, window);
+          face = mix(mix(paint, stone, frame), r > .9 - .3 * late ? lit : glass, window);
           float rail = step(.05, f) * (1. - step(.3, f)) * (1. - step(.85, x)) * step(.4, hash(vec3(floor(g.y), floor(vSeed * 7.), 3.)));
           face = mix(face, timber, rail * (.45 + .4 * step(.6, fract(x * 6.))));
         }
@@ -909,7 +909,7 @@ function facade({ scene, painters }) {
         float side = smoothstep(.3, .3 + aw.x, f.x - .5); // the shaded flank of each bay
         float r = hash(vec3(floor(g), floor(vSeed * 999.)));
         vec3 face = mix(paint * (1. - .16 * side), trim, max(frame, 1. - smoothstep(.04, .04 + aw.y, f.y)));
-        face = mix(face, r > .88 ? lit : glass, pane);
+        face = mix(face, r > .88 - .3 * late ? lit : glass, pane);
         float detail = clamp(1.5 - max(aw.x, aw.y) * 1.8, 0., 1.);
         return mix(mix(paint, glass, .18), face, detail);
       }
@@ -944,7 +944,7 @@ function facade({ scene, painters }) {
           float detail = clamp(1.5 - max(aw.x, aw.y) * 1.6, 0., 1.);
           float pane = (1. - smoothstep(.43, .43 + aw.x, e.x)) * (1. - smoothstep(.34, .34 + aw.y, e.y));
           float r = hash(vec3(floor(g), floor(vSeed * 999.)));
-          vec3 window = mix(glass, lit, r > .86 ? .9 : r * .3);
+          vec3 window = mix(glass, lit, r > .86 - .3 * late ? .9 : r * .3);
           c = mix(mix(wall, glass, .45), mix(wall, window, pane), detail);
         }
         c = mix(c * sun, fogColor, smoothstep(fogNear, fogFar, vDepth));
@@ -954,6 +954,7 @@ function facade({ scene, painters }) {
   painters.push((p) => {
     for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'trim', 'wallA', 'ochre', 'rose', 'pale', 'azul', 'tile']) material.uniforms[key].value.set(p[key]);
     material.uniforms.paints.value.forEach((paint, i) => paint.set(p.paints[i]));
+    material.uniforms.late.value = p.lamps ?? 0;
   });
   return material;
 }

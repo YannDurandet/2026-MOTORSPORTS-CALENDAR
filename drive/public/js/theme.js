@@ -79,6 +79,20 @@ const graded = (value) => (typeof value === 'string' && value.startsWith('#') ? 
 /** `p` is the light theme's palette, or a track's laid over it. */
 export const golden = (p) => ({ ...graded(p), ...GOLDEN });
 
+// Night: the dark theme's world under a black sky, its street lamps lit (js/night.js), windows on
+// and headlights. Everything is dimmed except what gives light and what you steer by.
+const MOONLIT = {
+  sky: '#01030d', fog: '#081146', hemiSky: '#7f8fd8', hemiGround: '#1a2458', lamp: '#fff0d0', lit: '#ffd58a',
+  night: 1, lamps: 1,
+};
+const STILL_BRIGHT = [...AS_THEY_ARE, 'yellow', 'kerbA', 'kerbB'];
+const dim = (value) => (typeof value === 'string' && value.startsWith('#') ? mix(value, '#01020a', 0.45)
+  : Array.isArray(value) ? value.map(dim)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, STILL_BRIGHT.includes(key) ? v : dim(v)]))
+      : value);
+/** `p` is the dark theme's palette, or a track's laid over it. */
+export const moonlit = (p) => ({ ...dim(p), ...MOONLIT });
+
 const KEY = 'dord-drive.theme';
 const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 

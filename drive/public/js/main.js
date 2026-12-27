@@ -9,7 +9,7 @@ import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
-import { PALETTES, rainy, golden, preferredTheme, saveTheme } from './theme.js';
+import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
 import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
@@ -36,6 +36,7 @@ import { createDrift } from './drift.js';
 import { createEditor } from './editor.js';
 import { trace, stamp } from './draw.js';
 import { shape } from './outline.js';
+import { headlights } from './night.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -61,10 +62,11 @@ const store = (key, value) => {
 // the car you are in (cars.js)
 const wanted = new URLSearchParams(location.search).get('car') ?? stored('dord-drive.car');
 let cls = Object.hasOwn(CARS, wanted) ? wanted : DEFAULT_CAR;
-// dry, the same at sunset, or in the rain: less grip (physics.js), spray and a darker sky
+// dry, the same at sunset or at night, or in the rain: less grip (physics.js), spray and a darker sky
 const forecast = new URLSearchParams(location.search).get('weather') ?? stored('dord-drive.weather');
-let wet = forecast === 'wet', sunset = forecast === 'sunset';
-const weather = () => (wet ? 'wet' : sunset ? 'sunset' : 'dry');
+let wet = forecast === 'wet', sunset = forecast === 'sunset', night = forecast === 'night';
+const weather = () => (wet ? 'wet' : sunset ? 'sunset' : night ? 'night' : 'dry');
+const skyName = () => (wet ? 'Rain' : sunset ? 'Sunset' : night ? 'Night' : null);
 
 for (const el of document.querySelectorAll('[data-logo]')) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -96,6 +98,7 @@ const gpu = debug ? renderer.getContext().getParameter(debug.UNMASKED_RENDERER_W
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x000000, 160, 950);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
+const lamps = headlights(scene);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x445588, 2.3);
 const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(-0.5, 0.8, 0.35);
@@ -241,7 +244,7 @@ const photo = createPhoto({
   confine,
   step: (seconds) => replayer.on && replayer.nudge(seconds),
   words() {
-    const line = [TRACKS[id].name, CARS[cls].name, wet ? 'Rain' : sunset && 'Sunset', shown.car === 0 && best !== null && `Best ${format(best)}`]
+    const line = [TRACKS[id].name, CARS[cls].name, skyName(), shown.car === 0 && best !== null && `Best ${format(best)}`]
       .filter(Boolean).join(' · ').toUpperCase();
     const stamp = new Date().toISOString().slice(0, 19).replace(/\D/g, '');
     return {
@@ -280,9 +283,9 @@ const context = () => ({
 let theme;
 // a track may lay its own colours over the theme's (the Tokyo night)
 const paletteFor = (name) => {
-  const by = sunset ? 'light' : name; // the golden hour looks the same in either theme
+  const by = sunset ? 'light' : night ? 'dark' : name; // the golden hour and the night look the same in either theme
   const p = { ...PALETTES[by], ...TRACKS[id]?.palette?.[by] };
-  return wet ? rainy(p, name) : sunset ? golden(p) : p;
+  return wet ? rainy(p, name) : sunset ? golden(p) : night ? moonlit(p) : p;
 };
 function applyTheme(next) {
   theme = next;
@@ -293,9 +296,10 @@ function applyTheme(next) {
   scene.fog.color.set(p.fog);
   hemi.color.set(p.hemiSky);
   hemi.groundColor.set(p.hemiGround);
-  // the low sun lights from where it is drawn, a little higher so that the road still catches it
-  sun.color.set(p.sun ?? 0xffffff);
-  sun.intensity = p.sun ? 1.6 : 1.15;
+  // the low sun lights from where it is drawn, a little higher so that the road still catches it;
+  // at night it is a faint moon
+  sun.color.set(p.sun ?? (p.lamps ? 0x9fb0ff : 0xffffff));
+  sun.intensity = p.sun ? 1.6 : p.lamps ? 0.45 : 1.15;
   if (p.sun && world) sun.position.set(world.sunAt.x, 0.35, world.sunAt.z);
   else sun.position.set(-0.5, 0.8, 0.35);
   world?.setPalette(p);
@@ -516,13 +520,15 @@ function lookOf({ fog: [near, far] }) {
   world.setWet(wet);
 }
 
-/** 'dry', 'sunset' or 'wet' (or true or false for rain or not, as a season has it). Only from the
- *  menu. Rain changes the grip, so it has records of its own; sunset shares the dry ones. */
+/** 'dry', 'sunset', 'night' or 'wet' (or true or false for rain or not, as a season has it). Only
+ *  from the menu. Rain changes the grip, so it has records of its own; sunset and night share the
+ *  dry ones. */
 function setWeather(next) {
-  if (typeof next === 'boolean') next = next ? 'wet' : sunset ? 'sunset' : 'dry';
+  if (typeof next === 'boolean') next = next ? 'wet' : wet ? 'dry' : weather();
   if (mode !== 'menu' || next === weather()) return;
   wet = next === 'wet';
   sunset = next === 'sunset';
+  night = next === 'night';
   store('dord-drive.weather', weather());
   $('weather').value = weather();
   rain.set(wet);
@@ -754,7 +760,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, wet ? 'Rain' : sunset && 'Sunset', duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -1365,6 +1371,7 @@ function draw(dt, blend) {
   shade(dt);
   drawGhost(blend);
   if (racing()) raceday.draw(blend, dt, flashing());
+  shine();
   const speed = Math.hypot(car.vx, car.vz);
   if (split()) return drawSplit(dt, speed, psi);
   aimCamera(dt, speed, psi);
@@ -1372,6 +1379,11 @@ function draw(dt, blend) {
   rain.update(dt, camera, track.inTunnel(car.s));
   hud(speed);
   effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
+}
+
+// at night the headlights go where your car (and the second player's) goes
+function shine() {
+  lamps.aim(night ? [model.group, ...(split() ? [raceday.group('P2')] : [])] : []);
 }
 
 // Two players: the first above, the second below, each from their own camera.
@@ -1649,6 +1661,7 @@ function replay(dt) {
   world.sky.position.copy(camera.position);
   rain.update(show.playing ? dt : 0, camera, track.inTunnel(followed.s));
   minimap.update(car, rivals.map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })), null);
+  shine();
   effects.render(scene, camera, photo.on ? photo.rush() : shot.from ? 0 : speed, dt);
 }
 

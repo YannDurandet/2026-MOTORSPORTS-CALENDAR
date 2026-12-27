@@ -39,6 +39,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
+| `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
@@ -220,6 +221,11 @@ palette is on (`rainy()` in `theme.js`) and the light on the back of every car f
 "Sunset" beside it (`?weather=sunset`) is the dry at the golden hour: a low sun ahead of the grid,
 warm light and lit windows, the same in either theme (`golden()` in `theme.js`). It drives like
 the dry and shares its records.
+
+"Night" (`?weather=night`) is the dry after dark, also the same in either theme (`moonlit()` in
+`theme.js`): stars, most windows lit, a street lamp every 36 m with its pool of light on the road,
+headlights on your car (and the second player's) and tail lamps glowing on every car
+(`js/night.js`; Tokyo keeps the lamps it already had). Same grip, same records as the dry.
 
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
@@ -431,7 +437,7 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, eight cars to pick from
 (see "The cars", a kart and a truck among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
-medal, drift points, a rewind, two players on one keyboard, a sunset setting, a pause, a track you draw
+medal, drift points, a rewind, two players on one keyboard, sunset and night settings, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
 car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;

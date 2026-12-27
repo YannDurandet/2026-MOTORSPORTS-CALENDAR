@@ -23,7 +23,7 @@ import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
 import { createRewind, REWIND } from './public/js/rewind.js';
-import { PALETTES, golden } from './public/js/theme.js';
+import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 
@@ -1254,6 +1254,11 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.ok(dusk.sun && dusk.asphalt !== day.asphalt && dusk.paints.length === day.paints.length);
   const colours = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(colours) : []);
   for (const colour of colours(dusk)) assert.match(colour, /^#[0-9a-f]{6}$/i, colour);
+  // night dims the dark theme's world, lights the lamps and leaves what you steer by
+  const dark = PALETTES.dark, late = moonlit(dark);
+  assert.deepEqual([late.car, late.line, late.kerbA, late.yellow], [dark.car, dark.line, dark.kerbA, dark.yellow]);
+  assert.ok(late.lamps === 1 && late.night === 1 && late.asphalt !== dark.asphalt && late.paints.length === dark.paints.length);
+  for (const colour of colours(late)) assert.match(colour, /^#[0-9a-f]{6}$/i, colour);
 }
 
 // a track you draw yourself (draw.js)
