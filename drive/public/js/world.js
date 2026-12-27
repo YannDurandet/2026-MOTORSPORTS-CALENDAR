@@ -1,16 +1,26 @@
-// Everything except the car: road, kerbs, barriers, catch fence, gantry, ground, sky and
-// buildings. It is all generated from the track, so a new track gets the lot for free.
+// Everything along the track: road, kerbs, barriers, boards, catch fence, gantry and sky.
+// It is all generated from the track, so a new track gets the lot for free. city.js puts the
+// ground and the buildings round it.
 import * as THREE from 'three';
-import { rightOf, forwardOf } from './track.js';
+import { rightOf, forwardOf, KERB, kerbProfile, clamp } from './track.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
+import { DRNDT_BOX, DRNDT_PATHS } from './drndt.js';
+import { ovalScenery, streetScenery } from './city.js';
 
-export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
+const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
+
+/** `data` is a street circuit's map data; without it the scenery is the oval's. */
+export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   const painters = []; // each applies the current palette to something
-  const { length, half, edge } = track;
+  const group = new THREE.Group();
+  scene.add(group);
+  const { length, margin } = track;
+  const edgeAt = (s) => track.frame(s).w; // centreline to barrier
+  const halfAt = (s) => track.frame(s).w - margin; // centreline to white line
 
   const add = (geometry, material) => {
     const mesh = new THREE.Mesh(geometry, material);
-    scene.add(mesh);
+    group.add(mesh);
     return mesh;
   };
   const lambert = (key, extra) => {
@@ -30,33 +40,40 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
 
   /* ---- ribbons along the track ---- */
 
-  // A point `off` metres across the road at distance `s`, `lift` above the road surface.
+  // A point across the road at distance `s`: `off` is metres or a function of s.
   const at = (s, off, lift = 0) => {
     const f = track.frame(s);
+    const o = typeof off === 'function' ? off(s) : off;
     const [rx, rz] = rightOf(f.psi);
-    return [f.x + rx * off, track.height(f, off) + lift, f.z + rz * off];
+    return [f.x + rx * o, track.height(f, o) + lift, f.z + rz * o];
   };
-  const buffer = () => ({ pos: [], uv: [] });
-  // A band between two edges, each either [off, lift] or a function of s.
+  const ribbon = () => [];
+  const chunk = (into, s) => (into[Math.floor(s / STRETCH)] ??= { pos: [], uv: [] });
+  const quad = (into, s, corners, uvs) => {
+    const part = chunk(into, s);
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      part.pos.push(...corners[i]);
+      if (uvs) part.uv.push(...uvs[i]);
+    }
+  };
+  // A band between two edges, each [off, lift] or a function of s giving a point.
   const band = (into, a, b, { from = 0, to = length, step = 2, uv } = {}) => {
     const corner = (e, s) => (typeof e === 'function' ? e(s) : at(s, e[0], e[1]));
     const count = Math.max(1, Math.ceil((to - from) / step));
     for (let k = 0; k < count; k++) {
       const s0 = from + ((to - from) * k) / count, s1 = from + ((to - from) * (k + 1)) / count;
-      const quad = [corner(a, s0), corner(b, s0), corner(b, s1), corner(a, s1)];
-      const uvs = uv && [uv(s0, 0), uv(s0, 1), uv(s1, 1), uv(s1, 0)];
-      for (const i of [0, 1, 2, 0, 2, 3]) {
-        into.pos.push(...quad[i]);
-        if (uv) into.uv.push(...uvs[i]);
-      }
+      quad(into, s0, [corner(a, s0), corner(b, s0), corner(b, s1), corner(a, s1)], uv && [uv(s0, 0), uv(s0, 1), uv(s1, 1), uv(s1, 0)]);
     }
   };
-  const geometry = ({ pos, uv }) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    if (uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.computeVertexNormals();
-    return g;
+  const meshes = (into, material) => {
+    for (const part of into) {
+      if (!part) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
+      if (part.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
+      g.computeVertexNormals();
+      add(g, material);
+    }
   };
 
   /* ---- road ---- */
@@ -73,56 +90,78 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     tarmac.ctx.fillStyle = 'rgba(0, 0, 0, .16)';
     tarmac.ctx.fillRect(0, 0, tarmac.w, 3); // a seam every 16 m, so speed shows
   }
-  const road = buffer(), apron = buffer(), lines = buffer();
-  const tiled = (a, b) => (s, k) => [(k ? b : a) / 8, s / 16];
-  band(road, [-half + 0.25, 0], [half - 0.25, 0], { uv: tiled(-half + 0.25, half - 0.25) });
+  const road = ribbon(), apron = ribbon(), lines = ribbon();
+  const inset = (side, by) => (s) => side * (halfAt(s) - by);
+  const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
+  band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
   for (const side of [-1, 1]) {
-    band(apron, [side * half, 0], [side * edge, 0], { uv: tiled(side * half, side * edge) });
-    band(lines, [side * (half - 0.25), 0.01], [side * half, 0.01]);
+    const edge = (s) => side * edgeAt(s);
+    band(apron, [inset(side, 0), 0], [edge, 0], { uv: tiled(inset(side, 0), edge) });
+    band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
   }
-  add(geometry(road), lambert('asphalt', { map: tarmac.texture }));
-  add(geometry(apron), lambert('apron', { map: tarmac.texture }));
-  add(geometry(lines), lambert('line'));
+  meshes(road, lambert('asphalt', { map: tarmac.texture }));
+  meshes(apron, lambert('apron', { map: tarmac.texture }));
+  meshes(lines, lambert('line'));
 
-  const kerbA = buffer(), kerbB = buffer();
+  /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
+
+  const kerbA = ribbon(), kerbB = ribbon();
   for (const k of track.kerbs) {
-    for (let s = k.from, i = 0; s < k.to; s += 2, i++) {
-      band(i % 2 ? kerbB : kerbA, [k.side * half, 0.02], [k.side * (half + 1.3), 0.09], { from: s, to: Math.min(s + 2, k.to), step: 1 });
+    const { pitch, inner, width, crown } = KERB;
+    const stations = [k.from];
+    for (let s = Math.floor(k.from / pitch) * pitch; s < k.to; s += pitch) {
+      for (const tooth of [s, s + pitch * 0.7]) if (tooth > k.from && tooth < k.to) stations.push(tooth);
+    }
+    stations.push(k.to);
+    const row = (s) => {
+      const ends = clamp(Math.min(s - k.from, k.to - s) / 2, 0, 1);
+      const point = (u, lift) => at(s, k.side * (halfAt(s) - inner + u * width), lift);
+      return [point(0, 0.014), point(crown, 0.014 + ends * kerbProfile(crown, s)), point(0.999, 0.014 + ends * kerbProfile(0.999, s)), point(1, 0)];
+    };
+    for (let i = 1; i < stations.length; i++) {
+      const a = row(stations[i - 1]), b = row(stations[i]);
+      const into = Math.floor((stations[i - 1] - k.from) / (pitch * 2)) % 2 ? kerbB : kerbA;
+      for (let j = 0; j < 3; j++) quad(into, stations[i - 1] % length, [a[j], a[j + 1], b[j + 1], b[j]]);
     }
   }
-  add(geometry(kerbA), lambert('kerbA'));
-  add(geometry(kerbB), lambert('kerbB'));
+  meshes(kerbA, lambert('kerbA'));
+  meshes(kerbB, lambert('kerbB'));
 
   /* ---- barriers: concrete blocks, a blue line, sponsor boards and the catch fence ---- */
 
-  const wallA = buffer(), wallB = buffer(), stripe = buffer(), slope = buffer(), mesh = buffer(), cable = buffer();
+  const wallA = ribbon(), wallB = ribbon(), stripe = ribbon(), slope = ribbon(), mesh = ribbon(), cable = ribbon();
   for (const side of [-1, 1]) {
-    const inner = side * edge, outer = side * (edge + 0.45);
+    const from = (by) => (s) => side * (edgeAt(s) + by);
+    const inner = from(0), outer = from(0.45);
+    // one set of stations (every 2 m) for everything on the face, so no layer pokes through another in a bend
     for (let s = 0, i = 0; s < length; s += 4, i++) {
-      band(i % 2 ? wallB : wallA, [inner, 0], [inner, 1.1], { from: s, to: Math.min(s + 4, length) });
+      const block = { from: s, to: Math.min(s + 4, length) };
+      band(i % 2 ? wallB : wallA, [inner, 0], [inner, 1.1], block);
+      band(wallA, [inner, 1.1], [outer, 1.1], block);
+      band(wallB, [outer, 1.1], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
+      band(stripe, [from(-0.02), 0.42], [from(-0.02), 0.72], block);
     }
-    band(wallA, [inner, 1.1], [outer, 1.1]);
-    band(wallB, [outer, 1.1], [outer, 0]);
-    band(stripe, [side * (edge - 0.02), 0.42], [side * (edge - 0.02), 0.72]);
 
     // the outside of a banked turn slopes down to the street
-    band(slope, [outer, 0], (s) => {
-      const run = Math.max(0, track.height(track.frame(s), outer)) * 0.9;
-      const [x, , z] = at(s, outer + side * run);
-      return [x, 0, z];
-    });
+    if (!data) {
+      band(slope, [outer, 0], (s) => {
+        const run = Math.max(0, track.height(track.frame(s), outer(s))) * 0.9;
+        const [x, , z] = at(s, outer(s) + side * run);
+        return [x, 0, z];
+      });
+    }
 
-    const post = side * (edge + 0.2), lip = side * (edge - 0.35);
+    const post = from(0.2), lip = from(-0.35);
     band(mesh, [post, 1.1], [post, 3.2], { uv: (s, k) => [s / 0.5, k ? 4.2 : 0] });
     band(mesh, [post, 3.2], [lip, 3.8], { uv: (s, k) => [s / 0.5, k ? 5.9 : 4.2] });
     band(cable, [post, 3.17], [post, 3.25]);
     band(cable, [lip, 3.76], [lip, 3.86]);
   }
-  add(geometry(wallA), lambert('wallA'));
-  add(geometry(wallB), lambert('wallB'));
-  add(geometry(stripe), lambert('stripe'));
-  add(geometry(slope), lambert('bank'));
-  add(geometry(cable), lambert('post'));
+  meshes(wallA, lambert('wallA'));
+  meshes(wallB, lambert('wallB'));
+  meshes(stripe, lambert('stripe'));
+  meshes(slope, lambert('bank'));
+  meshes(cable, lambert('post'));
 
   const wire = canvasTexture(64, 64, true);
   wire.ctx.strokeStyle = '#fff';
@@ -135,7 +174,7 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
   wire.ctx.stroke();
   const fence = new THREE.MeshBasicMaterial({ map: wire.texture, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
   painters.push((p) => fence.color.set(p.fence));
-  add(geometry(mesh), fence);
+  meshes(mesh, fence);
 
   const spacing = 4;
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 2.7, 0.1).translate(0, 1.35, 0), lambert('post'), Math.floor(length / spacing) * 2);
@@ -144,7 +183,7 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     let i = 0;
     for (const side of [-1, 1]) {
       for (let s = 0; s + spacing <= length; s += spacing) {
-        dummy.position.set(...at(s, side * (edge + 0.24), 1.1));
+        dummy.position.set(...at(s, side * (edgeAt(s) + 0.24), 1.1));
         dummy.rotation.y = track.frame(s).psi;
         dummy.updateMatrix();
         posts.setMatrixAt(i++, dummy.matrix);
@@ -152,22 +191,56 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     }
     posts.count = i;
   }
-  scene.add(posts);
+  group.add(posts);
 
-  const boards = [canvasTexture(768, 96), canvasTexture(768, 96)];
-  const boardGeo = [buffer(), buffer()];
+  // boards: DORD and DRNDT Studio turn and turn about
+  const boards = [canvasTexture(768, 96), canvasTexture(768, 96), canvasTexture(768, 96)];
+  const boardRuns = [ribbon(), ribbon(), ribbon()];
+  const order = [0, 2, 1, 2];
   for (const side of [-1, 1]) {
-    for (let s = side > 0 ? 8 : 23, i = 0; s + 6 < length; s += 30, i++) {
-      const off = side * (edge - 0.04), start = s;
+    for (let s = side > 0 ? 8 : 22, i = side > 0 ? 0 : 1; s + 6 < length; s += 30, i++) {
+      const off = (t) => side * (edgeAt(t) - 0.04), start = s;
       // text runs left to right as seen from the track, on both sides
-      band(boardGeo[i % 2], [off, 0.2], [off, 1], { from: s, to: s + 6, step: 1.5, uv: (t, k) => [side > 0 ? 1 - (t - start) / 6 : (t - start) / 6, k] });
+      band(boardRuns[order[i % 4]], [off, 0.2], [off, 1], { from: s, to: s + 6, uv: (t, k) => [side > 0 ? 1 - (t - start) / 6 : (t - start) / 6, k] });
     }
   }
-  boards.forEach((board, i) => add(geometry(boardGeo[i]), new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.DoubleSide })));
+  boards.forEach((board, i) => meshes(boardRuns[i], new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.DoubleSide })));
   painters.push((p) => {
     drawLogo(boards[0], p.boardA);
     drawLogo(boards[1], p.boardB);
+    drawDrndt(boards[2], p.boardC);
   });
+
+  /* ---- braking markers before the tight corners ---- */
+
+  const corners = (track.corners ?? []).filter((c) => c.radius < 45 && c.angle > 0.5);
+  if (corners.length) {
+    const signs = [50, 100, 150].map((metres) => {
+      const sign = canvasTexture(128, 80);
+      painters.push((p) => {
+        sign.ctx.fillStyle = p.boardA.bg;
+        sign.ctx.fillRect(0, 0, 128, 80);
+        sign.ctx.fillStyle = p.boardA.ink;
+        sign.ctx.font = '900 52px Orbitron, system-ui, sans-serif';
+        sign.ctx.textAlign = 'center';
+        sign.ctx.textBaseline = 'middle';
+        sign.ctx.fillText(String(metres), 64, 43);
+        sign.texture.needsUpdate = true;
+      });
+      return { metres, material: new THREE.MeshBasicMaterial({ map: sign.texture, side: THREE.DoubleSide }) };
+    });
+    const plane = new THREE.PlaneGeometry(1.5, 0.94);
+    for (const corner of corners) {
+      for (const { metres, material } of signs) {
+        const s = corner.from - metres;
+        if (track.corners.some((c) => c !== corner && c.radius < 60 && (s - c.from + length) % length < c.to - c.from + 10)) continue;
+        const f = track.frame(s);
+        const sign = add(plane, material);
+        sign.position.set(...at(s, corner.way * (f.w - 0.8), 1.7));
+        sign.rotation.y = f.psi + Math.PI;
+      }
+    }
+  }
 
   /* ---- start line and gantry ---- */
 
@@ -181,13 +254,13 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     });
     check.texture.needsUpdate = true;
   });
-  const startLine = buffer();
-  band(startLine, [-half, 0.02], [half, 0.02], { from: -1, to: 1, step: 1, uv: (s, k) => [(k ? half : -half) / 2, s / 2] });
-  add(geometry(startLine), new THREE.MeshBasicMaterial({ map: check.texture, side: THREE.DoubleSide }));
+  const startLine = ribbon();
+  band(startLine, [inset(-1, 0), 0.02], [inset(1, 0), 0.02], { from: -1, to: 1, step: 1, uv: (s, k) => [(k ? 1 : -1) * halfAt(0) / 2, s / 2] });
+  meshes(startLine, new THREE.MeshBasicMaterial({ map: check.texture, side: THREE.DoubleSide }));
 
   const gantry = lambert('gantry');
   const line = track.frame(0);
-  const span = edge + 1.2;
+  const span = line.w + 1.2;
   const top = track.height(line, 0) + 7;
   for (const side of [-1, 1]) {
     const [x, y, z] = at(0, side * span);
@@ -208,19 +281,7 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     plate.rotation.y = line.psi + (face < 0 ? Math.PI : 0);
   }
 
-  /* ---- ground and sky ---- */
-
-  const grid = canvasTexture(256, 256, true);
-  grid.texture.repeat.set(4000 / 16, 4000 / 16);
-  painters.push((p) => {
-    grid.ctx.fillStyle = p.ground;
-    grid.ctx.fillRect(0, 0, 256, 256);
-    grid.ctx.fillStyle = p.grid;
-    grid.ctx.fillRect(0, 0, 256, 4);
-    grid.ctx.fillRect(0, 0, 4, 256);
-    grid.texture.needsUpdate = true;
-  });
-  add(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2).translate(0, -0.03, 0), new THREE.MeshBasicMaterial({ map: grid.texture }));
+  /* ---- sky ---- */
 
   const sky = add(new THREE.SphereGeometry(1400, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -236,21 +297,23 @@ export function buildWorld(scene, track, { anisotropy = 4 } = {}) {
     sky.material.uniforms.low.value.set(p.fog);
   });
 
-  /* ---- buildings, as on durandet.studio: plain blocks with a window grid drawn in the shader ---- */
-
-  const city = buildingMaterial();
-  painters.push((p) => {
-    for (const key of ['wall', 'glass', 'lit', 'roof']) city.uniforms[key].value.set(p[key]);
-    city.uniforms.fogColor.value.set(p.fog);
-    city.uniforms.fogNear.value = scene.fog.near;
-    city.uniforms.fogFar.value = scene.fog.far;
-  });
-  add(cityGeometry(track), city);
+  const kit = { scene, group, add, painters, canvasTexture, track, random };
+  if (data) streetScenery(kit, data);
+  else ovalScenery(kit);
 
   return {
     sky,
     setPalette(palette) {
       for (const paint of painters) paint(palette);
+    },
+    /** Takes the whole track out of the scene, to make room for another. */
+    dispose() {
+      scene.remove(group);
+      group.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.map?.dispose();
+        o.material?.dispose();
+      });
     },
   };
 }
@@ -265,122 +328,30 @@ function random(seed) {
   };
 }
 
-function drawLogo({ ctx, texture, w, h }, { bg, ink }) {
-  const [x, y, width, height] = LOGO_BOX;
-  const k = (h * 0.62) / height;
+function board({ ctx, w, h }, [x, y, width, height], bg, tall) {
+  const k = (h * tall) / height;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
-  ctx.save();
   ctx.translate((w - width * k) / 2 - x * k, (h - height * k) / 2 - y * k);
   ctx.scale(k, k);
+}
+
+function drawLogo(target, { bg, ink }) {
+  const { ctx, texture } = target;
+  ctx.save();
+  board(target, LOGO_BOX, bg, 0.62);
   ctx.fillStyle = ink;
   ctx.fill(new Path2D(LOGO_PATH), 'evenodd');
   ctx.restore();
   texture.needsUpdate = true;
 }
 
-/** Where the buildings stand: a street wall beside the barriers, some in the middle, a skyline. */
-function cityBlocks(track) {
-  const rnd = random(2027);
-  const blocks = [];
-  const { length, edge } = track;
-  const slopeAt = (f, side) => Math.max(0, track.height(f, side * (edge + 0.45))) * 0.9;
-
-  // keeps a block's whole footprint clear of the road, its barriers and its slopes
-  const place = (x, z, yaw, w, d, h, keep) => {
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    for (const [u, v] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]]) {
-      const lx = (u * w) / 2, lz = (v * d) / 2;
-      const p = track.locate(x + lx * c + lz * s, z - lx * s + lz * c);
-      const margin = keep ?? edge + 2 + slopeAt(p.frame, Math.sign(p.off));
-      if (Math.abs(p.off) < margin) return;
-    }
-    blocks.push({ x, z, yaw, w, d, h, seed: rnd() });
-  };
-
-  for (const side of [-1, 1]) {
-    for (let s = 0; s < length - 6;) {
-      const f = track.frame(s);
-      const turning = Math.abs(f.kappa) > 0.001;
-      const inside = turning && side === -Math.sign(f.kappa); // kept open, to see through the corner
-      const along = 12 + rnd() * 12, depth = 12 + rnd() * 10;
-      if (!inside) {
-        const off = side * (edge + 0.45 + slopeAt(f, side) + (turning ? 5 + rnd() * 9 : 3 + rnd() * 3) + depth / 2);
-        const p = track.point(s, off);
-        place(p.x, p.z, f.psi, depth, along, turning ? 9 + rnd() * 14 : 11 + rnd() ** 2 * 30);
-      }
-      s += along + 2 + rnd() * (turning ? 10 : 6);
-    }
-  }
-  for (let i = 0; i < 40; i++) { // low blocks in the middle of the oval
-    place((rnd() - 0.5) * 120, (rnd() - 0.5) * 320, rnd() < 0.5 ? 0 : Math.PI / 2, 10 + rnd() * 16, 10 + rnd() * 16, 4 + rnd() * 9, 45);
-  }
-  for (let i = 0; i < 90; i++) { // skyline
-    const a = rnd() * Math.PI * 2, far = 90 + rnd() * 240;
-    place(Math.cos(a) * (130 + far), Math.sin(a) * (320 + far), rnd() * Math.PI, 16 + rnd() * 18, 16 + rnd() * 18, 22 + rnd() ** 2 * 80, 70);
-  }
-  return blocks;
-}
-
-function cityGeometry(track) {
-  const pos = [], normal = [], seed = [];
-  const box = (w, h, d, x, y, z, yaw, id) => {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed().rotateY(yaw).translate(x, y, z);
-    pos.push(...g.attributes.position.array);
-    normal.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) seed.push(id);
-    g.dispose();
-  };
-  for (const b of cityBlocks(track)) {
-    box(b.w, b.h, b.d, b.x, b.h / 2, b.z, b.yaw, b.seed);
-    if (b.seed > 0.55) box(b.w * 0.4, 2.2, b.d * 0.35, b.x, b.h + 1.1, b.z, b.yaw, b.seed); // plant room on the roof
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 1));
-  return g;
-}
-
-function buildingMaterial() {
-  const colour = () => ({ value: new THREE.Color() });
-  return new THREE.ShaderMaterial({
-    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
-    vertexShader: `
-      attribute float seed;
-      varying vec3 vWorld, vNormal2;
-      varying float vSeed, vDepth;
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.);
-        vec4 view = viewMatrix * world;
-        vWorld = world.xyz;
-        vNormal2 = normal;
-        vSeed = seed;
-        vDepth = -view.z;
-        gl_Position = projectionMatrix * view;
-      }`,
-    fragmentShader: `
-      uniform vec3 wall, glass, lit, roof, fogColor;
-      uniform float fogNear, fogFar;
-      varying vec3 vWorld, vNormal2;
-      varying float vSeed, vDepth;
-      float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-      void main() {
-        vec3 n = normalize(vNormal2);
-        float sun = .8 + .2 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.) + .05 * abs(n.x);
-        vec3 c = roof;
-        if (abs(n.y) < .5) {
-          vec2 size = vec2(1.6 + 1.8 * fract(vSeed * 37.), 3.2 + fract(vSeed * 91.));
-          vec2 g = vec2(dot(vWorld.xz, vec2(-n.z, n.x)), vWorld.y) / size;
-          vec2 aw = fwidth(g), e = abs(fract(g) - .5);
-          float detail = clamp(1.5 - max(aw.x, aw.y) * 1.6, 0., 1.);
-          float pane = (1. - smoothstep(.43, .43 + aw.x, e.x)) * (1. - smoothstep(.34, .34 + aw.y, e.y));
-          float r = hash(vec3(floor(g), floor(vSeed * 999.)));
-          vec3 window = mix(glass, lit, r > .86 ? .9 : r * .3);
-          c = mix(mix(wall, glass, .45), mix(wall, window, pane), detail);
-        }
-        c = mix(c * sun, fogColor, smoothstep(fogNear, fogFar, vDepth));
-        gl_FragColor = vec4(c, 1.);
-      }`,
-  });
+function drawDrndt(target, { bg, ink }) {
+  const { ctx, texture } = target;
+  ctx.save();
+  board(target, DRNDT_BOX, bg, 0.64);
+  ctx.fillStyle = ink;
+  for (const [path, rule] of DRNDT_PATHS) ctx.fill(new Path2D(path), rule);
+  ctx.restore();
+  texture.needsUpdate = true;
 }

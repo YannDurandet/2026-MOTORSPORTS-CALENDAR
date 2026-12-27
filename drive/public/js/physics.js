@@ -1,4 +1,5 @@
-// Easy driving: the car goes where it points until the tyres run out, and banking adds grip.
+// Easy driving: the car goes where it points until the tyres run out. Banking and dips add
+// grip, crests take it away, and kerbs bounce the car on its springs.
 // Units are metres and seconds. No three.js, so drive/test.mjs can run it.
 import { clamp, wrapAngle, forwardOf, rightOf } from './track.js';
 
@@ -22,10 +23,15 @@ export const CAR = {
   radius: 1.0,       // half the car's width, for the barriers
   probe: 1.8,        // how far ahead and behind the middle the barriers are felt
   bounce: 0.2,
+  spring: 28,        // rad/s, how fast the body follows the ground
+  damping: 0.38,     // of 1, how soon it stops bouncing
 };
 
+// where the tyres touch, [metres left of the middle, metres ahead]: fl, fr, rl, rr
+const WHEELS = [[0.8, 1.75], [-0.8, 1.75], [0.8, -1.65], [-0.8, -1.65]];
+
 export function createCar(track, s = 0, off = 0) {
-  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0 };
+  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, ride: null };
   placeCar(car, track, s, off);
   return car;
 }
@@ -34,6 +40,8 @@ export function createCar(track, s = 0, off = 0) {
 export function placeCar(car, track, s, off = 0) {
   const p = track.point(s, off);
   Object.assign(car, { x: p.x, z: p.z, psi: p.psi, vx: 0, vz: 0, yawRate: 0, steer: 0, hit: 0, slide: 0, kerb: false });
+  // wheels: how far the ground under each is above the road; the rest is the body on its springs
+  car.ride = { wheels: [0, 0, 0, 0], heave: 0, pitch: 0, roll: 0, vHeave: 0, vPitch: 0, vRoll: 0 };
   // search near `s` only, so a track that crosses itself stays on the right deck
   const at = track.locate(car.x, car.z, track.indexAt(s));
   Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off) });
@@ -48,21 +56,26 @@ export function stepCar(car, input, track, dt) {
 
   const { frame } = track.locate(car.x, car.z, car.i);
   const [roadRx, roadRz] = rightOf(frame.psi);
+  const [roadFx, roadFz] = forwardOf(frame.psi);
   const speed = Math.hypot(car.vx, car.vz);
-  const along = car.vx * Math.sin(frame.psi) + car.vz * Math.cos(frame.psi);
+  const along = car.vx * roadFx + car.vz * roadFz;
 
-  // Banking presses the car into the road when it corners with it: N = g cos θ + v²κ sin θ.
-  const load = Math.max(0.3 * G, G * Math.cos(frame.bank) + along * along * frame.kappa * Math.sin(frame.bank));
-  const grip = CAR.mu * (load + CAR.downforce * speed * speed);
-  // The same load leans the car toward the low side.
+  // Banking presses the car into the road when it corners with it, dips do the same and
+  // crests lift it: N = g cos θ + v²κ sin θ + v²y''.
+  const load = Math.max(0.3 * G, G * Math.cos(frame.bank) + along * along * (frame.kappa * Math.sin(frame.bank) + frame.crest));
+  const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
+  const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? 0.05 : 0);
+  const grip = CAR.mu * (load + CAR.downforce * speed * speed) * planted;
+  // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(frame.bank);
-  const leanX = lean * roadRx, leanZ = lean * roadRz;
+  const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
+  const pullX = lean * roadRx + hill * roadFx, pullZ = lean * roadRz + hill * roadFz;
 
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
   let [rx, rz] = rightOf(car.psi);
   const backing = car.vx * fx + car.vz * fz < -0.5;
-  const help = -Math.sign(car.steer) * (leanX * rx + leanZ * rz);
+  const help = -Math.sign(car.steer) * lean * (roadRx * rx + roadRz * rz);
   const yawMax = Math.min(speed / CAR.minRadius, (1.05 * (grip * Math.cos(frame.bank) + help)) / Math.max(speed, 1));
   const yawWant = car.steer * Math.max(0, yawMax) * (backing ? -1 : 1);
   car.yawRate += (yawWant - car.yawRate) * Math.min(1, 12 * dt);
@@ -75,7 +88,7 @@ export function stepCar(car, input, track, dt) {
 
   // Pedals. Holding brake at a standstill reverses.
   const was = ahead;
-  let push = leanX * fx + leanZ * fz; // the part of the slope that runs along the car
+  let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
   if (input.throttle > 0) push += ahead < -0.5 ? CAR.brake : Math.min(CAR.maxDrive, CAR.power / Math.max(ahead, 1)) * input.throttle;
   if (input.brake > 0) {
     if (ahead > 0.5) push -= (CAR.brake + CAR.brakeAero * ahead * ahead) * input.brake;
@@ -90,8 +103,8 @@ export function stepCar(car, input, track, dt) {
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.
-  const leanSide = leanX * rx + leanZ * rz;
-  side += (leanSide + clamp(-side / dt - leanSide, -grip, grip)) * dt;
+  const pullSide = pullX * rx + pullZ * rz;
+  side += (pullSide + clamp(-side / dt - pullSide, -grip, grip)) * dt;
   car.slide = Math.abs(side);
 
   car.vx = fx * ahead + rx * side;
@@ -102,17 +115,44 @@ export function stepCar(car, input, track, dt) {
   hitWalls(car, track, dt);
 
   const at = track.locate(car.x, car.z, car.i);
-  Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off), kerb: track.onKerb(at.s, at.off) });
+  Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off) });
+  ride(car, track, at, along, frame.crest, dt);
+}
+
+// Kerbs under the four tyres, and the body following them on its springs.
+function ride(car, track, at, along, crest, dt) {
+  const body = car.ride, ground = body.wheels;
+  const [fx, fz] = forwardOf(car.psi);
+  const [rx, rz] = rightOf(car.psi);
+  const nearEdge = Math.abs(at.off) > at.frame.w - track.margin - 2.5;
+  WHEELS.forEach(([left, ahead], i) => {
+    if (!nearEdge) {
+      ground[i] = 0;
+      return;
+    }
+    const p = track.locate(car.x + fx * ahead - rx * left, car.z + fz * ahead - rz * left, at.i);
+    ground[i] = track.kerbHeight(p.s, p.off, p.frame);
+  });
+  const [fl, fr, rl, rr] = ground;
+  const spring = (key, speed, target) => {
+    body[speed] += (CAR.spring ** 2 * (target - body[key]) - 2 * CAR.damping * CAR.spring * body[speed]) * dt;
+    body[key] += body[speed] * dt;
+  };
+  spring('heave', 'vHeave', (fl + fr + rl + rr) / 4 - clamp(along * along * crest * 0.0009, -0.02, 0.02));
+  spring('pitch', 'vPitch', (fl + fr - rl - rr) / 2 / 3.4);
+  spring('roll', 'vRoll', (fl + rl - fr - rr) / 2 / 1.6);
+  car.kerb = ground.some((h) => h > 0.012);
+  // a kerb under one side tugs the car toward it
+  car.yawRate += ((fl + rl - fr - rr) / 2) * Math.min(Math.abs(along), 40) * 0.25 * dt;
 }
 
 // Two feelers, nose and tail, so an angled hit swings the car straight.
 function hitWalls(car, track, dt) {
   car.hit = 0;
-  const limit = track.edge - CAR.radius;
   for (const reach of [CAR.probe, -CAR.probe]) {
     const [fx, fz] = forwardOf(car.psi);
     const p = track.locate(car.x + fx * reach, car.z + fz * reach, car.i);
-    const over = Math.abs(p.off) - limit;
+    const over = Math.abs(p.off) - (p.frame.w - CAR.radius);
     if (over <= 0) continue;
     const [rx, rz] = rightOf(p.frame.psi);
     const wx = rx * Math.sign(p.off), wz = rz * Math.sign(p.off); // into the barrier

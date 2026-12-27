@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>DORD Drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A small driving game from DORD: laps of a banked oval, in the browser.">
+<meta name="description" content="A small driving game from DORD: street circuit laps of Auckland, or a banked oval, in the browser.">
 <meta name="theme-color" content="#0c3392">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
@@ -27,6 +27,7 @@
 <div id="hud">
   <section class="panel timing" aria-label="Lap times">
     <p class="label">Lap <span id="lap">1</span></p>
+    <p class="label place" id="place" hidden></p>
     <p class="now" id="time">0:00.000</p>
     <p class="label">Last <b id="last">–</b></p>
     <p class="label">Best <b id="best">–</b></p>
@@ -36,6 +37,7 @@
     <button type="button" id="camera">Camera</button>
     <button type="button" id="reset">Reset</button>
     <button type="button" id="theme">Light</button>
+    <button type="button" id="menu">Track</button>
   </nav>
 
   <section class="panel speed" aria-label="Speed">
@@ -45,6 +47,7 @@
   </section>
 
   <p class="hint label"><span data-keys>W A S D</span> or arrows · R reset · C camera · T theme</p>
+  <p class="credit" id="credit" hidden></p>
   <p class="toast panel" id="toast" role="status" hidden></p>
   <p class="wrong panel" id="wrong" hidden>Wrong way</p>
 
@@ -62,10 +65,14 @@
 
 <div id="start" class="panel">
   <h1><span data-logo></span><span class="sub">Drive</span></h1>
-  <p>Oval 01 · 1.6 km · 24° banking</p>
+  <div class="tracks" role="group" aria-label="Track">
+    <button type="button" data-track="auckland" aria-pressed="true">Auckland</button>
+    <button type="button" data-track="oval" aria-pressed="false">Oval</button>
+  </div>
+  <p id="about"></p>
   <p class="label keys-only"><span data-keys>W A S D</span> or arrows to drive · Space brakes</p>
   <p class="label touch-only">Arrows on the left steer, on the right go and stop</p>
-  <button type="button" id="go">Drive</button>
+  <button type="button" id="go" disabled>Loading</button>
 </div>
 
 <p id="fail" class="panel" hidden>This browser can’t start 3D graphics (WebGL), which the game needs.</p>

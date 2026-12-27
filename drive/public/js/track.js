@@ -1,4 +1,4 @@
-// The track: a closed centreline sampled about every metre, with banking and a width.
+// The track: a closed centreline sampled every metre or two, with banking, height and a width.
 // Plain maths with no three.js, so the physics can be tested in Node (drive/test.mjs).
 //
 // Axes: x/z is the ground, y is up. A heading `psi` of 0 faces +z and grows turning left.
@@ -15,32 +15,53 @@ const ramp = (x, from, to) => {
   return t * t * (3 - 2 * t);
 };
 
+// A kerb straddles the white line: up a ramp with saw teeth on it, so it shakes the car.
+export const KERB = { inner: 0.35, width: 1.5, height: 0.07, tooth: 0.025, pitch: 1.4, crown: 0.7 };
+
+/** Height of a kerb above the road, `u` of the way across it (0 road side, 1 barrier side). */
+export function kerbProfile(u, s) {
+  if (u <= 0 || u >= 1) return 0;
+  const across = u < KERB.crown ? u / KERB.crown : 1 - ((u - KERB.crown) / (1 - KERB.crown)) * 0.35;
+  const t = mod(s, KERB.pitch) / KERB.pitch;
+  const tooth = t < 0.7 ? t / 0.7 : (1 - t) / 0.3;
+  return across * (KERB.height + KERB.tooth * tooth);
+}
+
 /**
  * Any closed loop is a track once it is a list of evenly spaced points:
- * {x, z, psi, kappa, bank}. `bank` is in radians, positive when the right side is raised.
- * A street circuit drawn on a map only has to produce this list.
+ * {x, z, psi, kappa, bank, y, w}. `bank` is in radians, positive when the right side is raised,
+ * `y` is the road's height and `w` the distance from the centreline to the barriers.
+ * `margin` is the strip between the white line and the barrier.
  */
-export function makeTrack({ points, length, width, margin, kerbs = [] }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [] }) {
   const count = points.length;
   const ds = length / count;
-  const half = width / 2;
-  const edge = half + margin; // centreline to barrier
+  const around = (i) => points[mod(i, count)];
+  // the slope, and how fast it changes (negative over a crest), over a few metres
+  const span = Math.max(1, Math.round(5 / ds));
+  points.forEach((p, i) => { p.grade = (around(i + span).y - around(i - span).y) / (2 * span * ds); });
+  points.forEach((p, i) => { p.crest = (around(i + span).grade - around(i - span).grade) / (2 * span * ds); });
 
   function frame(s) {
     const u = mod(s, length) / ds;
     const i = Math.floor(u) % count;
     const a = points[i], b = points[(i + 1) % count], t = u - Math.floor(u);
+    const mix = (key) => a[key] + (b[key] - a[key]) * t;
     return {
-      x: a.x + (b.x - a.x) * t,
-      z: a.z + (b.z - a.z) * t,
+      x: mix('x'),
+      z: mix('z'),
+      y: mix('y'),
+      w: mix('w'),
       psi: a.psi + wrapAngle(b.psi - a.psi) * t,
-      kappa: a.kappa + (b.kappa - a.kappa) * t,
-      bank: a.bank + (b.bank - a.bank) * t,
+      kappa: mix('kappa'),
+      bank: mix('bank'),
+      grade: mix('grade'),
+      crest: mix('crest'),
     };
   }
 
-  // The road is a flat plane tilted across the track, its lower edge on the ground.
-  const height = (f, off) => off * Math.tan(f.bank) + edge * Math.tan(Math.abs(f.bank));
+  // The road is a flat plane tilted across the track, its lower edge at the road's height.
+  const height = (f, off) => f.y + off * Math.tan(f.bank) + f.w * Math.tan(Math.abs(f.bank));
 
   function point(s, off = 0) {
     const f = frame(s);
@@ -50,8 +71,9 @@ export function makeTrack({ points, length, width, margin, kerbs = [] }) {
 
   // Where (x, z) is on the track. `hint` is the last sample index, to search only nearby.
   function locate(x, z, hint) {
-    const from = hint === undefined ? 0 : hint - 40;
-    const to = hint === undefined ? count - 1 : hint + 40;
+    const reach = Math.ceil(60 / ds);
+    const from = hint === undefined ? 0 : hint - reach;
+    const to = hint === undefined ? count - 1 : hint + reach;
     let best = 0, bestD = Infinity;
     for (let k = from; k <= to; k++) {
       const i = mod(k, count);
@@ -66,13 +88,31 @@ export function makeTrack({ points, length, width, margin, kerbs = [] }) {
     return { i: best, s, off: (x - f.x) * rx + (z - f.z) * rz, frame: f };
   }
 
-  const onKerb = (s, off) =>
-    Math.abs(off) > half - 0.2 &&
-    kerbs.some((k) => Math.sign(off) === k.side && mod(s - k.from, length) < k.to - k.from);
+  const within = (k, s) => mod(s - k.from, length) < k.to - k.from;
+
+  /** How far a kerb lifts a wheel at (s, off) above the road, in metres. */
+  function kerbHeight(s, off, f = frame(s)) {
+    const u = (Math.abs(off) - (f.w - margin - KERB.inner)) / KERB.width;
+    if (u <= 0 || u >= 1) return 0;
+    for (const k of kerbs) {
+      if (Math.sign(off) !== k.side || !within(k, s)) continue;
+      const into = mod(s - k.from, length);
+      const ends = clamp(Math.min(into, k.to - k.from - into) / 2, 0, 1); // eases in and out
+      return ends * kerbProfile(u, s);
+    }
+    return 0;
+  }
 
   const indexAt = (s) => Math.floor(mod(s, length) / ds) % count;
 
-  return { length, half, edge, kerbs, frame, height, point, locate, onKerb, indexAt };
+  /** The street the car is on, for tracks that have names. */
+  function place(s) {
+    let name = places.length ? places[places.length - 1].name : '';
+    for (const p of places) if (p.s <= mod(s, length)) name = p.name;
+    return name;
+  }
+
+  return { length, ds, margin, kerbs, places, frame, height, point, locate, kerbHeight, indexAt, place };
 }
 
 /**
@@ -102,7 +142,7 @@ export function makeOval({
   let x = 0, z = 0, psi = 0;
   for (let i = 0; i < count; i++) {
     const s = i * ds;
-    points.push({ x, z, psi: wrapAngle(psi), kappa: kappaAt(s), bank: bankAt(s) });
+    points.push({ x, z, y: 0, w: width / 2 + margin, psi: wrapAngle(psi), kappa: kappaAt(s), bank: bankAt(s) });
     const turned = kappaAt(s + ds / 2) * ds;
     x += Math.sin(psi + turned / 2) * ds;
     z += Math.cos(psi + turned / 2) * ds;
@@ -119,5 +159,80 @@ export function makeOval({
     { side: 1, from: o + exit - ease * 0.8, to: o + exit + 50 }, // way out
   ]);
 
-  return makeTrack({ points, length, width, margin, kerbs });
+  return makeTrack({ points, length, margin, kerbs });
+}
+
+/**
+ * A street circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth]
+ * about 2 m apart, and street names by point index. Kerbs go where the corners are.
+ */
+export function makeStreetTrack({ track: { points: raw }, places = [] }, { margin = 1.2 } = {}) {
+  // even spacing: walk the line and take a sample every step
+  const n = raw.length;
+  const along = [0];
+  for (let i = 0; i < n; i++) {
+    const a = raw[i], b = raw[(i + 1) % n];
+    along.push(along[i] + Math.hypot(b[0] - a[0], b[2] - a[2]));
+  }
+  const length = along[n];
+  const count = Math.round(length / 2);
+  const ds = length / count;
+  const points = [];
+  for (let k = 0, i = 0; k < count; k++) {
+    const s = k * ds;
+    while (along[i + 1] < s) i++;
+    const a = raw[i], b = raw[(i + 1) % n], t = (s - along[i]) / (along[i + 1] - along[i] || 1);
+    const mix = (j) => a[j] + (b[j] - a[j]) * t;
+    points.push({ x: mix(0), y: mix(1), z: mix(2), w: mix(3), bank: 0 });
+  }
+
+  // heading and curvature over a few samples, because the data is rounded to 10 cm
+  const at = (i) => points[mod(i, count)];
+  points.forEach((p, i) => { p.psi = Math.atan2(at(i + 2).x - at(i - 2).x, at(i + 2).z - at(i - 2).z); });
+  points.forEach((p, i) => { p.kappa = wrapAngle(at(i + 2).psi - at(i - 2).psi) / (4 * ds); });
+
+  const track = makeTrack({
+    points,
+    length,
+    margin,
+    kerbs: cornerKerbs(points, ds, length),
+    places: places.map(([name, i]) => ({ name, s: along[i] })),
+  });
+  track.corners = cornersOf(points, ds);
+  return track;
+}
+
+/** Runs of real turning: where they start and end, which way, and how tight. */
+export function cornersOf(points, ds, tight = 1 / 60) {
+  const count = points.length;
+  const turning = points.map((p) => (Math.abs(p.kappa) > tight ? Math.sign(p.kappa) : 0));
+  const first = turning.indexOf(0);
+  const corners = [];
+  for (let k = 0; k < count;) {
+    const i = (first + k) % count, way = turning[i];
+    let run = 1;
+    while (k + run < count && turning[(first + k + run) % count] === way) run++;
+    if (way && run * ds >= 6) {
+      let sharpest = 0, angle = 0;
+      for (let j = 0; j < run; j++) {
+        const kappa = Math.abs(points[(i + j) % count].kappa);
+        sharpest = Math.max(sharpest, kappa);
+        angle += kappa * ds;
+      }
+      corners.push({ from: i * ds, to: (i + run) * ds, way, radius: 1 / sharpest, angle });
+    }
+    k += run;
+  }
+  return corners;
+}
+
+// A kerb on the inside of every corner and one on the way out.
+function cornerKerbs(points, ds, length) {
+  return cornersOf(points, ds, 1 / 70).flatMap(({ from, to, way }) => {
+    const run = to - from;
+    return [
+      { side: -way, from: from + run * 0.15, to: to - run * 0.1 },
+      { side: way, from: to - Math.min(8, run * 0.3), to: to + 22 },
+    ].map((k) => ({ ...k, from: mod(k.from, length), to: mod(k.from, length) + (k.to - k.from) }));
+  });
 }

@@ -72,6 +72,13 @@ h1 svg { display: block; width: 100%; }
 #go { padding: 12px 40px; font-family: var(--font-title); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 #fail, noscript .panel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); padding: 20px; text-align: center; }
 
+.place { color: var(--accent-bright); }
+.credit { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 1px 8px; font-size: 0.65rem; color: var(--muted); background: var(--panel); border-radius: 4px; white-space: nowrap; }
+.tracks { display: flex; gap: 8px; }
+.tracks button { padding: 8px 16px; min-height: 36px; }
+.tracks button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+#go:disabled { opacity: 0.6; cursor: progress; }
+
 /* touch screens */
 .pads, .touch-only { display: none; }
 body.touch .touch-only { display: block; }
@@ -82,12 +89,22 @@ body.touch .pads { display: flex; justify-content: space-between; position: abso
 .pads button:active { background: var(--accent); color: var(--on-accent); }
 body.touch .speed { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); width: 150px; padding: 10px 12px; }
 body.touch .big { font-size: 1.8rem; }
-body.touch #reset, body.touch #camera, body.touch #theme { padding: 6px 10px; }
+body.touch #reset, body.touch #camera, body.touch #theme, body.touch #menu { padding: 6px 10px; }
+body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.6rem; }
 
 @media (max-width: 560px) {
   .timing { min-width: 0; padding: 10px 12px; }
   .now { font-size: 1.15rem; }
-  .buttons { flex-direction: column; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; }
   .pads button { width: 62px; height: 62px; }
   .pads div { gap: 8px; }
+}
+
+/* a phone on its side: a shorter start card, clear of the buttons */
+@media (max-height: 460px) {
+  #start { padding: 14px 20px; gap: 8px; }
+  h1 { gap: 4px; }
+  h1 [data-logo] { width: 150px; min-height: 29px; }
+  .sub { font-size: 0.8rem; }
+  #go { padding: 9px 36px; }
 }
