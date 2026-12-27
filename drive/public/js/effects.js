@@ -13,13 +13,18 @@ void main() {
   float edge = smoothstep(.24, .85, r);
   vec2 streak = from * edge * rush * .11;
   vec2 fringe = from * edge * rush * .006; // red and blue part a touch at speed
-  float jitter = noise(vUv * 913. + time);
-  vec3 c = vec3(0.);
-  for (int i = 0; i < 10; i++) {
-    vec2 uv = vUv - streak * ((float(i) + jitter) / 10.);
-    c += vec3(texture2D(picture, uv + fringe).r, texture2D(picture, uv).g, texture2D(picture, uv - fringe).b);
+  vec3 c;
+  if (rush * edge < .002) { // nothing to streak (standing still, or the middle): one read, not thirty
+    c = texture2D(picture, vUv).rgb;
+  } else {
+    float jitter = noise(vUv * 913. + time);
+    c = vec3(0.);
+    for (int i = 0; i < 10; i++) {
+      vec2 uv = vUv - streak * ((float(i) + jitter) / 10.);
+      c += vec3(texture2D(picture, uv + fringe).r, texture2D(picture, uv).g, texture2D(picture, uv - fringe).b);
+    }
+    c /= 10.;
   }
-  c /= 10.;
   c *= 1. - .3 * smoothstep(.42, 1.05, r);
   c += (noise(gl_FragCoord.xy * .7 + time * 61.) - .5) * .07;
   gl_FragColor = vec4(c, 1.);

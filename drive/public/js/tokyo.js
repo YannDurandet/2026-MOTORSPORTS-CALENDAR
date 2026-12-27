@@ -91,9 +91,9 @@ function glows(kit) {
   };
   const material = (strength) => {
     const made = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexColors: true,
-      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
-      uniforms: { strength: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 1000 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, vertexColors: true,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, fog: true,
+      uniforms: { strength: { value: 0 }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 } },
       vertexShader: `
         varying vec2 vUv; varying vec3 vColour; varying float vDepth;
         void main() {
@@ -109,11 +109,7 @@ function glows(kit) {
           gl_FragColor = vec4(vColour, a * a * strength * (1. - smoothstep(fogNear, fogFar, vDepth)));
         }`,
     });
-    painters.push((p) => {
-      made.uniforms.strength.value = strength * p.night;
-      made.uniforms.fogNear.value = scene.fog.near;
-      made.uniforms.fogFar.value = scene.fog.far;
-    });
+    painters.push((p) => (made.uniforms.strength.value = strength * p.night));
     return made;
   };
   const build = () => {
@@ -176,6 +172,7 @@ function buildings({ add, painters, scene }, blocks, wako) {
   const keys = ['tkWall', 'tkWallAlt', 'tkGlass', 'tkWarm', 'tkCool', 'tkShop', 'tkRoof', 'tkCream'];
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
+    fog: true,
     uniforms: { ...Object.fromEntries(names.map((n) => [n, colour()])), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 }, night: { value: 1 } },
     vertexShader: `
       attribute vec4 info;
@@ -265,9 +262,6 @@ function buildings({ add, painters, scene }, blocks, wako) {
   });
   painters.push((p) => {
     names.forEach((n, i) => material.uniforms[n].value.set(p[keys[i]]));
-    material.uniforms.fogColor.value.set(p.fog);
-    material.uniforms.fogNear.value = scene.fog.near;
-    material.uniforms.fogFar.value = scene.fog.far;
     material.uniforms.night.value = p.night;
   });
   for (const { pos, normal, info } of squares.values()) {
@@ -487,7 +481,7 @@ function crossings(kit, list) {
       }
     }
   }
-  const material = paint(kit, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'wallA');
+  const material = paint(kit, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'wallA');
   add(flatGeometry(pos), material);
 }
 

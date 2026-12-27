@@ -171,6 +171,8 @@ h1 svg { display: block; width: 100%; }
 .lights i.on { background: var(--brake); box-shadow: 0 0 18px var(--brake); }
 #results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px 24px; display: grid; gap: 14px; }
 #results h2 + ol { margin-bottom: 2px; }
+/* on a short screen the buttons stay in view while the tables scroll */
+#results .row { position: sticky; bottom: -20px; margin: -6px -24px -20px; padding: 10px 24px 20px; background: var(--bg); border-radius: 0 0 var(--radius) var(--radius); }
 #results h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); text-align: center; text-transform: uppercase; }
 
 /* the circuit from the air */
@@ -195,6 +197,7 @@ body.touch .map { --map-scale: 0.66; padding: 4px; }
 body.touch .big { font-size: 1.8rem; }
 body.touch .buttons button { padding: 6px 10px; }
 body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem; }
+body.touch .left, body.touch .buttons { top: max(var(--gap), calc(var(--credit, 0px) + 4px)); }
 /* with a gamepad in hand: its buttons instead of the keys and the touch pads */
 body.pad .pad-only, body.pad .hint.pad-only { display: block; }
 body.pad .keys-only, body.pad .hint:not(.pad-only), body.pad #start .touch-only { display: none; }
@@ -231,6 +234,9 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .splits, body.touch .splits { bottom: auto; top: calc(var(--gap) + 176px); width: min(340px, calc(100% - 32px)); }
   .toast { top: 36%; }
   .wrong { top: 44%; }
+  /* small start lights, clear of the lap times and buttons */
+  .lights { top: 40%; gap: 8px; padding: 8px 10px; }
+  .lights i { width: 24px; height: 24px; }
   .tower { font-size: 0.7rem; }
   .tower li:not(.near) { display: none; }
   /* on a phone the buttons take the top: the strip goes above the pads, beside the speed */

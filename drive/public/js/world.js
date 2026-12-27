@@ -259,7 +259,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   wire.ctx.moveTo(64, 0);
   wire.ctx.lineTo(0, 64);
   wire.ctx.stroke();
-  const fence = new THREE.MeshBasicMaterial({ map: wire.texture, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+  const fence = new THREE.MeshBasicMaterial({ map: wire.texture, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   painters.push((p) => fence.color.set(p.fence));
   meshes(mesh, fence);
 
@@ -304,7 +304,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
         sign.ctx.fillText(String(metres), 64, 43);
         sign.texture.needsUpdate = true;
       });
-      return { metres, material: new THREE.MeshBasicMaterial({ map: sign.texture, side: THREE.DoubleSide }) };
+      return { metres, material: new THREE.MeshBasicMaterial({ map: sign.texture }) };
     });
     const plane = new THREE.PlaneGeometry(1.5, 0.94);
     for (const corner of corners) {
@@ -313,7 +313,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
         if (track.corners.some((c) => c !== corner && c.radius < 60 && (s - c.from + length) % length < c.to - c.from + 10)) continue;
         const f = track.frame(s);
         const sign = add(plane, material);
-        sign.position.set(...at(s, corner.way * (faceAt(s, corner.way) - 0.8), 1.7));
+        sign.position.set(...at(s, corner.way * (faceAt(s, corner.way) + 0.8), 1.7));
         sign.rotation.y = f.psi + Math.PI;
       }
     }
@@ -431,7 +431,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       beam.rotation.y = f.psi;
     }
     meshes(under, lambert('wallB'));
-    meshes(joints, new THREE.MeshBasicMaterial({ color: 0x05070f, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false }));
+    meshes(joints, new THREE.MeshBasicMaterial({ color: 0x05070f, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.7, depthWrite: false }));
     stand(new THREE.BoxGeometry(1.1, 1, 1.1).translate(0, 0.5, 0), lambert('wallA'), columns);
     const width = 2 * (track.frame(deck.from + span / 2).w + 0.3);
     stand(new THREE.BoxGeometry(width, 0.7, 1.4), lambert('wallA'), beams);
@@ -460,7 +460,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     meshes(roof, flat('ceiling'));
     meshes(lamps, flat('lamp'));
     for (const [part, opacity] of [[dusk, 0.24], [dark, 0.46]]) {
-      meshes(part, new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false }));
+      meshes(part, new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity, depthWrite: false }));
     }
 
     // the portals: a frame round the hole, and the tunnel's name over the way in
@@ -503,7 +503,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const drawn = new THREE.Group();
   group.add(drawn);
   const lineMaterials = ['go', 'stop'].map((key) => {
-    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     painters.push((p) => material.color.set(p.line[key]));
     return material;
   });
@@ -606,6 +606,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     dispose() {
       scene.remove(group);
       group.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose(); // frees its instances' buffers
         o.geometry?.dispose();
         o.material?.map?.dispose();
         o.material?.dispose();

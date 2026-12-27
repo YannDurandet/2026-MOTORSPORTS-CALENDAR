@@ -21,7 +21,7 @@ export function createOverview(scene, track, { calm = false } = {}) {
   scene.add(group);
   const made = []; // to free again
   const keep = (thing) => (made.push(thing), thing);
-  const overlay = (colour, extra) => keep(new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, fog: false, ...extra }));
+  const overlay = (colour, extra) => keep(new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthTest: false, depthWrite: false, fog: false, ...extra }));
   const add = (object, order) => {
     object.renderOrder = order;
     group.add(object);

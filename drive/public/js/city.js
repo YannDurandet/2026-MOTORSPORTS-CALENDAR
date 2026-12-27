@@ -439,6 +439,7 @@ function hills({ add, painters, scene }, data) {
   g.setIndex(index);
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
+    fog: true, // three keeps the fog's three uniforms as the scene's are, also while the intro pushes them out
     uniforms: { land: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 } },
     vertexShader: `
       attribute float light;
@@ -455,12 +456,7 @@ function hills({ add, painters, scene }, data) {
       varying float vLight, vDepth;
       void main() { gl_FragColor = vec4(mix(land * vLight, fogColor, .78 * smoothstep(fogNear, fogFar * 1.4, vDepth)), 1.); }`,
   });
-  painters.push((p) => {
-    material.uniforms.land.value.set(p.hill);
-    material.uniforms.fogColor.value.set(p.fog);
-    material.uniforms.fogNear.value = scene.fog.near;
-    material.uniforms.fogFar.value = scene.fog.far;
-  });
+  painters.push((p) => material.uniforms.land.value.set(p.hill));
   add(g, material);
 }
 
@@ -494,6 +490,22 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [], green = [] }, track)
   };
 
   const tiles = [], lawns = [];
+  // a tile's corners and triangles as a mesh, and its park's on the same corners
+  const emit = ({ pos, uv, colour, index, onGrass }) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+    g.setIndex(index);
+    tiles.push(g);
+    if (!onGrass.length) return;
+    const over = new THREE.BufferGeometry();
+    for (const key of ['position', 'color']) over.setAttribute(key, g.getAttribute(key));
+    over.setIndex(onGrass);
+    lawns.push(over);
+  };
+  // the far tiles have few triangles: several go in each mesh, or half the draw calls are ground
+  const GROUP = 5, far = new Map();
   let coast = z0;
   for (let tr = 0; tr * TILE < rows - 1; tr++) {
     for (let tc = 0; tc * TILE < cols - 1; tc++) {
@@ -534,20 +546,21 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [], green = [] }, track)
         const a = j * (n + 1) + i, b = j2 * (n + 1) + i2;
         index.push(a, b, foot[k], b, foot[(k + 1) % rim.length], foot[k]);
       });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
-      g.setIndex(index);
-      tiles.push(g);
-      if (onGrass.length) {
-        const over = new THREE.BufferGeometry();
-        for (const key of ['position', 'color']) over.setAttribute(key, g.getAttribute(key));
-        over.setIndex(onGrass);
-        lawns.push(over);
+      if (by === 1) {
+        emit({ pos, uv, colour, index, onGrass });
+        continue;
       }
+      const key = `${Math.floor(tc / GROUP)},${Math.floor(tr / GROUP)}`;
+      if (!far.has(key)) far.set(key, { pos: [], uv: [], colour: [], index: [], onGrass: [] });
+      const block = far.get(key), base = block.pos.length / 3;
+      block.pos.push(...pos);
+      block.uv.push(...uv);
+      block.colour.push(...colour);
+      block.index.push(...index.map((i) => i + base));
+      block.onGrass.push(...onGrass.map((i) => i + base));
     }
   }
+  for (const block of far.values()) emit(block);
   if (holes.length) tiles.push(patches());
 
   // the open cells again in 1 m squares, all but what the road and its walls take up
@@ -725,6 +738,7 @@ function facade({ scene, painters }) {
   const colour = () => ({ value: new THREE.Color() });
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
+    fog: true,
     uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
     vertexShader: `
       attribute float seed, style;
@@ -914,9 +928,6 @@ function facade({ scene, painters }) {
   painters.push((p) => {
     for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'trim', 'wallA', 'ochre', 'rose', 'pale', 'azul', 'tile']) material.uniforms[key].value.set(p[key]);
     material.uniforms.paints.value.forEach((paint, i) => paint.set(p.paints[i]));
-    material.uniforms.fogColor.value.set(p.fog);
-    material.uniforms.fogNear.value = scene.fog.near;
-    material.uniforms.fogFar.value = scene.fog.far;
   });
   return material;
 }

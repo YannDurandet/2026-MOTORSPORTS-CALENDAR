@@ -85,7 +85,7 @@ export function createFx(scene, { calm = false } = {}) {
   const shade = new THREE.BufferAttribute(new Float32Array(SKIDS * 24), 4).setUsage(THREE.DynamicDrawUsage);
   marks.setAttribute('position', at);
   marks.setAttribute('color', shade);
-  const rubber = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  const rubber = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   const skids = new THREE.Mesh(marks, rubber);
   skids.frustumCulled = false;
   skids.renderOrder = 1;
@@ -102,7 +102,7 @@ export function createFx(scene, { calm = false } = {}) {
   streak.setAttribute('fade', fade);
   streak.instanceCount = SPARKS;
   const flash = new THREE.Mesh(streak, new THREE.ShaderMaterial({
-    vertexShader: SPARK_VERTEX, fragmentShader: SPARK_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: SPARK_VERTEX, fragmentShader: SPARK_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
   }));
   flash.frustumCulled = false;
   flash.renderOrder = 3;

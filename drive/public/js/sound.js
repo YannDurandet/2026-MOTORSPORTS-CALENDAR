@@ -199,7 +199,8 @@ export function createSound({ on = true, gearAt }) {
 
   // a burst of noise or a tone that dies away, on top of everything
   function burst({ noise = false, type = 'sine', from, to = from, level, time, filter }) {
-    if (!nodes) return;
+    // muted, the clock is stopped: anything started now would all play at once later
+    if (!nodes || !enabled) return;
     const source = noise ? node('BufferSource', { buffer: nodes.noise }) : node('Oscillator', { type, frequency: from });
     if (!noise) source.frequency.exponentialRampToValueAtTime(to, ctx.currentTime + time);
     const gain = node('Gain', { gain: 0 });

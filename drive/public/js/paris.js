@@ -289,7 +289,7 @@ function fountain(kit, { x, y, z, r }) {
     made.into('portlandShade', f.place(new THREE.CylinderGeometry(rad * k, 0.4 * k, 0.8 * k, 16).translate(0, at * k, 0)));
   }
   made.build();
-  const spray = new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  const spray = new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   kit.add(f.place(new THREE.ConeGeometry(1.1 * k, 4.4 * k, 10, 1, true).translate(0, 9 * k, 0)), spray);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -314,7 +314,7 @@ function grandpalais(kit, { y, ring }) {
   const { centre, along, half, wide } = axisOf(ring);
   const yaw = Math.atan2(along.x, along.y);
   const f = frameAt(centre.x, y + 19, centre.y, yaw);
-  const glass = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  const glass = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.82, side: THREE.DoubleSide, forceSinglePass: true });
   paint(kit, glass, 'lit');
   const radius = Math.min(wide * 0.42, 21), length = half * 1.75;
   kit.add(f.place(new THREE.CylinderGeometry(radius, radius, length, 28, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.75, 1)), glass);

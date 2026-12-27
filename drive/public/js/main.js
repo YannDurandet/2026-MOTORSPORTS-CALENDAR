@@ -460,8 +460,9 @@ function begin(kind) {
     roundAt = inSeason ? season.results.length : 0;
     restart();
     log?.stop();
-    const rules = inSeason ? { laps: season.laps, skill: season.skill } : { laps, skill };
-    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), { ...rules, grid: Number(grid) || grid });
+    // a season round is run by the season's rules, gridded by pace: no picking pole
+    const rules = inSeason ? { laps: season.laps, skill: season.skill, grid: 'quali' } : { laps, skill, grid: Number(grid) || grid };
+    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), rules);
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
@@ -517,10 +518,11 @@ async function seasonRound() {
     keepSeason();
   }
   const where = nextTrack(season);
-  useCar(season.car);
   await load(where);
-  // unless something else was picked while the track was on its way
-  if (mode === 'menu' && id === where && asking === where) begin('season');
+  // unless something else was picked, or the season given up, while the track was on its way
+  if (mode !== 'menu' || !season || id !== where || asking !== where) return;
+  useCar(season.car); // only now: the car can be changed on the menu while a track downloads
+  begin('season');
 }
 
 // after a season race: its order scores (again, as the last cars come in), and the table shows
@@ -629,7 +631,7 @@ const input = createInput({
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
     if (mode !== 'menu') return;
-    if (what === 'throttle') begin('drive');
+    if (what === 'throttle' && !repeat) begin('drive'); // a key still held from the race is no start
     else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
     else if (what === 'brake' && code !== 'Space' && !repeat) nextCar(1);
   },
@@ -666,18 +668,34 @@ for (const [button, kind] of [['go', 'drive'], ['race', 'race']]) {
     $(button).blur();
   });
 }
-for (const [button, start] of [['season', seasonRound], ['again', again]]) {
-  $(button).addEventListener('click', () => {
-    $(button).blur();
-    start();
+$('season').addEventListener('click', () => {
+  $('season').blur();
+  seasonRound();
+});
+// The buttons on screen while you drive. A second finger (one already on a pad) gets no click
+// from the browser, so it acts as it lifts, if it is still on the button.
+function onPress(button, act) {
+  let finger = null, acted = -Infinity;
+  button.addEventListener('pointerdown', (e) => { finger = e.isPrimary ? null : e.pointerId; });
+  button.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    const box = button.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
+    acted = performance.now();
+    act();
+  });
+  button.addEventListener('click', () => {
+    button.blur(); // so Space goes back to braking
+    if (performance.now() - acted > 500) act(); // not twice, should a browser click too
   });
 }
+onPress($('again'), again);
 for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
-  $(button).addEventListener('click', () => {
-    if (track) actions[name]();
-    $(button).blur(); // so Space goes back to braking
-  });
+  onPress($(button), () => track && actions[name]());
 }
+// on a phone the map credit sits at the top, and the panels start under it, however long it is
+new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
 /* ---- frame ---- */

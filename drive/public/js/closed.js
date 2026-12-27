@@ -20,6 +20,7 @@ const DESIGNS = {
       [1.36, 0.995, 0.1, 0.73, 0.87], [1.75, 0.965, 0.1, 0.65, 0.8], [2.1, 0.89, 0.11, 0.53, 0.66], [2.3, 0.77, 0.16, 0.42, 0.52],
     ],
     house: { zw0: 0.74, zw1: 0.04, zr: -0.64, zt: -1.45, y0: 0.82, yt: 0.89, roof: 1.27, w0: 0.78, w1: 0.56 },
+    door: 0.64, // the number's height, clear of the stripe
     driver: 0.33,
   },
   stock: {
@@ -30,6 +31,7 @@ const DESIGNS = {
       [2.0, 1.0, 0.12, 0.82, 0.88], [2.32, 0.93, 0.13, 0.73, 0.78], [2.5, 0.83, 0.2, 0.58, 0.62],
     ],
     house: { zw0: 0.88, zw1: 0.12, zr: -0.82, zt: -1.62, y0: 0.93, yt: 0.99, roof: 1.43, w0: 0.85, w1: 0.64 },
+    door: 0.6,
     driver: 0.38,
   },
   prototype: {
@@ -40,6 +42,7 @@ const DESIGNS = {
       [2.0, 0.99, 0.08, 0.34, 0.7], [2.3, 0.93, 0.09, 0.26, 0.48], [2.48, 0.82, 0.11, 0.18, 0.27],
     ],
     house: { zw0: 1.05, zw1: 0.12, zr: -0.42, zt: -1.3, y0: 0.55, yt: 0.64, roof: 1.05, w0: 0.52, w1: 0.31 },
+    door: 0.5, // over the sill's name: the body is low
     driver: 0.17,
   },
 };
@@ -193,7 +196,7 @@ function gtParts(design, add, sticker, body) {
     add(skin([oval(side * 1.04, 0.97, 0.63, 0.085, 0.052, 3, 14), oval(side * 1.04, 0.97, 0.52, 0.08, 0.048, 3, 14)], ACCENT));
     add(cap(oval(side * 1.04, 0.97, 0.63, 0.085, 0.052, 3, 14), ACCENT));
     add(cap(oval(side * 1.04, 0.97, 0.52, 0.08, 0.048, 3, 14), GLASS));
-    add(skin([0.62, 0.3].map((z) => oval(side * 0.94, 0.62, z, 0.02, 0.09, 4, 10)), DARK)); // side vent
+    add(skin([0.9, 0.62].map((z) => oval(side * 0.94, 0.62, z, 0.02, 0.09, 4, 10)), DARK)); // side vent, behind the front wheel
     // exhaust
     add(skin([[-2.2, 0.06], [-2.3, 0.062]].map(([z, r]) => oval(side * 0.14, 0.34, z, r, r, 2, 12)), METAL));
     add(cap(oval(side * 0.14, 0.34, -2.28, 0.05, 0.05, 2, 12), DARK));
@@ -215,7 +218,7 @@ function stockParts(design, add, sticker, body) {
     add(plate([[-0.55, 1.405], [-0.2, 1.405], [-0.2, 1.425], [-0.55, 1.425]], (z, y, w) => [side * 0.36 + w, y + 0.06, z], 0.16, DARK));
   }
   add(flatFront(2.515, [[-0.3, 0.3], [0.3, 0.3], [0.3, 0.43], [-0.3, 0.43]], DARK));
-  decorate(design, sticker, body, { rearZ: -2.512, rearY: 0.52, badge: (side) => [side * 1.035, 0.68, -1.86, -2.3] });
+  decorate(design, sticker, body, { rearZ: -2.512, rearY: 0.52, badge: (side) => [side * 1.035, 0.68, -1.86, -2.3], sillInBody: true });
 }
 
 function prototypeParts(design, add, sticker, body) {
@@ -234,23 +237,23 @@ function prototypeParts(design, add, sticker, body) {
     add(bar([[side * 0.5, 0.7, 0.75], [side * 0.72, 0.82, 0.72]], 0.014, 0.01, DARK, 5)); // mirrors
     add(skin([oval(side * 0.75, 0.83, 0.76, 0.07, 0.035, 3, 12), oval(side * 0.75, 0.83, 0.68, 0.066, 0.032, 3, 12)], ACCENT));
     add(cap(oval(side * 0.75, 0.83, 0.68, 0.066, 0.032, 3, 12), GLASS));
-    add(skin([[-2.3, 0.05], [-2.4, 0.052]].map(([z, r]) => oval(side * 0.12, 0.4, z, r, r, 2, 12)), METAL));
+    add(skin([[-2.3, 0.05], [-2.4, 0.052]].map(([z, r]) => oval(side * 0.12, 0.23, z, r, r, 2, 12)), METAL)); // under the name
   }
-  decorate(design, sticker, body, { rearZ: -2.362, rearY: 0.3, badge: (side) => [side * 1.008, 0.83, -2.1, -2.42] });
+  decorate(design, sticker, body, { rearZ: -2.362, rearY: 0.39, badge: (side) => [side * 1.008, 0.83, -2.1, -2.42] });
 }
 
 // The number on the doors and the roof, the name along the sills and across the back, and the
 // sponsor's plate on the rear corners.
-function decorate(design, sticker, body, { rearZ, rearY, badge }) {
+function decorate(design, sticker, body, { rearZ, rearY, badge, sillInBody = false }) {
   const h = design.house;
   const { NUMBER, WORDMARK, BADGE } = sticker.kinds;
-  const doorY = Math.min(0.6, design.house.y0 - 0.3);
   for (const side of [1, -1]) {
     sticker.add(NUMBER, false, (s, t) => {
-      const z = side > 0 ? 0.32 - 0.48 * s : -0.16 + 0.48 * s, y = doorY - 0.1 + 0.27 * t;
+      const z = side > 0 ? 0.32 - 0.48 * s : -0.16 + 0.48 * s, y = design.door - 0.1 + 0.27 * t;
       return [side * (body.flank(z, y) + 0.012), y, z];
     }, 6, 4);
-    sticker.add(WORDMARK, false, (s, t) => {
+    // the sills' name in the body colour where the lower half is painted in the accent
+    sticker.add(WORDMARK, sillInBody, (s, t) => {
       const z = side > 0 ? 0.62 - 0.95 * s : -0.33 + 0.95 * s, y = 0.2 + 0.17 * t;
       return [side * (body.flank(z, y) + 0.012), y, z];
     }, 8, 3);
