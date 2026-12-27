@@ -368,6 +368,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
       return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 6.5;
     });
+    const arched = (x, z) => data.landmarks?.some((l) => l.noPiers && Math.hypot(x - l.x, z - l.z) < l.noPiers);
     for (let d = 0; d < span; d += 4) {
       const s = deck.from + d;
       if (clearance(s + 2) >= 2) band(under, [(t) => -faceAt(t, -1) - 0.45, -1.1], [(t) => faceAt(t, 1) + 0.45, -1.1], { from: s, to: deck.from + Math.min(span, d + 4) });
@@ -384,11 +385,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       const soffit = f.y - 1.1;
       const [x, , z] = at(s, 0);
       const wet = ground(x, z) < data.water; // in the river: fewer piers, each as wide as the deck
-      if (wet && i % 2 === 0) piers.push([x, ground(x, z), z, f.psi, soffit - ground(x, z)]);
+      if (wet && i % 2 === 0 && !arched(x, z)) piers.push([x, ground(x, z), z, f.psi, soffit - ground(x, z)]);
       for (const across of wet ? [] : [-1, 1]) {
         const [cx, , cz] = at(s, across * (f.w - 1.6));
         if (nearStreet(cx, cz)) continue;
-        if (data.landmarks?.some((l) => l.noPiers && Math.hypot(cx - l.x, cz - l.z) < l.noPiers)) continue; // an arch carries it
+        if (arched(cx, cz)) continue; // an arch carries it
         const foot = ground(cx, cz) - 0.5;
         columns.push([cx, foot, cz, f.psi, soffit - foot]);
       }

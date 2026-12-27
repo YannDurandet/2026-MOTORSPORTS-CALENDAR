@@ -1,7 +1,7 @@
 # DORD Drive
 
-A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain
-or through Rouen, or of a banked oval, against your own ghost or in a race. It goes to
+A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
+through Rouen or through Paris, or of a banked oval, against your own ghost or in a race. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -11,8 +11,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2` or `oval` picks a track; the first
-Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris` or `oval` picks a track;
+the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -41,6 +41,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's made-up blocks. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
+| `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
@@ -48,7 +49,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -150,6 +151,24 @@ python drive/tools/build-rouen2.py
 Chosen by hand: each roundabout is tidied into a right turn in, a circle and a right turn out;
 the widths ignore parking, bus lanes and central reserves, and the narrowest parts are Jeanne
 d'Arc and Lecanuet (about 15 m), where the facades set them.
+
+## Paris
+`?track=paris`, the third city, 7.2 km. From the Champs-Élysées round the Arc de Triomphe, down
+Avenue Kléber, round the Trocadéro, down through its gardens, over the Pont d'Iéna to the foot of
+the Eiffel Tower, along the quays, over the Pont Alexandre III, along Cours la Reine, round the
+Obelisk and back up through the Rond-Point. To rebuild it after changing `tracks/paris.geojson`
+(straights, corner radii, roundabouts, widths, road heights, start and run-offs), with the same
+setup as Rouen:
+
+```
+python drive/tools/build-paris.py
+```
+
+Chosen by hand: the road heights, read off the radar tiles and smoothed; widths that use the
+whole street and ignore central reserves; the Rond-Point as a chicane, its fountains set out to
+the edge of it; the grandstands on the start straight, which are made up. The landmarks in
+`js/paris.js` are simple shapes, not survey drawings, and the mansard roofs go on any building of
+a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## Next
 Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done, and so are the live gap,
