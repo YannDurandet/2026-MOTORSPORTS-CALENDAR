@@ -3,7 +3,7 @@ export const PALETTES = {
   dark: {
     sky: '#050a1e', fog: '#0c3392', hemiSky: '#c6d3ff', hemiGround: '#38478f',
     ground: '#0a1b5c', grid: '#1a3796', bank: '#10266f',
-    asphalt: '#182a66', apron: '#111f52', line: '#e8eeff',
+    asphalt: '#182a66', apron: '#111f52', line: '#e8eeff', yellow: '#ffd23f', flat: '#33488f',
     kerbA: '#f5f5f5', kerbB: '#1556f2',
     wallA: '#cdd8f8', wallB: '#aebdec', stripe: '#1556f2', fence: '#8ba8ff', post: '#9bb2f0',
     boardA: { bg: '#1556f2', ink: '#f5f5f5' }, boardB: { bg: '#f5f5f5', ink: '#1556f2' },
@@ -21,7 +21,7 @@ export const PALETTES = {
   light: {
     sky: '#9dbbff', fog: '#edf2fc', hemiSky: '#ffffff', hemiGround: '#aab8da',
     ground: '#e4eaf6', grid: '#c6d4ee', bank: '#d3ddef',
-    asphalt: '#2e3a5c', apron: '#47547d', line: '#ffffff',
+    asphalt: '#2e3a5c', apron: '#47547d', line: '#ffffff', yellow: '#ffd23f', flat: '#8491b8',
     kerbA: '#ffffff', kerbB: '#1556f2',
     wallA: '#ffffff', wallB: '#dfe6f6', stripe: '#1556f2', fence: '#5b6b94', post: '#7d8db5',
     boardA: { bg: '#1556f2', ink: '#ffffff' }, boardB: { bg: '#ffffff', ink: '#1556f2' },

@@ -2,7 +2,7 @@
 // tunnels, the racing line, gantry and sky. It is all generated from the track, so a new track gets the
 // lot for free. city.js puts the ground and the buildings round it.
 import * as THREE from 'three';
-import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE } from './track.js';
+import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE, APRON_BEND } from './track.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { DRNDT_BOX, DRNDT_PATHS } from './drndt.js';
 import { ovalScenery, streetScenery, groundHeight } from './city.js';
@@ -24,7 +24,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   // behind the point where the car stops for the tyre wall.
   const faceAt = (s, side) => {
     const run = track.run(s, side);
-    return edgeAt(s) + run + 0.8 * clamp(run / 8, 0, 1);
+    const gravel = run - (track.apron?.side === side ? track.apron.width : 0); // an apron has no tyre wall
+    return edgeAt(s) + run + 0.8 * clamp(gravel / 8, 0, 1);
   };
 
   const add = (geometry, material) => {
@@ -98,18 +99,26 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
     tarmac.ctx.fillStyle = 'rgba(0, 0, 0, .16)';
     tarmac.ctx.fillRect(0, 0, tarmac.w, 3); // a seam every 16 m, so speed shows
   }
-  const road = ribbon(), apron = ribbon(), lines = ribbon();
+  const road = ribbon(), apron = ribbon(), lines = ribbon(), yellow = ribbon(), level = ribbon();
   const inset = (side, by) => (s) => side * (halfAt(s) - by);
   const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
   band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
   for (const side of [-1, 1]) {
     const edge = (s) => side * faceAt(s, side);
-    band(apron, [inset(side, 0), 0], [edge, 0], { uv: tiled(inset(side, 0), edge) });
-    band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
+    const flat = track.apron?.side === side; // the banking stops here: more points across the bend
+    const across = [inset(side, 0), ...(flat ? APRON_BEND.map((by) => inset(side, -by)) : []), edge];
+    for (let i = 1; i < across.length; i++) band(flat ? level : apron, [across[i - 1], 0], [across[i], 0], { uv: tiled(across[i - 1], across[i]) });
+    if (flat) { // the double yellow line: below it you are not meant to be
+      for (const by of [0.06, 0.34]) band(yellow, [inset(side, -by), 0.012], [inset(side, -by - 0.18), 0.012]);
+    } else {
+      band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
+    }
   }
   meshes(road, lambert('asphalt', { map: tarmac.texture }));
   meshes(apron, lambert('apron', { map: tarmac.texture }));
+  meshes(level, lambert('flat', { map: tarmac.texture }));
   meshes(lines, lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); // the close-up cameras see less depth far off
+  meshes(yellow, lambert('yellow', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
 
   /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
 
@@ -531,16 +540,17 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
 
   const gantry = lambert('gantry');
   const line = track.frame(0);
-  const span = line.w + 1.2;
+  const feet = [-1, 1].map((side) => side * (line.w + track.run(0, side) + 1.2)); // clear of any apron
   const top = track.height(line, 0) + 7;
-  for (const side of [-1, 1]) {
-    const [x, y, z] = at(0, side * span);
+  for (const off of feet) {
+    const [x, y, z] = at(0, off);
     const pillar = add(new THREE.BoxGeometry(0.7, top + 0.7 - y, 0.7), gantry);
     pillar.position.set(x, (top + 0.7 + y) / 2, z);
     pillar.rotation.y = line.psi;
   }
-  const beam = add(new THREE.BoxGeometry(span * 2 + 0.7, 1.4, 0.7), gantry);
-  beam.position.set(line.x, top, line.z);
+  const [mx, , mz] = at(0, (feet[0] + feet[1]) / 2);
+  const beam = add(new THREE.BoxGeometry(feet[1] - feet[0] + 0.7, 1.4, 0.7), gantry);
+  beam.position.set(mx, top, mz);
   beam.rotation.y = line.psi;
   const sign = canvasTexture(768, 128);
   const signMaterial = new THREE.MeshBasicMaterial({ map: sign.texture });

@@ -29,15 +29,22 @@ export function kerbProfile(u, s) {
 
 export const RUNOFF_EASE = 24; // m, how gradually a run-off opens and closes
 
+// An apron is a flat strip inside a banked track. The banking stops LIP metres outside the white
+// line, and bends into the flat over BEND either side of there.
+const LIP = 1.1, BEND = 0.5;
+/** Where across the bend (metres outside the white line) the road mesh needs points. */
+export const APRON_BEND = [-1, -0.5, 0, 0.5, 1].map((u) => LIP + u * BEND);
+
 /**
  * Any closed loop is a track once it is a list of evenly spaced points:
  * {x, z, psi, kappa, bank, y, w}. `bank` is in radians, positive when the right side is raised,
  * `y` is the road's height and `w` the distance from the centreline to the barriers.
  * `margin` is the strip between the white line and the barrier. `runoffs` move the barrier back
  * on one side ({from, to, side, extra}), `decks` are the stretches on a bridge ({from, to}) and
- * `tunnels` those under a roof ({from, to, name}).
+ * `tunnels` those under a roof ({from, to, name}). `apron` is a flat strip on the low side of a
+ * banked track ({side, width}), and `lock` the share of the steering left at speed.
  */
-export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [] }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [], apron = null, lock = 1 }) {
   const count = points.length;
   const ds = length / count;
   const around = (i) => points[mod(i, count)];
@@ -64,8 +71,20 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     };
   }
 
-  // The road is a flat plane tilted across the track, its lower edge at the road's height.
-  const height = (f, off) => f.y + off * Math.tan(f.bank) + f.w * Math.tan(Math.abs(f.bank));
+  // How far (f, off) is up the banking from the foot of it, which only an apron has.
+  const up = (f, off) => f.w - margin + LIP - apron.side * off;
+
+  // The road is a flat plane tilted across the track, its lower edge at the road's height. With
+  // an apron the tilt stops at the lip, and the ground beyond is level.
+  function height(f, off) {
+    if (!apron) return f.y + off * Math.tan(f.bank) + f.w * Math.tan(Math.abs(f.bank));
+    const x = up(f, off);
+    const rise = x >= BEND ? x : x <= -BEND ? 0 : (x + BEND) ** 2 / (4 * BEND);
+    return f.y + rise * Math.abs(Math.tan(f.bank));
+  }
+
+  /** The banking under a point across the road: none out on the apron. */
+  const bankAt = (f, off) => (apron ? Math.atan(Math.tan(f.bank) * clamp((up(f, off) + BEND) / (2 * BEND), 0, 1)) : f.bank);
 
   function point(s, off = 0) {
     const f = frame(s);
@@ -117,7 +136,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
 
   /** Metres the barrier stands back beyond `w` on `side` (1 right, -1 left) at `s`. */
   function run(s, side) {
-    let extra = 0;
+    let extra = apron?.side === side ? apron.width : 0;
     for (const r of runoffs) {
       if (r.side !== side) continue;
       const into = mod(s - r.from + RUNOFF_EASE, length), span = mod(r.to - r.from, length) + 2 * RUNOFF_EASE;
@@ -138,28 +157,46 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return name;
   }
 
-  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, frame, height, point, locate, kerbHeight, run, onDeck, inTunnel, indexAt, place };
+  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, apron, lock, frame, height, bankAt, point, locate, kerbHeight, run, onDeck, inTunnel, indexAt, place };
 }
 
 /**
- * The first track: two straights and two banked 180° left-handers. Each turn eases in and
- * out over `ease` metres, so the steering and the banking arrive gradually.
- * The lap starts in the middle of the main straight.
+ * The first track, in the American style: a tri-oval of 2.5 miles with two long left-handers
+ * banked 31°, a dogleg banked 18° on the front stretch, 3° on the straights, no kerbs, and a flat
+ * apron inside the double yellow line. Bends ease in and out, so the steering and the banking
+ * arrive gradually. The lap starts at the point of the dogleg.
  */
 export function makeOval({
-  radius = 110, straight = 380, ease = 70,
-  turnBank = 24, straightBank = 4, width = 15, margin = 1.6,
+  radius = 290, dogleg = 36, leg = 442, ease = 150, doglegEase = 90,
+  turnBank = 31, doglegBank = 18, straightBank = 3, width = 15, margin = 1.6,
+  apron = 9, lock = 0.7,
 } = {}) {
-  const turn = Math.PI * radius + ease; // the arc plus both easing ramps, 180° in all
-  const halfLap = straight + turn;
-  const length = 2 * halfLap;
-  const enter = straight / 2, exit = enter + turn; // the first turn, in metres round the lap
+  const kink = dogleg * DEG * radius + doglegEase; // the dogleg with its easing
+  const turn = ((360 - dogleg) / 2) * DEG * radius + ease; // each end turns the rest of the way
+  // the curvature of a bend `long` metres long with `over` metres of easing, `u` metres into it
+  const bend = (u, long, over) => clamp(Math.min(u, long - u) / over, 0, 1) / radius;
 
-  const kappaAt = (s) => clamp(Math.min(s % halfLap - enter, exit - s % halfLap) / ease, 0, 1) / radius;
+  // Both halves of the lap mirror each other, so everything is measured `u` metres from the line.
+  const curve = (u) => {
+    if (u < kink / 2) return bend(u + kink / 2, kink, doglegEase);
+    const t = u - kink / 2 - leg; // metres into the turn
+    return t > 0 && t < turn ? bend(t, turn, ease) : 0;
+  };
+  // The back straight is as long as it takes to close the loop: drive half the lap to find out.
+  let back = 0;
+  for (let u = 0, psi = 0; u < kink / 2 + leg + turn; u += 0.25) {
+    const turned = curve(u + 0.125) * 0.25;
+    back += 2 * Math.cos(psi + turned / 2) * 0.25;
+    psi += turned;
+  }
+  const length = kink + 2 * (leg + turn) + back;
+  const fromLine = (s) => Math.min(s, length - s);
+
   const bankAt = (s) => {
-    const u = s % halfLap;
-    const w = ramp(u, enter - 30, enter + ease) * (1 - ramp(u, exit - ease, exit + 30));
-    return (straightBank + (turnBank - straightBank) * w) * DEG;
+    const u = fromLine(s), t = u - kink / 2 - leg;
+    const turning = ramp(t, -80, ease) * (1 - ramp(t, turn - ease, turn + 80));
+    const kinked = 1 - ramp(u, kink / 2 - doglegEase, kink / 2 + 60);
+    return (straightBank + (turnBank - straightBank) * turning + (doglegBank - straightBank) * kinked) * DEG;
   };
 
   const count = Math.round(length);
@@ -168,8 +205,8 @@ export function makeOval({
   let x = 0, z = 0, psi = 0;
   for (let i = 0; i < count; i++) {
     const s = i * ds;
-    points.push({ x, z, y: 0, w: width / 2 + margin, psi: wrapAngle(psi), kappa: kappaAt(s), bank: bankAt(s) });
-    const turned = kappaAt(s + ds / 2) * ds;
+    points.push({ x, z, y: 0, w: width / 2 + margin, psi: wrapAngle(psi), kappa: curve(fromLine(s)), bank: bankAt(s) });
+    const turned = curve(fromLine(s + ds / 2)) * ds;
     x += Math.sin(psi + turned / 2) * ds;
     z += Math.cos(psi + turned / 2) * ds;
     psi += turned;
@@ -180,12 +217,9 @@ export function makeOval({
   const cx = mid('x'), cz = mid('z');
   points.forEach((p) => { p.x -= cx; p.z -= cz; });
 
-  const kerbs = [0, halfLap].flatMap((o) => [
-    { side: -1, from: o + enter + ease * 0.5, to: o + exit - ease * 0.5 }, // inside of the turn
-    { side: 1, from: o + exit - ease * 0.8, to: o + exit + 50 }, // way out
-  ]);
-
-  return makeTrack({ points, length, margin, kerbs });
+  const track = makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+  track.front = { from: length - kink / 2 - leg, to: kink / 2 + leg }; // where the grandstands are
+  return track;
 }
 
 /**

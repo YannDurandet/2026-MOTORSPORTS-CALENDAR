@@ -35,7 +35,7 @@ const TRACKS = {
   domain: { name: 'Auckland Domain', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
   rouen: { name: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
   rouen2: { name: 'Rouen', about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
-  oval: { name: 'Oval 01', about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
+  oval: { name: 'Oval 01', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
 };
 const HOME = 'domain';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
