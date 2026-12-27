@@ -458,15 +458,26 @@ function spanOf({ a, b }) {
   return { length, where, yaw: Math.atan2(dir.x, dir.y) };
 }
 
-// A winged horse rearing, as simple as it can be and still read.
-function horse(made, f, key) {
-  made.into(key, f.box(1.1, 1.5, 3, 0, 1.3, 0));
-  made.into(key, f.place(new THREE.BoxGeometry(0.7, 2.2, 0.8).rotateX(0.45).translate(0, 3.4, 1.5)));
-  made.into(key, f.place(new THREE.BoxGeometry(0.6, 0.6, 1.4).translate(0, 4.5, 2.3)));
+// A horse, facing forward from y = 0: round barrel, arched neck, four thin legs, one of them raised.
+function horse(made, f, key, { wings = false } = {}) {
+  const limb = (from, to, thick, thin = thick) => {
+    const a = new THREE.Vector3(...from), d = new THREE.Vector3(...to).sub(a);
+    const g = new THREE.CylinderGeometry(thin, thick, d.length(), 7).translate(0, d.length() / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    made.into(key, f.place(g.translate(a.x, a.y, a.z)));
+  };
+  limb([0, 1.75, -1.1], [0, 1.95, 0.9], 0.55, 0.6); // the barrel
+  limb([0, 1.9, 0.75], [0, 3.1, 1.45], 0.44, 0.24); // the neck
+  limb([0, 3.15, 1.35], [0, 2.7, 2.1], 0.27, 0.15); // the head
+  limb([0, 2, -1.05], [0, 1, -1.75], 0.22, 0.08); // the tail
+  for (const side of [-0.34, 0.34]) limb([side, 1.6, -0.9], [side, 0, -0.95], 0.2, 0.11);
+  limb([-0.34, 1.6, 0.75], [-0.34, 0, 0.85], 0.2, 0.11);
+  limb([0.34, 1.6, 0.75], [0.34, 1.15, 1.5], 0.2, 0.14); // the raised leg
+  limb([0.34, 1.15, 1.5], [0.34, 0.55, 1.35], 0.14, 0.1);
+  if (!wings) return;
   for (const side of [-1, 1]) {
-    made.into(key, f.place(new THREE.BoxGeometry(0.25, 1.7, 0.35).translate(side * 0.35, 0.5, -1.2)));
-    made.into(key, f.place(new THREE.BoxGeometry(0.22, 1.5, 0.3).rotateX(-0.9).translate(side * 0.35, 1.6, 1.9)));
-    made.into(key, f.place(new THREE.BoxGeometry(0.15, 2.6, 1.7).rotateZ(-side * 0.55).rotateX(-0.5).translate(side * 1.4, 3.4, -0.5)));
+    const wing = new THREE.Shape([[0, 0], [2.7, 1.5], [2.3, 0.5], [1.7, 0.3], [1.2, -0.3], [0.2, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
+    made.into(key, f.place(new THREE.ShapeGeometry(wing).rotateY(Math.PI / 2).rotateZ(-side * 0.75).translate(side * 0.5, 2.3, 0.2)));
   }
 }
 
@@ -485,7 +496,7 @@ function alexandre(kit, spot) {
       made.into('portland', f.place(new THREE.CylinderGeometry(0.85, 1, 12, 12).translate(0, 10.8, 0)));
       made.into('portlandShade', f.box(3, 1.2, 3, 0, 16.8, 0));
       made.into('portland', f.box(2.4, 0.8, 3.6, 0, 18, 0));
-      horse(made, frameAt(px, y + 18.8, pz, t < 0 ? yaw + Math.PI : yaw), 'boardA');
+      horse(made, frameAt(px, y + 18.8, pz, t < 0 ? yaw + Math.PI : yaw), 'boardA', { wings: true });
     }
   }
   // the arch: a flat bow from quay to quay under the deck
@@ -518,7 +529,7 @@ function alexandre(kit, spot) {
   made.build();
 }
 
-/* ---- Pont d'Iéna: a rider on a pedestal at each corner ---- */
+/* ---- Pont d'Iéna: a man and his horse on a pedestal at each corner ---- */
 
 function iena(kit, spot) {
   const made = seen(kit);
@@ -533,10 +544,9 @@ function iena(kit, spot) {
       made.into('portland', f.box(3, 5.4, 4, 0, 0.8, 0));
       made.into('portlandShade', f.box(3.6, 0.5, 4.6, 0, 6.2, 0));
       const top = frameAt(px, y + 6.7, pz, t < 0 ? yaw + Math.PI : yaw);
-      made.into('portland', top.box(1, 1.3, 2.6, 0, 1.1, 0));
-      made.into('portland', top.place(new THREE.BoxGeometry(0.6, 1.6, 0.7).rotateX(0.5).translate(0, 2.8, 1.4)));
-      made.into('portland', top.box(0.5, 1.7, 0.6, 0.9, 0, 0.3)); // the man beside it
-      for (const [sx, sz] of [[-0.35, -1], [0.35, -1], [-0.35, 1], [0.35, 1]]) made.into('portland', top.box(0.25, 1.2, 0.3, sx, 0, sz));
+      horse(made, top, 'portland');
+      made.into('portland', top.place(new THREE.CylinderGeometry(0.22, 0.3, 1.9, 8).translate(0.95, 0.95, 0.9)));
+      made.into('portland', top.place(new THREE.SphereGeometry(0.27, 8, 6).translate(0.95, 2.15, 0.9)));
     }
   }
   made.build();
