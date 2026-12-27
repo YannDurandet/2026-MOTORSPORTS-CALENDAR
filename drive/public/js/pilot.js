@@ -3,6 +3,7 @@
 // drive/test.mjs uses it to check that the line can be driven. No three.js.
 import { clamp, wrapAngle } from './track.js';
 import { CAR } from './physics.js';
+import { TOP } from './line.js';
 
 /**
  * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
@@ -21,7 +22,10 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
     const v = line.paced(car.s + d, shift);
-    target = Math.min(target, v * pace + (v > 60 ? 6 * tow : 0)); // on a straight the tow is worth having
+    // Flat out is flat out, for everyone: a driver's pace shows in the bends and on the brakes.
+    if (v >= TOP - 1) continue;
+    const share = clamp((TOP - v) / 14, 0.1, 1); // fast sweepers are nearly flat too
+    target = Math.min(target, v * (1 - (1 - pace) * share) + (v > 60 ? 6 * tow : 0));
   }
   return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };
 }
