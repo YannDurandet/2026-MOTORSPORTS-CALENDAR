@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris or Lisbon, or of a banked tri-oval, against your own ghost or in a race. It goes to
+through Rouen, Paris or Lisbon, through Tokyo at night, or of a banked tri-oval, against your own ghost or in a race. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -11,7 +11,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon` or `oval` picks a track;
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `tokyo` or `oval` picks a track;
 the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -42,6 +42,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
+| `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
@@ -52,7 +53,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/tokyo.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -207,6 +208,20 @@ Tagus right up to it, where the real quays are wider; the far bank; the two rive
 (bridge and Cristo Rei) nearer than in life; which fronts are tiled or painted; the trams, the
 pines on the castle hill and the grandstands. The landmarks in `js/lisbon.js` are simple shapes,
 not survey drawings. Some streets are driven against their real direction.
+
+## Tokyo
+`?track=tokyo`, 7.3 km, by night in both themes (violet dusk in the light one). Down Chuo-dori
+through Ginza and the Daiichi Keihin, under the Daimon gate, past Zojo-ji and Tokyo Tower, up
+Sakurada-dori and back along Harumi-dori by the palace moat. To rebuild it after changing
+`tracks/tokyo.geojson`, with the same setup as Rouen:
+
+```
+python drive/tools/build-tokyo.py
+```
+
+Chosen by hand: the road heights (no radar tiles), the landmarks, which are simple shapes, the
+signs, which are made up, and the viaducts, which are approximate. Buildings that reached past
+the barriers are cut back to them. The colours are `palette` on the track's entry in `tracks.js`.
 
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys

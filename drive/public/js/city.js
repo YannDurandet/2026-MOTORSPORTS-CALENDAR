@@ -9,6 +9,7 @@ import { tower, CONCRETE, PANEL, GLASS, LOUVRE, STEEL } from './tower.js';
 import { DOMAIN_LANDMARKS, trees } from './domain.js';
 import { PARIS_LANDMARKS } from './paris.js';
 import { LISBON_LANDMARKS } from './lisbon.js';
+import { TOKYO_LANDMARKS } from './tokyo.js';
 
 // The blue grid on the ground, 16 m a square.
 function groundTexture({ painters, canvasTexture }) {
@@ -365,7 +366,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...TOKYO_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }

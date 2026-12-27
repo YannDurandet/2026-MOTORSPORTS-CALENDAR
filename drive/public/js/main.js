@@ -163,9 +163,11 @@ const context = () => ({
 /* ---- theme ---- */
 
 let theme;
+// a track may lay its own colours over the theme's (the Tokyo night)
+const paletteFor = (name) => ({ ...PALETTES[name], ...TRACKS[id]?.palette?.[name] });
 function applyTheme(next) {
   theme = next;
-  const p = PALETTES[next];
+  const p = paletteFor(next);
   document.documentElement.dataset.theme = next;
   document.querySelector('meta[name="theme-color"]').content = p.fog;
   renderer.setClearColor(p.fog);
@@ -275,7 +277,7 @@ async function load(next) {
     overview?.dispose();
     [scene.fog.near, scene.fog.far] = spec.fog;
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data });
-    world.setPalette(PALETTES[theme]);
+    applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
     car = createCar(track, track.length - 14);
     best = Number(stored(recordKey('best'))) || null;
