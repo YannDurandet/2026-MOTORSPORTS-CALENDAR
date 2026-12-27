@@ -2,10 +2,8 @@
 // make way for the newest.
 import * as THREE from 'three';
 import { forwardOf, rightOf, clamp } from './track.js';
+import { specOf } from './cars.js';
 
-// where the rear tyres are, [metres left of the middle, metres ahead], and all four for a spin
-const REAR = [[0.8, -1.65], [-0.8, -1.65]];
-const ALL = [...REAR, [0.8, 1.75], [-0.8, 1.75]];
 const SKIDS = 2400; // marks kept: a few laps' worth of sliding
 const SPARKS = 420;
 
@@ -161,8 +159,10 @@ export function createFx(scene, { calm = false } = {}) {
     let memo = last.get(car);
     if (!memo) last.set(car, (memo = { tyres: [null, null, null, null], drag: 0 }));
     const state = memo.tyres;
-    const tyres = spinning ? ALL : REAR;
-    for (let w = 0; w < ALL.length; w++) {
+    // the rear tyres mark, and all four in a spin: [metres left of the middle, metres ahead]
+    const [frontLeft, frontRight, rearLeft, rearRight] = specOf(car).wheels;
+    const tyres = spinning ? [rearLeft, rearRight, frontLeft, frontRight] : [rearLeft, rearRight];
+    for (let w = 0; w < state.length; w++) {
       if (w >= tyres.length || !sliding) {
         state[w] = null;
         continue;
