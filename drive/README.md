@@ -47,7 +47,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js` | Keys and touch buttons |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
-| `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
+| `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
+| `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 

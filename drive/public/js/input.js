@@ -34,7 +34,7 @@ export function createInput({ onAction, onLayout, onDrive }) {
     e.preventDefault();
     if (drive) {
       held.set(e.code, drive);
-      onDrive();
+      onDrive(drive, e.repeat);
     } else if (!e.repeat) onAction(action);
   });
   addEventListener('keyup', (e) => held.delete(e.code));
@@ -45,7 +45,7 @@ export function createInput({ onAction, onLayout, onDrive }) {
     button.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       held.set(id, button.dataset.hold);
-      onDrive();
+      onDrive(button.dataset.hold, false);
     });
     for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, () => held.delete(id));
     button.addEventListener('contextmenu', (e) => e.preventDefault());

@@ -9,6 +9,7 @@ import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js'
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
 import { createRace, calibrate, lineTime, LAPS } from './public/js/race.js';
+import { outlines } from './tools/outlines.mjs';
 
 const DT = 1 / 120;
 
@@ -553,5 +554,9 @@ raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);
 raceOn(paris, null);
+
+// every track on the menu has a shape for its card, and it is the track's as it is now
+const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));
+assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node drive/tools/outlines.mjs');
 
 console.log('ok');
