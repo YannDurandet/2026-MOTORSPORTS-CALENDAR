@@ -649,6 +649,7 @@ function begin(kind) {
 function endRace() {
   raceday.end();
   duel = null;
+  showChoices(); // two players leave the cockpit as the second one's view had it
   raceTime = null;
   inSeason = false;
   restart();
@@ -788,18 +789,21 @@ $('season-new').addEventListener('click', () => {
 
 /* ---- controls ---- */
 
+// with two players the result can show while one of them is still on their way round
+const stillRacing = (entry) => mode === 'result' && duel !== null && entry.finished === null;
 const actions = {
   reset() {
     if (photo.on) return;
     if (mode === 'replay') return replayer.restart();
-    if (mode !== 'drive' && mode !== 'race') return;
+    if (mode !== 'drive' && mode !== 'race' && !(duel && stillRacing(raceday.race.you))) return;
+    drift.reset(); // the slide you were on does not count
     log?.note('reset', car);
     placeCar(car, track, car.s, 0);
     previous = pose();
   },
   // the second player back on the road
   reset2() {
-    if (!duel || mode !== 'race') return;
+    if (!duel || (mode !== 'race' && !stillRacing(duel.entry))) return;
     placeCar(duel.entry.car, track, duel.entry.car.s, 0);
   },
   camera() {
@@ -876,7 +880,11 @@ function padPress(name) {
     else if (name === 'x') begin('race');
     else if (name === 'y') seasonRound();
   } else if (mode === 'result') {
-    if (name === 'a') again();
+    // the second player's A and B are their pedals: they do nothing else until they are home
+    if (duel && (duel.entry.finished === null || raceTime - duel.entry.finished < 2)) {
+      if (name === 'x') actions.reset2();
+      else if (name === 'start') actions.menu();
+    } else if (name === 'a') again();
     else if (name === 'x') watch();
     else if (name === 'b' || name === 'start') actions.menu();
   } else if (photo.on) {
@@ -1085,7 +1093,7 @@ function aimCamera(dt, speed, psi, group = model.group, body = car, seat = CAMER
   }
   eye.lookAt(target);
   // a tall phone screen needs a wider view to see the corner coming; half a screen, a narrower one
-  const half = duel ? Math.max(0, eye.aspect - 2) * 11 : 0;
+  const half = split() ? Math.min(17, Math.max(0, eye.aspect - 2) * 11) : 0;
   lens(fov + (calm ? 0 : widen * clamp(speed / 84, 0, 1)) + Math.max(0, 1 - eye.aspect) * 24 - half, near, eye);
 }
 function lens(fov, near, eye = camera) {
@@ -1314,7 +1322,7 @@ function race(dt) {
     replayer.record(clock, taped, [keys, ...rivals.map((e) => e.keys)]);
     jolt(Math.max(car.hit, bumped * 1.5));
     if (duel) { // their walls are heard too, and felt in the gamepad, which is theirs
-      const theirs = duel.entry.car.hit;
+      const theirs = Math.max(duel.entry.car.hit, (duel.entry.bumped ?? 0) * 1.5);
       sound.hit(theirs);
       if (theirs > 2) gamepad.rumble(Math.min(1, theirs / 14), 180);
     }

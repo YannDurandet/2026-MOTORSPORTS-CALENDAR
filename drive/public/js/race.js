@@ -373,10 +373,12 @@ export function createRace(track, line, {
       pull();
       for (const entry of order) if (!driven(entry)) steer(entry, dt, time);
       let hit = 0;
+      if (mate) mate.bumped = 0; // how hard the second player was hit, for their sound and rumble
       for (let i = 0; i < order.length; i++) {
         for (let j = i + 1; j < order.length; j++) {
           const closing = bump(order[i], order[j], time);
           if (order[i].you || order[j].you) hit = Math.max(hit, closing);
+          if (order[i].human || order[j].human) mate.bumped = Math.max(mate.bumped, closing);
         }
       }
       for (const entry of order) {

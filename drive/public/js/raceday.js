@@ -165,6 +165,8 @@ export function createRaceDay({ scene, place, format, elements }) {
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
         const text = i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`;
+        // a player still out has no pace to guess from: they may be parked
+        if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
       }));
       return final.map(({ entry }) => entry.name);
