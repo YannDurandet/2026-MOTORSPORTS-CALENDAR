@@ -7,11 +7,11 @@
 // road, with hills round the outside.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DEG, hypot, smooth, mod, round, blur, profile, land, woods } from '../public/js/circuit.js';
 
 const STEP = 2;    // m between points of the road
 const CELL = 6;    // m between points of the ground
 const VERGE = 8;   // m of grass from the white line to the barrier
-const DEG = Math.PI / 180;
 
 // [x, z, radius, name]: the corners, in the order they are driven. The two diagonals cross at
 // (0, 0): the first pass goes over on a bridge, the second under it.
@@ -69,15 +69,6 @@ const PLACES = [
   ['The Bowl', at(-640, 300, ...NW)], ['Pohutukawa', at(-560, -300, ...E)], ['Under the Bridge', at(-200, -200, ...SE)],
   ['Last Corner', at(200, 200, ...SE)],
 ];
-
-const hypot = Math.hypot;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-const mod = (a, b) => ((a % b) + b) % b;
-const round = (v, places) => Math.round(v * 10 ** places) / 10 ** places || 0;
 
 /** The polygon with its corners rounded: dense points, and where along them each corner runs. */
 function outline() {
@@ -153,14 +144,6 @@ function sample() {
   return { points, arcs, length };
 }
 
-/** A gaussian blur round a closed list. */
-function blur(values, sigma) {
-  const n = values.length, reach = Math.ceil(sigma * 3);
-  const weights = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  return values.map((_, i) => weights.reduce((total, w, k) => total + w * values[mod(i + k - reach, n)], 0) / sum);
-}
-
 /** The index of the point nearest a place, among those going its way. */
 function find(points, { x, z, dx, dz }) {
   const n = points.length;
@@ -175,26 +158,10 @@ function find(points, { x, z, dx, dz }) {
   return best;
 }
 
-/** Heights at every point: a monotone cubic through the ones given, round the lap. */
+/** Heights at every point: eased between the ones given. */
 function heights(points, length) {
   const knots = HEIGHTS.map(([place, y]) => ({ s: points[find(points, place)].s, y })).sort((a, b) => a.s - b.s);
-  const n = knots.length;
-  const knot = (i) => ({ s: knots[mod(i, n)].s + Math.floor(i / n) * length, y: knots[mod(i, n)].y });
-  const slope = (i) => (knot(i + 1).y - knot(i).y) / (knot(i + 1).s - knot(i).s);
-  const tangent = (i) => {
-    const a = slope(i - 1), b = slope(i);
-    if (a * b <= 0) return 0; // level at a top or a bottom
-    const h0 = knot(i).s - knot(i - 1).s, h1 = knot(i + 1).s - knot(i).s;
-    return (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b);
-  };
-  const y = points.map((p) => {
-    let i = -1;
-    while (knot(i + 1).s <= p.s) i++;
-    const a = knot(i), b = knot(i + 1), h = b.s - a.s, t = (p.s - a.s) / h;
-    const t2 = t * t, t3 = t2 * t;
-    return a.y * (2 * t3 - 3 * t2 + 1) + tangent(i) * h * (t3 - 2 * t2 + t) + b.y * (-2 * t3 + 3 * t2) + tangent(i + 1) * h * (t3 - t2);
-  });
-  return blur(y, 8);
+  return blur(profile(points, knots, length), 8);
 }
 
 /** 0 to 1 over a stretch from corner `a` to corner `b`, easing in and out over `ease` metres. */
@@ -202,17 +169,6 @@ function weight(arcs, a, b, s, length, ease = 40) {
   const from = arcs[a].from - ease / 2, span = mod(arcs[b].to + ease / 2 - from, length);
   const u = mod(s - from, length);
   return u > span ? 0 : smooth(0, ease, Math.min(u, span - u));
-}
-
-/** Seeded noise on a grid, -1 to 1, smooth between the points. */
-function noise(x, z, seed) {
-  const value = (i, j) => {
-    const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453;
-    return (v - Math.floor(v)) * 2 - 1;
-  };
-  const i = Math.floor(x), j = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - j);
-  const mix = (a, b, t) => a + (b - a) * t;
-  return mix(mix(value(i, j), value(i + 1, j), u), mix(value(i, j + 1), value(i + 1, j + 1), u), v);
 }
 
 export function ring() {
@@ -262,85 +218,7 @@ export function ring() {
   const deck = [indexAt(points[cross].s - 46), indexAt(points[cross].s + 46)];
   const onDeck = (i) => mod(i - deck[0], count) <= mod(deck[1] - deck[0], count);
 
-  // the road's surface at (x, z), seen from point i: how far across, and how high
-  const surface = (i, x, z) => {
-    const p = points[i];
-    const off = (x - p.x) * -p.fz + (z - p.z) * p.fx; // positive to the right
-    const across = clamp(off, -p.w, p.w);
-    return { off, y: p.y + across * Math.tan(p.bank) + p.w * Math.tan(Math.abs(p.bank)) };
-  };
-
-  /* ---- the ground ---- */
-
-  const xs = points.map((p) => p.x), zs = points.map((p) => p.z);
-  const margin = 430;
-  const x0 = Math.floor((Math.min(...xs) - margin) / CELL) * CELL, z0 = Math.floor((Math.min(...zs) - margin) / CELL) * CELL;
-  const cols = Math.ceil((Math.max(...xs) + margin - x0) / CELL) + 1, rows = Math.ceil((Math.max(...zs) + margin - z0) / CELL) + 1;
-  const BIN = 48, bins = new Map();
-  points.forEach((p, i) => {
-    const key = `${Math.floor(p.x / BIN)},${Math.floor(p.z / BIN)}`;
-    if (!bins.has(key)) bins.set(key, []);
-    bins.get(key).push(i);
-  });
-  const around = (x, z, reach) => {
-    const found = [];
-    for (let i = Math.floor((x - reach) / BIN); i <= Math.floor((x + reach) / BIN); i++) {
-      for (let j = Math.floor((z - reach) / BIN); j <= Math.floor((z + reach) / BIN); j++) found.push(...(bins.get(`${i},${j}`) ?? []));
-    }
-    return found;
-  };
-  const sparse = points.map((_, i) => i).filter((i) => i % 5 === 0 && !onDeck(i)).map((i) => points[i]);
-  const ground = [], open = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = x0 + c * CELL, z = z0 + r * CELL;
-      // how far the road is, and the lie of the land it sets: smooth over the whole map
-      let near = Infinity, sum = 0, weights = 0;
-      for (const p of sparse) {
-        const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
-        near = Math.min(near, d2);
-        const k = 1 / (d2 * d2 + 1);
-        sum += p.y * k;
-        weights += k;
-      }
-      near = Math.sqrt(near);
-      let height = sum / weights - 0.5;
-      // beside the road it follows the surface; under it, it stays below the lowest road there
-      let under = Infinity, beside = 0, share = 0;
-      if (near < 100) {
-        for (const i of around(x, z, 96)) {
-          const p = points[i];
-          if (onDeck(i)) continue; // the ground passes under a bridge
-          const d = hypot(x - p.x, z - p.z);
-          const { off, y: top } = surface(i, x, z);
-          const room = p.w + run(i, Math.sign(off)) + 7;
-          if (d <= room + 1 && Math.abs((x - p.x) * p.fx + (z - p.z) * p.fz) <= CELL) under = Math.min(under, top - 0.45);
-          const k = 1 / (d ** 4 + 1);
-          beside += top * k;
-          share += k;
-        }
-      }
-      if (share) height += (beside / share - 0.5 - height) * (1 - smooth(40, 90, near));
-      // the hills, further out: rolling, and rising towards the edge of the world
-      const hills = 7 + 13 * noise(x / 240, z / 240, 1) + 5 * noise(x / 90, z / 90, 2) + 46 * smooth(140, 420, near);
-      height += (hills - height) * smooth(34, 170, near);
-      ground.push(under < Infinity ? under : height);
-      open.push(under === Infinity && near > 40);
-    }
-  }
-  // round off the creases out in the open, where the land turns from one stretch to another
-  let was = [...ground];
-  for (let pass = 0; pass < 24; pass++) {
-    const now = [...was];
-    for (let r = 1; r < rows - 1; r++) {
-      for (let c = 1; c < cols - 1; c++) {
-        const k = r * cols + c;
-        if (open[k]) now[k] = (4 * was[k] + was[k - 1] + was[k + 1] + was[k - cols] + was[k + cols]) / 8;
-      }
-    }
-    was = now;
-  }
-  ground.splice(0, ground.length, ...was);
+  const ground = land(points, { run, onDeck, cell: CELL });
 
   /* ---- what stands round it ---- */
 
@@ -367,32 +245,7 @@ export function ring() {
       keep.push([p.x - p.fz * spot.side * far, p.z + p.fx * spot.side * far, spot.kind === 'pits' ? 55 : 30]);
     }
   }
-  const heightAt = (x, z) => {
-    const c = clamp((x - x0) / CELL, 0, cols - 1.001), r = clamp((z - z0) / CELL, 0, rows - 1.001);
-    const i = Math.floor(c), j = Math.floor(r), u = c - i, v = r - j;
-    const g = (a, b) => ground[b * cols + a];
-    return u + v <= 1 ? g(i, j) + (g(i + 1, j) - g(i, j)) * u + (g(i, j + 1) - g(i, j)) * v
-      : g(i + 1, j + 1) + (g(i, j + 1) - g(i + 1, j + 1)) * (1 - u) + (g(i + 1, j) - g(i + 1, j + 1)) * (1 - v);
-  };
-  const trees = [];
-  const GRID = 13;
-  for (let gz = z0 + 60; gz < z0 + (rows - 1) * CELL - 60; gz += GRID) {
-    for (let gx = x0 + 60; gx < x0 + (cols - 1) * CELL - 60; gx += GRID) {
-      const x = gx + noise(gx / 7, gz / 7, 3) * GRID * 0.4, z = gz + noise(gx / 7, gz / 7, 4) * GRID * 0.4;
-      const wood = noise(x / 170, z / 170, 5) + 0.5 * noise(x / 55, z / 55, 6);
-      if (wood < 0.22 || keep.some(([kx, kz, r]) => hypot(x - kx, z - kz) < r)) continue;
-      // nearest road at all, bridge and everything: none within reach of the barriers
-      let clear = true, far = Infinity;
-      for (const i of around(x, z, 96)) {
-        const p = points[i], d = hypot(x - p.x, z - p.z);
-        far = Math.min(far, d);
-        if (d < p.w + run(i, Math.sign(surface(i, x, z).off)) + 11) clear = false;
-      }
-      if (!clear || far > 330) continue;
-      const size = 0.5 + 0.5 * noise(x / 23, z / 23, 7);
-      trees.push([round(x, 1), round(heightAt(x, z) - 0.2, 1), round(z, 1), round(7 + 7 * size, 1), round(2.6 + 2.2 * size, 1)]);
-    }
-  }
+  const trees = woods(points, { ground, run, keep });
 
   return {
     id: 'ring',
@@ -413,7 +266,7 @@ export function ring() {
     timber: [],
     trees,
     landmarks,
-    ground: { x0, z0, step: CELL, cols, rows, y: ground.map((v) => Math.round(v * 10)) },
+    ground: { x0: ground.x0, z0: ground.z0, step: CELL, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
     crossing: { over: cross, under: below },
   };
 }

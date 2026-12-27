@@ -158,6 +158,28 @@
   <p class="label touch-only">Tap to skip</p>
 </div>
 
+<div id="editor" hidden>
+  <canvas id="sketch" aria-label="Drawing board: draw a loop to make a track"></canvas>
+  <div class="panel sketch-head">
+    <h2>Draw your track</h2>
+    <p id="sketch-say" aria-live="polite"></p>
+  </div>
+  <div class="panel sketch-bar">
+    <div class="sketch-choice" role="group" aria-label="Where it is">
+      <button type="button" id="sketch-country" aria-pressed="true">Countryside</button>
+      <button type="button" id="sketch-city" aria-pressed="false">City</button>
+    </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-hills" aria-pressed="false">Hills</button>
+      <button type="button" id="sketch-clear">Clear</button>
+    </div>
+    <div class="row">
+      <button type="button" id="sketch-drive" class="go" disabled>Drive it</button>
+      <button type="button" id="sketch-back">Menu</button>
+    </div>
+  </div>
+</div>
+
 <div id="paused" class="panel" hidden role="dialog" aria-labelledby="paused-title">
   <h2 id="paused-title">Paused</h2>
   <div class="row">
@@ -184,6 +206,9 @@
 <div id="start" class="panel">
   <h1><span data-logo></span><span class="sub">Drive</span></h1>
   <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
+  <div class="draw-row">
+    <button type="button" id="draw">Draw your own track</button>
+  </div>
   <p id="about"></p>
   <p class="label targets" id="targets"></p>
   <div class="cars" role="group" aria-label="Car">

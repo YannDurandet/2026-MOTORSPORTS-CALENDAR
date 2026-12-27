@@ -336,6 +336,8 @@ export function streetScenery(kit, data) {
   };
   if (data.country) { // the land runs on under it all, out of sight below the lowest of it
     flat(-4500, 4500, Math.min(...data.ground.y) / 10 - 8, 'lawn');
+  } else if (data.plain !== undefined) { // a city you drew: flat land all round
+    flat(-4500, 4500, data.plain, 'ground');
   } else if (data.river) { // a river town: the water, and the hills that hold it
     river(kit, data.river, data.water, data.quay);
     hills(kit, data);

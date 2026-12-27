@@ -23,6 +23,7 @@ import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
 import { PALETTES, golden } from './public/js/theme.js';
+import { trace } from './public/js/draw.js';
 
 const DT = 1 / 120;
 
@@ -1019,9 +1020,7 @@ tokyo.wet = false;
 }
 
 // No building stands inside the barriers, run-offs and all: you would drive through it.
-for (const key of onMenu()) {
-  if (!TRACKS[key].data) continue;
-  const data = JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
+function clearOfBuildings(key, data) {
   const track = makeStreetTrack(data), cells = new Map(), SIZE = 40;
   for (let s = 0; s < track.length; s += 4) {
     const p = track.point(s), cell = `${Math.floor(p.x / SIZE)},${Math.floor(p.z / SIZE)}`;
@@ -1051,6 +1050,9 @@ for (const key of onMenu()) {
       }
     }
   }
+}
+for (const key of onMenu()) {
+  if (TRACKS[key].data) clearOfBuildings(key, JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url))));
 }
 
 // every track on the menu has a shape for its card, and it is the track's as it is now
@@ -1162,6 +1164,46 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.ok(dusk.sun && dusk.asphalt !== day.asphalt && dusk.paints.length === day.paints.length);
   const colours = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(colours) : []);
   for (const colour of colours(dusk)) assert.match(colour, /^#[0-9a-f]{6}$/i, colour);
+}
+
+// a track you draw yourself (draw.js)
+{
+  const corners = (list) => list.flatMap(([x, z], i) => { // the line as a hand would make it, a point every 20 m
+    const [nx, nz] = list[(i + 1) % list.length], count = Math.ceil(Math.hypot(nx - x, nz - z) / 20);
+    return Array.from({ length: count }, (_, k) => [x + ((nx - x) * k) / count, z + ((nz - z) * k) / count]);
+  });
+  const around = (count, at) => Array.from({ length: count }, (_, i) => at((i / count) * 2 * Math.PI));
+  const square = corners([[-400, -250], [400, -250], [400, 250], [-400, 250]]);
+  const eight = around(300, (t) => [550 * Math.sin(t), 300 * Math.sin(2 * t)]);
+  const hairpins = corners([[-500, 0], [300, 0], [340, 40], [300, 80], [-200, 90], [-240, 130], [-200, 170], [400, 180], [450, 250], [-500, 300]]);
+
+  assert.match(trace(around(100, (t) => [80 * Math.cos(t), 60 * Math.sin(t)])).error, /Too short/);
+  assert.match(trace(corners([[-500, 0], [500, 0], [500, 300], [200, -200], [-200, 300], [-500, -200]])).error, /once/);
+  assert.match(trace(around(400, (t) => [3000 * Math.cos(t), 2000 * Math.sin(t)])).error, /Too long/);
+  assert.ok(trace(corners([[-500, 0], [500, 0], [500, 12], [-500, 12]])).error, 'a loop with no room in it is refused');
+
+  for (const [name, raw, options] of [['square', square, { city: true }], ['eight', eight, { hills: true }], ['hairpins', hairpins, {}], ['hairpins in town', hairpins, { city: true, hills: true }]]) {
+    const { data, length, bridge, error } = trace(raw, options);
+    assert.equal(error, undefined, name);
+    assert.equal(JSON.stringify(trace(raw, options).data), JSON.stringify(data), `${name}: the same line, the same track`);
+    const track = makeStreetTrack(data);
+    assert.ok(Math.abs(track.length - length) < 3, `${name}: ${track.length} is not ${length}`);
+    closes(track);
+    barriersHold(track, 131);
+    clearOfBuildings(name, data);
+    for (let at = 0; at < track.length; at += 2) {
+      assert.ok(Math.abs(track.frame(at).grade) < 0.1, `${name}: too steep at ${at} m`);
+      assert.ok(Math.abs(track.frame(at).kappa) < 1 / 9, `${name}: too tight at ${at} m`);
+    }
+    for (let back = 4; back < 70; back += 4) assert.ok(Math.abs(track.frame(-back).kappa) < 1 / 150, `${name}: the grid stands on a bend`);
+    assert.equal(bridge, name === 'eight');
+    if (bridge) {
+      const [over, under] = [data.crossing.over, data.crossing.under].map((i) => data.track.points[i]);
+      assert.ok(over[1] - under[1] > 6, `${name}: ${(over[1] - under[1]).toFixed(1)} m is no headroom`);
+      assert.ok(track.onDeck(data.crossing.over * track.ds), 'the upper road is a bridge');
+    }
+    assert.ok(createPaceLap(track, 'formula').run().time > 20, `${name}: the pilot gets round`);
+  }
 }
 
 console.log('ok');

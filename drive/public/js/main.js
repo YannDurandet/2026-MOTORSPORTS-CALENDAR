@@ -31,6 +31,9 @@ import { createGarage } from './garage.js';
 import { painted } from './livery.js';
 import { solids } from './replay.js';
 import { createDrift } from './drift.js';
+import { createEditor } from './editor.js';
+import { trace, stamp } from './draw.js';
+import { shape } from './outline.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -250,6 +253,8 @@ const context = () => ({
   track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
+  // a drawn track is nowhere else to be found: its line goes with the lap, x z x z …
+  ...(id === 'yours' && { drawn: { line: drawing.line.flat(), city: drawing.city, hills: drawing.hills } }),
 });
 
 /* ---- theme ---- */
@@ -280,6 +285,7 @@ function applyTheme(next) {
   paintPhantom(p);
   fx.setPalette(next);
   if (p.rain) rain.setColour(p.rain);
+  if (mode === 'draw') editor.render();
   raceday.paint(p);
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
@@ -305,30 +311,70 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => app
 
 const SVG = 'http://www.w3.org/2000/svg';
 const cards = new Map(); // track id -> its card on the menu
-for (const key of onMenu()) {
+function makeCard(key) {
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'track';
   card.dataset.track = key;
   card.setAttribute('aria-pressed', 'false');
-  const shape = document.createElementNS(SVG, 'svg');
-  shape.setAttribute('viewBox', '0 0 100 100');
-  shape.setAttribute('aria-hidden', 'true');
+  const picture = document.createElementNS(SVG, 'svg');
+  picture.setAttribute('viewBox', '0 0 100 100');
+  picture.setAttribute('aria-hidden', 'true');
   const name = document.createElement('b'), meta = document.createElement('span');
   name.textContent = TRACKS[key].short;
   meta.className = 'meta';
-  card.append(shape, name, meta);
+  card.append(picture, name, meta);
   card.addEventListener('click', () => {
     load(key);
     card.blur();
   });
-  $('tracks').append(card);
-  cards.set(key, { card, shape, meta, km: null });
+  cards.set(key, { card, shape: picture, meta, km: null });
+  return card;
 }
+// the track's outline and where it starts, on its card (js/outline.js)
+function picture({ shape: svg }, d, start) {
+  const path = document.createElementNS(SVG, 'path'), dot = document.createElementNS(SVG, 'circle');
+  path.setAttribute('d', d);
+  dot.setAttribute('cx', start[0]);
+  dot.setAttribute('cy', start[1]);
+  dot.setAttribute('r', 5);
+  svg.append(path, dot);
+}
+for (const key of onMenu()) $('tracks').append(makeCard(key));
+
+/* ---- the track you draw ---- */
+
+const DRAWING = 'dord-drive.drawing';
+// what is on the drawing board: {line, city, hills, km, d, start}
+let drawing = (() => {
+  try {
+    const saved = JSON.parse(stored(DRAWING));
+    return saved?.line?.length > 2 && saved.d ? saved : null;
+  } catch {
+    return null;
+  }
+})();
+/** Puts the drawn track on the list, with a card of its own under the others. */
+function enrol({ line, city, hills, km, d, start }) {
+  TRACKS.yours = {
+    name: 'Your track', short: 'Your track', data: 'yours', parked: true, // not in a season
+    about: `Your track · ${km} km · ${city ? 'city streets' : 'countryside'}${hills ? ' over hills' : ''}`,
+    fog: city ? [260, 1700] : [320, 2000], rev: stamp(line, { city, hills }), // another line, other records
+  };
+  cards.get('yours')?.card.remove();
+  const card = makeCard('yours');
+  card.classList.add('yours');
+  picture(cards.get('yours'), d, start);
+  cards.get('yours').km = km;
+  $('draw').before(card);
+  $('draw').textContent = 'Draw another';
+}
+if (drawing) enrol(drawing);
+const listed = () => [...onMenu(), ...(TRACKS.yours ? ['yours'] : [])];
 // what the medals are measured against, per track and car (drive/tools/medals.mjs)
 let pars = {};
 fetch('data/medals.json').then((response) => response.json()).then((all) => {
-  pars = all;
+  pars = { ...all, ...(pars.yours && { yours: pars.yours }) };
   showRecords();
 }).catch((error) => console.warn('no medal times', error.message));
 const parOf = (track = id) => (wet ? pars[track]?.wet : pars[track])?.[cls];
@@ -345,12 +391,7 @@ fetch('data/outlines.json').then((response) => response.json()).then((all) => {
   for (const [key, { km, d, start }] of Object.entries(all)) {
     const entry = cards.get(key);
     if (!entry) continue;
-    const path = document.createElementNS(SVG, 'path'), dot = document.createElementNS(SVG, 'circle');
-    path.setAttribute('d', d);
-    dot.setAttribute('cx', start[0]);
-    dot.setAttribute('cy', start[1]);
-    dot.setAttribute('r', 5);
-    entry.shape.append(path, dot);
+    picture(entry, d, start);
     entry.km = km;
   }
   showRecords();
@@ -380,7 +421,7 @@ function showTargets() {
 }
 // the next card along, for the arrow keys
 function choose(step) {
-  const list = onMenu();
+  const list = listed();
   const at = list.indexOf(asking);
   const next = list[(at + step + list.length) % list.length];
   load(next);
@@ -402,6 +443,12 @@ async function load(next) {
   let data = null;
   if (spec.data) {
     try {
+      if (next === 'yours' && !maps.has(next)) {
+        await new Promise((done) => setTimeout(done, 30)); // "Loading" shows before the work
+        const made = trace(drawing.line, drawing);
+        if (made.error) throw new Error(made.error);
+        maps.set(next, made.data);
+      }
       if (!maps.has(next)) {
         const response = await fetch(spec.data);
         if (!response.ok) throw new Error(`${spec.data}: ${response.status}`);
@@ -413,7 +460,7 @@ async function load(next) {
       if (turn !== loading) return;
       await load('oval');
       store('dord-drive.track', next); // still what they asked for: try it again next visit
-      $('about').textContent = `Couldn’t download the ${spec.name} map. Check your connection, or drive the oval.`;
+      $('about').textContent = next === 'yours' ? 'Your track no longer builds. Draw it again.' : `Couldn’t download the ${spec.name} map. Check your connection, or drive the oval.`;
       return;
     }
   }
@@ -472,10 +519,57 @@ function setWeather(next) {
 
 // your best lap, its ghost and splits, on this track in this car
 function loadRecords() {
+  parYours();
   best = Number(stored(recordKey('best'))) || null;
   ghosts = { best: unpackLap(stored(recordKey('ghost'))), last: null };
   dash.load(track, ghosts.best);
 }
+
+// A drawn track has no medal times worked out ahead: the pilot drives it when you pick it.
+function parYours() {
+  if (id !== 'yours') return;
+  pars.yours ??= {};
+  const par = wet ? (pars.yours.wet ??= {}) : pars.yours;
+  if (par[cls] !== undefined) return;
+  try {
+    par[cls] = Math.round(createPaceLap(track, cls).run().time * 100) / 100;
+  } catch (error) {
+    console.warn(error.message);
+    par[cls] = null; // no medals
+  }
+  showRecords();
+}
+
+/* ---- the drawing board ---- */
+
+const editor = createEditor({
+  onClose: closeEditor,
+  onDrive({ line, city, hills }, { data, length }) {
+    const { d, start } = shape(makeStreetTrack(data));
+    drawing = { line, city, hills, km: (length / 1000).toFixed(1), d, start };
+    store(DRAWING, JSON.stringify(drawing));
+    enrol(drawing);
+    maps.set('yours', data);
+    delete pars.yours;
+    if (id === 'yours') id = null; // the same name, another road
+    closeEditor();
+    load('yours').then(() => begin('drive'));
+  },
+});
+function openEditor() {
+  if (mode !== 'menu') return;
+  sound.hush();
+  setMode('draw');
+  editor.open(drawing);
+}
+function closeEditor() {
+  editor.close();
+  setMode('menu');
+}
+$('draw').addEventListener('click', () => {
+  $('draw').blur();
+  openEditor();
+});
 
 /* ---- cars ---- */
 
@@ -548,7 +642,8 @@ function restart(s = track.length - 14) {
 function show() {
   const inRace = racing();
   $('start').hidden = mode !== 'menu';
-  $('hud').hidden = mode === 'intro';
+  $('editor').hidden = mode !== 'draw';
+  $('hud').hidden = mode === 'intro' || mode === 'draw';
   $('replay').hidden = mode !== 'replay';
   document.body.classList.toggle('watching', mode === 'replay');
   document.body.classList.toggle('split', split());
@@ -566,7 +661,7 @@ function show() {
   document.querySelector('.map').hidden = mode === 'menu'; // the menu has the track's picture
   $('position').hidden = !inRace;
   $('ghost').hidden = inRace;
-  document.querySelector('.pads').hidden = mode === 'menu'; // the menu has its own buttons
+  document.querySelector('.pads').hidden = mode === 'menu' || mode === 'draw'; // they have their own buttons
 }
 function setMode(next) {
   mode = next;
@@ -869,7 +964,7 @@ const actions = {
   },
   replay: () => (photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (photo.on ? closePhoto() : openPhoto()),
-  exit: () => (photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
+  exit: () => (mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
   menu() {
     closeGarage();
     leaveReplay();
@@ -890,6 +985,9 @@ function padPress(name) {
   if (!track) return;
   if (mode === 'intro') {
     if (performance.now() - introAt > 400) endIntro();
+  } else if (mode === 'draw') {
+    if (name === 'a') editor.drive();
+    else if (name === 'b' || name === 'start') closeEditor();
   } else if (mode === 'garage') {
     const way = name.replace('stick-', '');
     if (way === 'left' || way === 'right') garageRoom.turn(way === 'left' ? -0.3 : 0.3);
@@ -937,7 +1035,7 @@ function padPress(name) {
 }
 const input = createInput({
   pad: gamepad.state,
-  onAction: (name) => track && actions[name](),
+  onAction: (name) => track && (mode !== 'draw' || ['exit', 'theme', 'sound'].includes(name)) && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
     if (photo.on) { // the driving keys walk round the car
@@ -956,6 +1054,10 @@ const input = createInput({
     }
     if (mode === 'garage') {
       if (what === 'left' || what === 'right') garageRoom.turn(what === 'left' ? -0.12 : 0.12);
+      return;
+    }
+    if (mode === 'draw') {
+      if (code.endsWith('Enter') && !repeat) editor.drive();
       return;
     }
     if (mode !== 'menu') return;
@@ -1389,6 +1491,7 @@ function race(dt) {
 function tick(dt) {
   gamepad.poll();
   document.body.classList.toggle('pad', gamepad.connected);
+  if (mode === 'draw') return sound.hush(); // the board covers the lot
   if (!track) return;
   if (ghostMode === 'medal' && (mode === 'intro' || mode === 'drive') && !racing()) medalGhost(1500);
   if (mode === 'intro') {
@@ -1602,7 +1705,7 @@ const frame = (now) => {
 
 renderer.setAnimationLoop(frame); // draws nothing until a track is in
 const asked = new URLSearchParams(location.search).get('track'), kept = stored('dord-drive.track');
-load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRACKS[kept].parked ? kept : HOME).then(() => {
+load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && (!TRACKS[kept].parked || kept === 'yours') ? kept : HOME).then(() => {
   // for tests and the console
   window.drive = {
     get car() { return car; },
