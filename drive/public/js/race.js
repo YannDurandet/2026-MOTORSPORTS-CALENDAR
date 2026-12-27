@@ -8,6 +8,8 @@ import { pilot } from './pilot.js';
 export const LAPS = 3; // unless you choose otherwise
 // The rivals. `lap` is what each aims for against your best lap (or the line's time without one),
 // `edge` how readily they fight for a place (0 to 1) and `slips` how often they get something wrong.
+// how quick they are: a share of the lap each aims for
+export const SKILLS = { rookie: 1.03, pro: 1, legend: 0.985 };
 export const RIVALS = [
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3 },
   { name: 'OPU', lap: 0.996, edge: 0.6, slips: 0.3 },
@@ -19,6 +21,7 @@ export const RIVALS = [
   { name: 'LUN', lap: 1.012, edge: 0.6, slips: 1.2 },
 ];
 const MARK = 100; // m between timing points, for the gaps
+export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
 const APART = 2.3; // m between the middles of two cars side by side
@@ -63,13 +66,15 @@ export function calibrate(track, line) {
  * lap puts you, last without one), 'random' or a place from 1.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line),
+  player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro',
 }) {
-  const paceFor = (seconds) => clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04);
+  // on a track that is flat out all the way round, pace makes no difference: their cars' air does
+  const paceFor = (seconds) => (pacing.b < 2 ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
   const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
   const field = rivals.map((r) => {
-    const aim = r.lap * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
-    return { ...r, you: false, aim, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };
+    const share = r.lap * (SKILLS[skill] ?? 1);
+    const aim = share * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
+    return { ...r, you: false, aim, share, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
   const me = { name: 'YOU', you: true, aim: best ?? Infinity, pace: null };
   const order = [...field].sort((a, b) => a.aim - b.aim);
@@ -93,6 +98,8 @@ export function createRace(track, line, {
       placeCar(player, track, s, off);
     } else {
       entry.car = createCar(track, s, off);
+      // where it is flat out there is no pace to speak of: a slower driver's car has a touch more drag
+      entry.car.air = 1 + (entry.share - 1) * 1.5;
     }
     Object.assign(entry, {
       timer: createLapTimer(track.length, entry.car.s), finished: null, best: null, marks: [],
@@ -259,7 +266,8 @@ export function createRace(track, line, {
     if (time < entry.react) return { throttle: 0, brake: 0, steer: 0 };
     const late = entry.late && time < entry.late.until ? 1.045 : 1;
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late;
-    return pilot(car, track, line, { pace, shift: entry.shift, limit, tow: car.draft });
+    // home, it tours back: no faster than that
+    return pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft });
   }
 
   function steer(entry, dt, time) {

@@ -83,8 +83,10 @@ lap, or of the racing line's time when you have none. `race.js` finds each one's
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
 late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
-To keep the race together, a rival cut adrift from the front gets a little more pace and a tow
-on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
+A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
+a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales all of it
+(`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
+and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
 
 ## Laps
@@ -198,7 +200,7 @@ Yann's race list, in the order it was given:
 | 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
 | 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
 | 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
-| 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** A first race uses the racing line's lap time, rivals can race after 4 s (was 7), and leader easing is capped at 0.3% (was 1.2%). The flat-out P9 oval regression is P3 at a quarter lap; off-line braking and adrift catch-up remain |
+| 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** Rivals are flat out on straights like you (their pace shows in the bends), with a difficulty choice (Rookie, Pro, Legend). A simulated driver starting P9 on the oval is about P3 after a quarter lap and finishes P1 to P3 on Pro |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` and `bump()` in `race.js`: your own mistakes spin at 7 m/s of closing speed, a rival running into your back needs 13 |
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |

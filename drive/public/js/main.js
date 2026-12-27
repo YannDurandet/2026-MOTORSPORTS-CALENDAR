@@ -11,7 +11,7 @@ import { createInput } from './input.js';
 import { PALETTES, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, RIVALS } from './race.js';
+import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -101,10 +101,14 @@ for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps))
 for (const [value, text] of [['quali', 'On pace'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])]) {
   $('grid').add(new Option(text, value, false, value === grid));
 }
-for (const id of ['laps', 'grid']) {
+let skill = stored('dord-drive.skill') ?? 'pro';
+if (!Object.hasOwn(SKILLS, skill)) skill = 'pro';
+for (const value of Object.keys(SKILLS)) $('skill').add(new Option(value[0].toUpperCase() + value.slice(1), value, false, value === skill));
+for (const id of ['laps', 'grid', 'skill']) {
   $(id).addEventListener('change', () => {
     if (id === 'laps') laps = Number($(id).value);
-    else grid = $(id).value;
+    else if (id === 'grid') grid = $(id).value;
+    else skill = $(id).value;
     store(`dord-drive.${id}`, $(id).value);
     $(id).blur(); // so the keys go back to driving
   });
@@ -345,7 +349,7 @@ function begin(kind) {
   if (kind === 'race') {
     restart();
     log?.stop();
-    const race = raceday.setup(track, world.line, car, best, PALETTES[theme], { laps, grid: Number(grid) || grid });
+    const race = raceday.setup(track, world.line, car, best, PALETTES[theme], { laps, grid: Number(grid) || grid, skill });
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
@@ -647,7 +651,7 @@ function race(dt) {
     previous = pose();
     raceday.remember();
     // after the flag your car drives itself round
-    const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8 });
+    const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8, limit: COOL });
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0);
     stepCar(car, keys, track, STEP);

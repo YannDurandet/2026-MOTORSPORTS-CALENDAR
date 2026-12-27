@@ -4,7 +4,7 @@ import { clamp, wrapAngle, rightOf } from './track.js';
 import { CAR } from './physics.js';
 
 const G = 9.81;
-const TOP = 84; // m/s, about where the air stops the car
+export const TOP = 84; // m/s, about where the air stops the car
 const LANE = 3; // m off the line, the other two paths speeds are worked out for
 
 /**

@@ -67,9 +67,9 @@ export function createRaceDay({ scene, place, format, elements }) {
     get race() { return race; },
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
-    setup(track, racingLine, player, best, palette, { laps, grid }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill }) {
       if (!pacing.has(track)) pacing.set(track, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, pacing: pacing.get(track) });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: pacing.get(track) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
