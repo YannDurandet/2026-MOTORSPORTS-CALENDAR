@@ -5,6 +5,7 @@ import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/t
 import { CAR, createCar, placeCar, stepCar, createLapTimer } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
+import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 
 const DT = 1 / 120;
 
@@ -142,6 +143,49 @@ for (let i = 0; i < 120; i++) {
 }
 assert.ok(lifted > 0.005, `two wheels on a kerb should lean the car: ${lifted}`);
 
+/* ---- Rouen ---- */
+
+const rouenMap = JSON.parse(readFileSync(new URL('./public/data/rouen.json', import.meta.url)));
+const rouen = makeStreetTrack(rouenMap);
+closes(rouen);
+assert.ok(Math.abs(rouen.length - 4315) < 150, `Rouen is ${Math.round(rouen.length)} m`);
+const tour = run(rouen, 260);
+console.log('rouen', summary(tour, rouen), { corners: rouen.corners.length, kerbs: rouen.kerbs.length });
+assert.ok(tour.laps.length >= 1, 'no lap of Rouen in 260 s');
+assert.ok(tour.laps.every((l) => l > 60 && l < 170), 'Rouen lap time is off');
+assert.ok(tour.hits < 40, `a careful driver should mostly miss the walls: ${tour.hits} hit steps`);
+assert.ok(tour.heave < 0.2, `the body bounced ${tour.heave} m`);
+barriersHold(rouen, 113);
+let rough = 0;
+for (let at = 0; at < rouen.length; at += 1) {
+  const [a, b, c] = [at - 1, at, at + 1].map((v) => rouen.frame(v).y);
+  rough = Math.max(rough, Math.abs(a - 2 * b + c));
+}
+assert.ok(rough < 0.012, `a ${(rough * 100).toFixed(1)} cm step in the road`);
+
+// The tunnel runs well under the street; the two bridges stand well clear of the Seine.
+const { x0, z0, step: cell, cols, rows, y, holes } = rouenMap.ground;
+const street = ({ x, z }) => y[Math.round((z - z0) / cell) * cols + Math.round((x - x0) / cell)] / 10;
+const [tunnel] = rouen.tunnels;
+assert.ok(tunnel && tunnel.to - tunnel.from > 350, 'no tunnel');
+assert.ok(rouen.inTunnel(tunnel.from + 5) && !rouen.inTunnel(tunnel.from - 5) && !rouen.inTunnel(tunnel.to + 5));
+for (let at = tunnel.from + 8; at < tunnel.to - 8; at += 10) {
+  const p = rouen.point(at);
+  assert.ok(street(p) - p.y > 4, `the roof of the tunnel is in the open at ${at.toFixed(0)} m: ${(street(p) - p.y).toFixed(1)} m down`);
+}
+assert.ok(holes.length > 50 && holes.every((h) => h >= 0 && h < (cols - 1) * (rows - 1)), 'no way down into the tunnel');
+assert.equal(rouen.decks.length, 2, 'two bridges');
+for (const span of rouen.decks) {
+  const middle = rouen.point((span.from + span.to) / 2);
+  let water = 0;
+  for (let at = span.from; at < span.to; at += 10) if (street(rouen.point(at)) < rouenMap.water) water += 10;
+  assert.ok(middle.y - rouenMap.water > 8 && water > 80, `a bridge ${middle.y.toFixed(1)} m up with ${water} m of river under it`);
+}
+const rouenLine = racingLine(rouen);
+for (let i = 0; i < rouenLine.n; i++) {
+  assert.ok(Math.abs(rouenLine.off[i]) <= rouen.frame(rouenLine.s[i]).w - rouen.margin, `the line leaves the road at ${rouenLine.s[i].toFixed(0)} m`);
+}
+
 /* ---- from a stop ---- */
 
 // Brake reverses, throttle drives off, a parked car stays put, even on a hill.
@@ -220,17 +264,49 @@ assert.equal(poseAt(replay, replay.time + 0.1), null, 'the ghost stops at the li
 assert.equal(unpackLap('nonsense'), null);
 assert.equal(unpackLap(null), null);
 
+/* ---- telemetry ---- */
+
+// A recorded lap, stored as text and driven again from its keys, is the same lap.
+const saved = new Map();
+const log = createTelemetry((name, lapData) => saved.set(name, JSON.stringify(lapData)), 'test');
+const logged = createCar(auckland, auckland.length - 14);
+const official = createLapTimer(auckland.length, logged.s);
+const trail = [];
+let step = 0, resets = 0;
+for (let t = 0; !saved.get('test-001')?.includes('"done":true') && t < 300; t += DT) {
+  const keys = autopilot(logged, auckland);
+  keys.steer = Math.round(keys.steer); // the keys are on or off
+  if (log.active && ++step === 3000) {
+    log.note('reset', logged);
+    placeCar(logged, auckland, logged.s, 0);
+    resets++;
+  }
+  stepCar(logged, keys, auckland, DT);
+  const done = official.update(logged.s, t, DT);
+  if (log.active) trail.push([logged.x, logged.z]);
+  log.step(logged, keys);
+  if (done) log.end(done);
+  if (!log.active && official.start !== null && !done) log.begin(logged, { track: 'auckland' });
+}
+const stored = JSON.parse(saved.get('test-001'));
+assert.ok(stored.done && stored.time > 90 && resets === 1, `a whole lap with a reset: ${stored.time}`);
+assert.ok(saved.get('test-001').length < 200_000, `a lap is ${saved.get('test-001').length} bytes, the store takes 256 KB`);
+let drift = 0;
+driveAgain(stored, auckland, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - trail[at - 1][0], car.z - trail[at - 1][1])); });
+assert.equal(drift, 0, `the replay strays ${drift} m`);
+console.log('telemetry', { lapBytes: saved.get('test-001').length, keyChanges: stored.keys.length / 4, hits: stored.events.filter((e) => e === 'hit').length });
+
 /* ---- the Domain ---- */
 
 const domain = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/domain.json', import.meta.url))));
 closes(domain);
 assert.ok(Math.abs(domain.length - 6119) < 150, `the Domain lap is ${Math.round(domain.length)} m`);
-const tour = run(domain, 330);
-console.log('domain', summary(tour, domain), { corners: domain.corners.length, kerbs: domain.kerbs.length });
-assert.ok(tour.laps.length >= 1, 'no lap of the Domain in 330 s');
-assert.ok(tour.laps.every((l) => l > 90 && l < 200), 'the Domain lap time is off');
-assert.ok(tour.hits < 40, `a careful driver should mostly miss the walls: ${tour.hits} hit steps`);
-assert.ok(tour.heave < 0.2, `the body bounced ${tour.heave} m`);
+const parkLap = run(domain, 330);
+console.log('domain', summary(parkLap, domain), { corners: domain.corners.length, kerbs: domain.kerbs.length });
+assert.ok(parkLap.laps.length >= 1, 'no lap of the Domain in 330 s');
+assert.ok(parkLap.laps.every((l) => l > 90 && l < 200), 'the Domain lap time is off');
+assert.ok(parkLap.hits < 40, `a careful driver should mostly miss the walls: ${parkLap.hits} hit steps`);
+assert.ok(parkLap.heave < 0.2, `the body bounced ${parkLap.heave} m`);
 barriersHold(domain, 131);
 // Real hills, none of them a ramp or a bump.
 for (let at = 0; at < domain.length; at += 1) {

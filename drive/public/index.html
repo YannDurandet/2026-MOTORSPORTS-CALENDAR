@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>DORD Drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A small driving game from DORD: street circuit laps of Auckland, or a banked oval, in the browser.">
+<meta name="description" content="A small driving game from DORD: street circuit laps of Auckland or Rouen, or a banked oval, in the browser.">
 <meta name="theme-color" content="#0c3392">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
@@ -31,6 +31,7 @@
     <p class="now" id="time">0:00.000</p>
     <p class="label">Last <b id="last">–</b></p>
     <p class="label">Best <b id="best">–</b></p>
+    <p class="label logging" id="logging" hidden>Laps saved for Claude</p>
   </section>
 
   <nav class="buttons" aria-label="Game">
@@ -70,6 +71,7 @@
   <div class="tracks" role="group" aria-label="Track">
     <button type="button" data-track="auckland" aria-pressed="true">Auckland</button>
     <button type="button" data-track="domain" aria-pressed="false">Domain</button>
+    <button type="button" data-track="rouen" aria-pressed="false">Rouen</button>
     <button type="button" data-track="oval" aria-pressed="false">Oval</button>
   </div>
   <p id="about"></p>

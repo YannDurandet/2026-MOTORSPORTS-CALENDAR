@@ -34,9 +34,10 @@ export const RUNOFF_EASE = 24; // m, how gradually a run-off opens and closes
  * {x, z, psi, kappa, bank, y, w}. `bank` is in radians, positive when the right side is raised,
  * `y` is the road's height and `w` the distance from the centreline to the barriers.
  * `margin` is the strip between the white line and the barrier. `runoffs` move the barrier back
- * on one side ({from, to, side, extra}), and `decks` are the stretches on a bridge ({from, to}).
+ * on one side ({from, to, side, extra}), `decks` are the stretches on a bridge ({from, to}) and
+ * `tunnels` those under a roof ({from, to, name}).
  */
-export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [] }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [] }) {
   const count = points.length;
   const ds = length / count;
   const around = (i) => points[mod(i, count)];
@@ -126,6 +127,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
   }
 
   const onDeck = (s) => decks.some((d) => mod(s - d.from, length) < mod(d.to - d.from, length));
+  const inTunnel = (s) => tunnels.some((t) => mod(s - t.from, length) < mod(t.to - t.from, length));
 
   const indexAt = (s) => Math.floor(mod(s, length) / ds) % count;
 
@@ -136,7 +138,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return name;
   }
 
-  return { length, ds, margin, kerbs, places, runoffs, decks, frame, height, point, locate, kerbHeight, run, onDeck, indexAt, place };
+  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, frame, height, point, locate, kerbHeight, run, onDeck, inTunnel, indexAt, place };
 }
 
 /**
@@ -190,7 +192,7 @@ export function makeOval({
  * A street circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth]
  * about 2 m apart, and street names by point index. Kerbs go where the corners are.
  */
-export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [] }, { margin = 1.2 } = {}) {
+export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [] }, { margin = 1.2 } = {}) {
   // even spacing: walk the line and take a sample every step
   const n = raw.length;
   const along = [0];
@@ -223,6 +225,7 @@ export function makeStreetTrack({ track: { points: raw }, places = [], runoffs =
     places: places.map(([name, i]) => ({ name, s: along[i] })),
     runoffs: runoffs.map(([a, b, side, extra]) => ({ from: along[a], to: along[b], side, extra })),
     decks: bridges.map(([a, b]) => ({ from: along[a], to: along[b] })),
+    tunnels: tunnels.map(([a, b, name]) => ({ from: along[a], to: along[b], name })),
   });
   track.corners = cornersOf(points, ds);
   return track;

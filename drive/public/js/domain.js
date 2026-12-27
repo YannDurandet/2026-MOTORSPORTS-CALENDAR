@@ -51,7 +51,7 @@ function museum(kit, { y, parts }) {
   const porch = boxed.reduce((a, b) => (b.z0 < a.z0 ? b : a)); // the north front
   const court = boxed.filter((p) => p !== main && p.height >= 18).reduce((a, b) => (b.z1 > a.z1 ? b : a)); // under the dome
 
-  for (const part of boxed) if (part !== porch) made.into('stone', block(part.ring, y - 1, y + part.height));
+  for (const part of boxed) if (part !== porch) made.into('portland', block(part.ring, y - 1, y + part.height));
 
   // the long walls: a plinth, a cornice, and pilasters with tall windows between them
   const corners = [];
@@ -64,10 +64,10 @@ function museum(kit, { y, parts }) {
     const dx = (b.x - a.x) / length, dz = (b.y - a.y) / length;
     const ox = dz * winding, oz = -dx * winding, yaw = Math.atan2(dx, dz);
     const put = (key, out, height, along, t, base, thick) => made.box(key, thick, height, along, a.x + dx * t + ox * out, base, a.y + dz * t + oz * out, yaw);
-    put('stoneShade', 0.3, 2.2, length + 1.2, length / 2, y - 0.6, 1.2);
-    put('stone', 0.35, 1, length + 1.1, length / 2, y + main.height - 0.9, 1.3);
+    put('portlandShade', 0.3, 2.2, length + 1.2, length / 2, y - 0.6, 1.2);
+    put('portland', 0.35, 1, length + 1.1, length / 2, y + main.height - 0.9, 1.3);
     const bays = Math.floor(length / 4.6);
-    for (let k = 0; k <= bays; k++) put('stone', 0.2, main.height - 2.6, 0.9, (k / bays) * length, y + 1.6, 0.6);
+    for (let k = 0; k <= bays; k++) put('portland', 0.2, main.height - 2.6, 0.9, (k / bays) * length, y + 1.6, 0.6);
     for (let k = 0; k < bays; k++) put('glass', 0.06, 5.4, 1.5, ((k + 0.5) / bays) * length, y + 4.4, 0.14);
   });
 
@@ -75,21 +75,21 @@ function museum(kit, { y, parts }) {
   const cx = (porch.x0 + porch.x1) / 2, width = porch.x1 - porch.x0, front = porch.z0, back = porch.z1 + 1;
   for (let k = 0; k < 3; k++) {
     const near = front - 3.6 + k * 1.1;
-    made.box('stoneShade', width + 6 - k * 1.6, 0.5, back - near, cx, y - 0.5 + 0.45 * k, (near + back) / 2);
+    made.box('portlandShade', width + 6 - k * 1.6, 0.5, back - near, cx, y - 0.5 + 0.45 * k, (near + back) / 2);
   }
   const foot = y + 0.9, shaft = 9.4;
   for (let k = 0; k < 8; k++) {
     const x = porch.x0 + 1.4 + (k * (width - 2.8)) / 7, z = front + 0.9;
-    made.into('stone', new THREE.CylinderGeometry(0.72, 0.95, shaft, 12).translate(x, foot + shaft / 2, z));
-    made.box('stone', 2.1, 0.45, 2.1, x, foot + shaft, z);
+    made.into('portland', new THREE.CylinderGeometry(0.72, 0.95, shaft, 12).translate(x, foot + shaft / 2, z));
+    made.box('portland', 2.1, 0.45, 2.1, x, foot + shaft, z);
   }
   made.box('glass', width - 3, 8.2, 0.3, cx, foot, porch.z1 - 0.2); // the shade behind the columns
-  made.box('stone', width + 0.8, 1.9, back - front, cx, foot + shaft + 0.45, (front + back) / 2);
+  made.box('portland', width + 0.8, 1.9, back - front, cx, foot + shaft + 0.45, (front + back) / 2);
   const gable = new THREE.Shape();
   gable.moveTo(-width / 2 - 0.5, 0);
   gable.lineTo(width / 2 + 0.5, 0);
   gable.lineTo(0, 3.6);
-  made.into('stone', new THREE.ExtrudeGeometry(gable, { depth: back - front, bevelEnabled: false }).translate(cx, foot + shaft + 2.35, front));
+  made.into('portland', new THREE.ExtrudeGeometry(gable, { depth: back - front, bevelEnabled: false }).translate(cx, foot + shaft + 2.35, front));
 
   // the copper roof over the south court, rolling like the volcanoes it stands for
   const dome = new THREE.SphereGeometry(1, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -107,12 +107,12 @@ function museum(kit, { y, parts }) {
 
 function cenotaph(kit, { x, y, z }) {
   const made = solidColours(kit);
-  [[9, 7, 0], [7.2, 5.4, 0.5], [5.6, 4, 1]].forEach(([w, d, h]) => made.box('stoneShade', w, 0.5, d, x, y + h - 0.2, z));
-  made.box('stone', 3.6, 1.2, 2.4, x, y + 1.3, z);
-  made.box('stone', 3.1, 5.6, 2, x, y + 2.5, z);
-  made.box('stone', 2.6, 1.5, 1.6, x, y + 8.1, z);
-  made.box('stoneShade', 3, 0.35, 2, x, y + 9.6, z);
-  made.box('stone', 2.2, 0.8, 1.1, x, y + 9.95, z);
+  [[9, 7, 0], [7.2, 5.4, 0.5], [5.6, 4, 1]].forEach(([w, d, h]) => made.box('portlandShade', w, 0.5, d, x, y + h - 0.2, z));
+  made.box('portland', 3.6, 1.2, 2.4, x, y + 1.3, z);
+  made.box('portland', 3.1, 5.6, 2, x, y + 2.5, z);
+  made.box('portland', 2.6, 1.5, 1.6, x, y + 8.1, z);
+  made.box('portlandShade', 3, 0.35, 2, x, y + 9.6, z);
+  made.box('portland', 2.2, 0.8, 1.1, x, y + 9.95, z);
   made.build();
 }
 
@@ -131,7 +131,7 @@ function graftonArch(kit, { x, y, z, yaw, span, rise }) {
   };
   const bar = (a, b, width, thick) => {
     const d = b.clone().sub(a), mid = a.clone().add(b).multiplyScalar(0.5);
-    made.into('stone', new THREE.BoxGeometry(width, thick, d.length() + 0.3).lookAt(d).translate(mid.x, mid.y, mid.z));
+    made.into('portland', new THREE.BoxGeometry(width, thick, d.length() + 0.3).lookAt(d).translate(mid.x, mid.y, mid.z));
   };
   const RIB = 4.6, PIECES = 32;
   for (const off of [-RIB, RIB]) {
@@ -142,15 +142,15 @@ function graftonArch(kit, { x, y, z, yaw, span, rise }) {
     if (top - bottom < 0.8) continue;
     for (const off of [-RIB, RIB]) {
       const [px, pz] = where(t, off);
-      made.box('stone', 0.9, top - bottom, 0.9, px, bottom, pz, yaw);
+      made.box('portland', 0.9, top - bottom, 0.9, px, bottom, pz, yaw);
     }
     const [px, pz] = where(t, 0);
-    made.box('stoneShade', RIB * 2, 0.5, 0.5, px, bottom + 0.2, pz, yaw);
+    made.box('portlandShade', RIB * 2, 0.5, 0.5, px, bottom + 0.2, pz, yaw);
   }
   for (const t of [-span / 2, span / 2]) { // the big piers where the ribs spring from the gully's sides
     const [px, pz] = where(t, 0);
     const low = Math.min(kit.ground(px, pz), rib(t)) - 2;
-    made.box('stone', 2 * RIB + 3.4, soffit(t) - low, 3.2, px, low, pz, yaw);
+    made.box('portland', 2 * RIB + 3.4, soffit(t) - low, 3.2, px, low, pz, yaw);
   }
   made.build();
 }
