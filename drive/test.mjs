@@ -435,6 +435,40 @@ const paris = makeStreetTrack(parisMap);
   }
 }
 
+/* ---- San Francisco: real Presidio roads, bay and DEM hills ---- */
+
+const sanfranciscoMap = JSON.parse(readFileSync(new URL('./public/data/sanfrancisco.json', import.meta.url)));
+const sanfrancisco = makeStreetTrack(sanfranciscoMap);
+{
+  closes(sanfrancisco);
+  assert.ok(Math.abs(sanfrancisco.length - 5897) < 150, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
+  const lap = run(sanfrancisco, 420);
+  console.log('sanfrancisco', summary(lap, sanfrancisco), { corners: sanfrancisco.corners.length, kerbs: sanfrancisco.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 420 s');
+  assert.ok(lap.laps.every((l) => l > 90 && l < 200), 'San Francisco lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(sanfrancisco, 131);
+  const altitudes = sanfranciscoMap.track.points.map((p) => p[1]);
+  assert.ok(Math.max(...altitudes) - Math.min(...altitudes) > 25, 'the Presidio hills are missing');
+  assert.ok(sanfranciscoMap.credit.includes('OpenStreetMap') && sanfranciscoMap.credit.includes('U.S. Geological Survey'), 'the map and elevation credits are missing');
+  for (const name of ['Lombard Street', 'Presidio Boulevard', 'Lincoln Boulevard', 'Crissy Field Avenue', 'Mason Street', 'Marina Boulevard', 'Divisadero Street']) {
+    assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  for (let at = 0; at < sanfrancisco.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => sanfrancisco.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(sanfrancisco.frame(at).grade) < 0.13, `too steep at ${at} m`);
+    assert.ok(sanfrancisco.frame(at).w - sanfrancisco.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+  }
+  assert.equal(sanfrancisco.decks.length, 0, 'San Francisco has no bridge decks');
+  assert.equal(sanfrancisco.tunnels.length, 0, 'San Francisco has no tunnels');
+  const line = racingLine(sanfrancisco);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= sanfrancisco.frame(line.s[i]).w - sanfrancisco.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
@@ -526,5 +560,6 @@ raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);
 raceOn(paris, null);
+raceOn(sanfrancisco, null);
 
 console.log('ok');

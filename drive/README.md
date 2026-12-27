@@ -1,8 +1,8 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen or through Paris, or of a banked tri-oval, against your own ghost or in a race. It goes to
-drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
+through Rouen, Paris or San Francisco, or of a banked tri-oval, against your own ghost or in a race. It
+goes to drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
 Once:
@@ -11,8 +11,9 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris` or `oval` picks a track;
-the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `sanfrancisco` or `oval`
+picks a track; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland`
+and `rouen`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -42,6 +43,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
+| `js/sanfrancisco.js` | The San Francisco lap's simplified Palace of Fine Arts, placed from its OpenStreetMap outline |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
@@ -49,7 +51,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/sanfrancisco.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -62,7 +64,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   chase camera follows slopes late and only a real hit jolts it.
 - When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
 - For OpenStreetMap data, keep a visible "© OpenStreetMap contributors" credit. Auckland also
-  needs "LINZ data, CC BY 4.0", Rouen names its height tiles (both are `credit` in the JSON).
+  needs "LINZ data, CC BY 4.0", Rouen names its height tiles, and San Francisco names the USGS
+  3DEP (formerly NED) elevation source (all are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
 
@@ -183,6 +186,44 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 `js/paris.js` are simple shapes, not survey drawings, and the mansard roofs go on any building of
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
+## San Francisco
+`?track=sanfrancisco` is a compact 5.9 km street lap through the Presidio and Marina. The source
+route in `tracks/sanfrancisco.geojson` follows OpenStreetMap road centrelines: western Lombard Street,
+Presidio Boulevard, Lincoln Boulevard, McDowell Avenue, Crissy Field Avenue, Mason Street, Marina
+Boulevard and Divisadero Street, back to the start on Mason Street. It deliberately does **not** use
+Lombard's crooked block (OSM way 402111597): its mapped switchbacks are tighter than the game car,
+and the shared easing can jump between adjacent hairpin legs. The western approach is used instead;
+there is no scaled or fictional substitute for that block.
+
+The builder matches the route to OSM again, eases it for the car, and samples the surrounding ground.
+In the verified build the eased line is at most 4.5 m from the source centreline (95th percentile
+1.0 m). A constrained width profile limits changes over 40 m without raising the road into a facade;
+widths are game clearances, not claims about the real pavement. There are no bridge decks or tunnels.
+
+Streets, buildings, parks, mapped trees and the bay come from [OpenStreetMap](https://www.openstreetmap.org/copyright),
+including [bay relation 9451753](https://www.openstreetmap.org/relation/9451753). Elevations come from
+[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 14: United States 3DEP
+(formerly NED), credited as required by the [Tilezen attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+The visible JSON credit names both OSM and the U.S. Geological Survey. The Palace of Fine Arts uses
+its mapped OSM way 288371295 outline and 48 m height; `js/sanfrancisco.js` simplifies its rotunda and
+columns into game shapes, not a survey drawing, while neighbouring mapped buildings remain ordinary
+blocks.
+
+To rebuild it after changing the source route, once:
+
+```
+python -m pip install numpy scipy shapely rasterio pyproj pillow
+```
+
+then:
+
+```
+python drive/tools/build-sanfrancisco.py
+```
+
+The builder caches its downloads in the temporary directory by default; `--cache DIR` and `--out FILE`
+choose different locations. Never edit `public/data/sanfrancisco.json` by hand.
+
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
 drive.dord.racing, so it waits for Yann and a review by a fresh session (`REVIEW.md`).
@@ -201,6 +242,7 @@ Yann's race list, in the order it was given:
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
+| 11 | A new real-road San Francisco lap | **Done in simulation and Chrome, not yet driven by Yann.** The 5.9 km Presidio–Marina route uses OSM centrelines and USGS 3DEP terrain; menu, race, touch phone and both themes checked. Its generator, sources and simplified Palace are documented above |
 
 Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
 overwrite it without asking (the pull request says so too).

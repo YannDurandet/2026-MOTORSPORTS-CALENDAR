@@ -94,7 +94,7 @@ h1 svg { display: block; width: 100%; }
 
 .place { color: var(--accent-bright); }
 /* the map and height data ask to be named in full: it wraps rather than run off a phone */
-.credit { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 54rem); padding: 1px 8px; font-size: 0.6rem; line-height: 1.25; text-align: center; color: var(--muted); background: var(--panel); border-radius: 4px; }
+.credit { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 54rem); padding: 1px 8px; font-size: 0.55rem; line-height: 1; text-align: center; white-space: nowrap; color: var(--muted); background: var(--panel); border-radius: 4px; }
 .tracks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .tracks button { padding: 8px 12px; min-height: 36px; }
 .tracks button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
@@ -153,7 +153,8 @@ body.touch .pads { display: flex; justify-content: space-between; position: abso
 body.touch .speed { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); width: 150px; padding: 10px 12px; }
 body.touch .big { font-size: 1.8rem; }
 body.touch .buttons button { padding: 6px 10px; }
-body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem; }
+/* One compact source line on normal phones; narrower screens are out of scope. */
+body.touch .credit { top: 0; bottom: auto; padding: 0 4px; font-size: 0.55rem; line-height: 1; white-space: nowrap; }
 /* between the two pairs of pads */
 body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(300px, calc(100% - 340px)); }
 
