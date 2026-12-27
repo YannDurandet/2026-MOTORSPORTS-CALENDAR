@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris, Lisbon or San Francisco, through Tokyo at night, or of a banked tri-oval, against your own ghost or in a race. It goes to
+through Rouen, Paris, Lisbon or San Francisco, through Tokyo at night, or of a banked tri-oval, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -11,8 +11,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo` or `oval` picks a track;
-the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo` or `oval` picks a track,
+`?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -42,7 +42,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
-| `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track and car. The JSON is **generated** by `tools/medals.mjs` |
+| `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
@@ -60,7 +60,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js`, `js/gamepad.js` | Keys and touch buttons; a gamepad (stick, triggers, buttons, rumble on a crash) |
 | `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights and flag |
-| `js/fx.js` | Tyre smoke, skid marks and sparks (wall scrapes, and the floor touching down flat out), out of fixed pools |
+| `js/fx.js` | Tyre smoke, skid marks, sparks (wall scrapes, and the floor touching down flat out) and spray, out of fixed pools |
+| `js/rain.js` | The rain itself: streaks in a box that goes about with the camera, moved in the shader |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
@@ -76,7 +77,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
   chase camera follows slopes late and only a real hit jolts it.
-- When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
+- When a track's layout changes, raise its `rev` in `js/tracks.js`, so old best times and ghosts go.
 - For OpenStreetMap data, keep a visible "© OpenStreetMap contributors" credit. Auckland also
   needs "LINZ data, CC BY 4.0", Rouen names its height tiles and San Francisco the U.S.
   Geological Survey (all are `credit` in the JSON).
@@ -126,6 +127,14 @@ between cameras at the side of the track, now and then to onboard or the helicop
 choices are chase, onboard and helicopter. The cameras are found once per track (`cameraSpots`):
 each stands at the barrier, over the fence, where it can see the whole of its stretch without a
 building, a rise or a tree in the way. Watching moves the live cars about and puts them back.
+
+## Rain
+"Weather" on the menu (or `?weather=wet`), for every track and mode. The tyres, the brakes and
+the drive are worth 76 % of what they are in the dry and a painted kerb takes more still (`WET`
+in `physics.js`); the drawn line and the rivals brake earlier to suit. Wet laps have their own
+best times, ghosts, splits and medals, and a season keeps the weather it was started in. You see
+spray, a road that mirrors the sky (`slick()` in `world.js`), an overcast version of whatever
+palette is on (`rainy()` in `theme.js`) and the light on the back of every car flashing.
 
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
@@ -308,8 +317,9 @@ Yann asked for anything that makes the game better, overnight. Done: sound, tyre
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, four cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
-a TV replay, and shorter run-offs where buildings stood inside them (three on the Domain, one in
-Paris; `test.mjs` now checks for that on every track).
+a TV replay, shorter run-offs where buildings stood inside them (three on the Domain, one in
+Paris; `test.mjs` now checks for that on every track) and rain (see "Rain"; its grip and looks
+are a first guess).
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on

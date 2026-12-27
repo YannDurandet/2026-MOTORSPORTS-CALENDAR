@@ -9,6 +9,11 @@ const G = 9.81;
 // The numbers that decide how each car feels are in cars.js. These are the original's.
 export const CAR = CARS[DEFAULT_CAR];
 
+// Rain: `track.wet` is set for it. The tyres hold, brake and put power down this much of what they
+// do in the dry, and a painted kerb takes more from them still.
+export const WET = { grip: 0.76, kerb: 0.16 };
+export const gripOf = (track) => (track.wet ? WET.grip : 1);
+
 // Losing it. Nothing you do on a clear road will: it takes another car or a wall.
 export const SPIN = {
   time: 2.6,     // s, the longest a car stays out of control
@@ -60,14 +65,14 @@ export function stepCar(car, input, track, dt) {
   // crests lift it: N = g cos θ + v²κ sin θ + v²y''.
   const load = Math.max(0.3 * G, G * Math.cos(bank) + along * along * (frame.kappa * Math.sin(bank) + frame.crest));
   const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
-  const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? 0.05 : 0);
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted;
+  const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? (track.wet ? WET.kerb : 0.05) : 0);
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track);
   // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(bank);
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
   const pullX = lean * roadRx + hill * roadFx, pullZ = lean * roadRz + hill * roadFz;
 
-  if (car.spin > 0) spinning(car, input, pullX, pullZ, dt);
+  if (car.spin > 0) spinning(car, input, pullX, pullZ, gripOf(track), dt);
   else rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed }, dt);
 
   car.x += car.vx * dt;
@@ -87,7 +92,7 @@ export function loseIt(car, twist) {
 }
 
 // Tyres that no longer grip: the car goes round as it was thrown, and slides where it was going.
-function spinning(car, input, pullX, pullZ, dt) {
+function spinning(car, input, pullX, pullZ, wet, dt) {
   car.spin = Math.max(0, car.spin - dt);
   let turn = (car.yawRate + car.steer * SPIN.catch * dt) * Math.exp(-SPIN.damp * dt);
   turn = Math.abs(turn) <= SPIN.friction * dt ? 0 : turn - Math.sign(turn) * SPIN.friction * dt;
@@ -96,7 +101,7 @@ function spinning(car, input, pullX, pullZ, dt) {
   car.vx += pullX * dt;
   car.vz += pullZ * dt;
   const speed = Math.hypot(car.vx, car.vz);
-  const drag = (SPIN.slide + (input.brake > 0 ? 3 : 0) + specOf(car).drag * speed * speed) * dt;
+  const drag = ((SPIN.slide + (input.brake > 0 ? 3 : 0)) * wet + specOf(car).drag * speed * speed) * dt;
   const keep = speed <= drag ? 0 : 1 - drag / speed;
   car.vx *= keep;
   car.vz *= keep;
@@ -108,7 +113,7 @@ function spinning(car, input, pullX, pullZ, dt) {
 
 // The car on its wheels.
 function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed }, dt) {
-  const P = specOf(car);
+  const P = specOf(car), wet = gripOf(track);
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
   let [rx, rz] = rightOf(car.psi);
@@ -128,9 +133,9 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // Pedals. Holding brake at a standstill reverses.
   const was = ahead;
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
-  if (input.throttle > 0) push += ahead < -0.5 ? P.brake : Math.min(P.maxDrive, P.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.throttle > 0) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet, P.power / Math.max(ahead, 1)) * input.throttle;
   if (input.brake > 0) {
-    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * input.brake;
+    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * input.brake;
     else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
   }
   ahead += push * dt;

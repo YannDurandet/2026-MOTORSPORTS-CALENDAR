@@ -1,5 +1,5 @@
 // Lap medals: the times to chase on each track, in each car. They are shares of the pilot's best
-// lap there (data/medals.json, written by tools/medals.mjs). No three.js (drive/test.mjs).
+// lap there, dry and wet (data/medals.json, written by tools/medals.mjs). No three.js (drive/test.mjs).
 
 const SHARES = [['gold', 1.01], ['silver', 1.04], ['bronze', 1.1]];
 

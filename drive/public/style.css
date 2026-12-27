@@ -134,6 +134,7 @@ h1 svg { display: block; width: 100%; }
 .medal.silver { border-color: var(--silver); background: var(--silver); }
 .medal.bronze { border-color: var(--bronze); background: var(--bronze); }
 .targets { font-size: 0.7rem; }
+.targets span { color: inherit; font-weight: inherit; white-space: nowrap; }
 .season-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; }
 .season-line button { font-size: 0.7rem; padding: 2px 8px; min-height: 28px; }
 
@@ -221,6 +222,8 @@ body.touch.pad .pads { display: none; }
 /* between the two pairs of pads */
 body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(300px, calc(100% - 340px)); }
 
+/* a narrow window with keys or a gamepad: the speed goes above the line that lists them */
+@media (min-width: 561px) and (max-width: 1180px) { body:not(.touch) .corner { bottom: calc(var(--gap) + 56px); } }
 /* a narrow phone: tighter, so that Drive and Race are not pushed off the screen */
 @media (max-width: 440px) {
   #start { padding: 16px 12px; gap: 10px; }
@@ -276,6 +279,8 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .track { padding-block: 5px; }
   .track svg { height: 32px; }
   .row button, .row .go { padding-block: 10px; }
+  .options { gap: 5px 14px; }
+  .options select { min-height: 32px; padding-block: 4px; }
 }
 
 /* a phone on its side: a shorter start card, clear of the buttons */

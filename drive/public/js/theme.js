@@ -46,6 +46,23 @@ export const PALETTES = {
   },
 };
 
+// Rain over any of them, DORD's or a track's own: the sky and the mist turn grey, the light drops
+// and everything underfoot goes darker. The road's mirror takes `sheen`, the drops `rain`.
+const OVERCAST = { dark: { grey: '#27304f', road: 0.7, ground: 0.8, rain: '#b4c2ea' }, light: { grey: '#8e9ab8', road: 0.68, ground: 0.86, rain: '#68769e' } };
+const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+const mix = (from, to, t) => {
+  const end = channels(to);
+  return `#${channels(from).map((v, i) => Math.round(v + (end[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+export function rainy(p, theme) {
+  const { grey, road, ground, rain } = OVERCAST[theme];
+  const wet = { ...p, sky: mix(p.sky, grey, 0.65), fog: mix(p.fog, grey, 0.55), hemiSky: mix(p.hemiSky, grey, 0.25), rain };
+  wet.sheen = mix(wet.fog, '#ffffff', theme === 'dark' ? 0.2 : 0.12);
+  for (const key of ['asphalt', 'apron', 'flat']) wet[key] = mix(p[key], '#000000', 1 - road);
+  for (const key of ['ground', 'grid', 'bank', 'lawn', 'sea', 'island']) wet[key] = mix(p[key], '#000000', 1 - ground);
+  return wet;
+}
+
 const KEY = 'dord-drive.theme';
 const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 

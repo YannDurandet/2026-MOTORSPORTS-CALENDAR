@@ -3,6 +3,7 @@
 // drive/test.mjs uses it to check that the line can be driven. No three.js.
 import { clamp, wrapAngle } from './track.js';
 import { specOf } from './cars.js';
+import { gripOf } from './physics.js';
 
 /**
  * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
@@ -18,7 +19,14 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   const heading = speed > 8 ? Math.atan2(car.vx, car.vz) : car.psi;
   const turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - heading);
   const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
-  const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (P.mu * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
+  let grip = gripOf(track);
+  if (track.wet) { // rain takes nothing from what a banking holds, so there it counts for less
+    const frame = track.frame(car.s), bank = Math.abs(track.bankAt(frame, car.off));
+    const load = 9.81 * Math.cos(bank) + speed * speed * Math.abs(frame.kappa) * Math.sin(bank);
+    const tyres = P.mu * (load + P.downforce * speed * speed) * Math.cos(bank), banking = load * Math.sin(bank);
+    grip = (tyres * grip + banking) / (tyres + banking);
+  }
+  const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (P.mu * grip * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
     const v = line.paced(car.s + d, shift);

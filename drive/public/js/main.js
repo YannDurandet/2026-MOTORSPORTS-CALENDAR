@@ -8,7 +8,7 @@ import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
-import { PALETTES, preferredTheme, saveTheme } from './theme.js';
+import { PALETTES, rainy, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
 import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
@@ -19,6 +19,7 @@ import { TRACKS, HOME, onMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
+import { createRain } from './rain.js';
 import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
@@ -49,6 +50,8 @@ const store = (key, value) => {
 // the car you are in (cars.js)
 const wanted = new URLSearchParams(location.search).get('car') ?? stored('dord-drive.car');
 let cls = Object.hasOwn(CARS, wanted) ? wanted : DEFAULT_CAR;
+// dry, or the same circuit in the rain: less grip (physics.js), spray and a darker sky
+let wet = (new URLSearchParams(location.search).get('weather') ?? stored('dord-drive.weather')) === 'wet';
 
 for (const el of document.querySelectorAll('[data-logo]')) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -95,7 +98,9 @@ function modelsFor(kind) {
   return builds.get(kind);
 }
 let { model, phantom } = modelsFor(cls);
-const fx = createFx(scene, { calm }); // tyre smoke, skid marks and sparks
+const fx = createFx(scene, { calm }); // tyre smoke, skid marks, sparks and spray
+const rain = createRain(scene, { calm });
+rain.set(wet);
 const minimap = createMinimap($('minimap'));
 
 // everything that changes with the track
@@ -115,8 +120,8 @@ const recorder = createRecorder();
 let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
-// records are kept per track, layout and car (the formula's under its old names)
-const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${cls === DEFAULT_CAR ? '' : `.${cls}`}`;
+// records are kept per track, layout, car and weather (the dry formula's under its old names)
+const recordKey = (kind, track = id) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${cls === DEFAULT_CAR ? '' : `.${cls}`}${wet ? '.wet' : ''}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
@@ -138,6 +143,11 @@ for (const id of ['laps', 'grid', 'skill']) {
     $(id).blur(); // so the keys go back to driving
   });
 }
+$('weather').value = wet ? 'wet' : 'dry';
+$('weather').addEventListener('change', () => {
+  setWeather($('weather').value === 'wet');
+  $('weather').blur();
+});
 function showChoices() {
   $('sound').setAttribute('aria-pressed', sound.on);
   model.setCockpit(CAMERAS[view] === 'cockpit');
@@ -180,7 +190,7 @@ window.claude?.use?.('db').then((db) => {
 
 // what else to know about a lap
 const context = () => ({
-  track: id, rev: TRACKS[id].rev ?? 1, car: cls, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
+  track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
 });
@@ -189,7 +199,10 @@ const context = () => ({
 
 let theme;
 // a track may lay its own colours over the theme's (the Tokyo night)
-const paletteFor = (name) => ({ ...PALETTES[name], ...TRACKS[id]?.palette?.[name] });
+const paletteFor = (name) => {
+  const p = { ...PALETTES[name], ...TRACKS[id]?.palette?.[name] };
+  return wet ? rainy(p, name) : p;
+};
 function applyTheme(next) {
   theme = next;
   const p = paletteFor(next);
@@ -203,6 +216,7 @@ function applyTheme(next) {
   model.setPalette(p);
   phantom.setPalette(p);
   fx.setPalette(next);
+  if (p.rain) rain.setColour(p.rain);
   raceday.paint(p);
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
@@ -241,7 +255,7 @@ fetch('data/medals.json').then((response) => response.json()).then((all) => {
   pars = all;
   showRecords();
 }).catch((error) => console.warn('no medal times', error.message));
-const parOf = (track = id) => pars[track]?.[cls];
+const parOf = (track = id) => (wet ? pars[track]?.wet : pars[track])?.[cls];
 
 /** A medal's dot: gold, silver, bronze, or a ring for none yet. */
 function medalDot(medal, dot = document.createElement('i')) {
@@ -281,7 +295,12 @@ function showRecords() {
 // the times to beat on the track picked, in the car picked
 function showTargets() {
   const par = parOf(asking);
-  $('targets').replaceChildren(...(par ? targets(par).flatMap(({ name, time }, i) => [i ? ' · ' : '', medalDot(name), `${nameOf(name)} ${formatShort(time)}`]) : []));
+  const list = par ? targets(par).flatMap(({ name, time }, i) => {
+    const one = document.createElement('span'); // its dot stays with it when the line wraps
+    one.append(medalDot(name), `${nameOf(name)} ${formatShort(time)}`);
+    return [i ? ' · ' : '', one];
+  }) : [];
+  $('targets').replaceChildren(...(wet && par ? ['In the rain: '] : []), ...list);
 }
 // the next card along, for the arrow keys
 function choose(step) {
@@ -329,8 +348,9 @@ async function load(next) {
     track = data ? makeStreetTrack(data) : makeOval();
     world?.dispose();
     overview?.dispose();
-    [scene.fog.near, scene.fog.far] = spec.fog;
+    track.wet = wet; // before the world: the line to drive brakes earlier in the rain
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data, cls });
+    lookOf(spec);
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
     minimap.load(track);
@@ -345,6 +365,30 @@ async function load(next) {
   }
   $('go').disabled = $('race').disabled = $('season').disabled = false;
   $('go').textContent = 'Drive';
+}
+
+// how far you see, and whether the road shines: rain closes it in
+function lookOf({ fog: [near, far] }) {
+  [scene.fog.near, scene.fog.far] = wet ? [near * 0.4, far * 0.6] : [near, far];
+  world.setWet(wet);
+}
+
+/** Rain on or off. Only from the menu: it changes the grip, so each has records of its own. */
+function setWeather(next) {
+  if (mode !== 'menu' || next === wet) return;
+  wet = next;
+  store('dord-drive.weather', wet ? 'wet' : 'dry');
+  $('weather').value = wet ? 'wet' : 'dry';
+  rain.set(wet);
+  showRecords();
+  if (!track) return;
+  track.wet = wet;
+  world.setCar(cls);
+  lookOf(TRACKS[id]);
+  applyTheme(theme);
+  loadRecords();
+  showChoices();
+  restart();
 }
 
 // your best lap, its ghost and splits, on this track in this car
@@ -456,7 +500,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, wet && 'Rain'].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -556,7 +600,7 @@ function showSeason() {
   if (!run) return;
   const place = standings(season).findIndex((e) => e.name === 'YOU') + 1;
   $('season-state').textContent = next
-    ? `Season: P${place} after ${run} of ${season.tracks.length}, next ${TRACKS[next].short}`
+    ? `Season: P${place} after ${run} of ${season.tracks.length}, next ${TRACKS[next].short}${season.wet ? ' in the rain' : ''}`
     : `Last season: you finished P${place}`;
 }
 showSeason();
@@ -566,7 +610,7 @@ async function seasonRound() {
   if (mode === 'result') actions.menu();
   if (mode !== 'menu') return;
   if (!season || !nextTrack(season)) {
-    season = createSeason({ tracks: onMenu(), car: cls, skill, laps });
+    season = createSeason({ tracks: onMenu(), car: cls, skill, laps, wet });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -574,6 +618,7 @@ async function seasonRound() {
   // unless something else was picked, or the season given up, while the track was on its way
   if (mode !== 'menu' || !season || id !== where || asking !== where) return;
   useCar(season.car); // only now: the car can be changed on the menu while a track downloads
+  setWeather(Boolean(season.wet)); // and so can the weather
   begin('season');
 }
 
@@ -779,6 +824,9 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 
 /* ---- frame ---- */
 
+// in the rain the light on the back of a car flashes, braking or not
+const flashing = () => wet && performance.now() % 320 < 160;
+
 function pose() {
   return { x: car.x, z: car.z, psi: car.psi };
 }
@@ -912,10 +960,11 @@ function draw(dt, blend) {
   model.setRide(car.ride);
   shade(dt);
   drawGhost(blend);
-  if (racing()) raceday.draw(blend, dt);
+  if (racing()) raceday.draw(blend, dt, flashing());
   const speed = Math.hypot(car.vx, car.vz);
   aimCamera(dt, speed, psi);
   world.sky.position.copy(camera.position);
+  rain.update(dt, camera, track.inTunnel(car.s));
   hud(speed);
   effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
 }
@@ -925,8 +974,9 @@ function drawIntro(dt) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
   phantom.group.visible = false;
-  if (racing()) raceday.draw(1, 0);
+  if (racing()) raceday.draw(1, 0, flashing());
   world.sky.position.copy(camera.position);
+  rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);
 }
 
@@ -944,7 +994,7 @@ function drive(dt) {
   const controls = input.read();
   pedals = controls;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
-  model.setBrake(controls.brake > 0);
+  model.setBrake(controls.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
     stepCar(car, controls, track, STEP);
@@ -990,7 +1040,7 @@ function race(dt) {
     const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8, limit: COOL });
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
-    model.setBrake(keys.brake > 0);
+    model.setBrake(keys.brake > 0 || flashing());
     stepCar(car, keys, track, STEP);
     clock += STEP;
     raceTime += STEP;
@@ -1031,10 +1081,12 @@ function tick(dt) {
   if (mode === 'replay') return replay(dt);
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);
-  if (mode === 'menu') sound.hush();
-  else {
+  if (mode === 'menu') {
+    sound.hush();
+    fx.update(dt, track, []); // what is in the air settles
+  } else {
     const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
-    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals });
+    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet });
     fx.update(dt, track, [car, ...rivals]);
   }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
@@ -1054,18 +1106,18 @@ function replay(dt) {
   if (show.playing) {
     sound.update(dt, {
       car: followed, controls: show.pedals[show.car], tunnel: track.inTunnel(followed.s),
-      rivals: cars.filter((c) => c !== followed), level: show.level, pitch: show.pitch, outside: Boolean(show.shot.from),
+      rivals: cars.filter((c) => c !== followed), level: show.level, pitch: show.pitch, outside: Boolean(show.shot.from), wet,
     });
   } else sound.hush();
   fx.update(show.ran, track, cars);
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
-  model.setBrake(show.pedals[0].brake > 0);
+  model.setBrake(show.pedals[0].brake > 0 || flashing());
   model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * show.ran);
   shade(dt);
   phantom.group.visible = false;
-  if (rivals.length) raceday.draw(1, show.ran);
+  if (rivals.length) raceday.draw(1, show.ran, flashing());
   const { shot } = show;
   if (shot.from) {
     camera.position.fromArray(shot.from);
@@ -1078,6 +1130,7 @@ function replay(dt) {
     aimCamera(show.ran, speed, followed.psi, group, followed, shot.kind === 'onboard' ? 'tv' : 'chase');
   }
   world.sky.position.copy(camera.position);
+  rain.update(show.playing ? dt : 0, camera, track.inTunnel(followed.s));
   minimap.update(car, rivals.map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })), null);
   effects.render(scene, camera, shot.from ? 0 : speed, dt);
 }
@@ -1194,6 +1247,8 @@ load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRAC
     get sound() { return sound; },
     get cls() { return cls; },
     useCar,
+    setWeather,
+    get wet() { return wet; },
     get fx() { return fx; },
     get raceTime() { return raceTime; },
     get replayer() { return replayer; },

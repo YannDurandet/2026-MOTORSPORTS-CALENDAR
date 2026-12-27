@@ -651,6 +651,10 @@ raceOn(paris, null);
 raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
+// the same field gets round in the rain
+tokyo.wet = true;
+raceOn(tokyo, null);
+tokyo.wet = false;
 
 /* ---- the other cars ---- */
 
@@ -698,6 +702,44 @@ raceOn(tokyo, null);
   assert.equal(drift, 0, `a GT lap replays ${drift} m astray`);
 }
 
+/* ---- rain ---- */
+
+// In the rain the car stops later, corners slower, and a lap driven in it replays in it.
+{
+  const stopping = (wet) => {
+    domain.wet = wet;
+    const car = createCar(domain, 0);
+    car.vx = Math.sin(car.psi) * 60;
+    car.vz = Math.cos(car.psi) * 60;
+    const from = car.s;
+    while (Math.hypot(car.vx, car.vz) > 20) stepCar(car, { throttle: 0, brake: 1, steer: 0 }, domain, DT);
+    domain.wet = false;
+    return car.s - from;
+  };
+  const dry = stopping(false), soaked = stopping(true);
+  assert.ok(soaked > dry * 1.12, `braking from 216 to 72 km/h takes ${soaked.toFixed(0)} m wet against ${dry.toFixed(0)} m dry`);
+  const wetLine = (() => { domain.wet = true; const made = racingLine(domain); domain.wet = false; return made; })();
+  const dryLine = racingLine(domain);
+  assert.ok(wetLine.wet && !dryLine.wet && wetLine.speed.every((v, i) => v <= dryLine.speed[i] + 1e-9), 'the line to drive is slower everywhere in the rain');
+
+  const laps = new Map(), recorder = createTelemetry((name, lap) => laps.set(name, JSON.stringify(lap)), 'wet');
+  domain.wet = true;
+  const car = createCar(domain, domain.length - 14), path = [];
+  recorder.begin(car, { track: 'domain', wet: true });
+  for (let i = 0; i < 120 * 30; i++) {
+    const keys = pilot(car, domain, wetLine);
+    stepCar(car, keys, domain, DT);
+    recorder.step(car, keys);
+    path.push([car.x, car.z]);
+  }
+  recorder.stop();
+  domain.wet = false;
+  let drift = 0;
+  driveAgain(JSON.parse(laps.get('wet-001')), domain, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - path[at - 1][0], car.z - path[at - 1][1])); });
+  assert.equal(drift, 0, `a wet lap replays ${drift} m astray`);
+  assert.equal(domain.wet, false, 'and leaves the track as dry as it was');
+}
+
 /* ---- medals and the season ---- */
 
 {
@@ -711,6 +753,12 @@ raceOn(tokyo, null);
   assert.equal(nextTarget(null, 100).name, 'bronze', 'bronze first');
   assert.equal(nextTarget(silver, 100).name, 'gold');
   assert.equal(nextTarget(gold, 100), null, 'nothing after gold');
+  for (const [id, { wet, ...dry }] of Object.entries(pars)) {
+    for (const [cls, time] of Object.entries(dry)) {
+      // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some cars
+      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+    }
+  }
 
   const season = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 3 });
   assert.equal(nextTrack(season), 'domain');
@@ -724,6 +772,9 @@ raceOn(tokyo, null);
   const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'] };
   assert.deepEqual(restore(JSON.stringify(season), where), season, 'a season is kept as it was');
   assert.equal(restore(JSON.stringify({ ...season, tracks: ['gone'] }), where), null, 'a track has gone');
+  const { wet, ...before } = season; // a season started before there was weather
+  assert.ok(restore(JSON.stringify(before), where) && !wet, 'an old season is dry');
+  assert.equal(createSeason({ ...season, wet: true }).wet, true);
   assert.equal(restore('', where), null);
 }
 

@@ -7,7 +7,7 @@
 // back exactly, with all that the samples leave out.
 import { placeCar, stepCar } from './physics.js';
 
-export const BUILD = '2026-12-27.11'; // raise when physics.js or a track changes: replays need that code
+export const BUILD = '2026-12-27.12'; // raise when physics.js or a track changes: replays need that code
 const EVERY = 12;              // physics steps between samples: ten a second
 const SHORTEST = 120 * 3;      // less than three seconds is not worth keeping
 const AUTOSAVE = 120 * 20;     // keep an unfinished lap this often, in case the tab is closed
@@ -97,6 +97,8 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
 
 /** Drives a stored lap again, calling `seen(car, step, keys)` after every physics step. */
 export function replay(lap, track, seen) {
+  const was = track.wet;
+  track.wet = Boolean(lap.wet);
   const car = structuredClone(lap.start);
   const controls = { throttle: 0, brake: 0, steer: 0 };
   const resets = new Set();
@@ -110,5 +112,6 @@ export function replay(lap, track, seen) {
     stepCar(car, controls, track, 1 / 120);
     seen?.(car, step, controls);
   }
+  track.wet = was;
   return car;
 }

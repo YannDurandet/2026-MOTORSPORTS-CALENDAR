@@ -179,6 +179,10 @@ export function createSound({ on = true, gearAt }) {
     chain(stripes, half, beat.gain);
     stripes.start();
 
+    // rain: a hiss all round, louder for what the tyres throw up
+    const rain = node('Gain', { gain: 0 });
+    chain(loop(noise, 0.7), node('BiquadFilter', { type: 'highpass', frequency: 1800 }), rain, master);
+
     // wind, and the scrape of a wall
     const wind = node('Gain', { gain: 0 }), windBand = node('BiquadFilter', { type: 'lowpass', frequency: 500 });
     chain(loop(noise, 1.3), windBand, wind, master);
@@ -193,7 +197,7 @@ export function createSound({ on = true, gearAt }) {
       return { source: null, gain, pan, band, who: null };
     });
 
-    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, wind, windBand, scrape, others, noise };
+    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, rain, wind, windBand, scrape, others, noise };
     voices();
   }
 
@@ -257,11 +261,11 @@ export function createSound({ on = true, gearAt }) {
 
     /**
      * Once a frame while driving. `car` is yours, `controls` the keys, `tunnel` whether you are in
-     * one and `rivals` the other cars.
+     * one, `rivals` the other cars and `wet` whether it is raining.
      */
     // `level`, `pitch` and `outside` are for a replay: heard from beside the road, the car is
     // fainter, its note bends as it goes past and there is no wind.
-    update(dt, { car, controls, tunnel = false, rivals = [], level = 1, pitch = 1, outside = false }) {
+    update(dt, { car, controls, tunnel = false, rivals = [], level = 1, pitch = 1, outside = false, wet = false }) {
       if (!enabled || !nodes || ctx.state !== 'running') return;
       if (quiet || level !== heard) {
         quiet = false;
@@ -309,6 +313,7 @@ export function createSound({ on = true, gearAt }) {
       scraping = Math.max(0, scraping - dt);
       toward(nodes.scrape.gain, scraping > 0 && speed > 3 ? Math.min(0.35, speed / 120) : 0, 0.02);
       toward(nodes.wet.gain, tunnel ? 0.7 : 0, 0.12);
+      toward(nodes.rain.gain, !wet ? 0 : (tunnel ? 0.008 : 0.03) + (outside ? 0 : (speed / 84) * 0.07), 0.2);
 
       // the cars nearest you, a voice each, kept on the same car while it stays near
       const near = rivals

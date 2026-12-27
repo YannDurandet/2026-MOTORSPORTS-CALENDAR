@@ -76,9 +76,9 @@ export function createRaceDay({ scene, place, format, elements }) {
     setup(track, racingLine, player, best, palette, { laps, grid, skill }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
-      const known = pacing.get(track);
-      if (!known.has(kind)) known.set(kind, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: known.get(kind) });
+      const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
+      if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: known.get(weather) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -119,15 +119,16 @@ export function createRaceDay({ scene, place, format, elements }) {
       for (const entry of rivals()) model(entry.name).was = pose(entry.car);
     },
 
-    /** Puts the rivals on screen, `blend` of the way from the last step to this one. */
-    draw(blend, dt) {
+    /** Puts the rivals on screen, `blend` of the way from the last step to this one. `flash`
+     *  lights their rain lights. */
+    draw(blend, dt, flash = false) {
       for (const entry of rivals()) {
         const { model: car, was, forward, up } = model(entry.name);
         const now = entry.car;
         place(car.group, was.x + (now.x - was.x) * blend, was.z + (now.z - was.z) * blend, was.psi + wrapAngle(now.psi - was.psi) * blend, now.i, forward, up);
         car.setRide(now.ride);
         car.setSteer(now.steer, Math.hypot(now.vx, now.vz));
-        car.setBrake((entry.keys?.brake ?? 0) > 0);
+        car.setBrake(flash || (entry.keys?.brake ?? 0) > 0);
         car.spin((now.vx * Math.sin(now.psi) + now.vz * Math.cos(now.psi)) * dt);
       }
     },

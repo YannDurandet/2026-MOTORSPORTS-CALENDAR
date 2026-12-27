@@ -2,6 +2,7 @@
 // fast it can be taken, and so where to brake. Plain maths (drive/test.mjs drives it).
 import { clamp, wrapAngle, rightOf } from './track.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
+import { gripOf } from './physics.js';
 
 const G = 9.81;
 const LANE = 3; // m off the line, the other two paths speeds are worked out for
@@ -55,7 +56,7 @@ export function racingLine(track, { cls = DEFAULT_CAR, inset, grip = 0.94, braki
     return mine + (there - mine) * Math.min(1, Math.abs(shift) / LANE);
   }
 
-  return { n, s, x, z, off, speed, brake, points, near, paced, cls, top: car.top };
+  return { n, s, x, z, off, speed, brake, points, near, paced, cls, wet: Boolean(track.wet), top: car.top };
 }
 
 // The shape of the line depends on the road and how close to its edge it goes, not on the car:
@@ -79,6 +80,10 @@ function speeds(track, x, z, s, n, grip, braking, car) {
   // the fastest each bend of the path can be taken, with the help of banking, dips and air
   const heading = (i) => Math.atan2(x[(i + 1) % n] - x[(i - 1 + n) % n], z[(i + 1) % n] - z[(i - 1 + n) % n]);
   const speed = new Float64Array(n), frames = [];
+  const wet = gripOf(track); // in the rain the tyres, brakes and power are all worth less
+  const care = track.wet ? 0.93 : 1; // and a slide takes longer to catch: leave more in hand
+  // In the dry the banking holds the car flat out even with the oval's short lock. Wet, it doesn't.
+  const reach = track.wet ? Math.min(1, 1.05 * track.lock) : 1;
   for (let i = 0; i < n; i++) {
     const f = frames[i] = track.frame(s[i]);
     let run = 0;
@@ -86,9 +91,9 @@ function speeds(track, x, z, s, n, grip, braking, car) {
     const bend = wrapAngle(heading((i + 3) % n) - heading((i - 3 + n) % n)) / run; // positive turns left
     const cos = Math.cos(f.bank), lean = Math.sign(bend) * Math.sin(f.bank);
     const load = f.kappa * Math.sin(f.bank) + f.crest;
-    const tyres = grip * car.mu * cos;
-    const still = G * cos * (tyres + lean); // what can be held at walking pace
-    const more = tyres * (load + car.downforce) + load * lean; // and what speed adds, times v²
+    const tyres = grip * car.mu * cos * wet * care;
+    const still = reach * G * cos * (tyres + lean); // what can be held at walking pace
+    const more = reach * (tyres * (load + car.downforce) + load * lean); // and what speed adds, times v²
     const short = Math.abs(bend) - more;
     speed[i] = short > 1e-6 ? Math.min(car.top, Math.sqrt(Math.max(1, still / short))) : car.top;
   }
@@ -97,12 +102,12 @@ function speeds(track, x, z, s, n, grip, braking, car) {
   const slope = (i) => (G * frames[i].grade) / Math.hypot(1, frames[i].grade);
   for (let k = 2 * n - 1; k >= 0; k--) {
     const i = k % n, v = speed[(i + 1) % n];
-    const slowing = braking * (car.brake + car.brakeAero * v * v) + car.drag * v * v + car.rolling + slope(i);
+    const slowing = braking * care * (car.brake + car.brakeAero * v * v) * wet + car.drag * v * v + car.rolling + slope(i);
     speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * Math.max(1, slowing) * step[i]));
   }
   for (let k = 0; k < 2 * n; k++) {
     const i = k % n, j = (i + 1) % n, v = speed[i];
-    const pull = Math.min(car.maxDrive, car.power / Math.max(v, 1)) - car.drag * v * v - car.rolling - slope(i);
+    const pull = Math.min(car.maxDrive * wet, car.power / Math.max(v, 1)) - car.drag * v * v - car.rolling - slope(i);
     speed[j] = Math.min(speed[j], Math.sqrt(v * v + 2 * Math.max(0, pull) * step[i]));
   }
 

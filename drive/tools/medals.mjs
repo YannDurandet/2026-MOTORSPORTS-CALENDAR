@@ -1,5 +1,5 @@
 // What the medals are measured against: the pilot's best flying lap of each track on the menu,
-// in each car. `node drive/tools/medals.mjs` writes drive/public/data/medals.json; drive/test.mjs
+// in each car, dry and wet. `node drive/tools/medals.mjs` writes drive/public/data/medals.json; drive/test.mjs
 // checks it, so run it again after any change to the physics, the cars or a track.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +28,13 @@ export function flyingLap(track, cls) {
 }
 
 export function medals(ids = onMenu()) {
+  const cars = (track) => Object.fromEntries(Object.keys(CARS).map((cls) => [cls, flyingLap(track, cls)]));
   return Object.fromEntries(ids.map((id) => {
     const { data } = TRACKS[id];
     const track = data ? makeStreetTrack(JSON.parse(readFileSync(file(data)))) : makeOval();
-    return [id, Object.fromEntries(Object.keys(CARS).map((cls) => [cls, flyingLap(track, cls)]))];
+    const dry = cars(track);
+    track.wet = true;
+    return [id, { ...dry, wet: cars(track) }];
   }));
 }
 

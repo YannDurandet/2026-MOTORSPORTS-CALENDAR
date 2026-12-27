@@ -3,8 +3,8 @@
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];
 
-/** A season about to start over `tracks`, in one car, against one level of rivals. */
-export const createSeason = ({ tracks, car, skill, laps }) => ({ tracks, car, skill, laps, results: [] });
+/** A season about to start over `tracks`, in one car, against one level of rivals, dry or wet. */
+export const createSeason = ({ tracks, car, skill, laps, wet }) => ({ tracks, car, skill, laps, wet: Boolean(wet), results: [] });
 
 /** The track of the next round to run, or null once it is all over. */
 export const nextTrack = (season) => season.tracks[season.results.length] ?? null;
@@ -35,6 +35,7 @@ export function restore(text, { tracks, cars, skills }) {
   try { season = JSON.parse(text); } catch { return null; }
   const ok = season && Array.isArray(season.tracks) && season.tracks.length > 0 && season.tracks.every((id) => tracks.includes(id))
     && cars.includes(season.car) && skills.includes(season.skill) && season.laps >= 1
+    && [undefined, false, true].includes(season.wet)
     && Array.isArray(season.results) && season.results.length <= season.tracks.length && season.results.every(Array.isArray);
   return ok ? season : null;
 }

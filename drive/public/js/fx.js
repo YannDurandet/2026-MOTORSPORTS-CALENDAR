@@ -1,5 +1,5 @@
-// Tyre smoke, skid marks and sparks, for your car and the others, out of fixed pools: the oldest
-// make way for the newest.
+// Tyre smoke, skid marks, sparks and, on a wet road, spray, for your car and the others, out of
+// fixed pools: the oldest make way for the newest.
 import * as THREE from 'three';
 import { forwardOf, rightOf, clamp } from './track.js';
 import { specOf } from './cars.js';
@@ -30,15 +30,16 @@ void main() {
 }`;
 
 const SMOKE_VERTEX = `
+uniform vec2 near; // m from the eye over which a puff comes in, so that one can't fill the screen
 attribute vec3 centre;
 attribute vec3 puff; // size, strength, turn
 varying vec2 vUv;
 varying float vStrength, vTurn;
 void main() {
   vUv = position.xy;
-  vStrength = puff.y;
   vTurn = puff.z;
   vec4 mv = modelViewMatrix * vec4(centre, 1.);
+  vStrength = puff.y * smoothstep(near.x, near.y, -mv.z);
   mv.xy += position.xy * puff.x;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -61,23 +62,61 @@ export function createFx(scene, { calm = false } = {}) {
   const group = new THREE.Group();
   scene.add(group);
 
-  /* ---- smoke: soft discs that always face the camera ---- */
-  const puffs = calm ? 140 : 360;
-  const quad = new THREE.InstancedBufferGeometry();
-  quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  const centre = new THREE.InstancedBufferAttribute(new Float32Array(puffs * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const puff = new THREE.InstancedBufferAttribute(new Float32Array(puffs * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  quad.setAttribute('centre', centre);
-  quad.setAttribute('puff', puff);
-  quad.instanceCount = puffs;
-  const tint = new THREE.Color();
-  const smoke = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-    uniforms: { tint: { value: tint } }, vertexShader: SMOKE_VERTEX, fragmentShader: SMOKE_FRAGMENT, transparent: true, depthWrite: false,
-  }));
-  smoke.frustumCulled = false;
-  smoke.renderOrder = 2;
-  const cloud = Array.from({ length: puffs }, () => ({ age: 1, life: 1, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0, size: 0, strength: 0, turn: 0, spin: 0 }));
-  let nextPuff = 0;
+  /* ---- smoke and spray: soft discs that always face the camera ---- */
+
+  // `grow` is how many metres wider a puff gets in its life, `drag` how soon it stops
+  function createCloud(count, { grow, drag, near }) {
+    const quad = new THREE.InstancedBufferGeometry();
+    quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    const centre = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    const puff = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    quad.setAttribute('centre', centre);
+    quad.setAttribute('puff', puff);
+    quad.instanceCount = count;
+    const tint = new THREE.Color();
+    const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
+      uniforms: { tint: { value: tint }, near: { value: new THREE.Vector2(...near) } }, vertexShader: SMOKE_VERTEX, fragmentShader: SMOKE_FRAGMENT, transparent: true, depthWrite: false,
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 2;
+    const all = Array.from({ length: count }, () => ({ age: 1, life: 1, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0, size: 0, strength: 0, turn: 0, spin: 0 }));
+    let next = 0;
+    return {
+      mesh, tint,
+      get live() { return all.filter((p) => p.age < p.life).length; },
+      add(values) {
+        Object.assign(all[next], { age: 0, turn: Math.random() * 6.3, spin: (Math.random() - 0.5) * 1.6 }, values);
+        next = (next + 1) % count;
+      },
+      clear() {
+        for (const p of all) p.age = p.life;
+        puff.array.fill(0);
+        puff.needsUpdate = true;
+      },
+      update(dt) {
+        for (let i = 0; i < count; i++) {
+          const p = all[i];
+          if (p.age >= p.life) {
+            puff.array[i * 3] = 0;
+            continue;
+          }
+          p.age += dt;
+          const t = p.age / p.life;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vx *= 1 - drag * dt;
+          p.vz *= 1 - drag * dt;
+          p.turn += p.spin * dt;
+          centre.array.set([p.x, p.y, p.z], i * 3);
+          puff.array.set([p.size + grow * t, p.strength * Math.min(1, t * 9) * Math.max(0, 1 - t) ** 1.3, p.turn], i * 3);
+        }
+        centre.needsUpdate = puff.needsUpdate = true;
+      },
+    };
+  }
+  const smoke = createCloud(calm ? 140 : 360, { grow: 3, drag: 1.6, near: [-1, 0] });
+  const spray = createCloud(calm ? 160 : 520, { grow: 3.2, drag: 3, near: [1.5, 7] });
 
   /* ---- skid marks: a ring of little quads laid on the road ---- */
   const marks = new THREE.BufferGeometry();
@@ -109,7 +148,7 @@ export function createFx(scene, { calm = false } = {}) {
   const sparks = Array.from({ length: SPARKS }, () => ({ age: 1, life: 1, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0, fromX: 0, fromZ: 0, floor: 0 }));
   let nextSpark = 0;
 
-  group.add(skids, smoke, flash);
+  group.add(skids, smoke.mesh, spray.mesh, flash);
   const last = new WeakMap(); // car -> where each of its tyres left off marking, and how long its floor still drags
 
   const ground = (track, x, z, hint) => {
@@ -118,12 +157,9 @@ export function createFx(scene, { calm = false } = {}) {
   };
 
   function addPuff(x, y, z, vx, vz, size, strength) {
-    const p = cloud[nextPuff];
-    nextPuff = (nextPuff + 1) % puffs;
-    Object.assign(p, {
-      age: 0, life: 1 + Math.random(), x, y: y + 0.3, z, strength, size,
+    smoke.add({
+      life: 1 + Math.random(), x, y: y + 0.3, z, strength, size,
       vx: vx * 0.12 + (Math.random() - 0.5) * 1.2, vy: 0.6 + Math.random() * 0.9, vz: vz * 0.12 + (Math.random() - 0.5) * 1.2,
-      turn: Math.random() * 6.3, spin: (Math.random() - 0.5) * 1.6,
     });
   }
 
@@ -151,17 +187,32 @@ export function createFx(scene, { calm = false } = {}) {
     at.needsUpdate = shade.needsUpdate = true;
   }
 
-  function emit(dt, track, car) {
+  function emit(dt, track, car, own) {
     const speed = Math.hypot(car.vx, car.vz);
     const spinning = car.spin > 0 && speed > 3;
     const sliding = spinning ? 1 : speed > 8 ? clamp((car.slide - 2.6) / 5, 0, 1) : 0;
     const [fx, fz] = forwardOf(car.psi), [rx, rz] = rightOf(car.psi);
     let memo = last.get(car);
-    if (!memo) last.set(car, (memo = { tyres: [null, null, null, null], drag: 0 }));
+    if (!memo) last.set(car, (memo = { tyres: [null, null, null, null], drag: 0, water: 0 }));
     const state = memo.tyres;
     // the rear tyres mark, and all four in a spin: [metres left of the middle, metres ahead]
     const [frontLeft, frontRight, rearLeft, rearRight] = specOf(car).wheels;
     const tyres = spinning ? [rearLeft, rearRight, frontLeft, frontRight] : [rearLeft, rearRight];
+    // spray off the rear tyres on a wet road; thinner behind your own car, which you look through
+    if (track.wet && speed > 14) {
+      memo.water += dt * Math.min(60, (speed - 14) * (calm ? 0.4 : 1));
+      while (memo.water >= 1) {
+        memo.water--;
+        const [left, ahead] = Math.random() < 0.5 ? rearLeft : rearRight;
+        const out = left * (0.7 + Math.random() * 0.6), back = ahead - 0.6 - Math.random();
+        const x = car.x + fx * back - rx * out, z = car.z + fz * back - rz * out;
+        spray.add({
+          life: 0.35 + Math.random() * 0.4, x, y: ground(track, x, z, car.i) + 0.3, z, size: 0.35,
+          strength: (own ? 0.17 : 0.28) * clamp((speed - 14) / 40, 0.3, 1),
+          vx: car.vx * 0.4 + (Math.random() - 0.5) * 2, vy: 0.8 + Math.random() * 1.8, vz: car.vz * 0.4 + (Math.random() - 0.5) * 2,
+        });
+      }
+    }
     for (let w = 0; w < state.length; w++) {
       if (w >= tyres.length || !sliding) {
         state[w] = null;
@@ -176,7 +227,7 @@ export function createFx(scene, { calm = false } = {}) {
         x, z,
         left: [x + vz * 0.17, y + 0.025, z - vx * 0.17],
         right: [x - vz * 0.17, y + 0.025, z + vx * 0.17],
-        strength: 0.25 + 0.3 * sliding,
+        strength: (0.25 + 0.3 * sliding) * (track.wet ? 0.3 : 1), // water keeps the rubber off the road
       };
       const from = state[w];
       const gap = from ? Math.hypot(x - from.x, z - from.z) : Infinity;
@@ -184,7 +235,7 @@ export function createFx(scene, { calm = false } = {}) {
         if (gap < 6) mark(from, point, point.strength); // a long one is a car that was put back
         state[w] = point;
       }
-      if (Math.random() < dt * (calm ? 16 : 42) * sliding) addPuff(x, y, z, car.vx, car.vz, 0.55, (calm ? 0.26 : 0.46) * (0.6 + 0.4 * sliding));
+      if (!track.wet && Math.random() < dt * (calm ? 16 : 42) * sliding) addPuff(x, y, z, car.vx, car.vz, 0.55, (calm ? 0.26 : 0.46) * (0.6 + 0.4 * sliding));
     }
     // sparks where the car meets a wall, from the side the wall is on
     if (car.struck > 0 && speed > 4) {
@@ -199,7 +250,7 @@ export function createFx(scene, { calm = false } = {}) {
     car.struck = 0;
     // the floor touches down, in a dip taken fast and now and then flat out, and throws sparks back
     if (memo.drag > 0) memo.drag -= dt;
-    else if (speed > 55 && !(car.spin > 0)) {
+    else if (speed > 55 && !(car.spin > 0) && !track.wet) { // none off a wet floor
       const dip = track.frame(car.s).crest * speed * speed; // m/s² the road turns up under the car
       if (dip > 2.5 || (speed > 76 && Math.random() < dt * 0.45)) memo.drag = 0.1 + Math.random() * (dip > 2.5 ? 0.25 : 0.12);
     }
@@ -216,15 +267,17 @@ export function createFx(scene, { calm = false } = {}) {
     group,
     /** How much is in the air now, for the tests. */
     get live() {
-      return { sparks: sparks.filter((s) => s.age < s.life).length, smoke: cloud.filter((p) => p.age < p.life).length };
+      return { sparks: sparks.filter((s) => s.age < s.life).length, smoke: smoke.live, spray: spray.live };
     },
     setPalette(theme) {
-      tint.set(theme === 'light' ? '#dfe4ee' : '#b9c2d8');
+      smoke.tint.set(theme === 'light' ? '#dfe4ee' : '#b9c2d8');
+      spray.tint.set(theme === 'light' ? '#eef1fb' : '#9fb0e6');
       rubber.color.set(theme === 'light' ? '#1b2234' : '#000000');
       rubber.opacity = theme === 'light' ? 0.75 : 1;
     },
     clear() {
-      for (const p of cloud) p.age = p.life;
+      smoke.clear();
+      spray.clear();
       for (const s of sparks) s.age = s.life;
       at.array.fill(0);
       shade.array.fill(0);
@@ -233,27 +286,11 @@ export function createFx(scene, { calm = false } = {}) {
       at.needsUpdate = shade.needsUpdate = true;
       nextMark = 0;
     },
-    /** Once a frame: what the `cars` leave behind them, and everything moved on by `dt`. */
+    /** Once a frame: what the `cars` leave behind them (yours first), and everything moved on by `dt`. */
     update(dt, track, cars) {
-      for (const car of cars) emit(dt, track, car);
-      for (let i = 0; i < puffs; i++) {
-        const p = cloud[i];
-        if (p.age >= p.life) {
-          puff.array[i * 3] = 0;
-          continue;
-        }
-        p.age += dt;
-        const t = p.age / p.life;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.z += p.vz * dt;
-        p.vx *= 1 - 1.6 * dt;
-        p.vz *= 1 - 1.6 * dt;
-        p.turn += p.spin * dt;
-        centre.array.set([p.x, p.y, p.z], i * 3);
-        puff.array.set([p.size + 3 * t, p.strength * Math.min(1, t * 9) * Math.max(0, 1 - t) ** 1.3, p.turn], i * 3);
-      }
-      centre.needsUpdate = puff.needsUpdate = true;
+      cars.forEach((car, i) => emit(dt, track, car, i === 0));
+      smoke.update(dt);
+      spray.update(dt);
       for (let i = 0; i < SPARKS; i++) {
         const s = sparks[i];
         if (s.age >= s.life) {

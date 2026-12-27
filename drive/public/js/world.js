@@ -13,6 +13,28 @@ const CEILING = 4.8; // m of air in a tunnel
 const CUT = 1.2; // m the street has to stand above the road before the side of a cutting is walled
 const RUN = 280, UNIT = 14; // m of one sponsor along a barrier, and from one copy of its name to the next
 
+// In the rain the road mirrors the sky: more the flatter you look along it, and most where the
+// water lies, in patches.
+const WET_HEAD = `
+uniform float wetness;
+uniform vec3 sheen;
+varying vec3 vAt;
+float patches(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  vec2 k = vec2(127.1, 311.7);
+  vec4 h = fract(sin(vec4(dot(i, k), dot(i + vec2(1., 0.), k), dot(i + vec2(0., 1.), k), dot(i + 1., k))) * 43758.5453);
+  return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+vec3 soaked(vec3 colour) {
+  if (wetness <= 0.) return colour;
+  vec3 eye = cameraPosition - vAt;
+  float grazing = pow(1. - clamp(eye.y / length(eye), 0., 1.), 6.);
+  float puddle = smoothstep(.55, .75, patches(vAt.xz * .085) * .7 + patches(vAt.xz * .31) * .3);
+  return mix(colour, sheen, wetness * clamp(grazing * (.55 + .35 * puddle) + .28 * puddle, 0., .85));
+}
+`;
+
 /** `data` is a street circuit's map data; without it the scenery is the oval's. */
 export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const painters = []; // each applies the current palette to something
@@ -33,6 +55,22 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     const mesh = new THREE.Mesh(geometry, material);
     group.add(mesh);
     return mesh;
+  };
+  const wetness = { value: 0 }, sheen = { value: new THREE.Color() };
+  painters.push((p) => sheen.value.set(p.sheen ?? p.fog));
+  /** Makes a road surface shine when it is wet. */
+  const slick = (material) => {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { wetness, sheen });
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vAt;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>${WET_HEAD}`)
+        .replace('#include <opaque_fragment>', 'outgoingLight = soaked(outgoingLight);\n#include <opaque_fragment>');
+    };
+    material.customProgramCacheKey = () => 'slick';
+    return material;
   };
   // `key` names a palette colour, or picks one out of the palette
   const lambert = (key, extra) => {
@@ -115,11 +153,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
     }
   }
-  meshes(road, lambert('asphalt', { map: tarmac.texture }));
-  meshes(apron, lambert('apron', { map: tarmac.texture }));
-  meshes(level, lambert('flat', { map: tarmac.texture }));
-  meshes(lines, lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); // the close-up cameras see less depth far off
-  meshes(yellow, lambert('yellow', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  meshes(road, slick(lambert('asphalt', { map: tarmac.texture })));
+  meshes(apron, slick(lambert('apron', { map: tarmac.texture })));
+  meshes(level, slick(lambert('flat', { map: tarmac.texture })));
+  meshes(lines, slick(lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))); // the close-up cameras see less depth far off
+  meshes(yellow, slick(lambert('yellow', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
 
   /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
 
@@ -142,8 +180,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       for (let j = 0; j < 3; j++) quad(into, stations[i - 1] % length, [a[j], a[j + 1], b[j + 1], b[j]]);
     }
   }
-  meshes(kerbA, lambert('kerbA'));
-  meshes(kerbB, lambert('kerbB'));
+  meshes(kerbA, slick(lambert('kerbA')));
+  meshes(kerbB, slick(lambert('kerbB')));
 
   /* ---- barriers: sponsors' panels, concrete tops and the catch fence (a railing on a bridge) ---- */
 
@@ -592,9 +630,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   return {
     sky,
     get line() { return ideal; },
-    /** Draws the line again for another kind of car (cars.js), if it is another. */
+    /** Draws the line again for another kind of car (cars.js) or another weather, if it is another. */
     setCar(kind) {
-      if (kind !== ideal.cls) drawLine(kind);
+      if (kind !== ideal.cls || ideal.wet !== Boolean(track.wet)) drawLine(kind);
+    },
+    setWet(on) {
+      wetness.value = on ? 1 : 0;
     },
     setLine(on) {
       drawn.visible = on;
