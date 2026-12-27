@@ -175,6 +175,21 @@ h1 svg { display: block; width: 100%; }
 #results .row { position: sticky; bottom: -20px; margin: -6px -24px -20px; padding: 10px 24px 20px; background: var(--bg); border-radius: 0 0 var(--radius) var(--radius); }
 #results h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); text-align: center; text-transform: uppercase; }
 
+/* watching it back */
+.watch-tag { position: absolute; top: var(--gap); left: var(--gap); display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-family: var(--font-title); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--strong); }
+.watch-tag i { width: 9px; height: 9px; border-radius: 50%; background: var(--brake); }
+.watch-tag b { font-family: var(--font-mono); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.watch-bar { position: absolute; left: var(--gap); bottom: calc(var(--gap) + 14px); width: min(470px, calc(100% - 2 * var(--gap))); padding: 10px 12px; display: grid; gap: 8px; }
+.watch-car { display: flex; align-items: center; gap: 10px; color: var(--strong); font-weight: 700; }
+.watch-car i { width: 4px; height: 1.1em; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
+.watch-speed { margin-left: auto; color: var(--muted); font-weight: 400; }
+.watch-speed b { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); font-variant-numeric: tabular-nums; }
+.watch input { width: 100%; accent-color: var(--accent); pointer-events: auto; }
+.watch-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.watch-keys button { padding: 6px 10px; min-height: 34px; }
+.watch-hint { font-size: 0.66rem; }
+body.watching :is(.left, .buttons, .speed, .hint), body.watching .pads:not([hidden]) { display: none !important; }
+
 /* the circuit from the air */
 #intro { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); padding: 16px 22px; display: grid; gap: 6px; max-width: calc(100% - 32px); }
 #intro h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.5rem; color: var(--strong); text-transform: uppercase; }
@@ -197,7 +212,8 @@ body.touch .map { --map-scale: 0.66; padding: 4px; }
 body.touch .big { font-size: 1.8rem; }
 body.touch .buttons button { padding: 6px 10px; }
 body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem; }
-body.touch .left, body.touch .buttons { top: max(var(--gap), calc(var(--credit, 0px) + 4px)); }
+body.touch .left, body.touch .buttons, body.touch .watch-tag { top: max(var(--gap), calc(var(--credit, 0px) + 4px)); }
+body.touch .watch-bar { bottom: max(16px, env(safe-area-inset-bottom)); }
 /* with a gamepad in hand: its buttons instead of the keys and the touch pads */
 body.pad .pad-only, body.pad .hint.pad-only { display: block; }
 body.pad .keys-only, body.pad .hint:not(.pad-only), body.pad #start .touch-only { display: none; }
@@ -228,6 +244,8 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   /* two or three buttons to a row, beside the narrower timing card */
   .buttons { gap: 6px; max-width: calc(100% - 2 * var(--gap) - 148px); }
   .map, body.touch .map { --map-scale: 0.6; }
+  body.watching .corner { display: none; }
+  .watch-hint { display: none; }
   .pads button { width: 62px; height: 62px; }
   .pads div { gap: 8px; }
   /* no room below on a narrow screen: under the lap times instead */
@@ -276,6 +294,9 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .track b { font-size: 0.62rem; letter-spacing: 0; }
   .track .meta { min-height: 1.2em; font-size: 0.62rem; }
   .corner, body.touch .corner { flex-direction: row; align-items: flex-end; }
+  .watch-hint { display: none; }
+  .watch-bar { padding: 6px 8px; gap: 4px; }
+  .watch-keys button { min-height: 30px; padding: 4px 8px; }
   .map, body.touch .map { --map-scale: 0.45; padding: 3px; }
   .tower { font-size: 0.65rem; padding: 6px 10px; }
   .tower ol { gap: 1px; }

@@ -68,7 +68,7 @@ export function revs(gear, through, engine = ENGINE) {
  */
 export function createSound({ on = true, gearAt }) {
   let ctx = null, nodes = null, enabled = on, engine = ENGINE, built = null;
-  let gear = 1, cut = 0, popIn = 0, scraping = 0, quiet = true;
+  let gear = 1, cut = 0, popIn = 0, scraping = 0, quiet = true, heard = 1;
 
   const noiseBuffer = () => {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -259,11 +259,14 @@ export function createSound({ on = true, gearAt }) {
      * Once a frame while driving. `car` is yours, `controls` the keys, `tunnel` whether you are in
      * one and `rivals` the other cars.
      */
-    update(dt, { car, controls, tunnel = false, rivals = [] }) {
+    // `level`, `pitch` and `outside` are for a replay: heard from beside the road, the car is
+    // fainter, its note bends as it goes past and there is no wind.
+    update(dt, { car, controls, tunnel = false, rivals = [], level = 1, pitch = 1, outside = false }) {
       if (!enabled || !nodes || ctx.state !== 'running') return;
-      if (quiet) {
+      if (quiet || level !== heard) {
         quiet = false;
-        toward(nodes.master.gain, 0.8, 0.08);
+        heard = level;
+        toward(nodes.master.gain, 0.8 * level, 0.08);
       }
       const speed = Math.hypot(car.vx, car.vz);
       let [now, rpm] = rpmAt(speed);
@@ -278,7 +281,7 @@ export function createSound({ on = true, gearAt }) {
         gear = now;
       }
       cut = cut > 0 ? Math.max(0, cut - dt) : Math.min(0, cut + dt);
-      const rate = rpm / BASE, high = clamp((rpm - engine.idle) / (engine.max - engine.idle), 0, 1);
+      const rate = (rpm / BASE) * pitch, high = clamp((rpm - engine.idle) / (engine.max - engine.idle), 0, 1);
       const push = throttle || cut < 0 ? 1 : 0;
       for (const source of [nodes.driving, nodes.coasting]) toward(source.playbackRate, rate, 0.025);
       toward(nodes.drive.gain, push ? 0.5 : 0.04, 0.03);
@@ -286,7 +289,7 @@ export function createSound({ on = true, gearAt }) {
       toward(nodes.filter.frequency, 700 + 4200 * push + 3200 * high, 0.05);
       toward(nodes.shift.gain, cut > 0 ? 0.2 : 1, 0.01);
       const firing = (rpm / 60) * (engine.cylinders / 2);
-      toward(nodes.sub.frequency, firing / 2, 0.025);
+      toward(nodes.sub.frequency, (firing / 2) * pitch, 0.025);
       toward(nodes.subGain.gain, (0.1 + 0.06 * push) * (engine.sub ?? 1), 0.05);
       toward(nodes.whistle.frequency, 2200 + 3800 * high, 0.15);
       toward(nodes.whistleGain.gain, engine.whistle * push * high * 0.012, 0.2);
@@ -299,9 +302,9 @@ export function createSound({ on = true, gearAt }) {
 
       const slide = Math.max(car.slide, car.spin > 0 ? 9 : 0);
       toward(nodes.squeal.gain, speed > 6 ? clamp((slide - 2.2) / 7, 0, 1) * 0.55 : 0, 0.05);
-      toward(nodes.rumble.gain, car.kerb && speed > 5 ? 0.9 : 0, 0.015);
+      toward(nodes.rumble.gain, !outside && car.kerb && speed > 5 ? 0.9 : 0, 0.015);
       toward(nodes.stripes.frequency, clamp(speed / 1.6, 4, 60), 0.02);
-      toward(nodes.wind.gain, (speed / 84) ** 2 * 0.2, 0.1);
+      toward(nodes.wind.gain, outside ? 0 : (speed / 84) ** 2 * 0.2, 0.1);
       toward(nodes.windBand.frequency, 300 + speed * 7, 0.1);
       scraping = Math.max(0, scraping - dt);
       toward(nodes.scrape.gain, scraping > 0 && speed > 3 ? Math.min(0.35, speed / 120) : 0, 0.02);

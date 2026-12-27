@@ -23,6 +23,7 @@ import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
+import { createReplayer } from './replayer.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -153,6 +154,15 @@ const dash = createDash(
 );
 const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list') } });
 const racing = () => Boolean(raceday.race);
+const replayer = createReplayer({
+  format: formatShort,
+  elements: Object.fromEntries(Object.entries({
+    lap: 'replay-lap', chip: 'replay-chip', name: 'replay-name', place: 'replay-place', speed: 'replay-kmh',
+    seek: 'replay-seek', play: 'replay-play', rate: 'replay-rate', camera: 'replay-camera', follow: 'replay-follow',
+  }).map(([key, id]) => [key, $(id)])),
+});
+let watched = null; // what to go back to after a replay
+let flagged = 0;    // when you took the flag, on the game's clock
 
 /* ---- telemetry ---- */
 
@@ -324,6 +334,7 @@ async function load(next) {
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
     minimap.load(track);
+    replayer.load(track, [...(data?.trees ?? []), ...(data?.landmarks ?? []).flatMap((l) => l.sakura ?? [])]);
     car = createCar(track, track.length - 14, 0, cls);
     loadRecords();
     showChoices();
@@ -390,6 +401,7 @@ function restart(s = track.length - 14) {
   placeCar(car, track, s);
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
+  replayer.clear();
   dash.reset();
   log?.stop();
   ghostAt = undefined;
@@ -408,9 +420,13 @@ function show() {
   const inRace = racing();
   $('start').hidden = mode !== 'menu';
   $('hud').hidden = mode === 'intro';
+  $('replay').hidden = mode !== 'replay';
+  document.body.classList.toggle('watching', mode === 'replay');
+  if (mode !== 'drive') $('watch').hidden = true; // in a drive, once there is something to watch (hud)
   $('intro').hidden = mode !== 'intro';
   $('splits').hidden = mode !== 'drive';
   $('tower').hidden = !inRace || mode === 'result';
+  $('wrong').hidden = true;
   $('results').hidden = mode !== 'result';
   $('table-title').hidden = $('table-list').hidden = !inSeason;
   if (!inSeason) $('again').textContent = 'Race again';
@@ -466,7 +482,7 @@ function begin(kind) {
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
-    resultAt = resultNext = 0;
+    resultAt = resultNext = flagged = 0;
     intro(() => {
       raceday.lights();
       setMode('race');
@@ -486,6 +502,42 @@ function endRace() {
   inSeason = false;
   restart();
 }
+
+/* ---- watching it back ---- */
+
+const others = () => (racing() ? raceday.race.entries.filter((e) => !e.you) : []);
+
+/** From a drive or a race's result: the last lap, or the whole race, from beside the road. */
+function watch() {
+  if ((mode !== 'drive' && mode !== 'result') || replayer.length < 3) return;
+  const rivals = others();
+  watched = { mode, keys: rivals.map((e) => e.keys) };
+  replayer.start([car, ...rivals.map((e) => e.car)], {
+    names: ['YOU', ...rivals.map((e) => e.name)],
+    colours: ['var(--accent)', ...rivals.map((e) => chipOf(e.name))],
+    lap: !racing(),
+    to: racing() && flagged ? flagged + 8 : Infinity, // a few seconds past your flag
+  });
+  model.setCockpit(false);
+  world.setLine(false); // the line to drive is not part of the picture
+  fx.clear();
+  chase = null;
+  shake = toastUntil = 0;
+  $('toast').hidden = true;
+  setMode('replay');
+}
+function leaveReplay() {
+  if (mode !== 'replay') return;
+  replayer.stop();
+  others().forEach((e, i) => { e.keys = watched.keys[i]; });
+  previous = pose();
+  fx.clear();
+  chase = null;
+  showChoices(); // the line and the seat as they were
+  setMode(watched.mode);
+}
+$('replay-seek').addEventListener('input', () => replayer.on && replayer.at($('replay-seek').value / 1000));
+$('replay-seek').addEventListener('change', () => $('replay-seek').blur()); // so the arrows go back to seeking
 
 /* ---- the season ---- */
 
@@ -554,12 +606,14 @@ $('season-new').addEventListener('click', () => {
 
 const actions = {
   reset() {
+    if (mode === 'replay') return replayer.restart();
     if (mode !== 'drive' && mode !== 'race') return;
     log?.note('reset', car);
     placeCar(car, track, car.s, 0);
     previous = pose();
   },
   camera() {
+    if (mode === 'replay') return replayer.camera();
     view = (view + 1) % CAMERAS.length;
     store('dord-drive.camera', CAMERAS[view]);
     showChoices();
@@ -567,11 +621,13 @@ const actions = {
     chase = null;
   },
   line() {
+    if (mode === 'replay') return;
     lineOn = !lineOn;
     store('dord-drive.line', lineOn ? 'on' : 'off');
     showChoices();
   },
   ghost() {
+    if (mode === 'replay') return replayer.follow();
     ghostMode = GHOSTS[(GHOSTS.indexOf(ghostMode) + 1) % GHOSTS.length];
     store('dord-drive.ghost-car', ghostMode);
     showChoices();
@@ -588,11 +644,14 @@ const actions = {
   },
   // the circuit again, with everything stopped while you look
   map() {
-    if ($('go').disabled) return; // the next track is still on its way
+    if ($('go').disabled || mode === 'replay') return; // the next track is still on its way
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
   },
+  replay: () => (mode === 'replay' ? leaveReplay() : watch()),
+  exit: () => leaveReplay(),
   menu() {
+    leaveReplay();
     if (mode === 'intro') endIntro();
     if (racing()) endRace();
     setMode('menu');
@@ -619,9 +678,18 @@ function padPress(name) {
     else if (name === 'y') seasonRound();
   } else if (mode === 'result') {
     if (name === 'a') again();
+    else if (name === 'x') watch();
     else if (name === 'b' || name === 'start') actions.menu();
+  } else if (mode === 'replay') {
+    const way = name.replace('stick-', '');
+    if (name === 'a') replayer.toggle();
+    else if (name === 'b' || name === 'start') leaveReplay();
+    else if (name === 'y') replayer.camera();
+    else if (name === 'x') replayer.follow();
+    else if (way === 'left' || way === 'right') replayer.seek(way === 'left' ? -5 : 5);
+    else if (way === 'up' || way === 'down') replayer.faster(way === 'up' ? 1 : -1);
   } else {
-    const action = { y: 'camera', x: 'reset', up: 'line', down: 'ghost', back: 'map', start: 'menu' }[name];
+    const action = { y: 'camera', x: 'reset', up: 'line', down: 'ghost', back: 'map', start: 'menu', b: 'replay' }[name];
     if (action) actions[action]();
   }
 }
@@ -630,6 +698,14 @@ const input = createInput({
   onAction: (name) => track && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
+    if (mode === 'replay') { // the driving keys work the tape
+      if (what === 'left' || what === 'right') replayer.seek(what === 'left' ? -5 : 5);
+      else if (repeat) return;
+      else if (what === 'throttle') replayer.faster(1);
+      else if (code === 'Space') replayer.toggle();
+      else if (what === 'brake') replayer.faster(-1);
+      return;
+    }
     if (mode !== 'menu') return;
     if (what === 'throttle' && !repeat) begin('drive'); // a key still held from the race is no start
     else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
@@ -691,8 +767,11 @@ function onPress(button, act) {
   });
 }
 onPress($('again'), again);
-for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu'], ['watch', 'replay'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
   onPress($(button), () => track && actions[name]());
+}
+for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-play', () => replayer.toggle()], ['replay-forward', () => replayer.seek(5)], ['replay-rate', () => replayer.faster()]]) {
+  onPress($(button), () => replayer.on && act());
 }
 // on a phone the map credit sits at the top, and the panels start under it, however long it is
 new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
@@ -730,10 +809,15 @@ function place(group, x, z, psi, hint, forward, up) {
 const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
 // held B: from just behind your car, at whoever is following
 const LOOK_BACK = { at: [0, 1.75, -3.4], to: [0, 1, -24], fov: 68, widen: 6, near: 0.5 };
-function aimCamera(dt, speed, psi) {
+const nose = new THREE.Vector3(), roof = new THREE.Vector3();
+// `group` is the car on screen the camera goes with and `body` its physics: yours unless a replay
+// is following another. `seat` names one of the car's own viewpoints, or is 'chase'.
+function aimCamera(dt, speed, psi, group = model.group, body = car, seat = CAMERAS[view]) {
   const back = (mode === 'drive' || mode === 'race') && input.read().look;
-  const mount = back ? LOOK_BACK : CARS[cls].views[CAMERAS[view]];
-  const p = model.group.position, q = model.group.quaternion;
+  const mount = back ? LOOK_BACK : CARS[cls].views[seat];
+  const p = group.position, q = group.quaternion;
+  nose.set(0, 0, 1).applyQuaternion(q);
+  roof.set(0, 1, 0).applyQuaternion(q);
   let fov = 60, widen = 16, near = 0.5;
   if (mount) { // bolted to the car
     camera.position.fromArray(mount.at).applyQuaternion(q).add(p);
@@ -742,27 +826,27 @@ function aimCamera(dt, speed, psi) {
     ({ fov, widen, near } = mount);
     if (back) {
       chase = null; // and it is straight behind you again when you let go
-      keepInside();
+      keepInside(body);
     }
   } else {
     // The chase camera takes the heading, the slope and the banking a little late, so a change
     // of gradient is a smooth tilt and nothing in the road shows as a shake. It tilts only half
     // as much as the road does, so that a climb looks like a climb.
-    tilt.copy(up).lerp(WORLD_UP, 0.25).normalize();
-    const slope = forward.y / Math.hypot(forward.x, forward.z);
+    tilt.copy(roof).lerp(WORLD_UP, 0.25).normalize();
+    const slope = nose.y / Math.hypot(nose.x, nose.z);
     chase ??= { psi, slope, up: tilt.clone(), settle: 0 };
     // a car that is spinning turns under the camera, which keeps looking where it is sliding, and
     // swings round behind it gently once it has been caught
-    chase.settle = car.spin > 0 ? 1 : Math.max(0, chase.settle - dt / 1.2);
+    chase.settle = body.spin > 0 ? 1 : Math.max(0, chase.settle - dt / 1.2);
     let heading = psi;
-    if (car.spin > 0) heading = speed > 4 ? Math.atan2(car.vx, car.vz) : chase.psi;
+    if (body.spin > 0) heading = speed > 4 ? Math.atan2(body.vx, body.vz) : chase.psi;
     chase.psi += wrapAngle(heading - chase.psi) * (1 - Math.exp(-dt * (7 - 5 * chase.settle)));
     chase.slope += (slope - chase.slope) * (1 - Math.exp(-dt * 5));
     chase.up.lerp(tilt, 1 - Math.exp(-dt * 5)).normalize();
     const [fx, fz] = forwardOf(chase.psi);
     ahead.set(fx, chase.slope / 2, fz).normalize();
     camera.position.copy(p).addScaledVector(ahead, -7.6).addScaledVector(chase.up, 2.5);
-    keepInside();
+    keepInside(body);
     target.copy(p).addScaledVector(ahead, 5).addScaledVector(chase.up, 0.9);
     camera.up.copy(chase.up);
   }
@@ -772,17 +856,19 @@ function aimCamera(dt, speed, psi) {
   }
   camera.lookAt(target);
   // a tall phone screen needs a wider view to see the corner coming
-  const next = fov + (calm ? 0 : widen * clamp(speed / 84, 0, 1)) + Math.max(0, 1 - camera.aspect) * 24;
-  if (Math.abs(camera.fov - next) > 0.05 || camera.near !== near) {
-    camera.fov = next;
+  lens(fov + (calm ? 0 : widen * clamp(speed / 84, 0, 1)) + Math.max(0, 1 - camera.aspect) * 24, near);
+}
+function lens(fov, near) {
+  if (Math.abs(camera.fov - fov) > 0.05 || camera.near !== near) {
+    camera.fov = fov;
     camera.near = near;
     camera.updateProjectionMatrix();
   }
 }
 
 // The camera swings wide in hairpins; keep it this side of the barriers and above the road.
-function keepInside() {
-  const at = track.locate(camera.position.x, camera.position.z, car.i);
+function keepInside(body) {
+  const at = track.locate(camera.position.x, camera.position.z, body.i);
   const room = at.frame.w + track.run(at.s, Math.sign(at.off)) - 0.6;
   if (Math.abs(at.off) > room) {
     const [rx, rz] = rightOf(at.frame.psi), over = at.off - Math.sign(at.off) * room;
@@ -863,6 +949,7 @@ function drive(dt) {
     previous = pose();
     stepCar(car, controls, track, STEP);
     clock += STEP;
+    replayer.record(clock, [car], [controls]);
     const lap = timer.update(car.s, clock, STEP);
     if (lap) finishLap(lap);
     else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
@@ -895,6 +982,7 @@ function race(dt) {
   if (raceTime > 1) raceday.hideLights();
   pending += dt;
   const held = input.read();
+  const rivals = others(), taped = [car, ...rivals.map((e) => e.car)];
   while (pending >= STEP) {
     previous = pose();
     raceday.remember();
@@ -908,7 +996,9 @@ function race(dt) {
     raceTime += STEP;
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap && running.you.finished === null) toast(`Lap ${format(lap)}`);
-    jolt(Math.max(car.hit, running.step(STEP, raceTime) * 1.5));
+    const bumped = running.step(STEP, raceTime);
+    replayer.record(clock, taped, [keys, ...rivals.map((e) => e.keys)]);
+    jolt(Math.max(car.hit, bumped * 1.5));
     shake *= Math.exp(-STEP * 7);
     pending -= STEP;
   }
@@ -916,6 +1006,7 @@ function race(dt) {
   if (running.you.finished !== null && mode === 'race') {
     if (!resultAt) {
       resultAt = raceTime + 2.5;
+      flagged = clock;
       toast('Chequered flag');
       sound.flag();
     } else if (raceTime >= resultAt) setMode('result');
@@ -937,6 +1028,7 @@ function tick(dt) {
     if (!overview.update(dt, camera)) return drawIntro(dt);
     endIntro();
   }
+  if (mode === 'replay') return replay(dt);
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);
   if (mode === 'menu') sound.hush();
@@ -946,6 +1038,48 @@ function tick(dt) {
     fx.update(dt, track, [car, ...rivals]);
   }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
+}
+
+// A frame of the replay: the tape puts the cars back, and they are drawn as ever.
+function replay(dt) {
+  const show = replayer.step(dt, camera.aspect);
+  const rivals = others();
+  rivals.forEach((e, i) => { e.keys = show.pedals[i + 1]; });
+  const cars = [car, ...rivals.map((e) => e.car)];
+  const followed = cars[show.car], speed = Math.hypot(followed.vx, followed.vz);
+  if (show.jumped) {
+    fx.clear();
+    chase = null;
+  }
+  if (show.playing) {
+    sound.update(dt, {
+      car: followed, controls: show.pedals[show.car], tunnel: track.inTunnel(followed.s),
+      rivals: cars.filter((c) => c !== followed), level: show.level, pitch: show.pitch, outside: Boolean(show.shot.from),
+    });
+  } else sound.hush();
+  fx.update(show.ran, track, cars);
+  place(model.group, car.x, car.z, car.psi, car.i, forward, up);
+  model.setRide(car.ride);
+  model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
+  model.setBrake(show.pedals[0].brake > 0);
+  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * show.ran);
+  shade(dt);
+  phantom.group.visible = false;
+  if (rivals.length) raceday.draw(1, show.ran);
+  const { shot } = show;
+  if (shot.from) {
+    camera.position.fromArray(shot.from);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(...shot.to);
+    lens(shot.fov, 0.5);
+    chase = null;
+  } else {
+    const group = show.car ? raceday.group(rivals[show.car - 1].name) : model.group;
+    aimCamera(show.ran, speed, followed.psi, group, followed, shot.kind === 'onboard' ? 'tv' : 'chase');
+  }
+  world.sky.position.copy(camera.position);
+  minimap.update(car, rivals.map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })), null);
+  effects.render(scene, camera, shot.from ? 0 : speed, dt);
 }
 
 /* ---- HUD ---- */
@@ -977,6 +1111,7 @@ function hud(speed) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
   }
+  $('watch').hidden = !(mode === 'drive' && replayer.length >= 3);
   const par = parOf(), show = mode === 'drive' && par;
   $('target').hidden = !show;
   if (show) {
@@ -1061,6 +1196,7 @@ load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRAC
     useCar,
     get fx() { return fx; },
     get raceTime() { return raceTime; },
+    get replayer() { return replayer; },
     timer: () => timer,
     tick,
     load,

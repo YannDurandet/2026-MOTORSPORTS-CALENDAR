@@ -47,6 +47,7 @@
     <button type="button" id="reset">Reset</button>
     <button type="button" id="sound" aria-pressed="true">Sound</button>
     <button type="button" id="theme">Light</button>
+    <button type="button" id="watch" hidden>Replay</button>
     <button type="button" id="menu">Track</button>
   </nav>
 
@@ -67,8 +68,26 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · B look back · L line · G ghost · M map · R reset · V sound · T theme</p>
-  <p class="hint label pad-only">Left stick steers · RT go · LT brake · RB look back · Y camera · X reset · Back map · Start menu</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · B look back · L line · G ghost · M map · P replay · R reset · V sound · T theme</p>
+  <p class="hint label pad-only">Left stick steers · RT go · LT brake · RB look back · Y camera · X reset · B replay · Back map · Start menu</p>
+  <div class="watch" id="replay" hidden>
+    <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
+    <div class="panel watch-bar">
+      <p class="watch-car"><i id="replay-chip"></i><b id="replay-name">YOU</b><span id="replay-place"></span><span class="watch-speed"><b id="replay-kmh">0</b> km/h</span></p>
+      <input type="range" id="replay-seek" min="0" max="1000" step="1" value="0" aria-label="Moment of the replay">
+      <div class="watch-keys">
+        <button type="button" id="replay-back" aria-label="Back 5 seconds">−5 s</button>
+        <button type="button" id="replay-play">Pause</button>
+        <button type="button" id="replay-forward" aria-label="Forward 5 seconds">+5 s</button>
+        <button type="button" id="replay-rate" aria-label="Speed of the replay">1×</button>
+        <button type="button" id="replay-camera">Camera: TV</button>
+        <button type="button" id="replay-follow" hidden>Next car</button>
+        <button type="button" id="replay-exit">Exit</button>
+      </div>
+      <p class="label watch-hint keys-only">Space pause · ← → 5 s · ↑ ↓ speed · C camera · G next car · R from the start · P exit</p>
+      <p class="label watch-hint pad-only">A pause · ◀ ▶ 5 s · ▲ ▼ speed · Y camera · X next car · B exit</p>
+    </div>
+  </div>
   <p class="credit" id="credit" hidden></p>
   <p class="toast panel" id="toast" role="status" hidden></p>
   <p class="wrong panel" id="wrong" hidden>Wrong way</p>
@@ -101,6 +120,7 @@
   <ol id="table-list" hidden></ol>
   <div class="row">
     <button type="button" id="again" class="go">Race again</button>
+    <button type="button" id="watch-race">Replay</button>
     <button type="button" id="back">Menu</button>
   </div>
 </div>

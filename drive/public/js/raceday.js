@@ -92,6 +92,8 @@ export function createRaceDay({ scene, place, format, elements }) {
     },
 
     paint,
+    /** A rival's car on screen. */
+    group: (name) => model(name).model.group,
 
     /** Starts the lights: one more every second, then out after a moment of the starter's choosing. */
     lights() {

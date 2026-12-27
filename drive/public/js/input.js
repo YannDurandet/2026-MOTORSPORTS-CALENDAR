@@ -7,7 +7,7 @@ const DRIVE = {
   KeyD: 'right', ArrowRight: 'right',
   KeyB: 'look', // behind you, for as long as it is held
 };
-const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound' };
+const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', Escape: 'exit' };
 
 /** `pad` is what a gamepad is pressing (gamepad.js), read along with the keys and touch. */
 export function createInput({ onAction, onLayout, onDrive, pad }) {

@@ -14,6 +14,8 @@ import { CARS } from './public/js/cars.js';
 import { medals } from './tools/medals.mjs';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
 import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
+import { createTape, cameraSpots, spotAt, zoomFor, EVERY, KEEP } from './public/js/replay.js';
+import { TRACKS, onMenu } from './public/js/tracks.js';
 
 const DT = 1 / 120;
 
@@ -723,6 +725,88 @@ raceOn(tokyo, null);
   assert.deepEqual(restore(JSON.stringify(season), where), season, 'a season is kept as it was');
   assert.equal(restore(JSON.stringify({ ...season, tracks: ['gone'] }), where), null, 'a track has gone');
   assert.equal(restore('', where), null);
+}
+
+// The replay: what was taped comes back, and between them the cameras show all of every lap.
+{
+  const tape = createTape(oval.length);
+  const car = createCar(oval, oval.length - 14), seen = [];
+  let t = 0;
+  for (let step = 0; t < 110; step++, t += DT) {
+    const keys = autopilot(car, oval);
+    stepCar(car, keys, oval, DT);
+    tape.step(t, [car], [keys]);
+    if (step % 601 === 300) seen.push({ t, x: car.x, z: car.z, psi: car.psi, kmh: Math.hypot(car.vx, car.vz) * 3.6 });
+  }
+  const back = createCar(oval, 0), pedals = {};
+  for (const was of seen) {
+    const lap = tape.put(was.t, 0, back, pedals);
+    assert.ok(Math.hypot(back.x - was.x, back.z - was.z) < 0.6, `the tape is ${Math.hypot(back.x - was.x, back.z - was.z).toFixed(1)} m out at ${was.t.toFixed(1)} s`);
+    assert.ok(Math.abs(wrapAngle(back.psi - was.psi)) < 0.02 && pedals.throttle >= 0 && lap >= 0);
+  }
+  assert.equal(tape.marks.length, 3, `across the line at the start and after each of two laps: ${tape.marks}`);
+  assert.ok(tape.marks[1] - tape.marks[0] > 45 && tape.marks[1] - tape.marks[0] < 55, 'the marks are a lap apart');
+  assert.ok(tape.to - tape.from > 109.9 && tape.to - tape.from <= 110);
+  // parked for a quarter of an hour: only the last ten minutes are held, and the old marks go
+  for (; t < 110 + KEEP + 200; t += EVERY) tape.step(t, [car], [{}]);
+  assert.ok(tape.to - tape.from <= KEEP + 21 && tape.to - tape.from >= KEEP - 1, `${tape.to - tape.from} s held`);
+  assert.equal(tape.marks.length, 0);
+  tape.clear();
+  assert.equal(tape.to - tape.from, 0);
+
+  for (const key of onMenu()) {
+    const map = TRACKS[key].data && JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
+    const track = map ? makeStreetTrack(map) : makeOval();
+    const trees = [...(map?.trees ?? []), ...(map?.landmarks ?? []).flatMap((l) => l.sakura ?? [])];
+    const spots = cameraSpots(track, { trees });
+    assert.equal(spots[0].from, 0);
+    assert.ok(Math.abs(spots.at(-1).to - track.length) < 1e-6, `${key}: the last camera stops short of the line`);
+    spots.forEach((spot, i) => {
+      assert.ok(i === 0 || spot.from === spots[i - 1].to, `${key}: a gap between cameras at ${spot.from}`);
+      assert.equal(spotAt(spots, (spot.from + spot.to) / 2), i);
+      const at = track.locate(spot.x, spot.z, track.indexAt(spot.s));
+      assert.ok(Math.abs(at.off) <= at.frame.w + track.run(at.s, Math.sign(at.off)), `${key}: a camera behind the barrier at ${Math.round(spot.s)}`);
+      const tree = trees.find(([x, y, z, h, r]) => Math.hypot(x - spot.x, z - spot.z) < r && spot.y > y + h - 2 * r && spot.y < y + h);
+      assert.ok(!tree, `${key}: a camera up a tree at ${Math.round(spot.s)}`);
+    });
+    assert.ok(spots.filter((s) => s.blind).length <= 3, `${key}: too many places no camera can see`);
+  }
+  assert.ok(zoomFor(200, 1.6) < zoomFor(40, 1.6), 'the lens closes in on a car far off');
+}
+
+// No building stands inside the barriers, run-offs and all: you would drive through it.
+for (const key of onMenu()) {
+  if (!TRACKS[key].data) continue;
+  const data = JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
+  const track = makeStreetTrack(data), cells = new Map(), SIZE = 40;
+  for (let s = 0; s < track.length; s += 4) {
+    const p = track.point(s), cell = `${Math.floor(p.x / SIZE)},${Math.floor(p.z / SIZE)}`;
+    cells.set(cell, [...(cells.get(cell) ?? []), s]);
+  }
+  const nearest = (x, z) => { // the track sample close by, if there is one
+    let best = null, away = SIZE;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      for (const s of cells.get(`${Math.floor(x / SIZE) + i},${Math.floor(z / SIZE) + j}`) ?? []) {
+        const p = track.point(s), d = Math.hypot(p.x - x, p.z - z);
+        if (d < away) [best, away] = [s, d];
+      }
+    }
+    return best;
+  };
+  for (const [base, height, ring] of data.buildings ?? []) {
+    for (let k = 0; k < ring.length; k += 2) {
+      const ax = ring[k], az = ring[k + 1], bx = ring[(k + 2) % ring.length], bz = ring[(k + 3) % ring.length];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
+      for (let n = 0; n < steps; n++) {
+        const x = ax + ((bx - ax) * n) / steps, z = az + ((bz - az) * n) / steps, s = nearest(x, z);
+        if (s === null) continue;
+        const at = track.locate(x, z, track.indexAt(s)), road = track.height(at.frame, 0);
+        if (base >= road + 4 || base + height <= road + 0.5 || track.inTunnel(at.s)) continue; // over or under
+        const room = at.frame.w + track.run(at.s, Math.sign(at.off));
+        assert.ok(Math.abs(at.off) > room - 0.3, `${key}: a building inside the barriers at ${Math.round(at.s)} m, ${(room - Math.abs(at.off)).toFixed(1)} m in`);
+      }
+    }
+  }
 }
 
 // every track on the menu has a shape for its card, and it is the track's as it is now

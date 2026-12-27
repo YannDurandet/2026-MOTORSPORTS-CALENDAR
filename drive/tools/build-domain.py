@@ -69,6 +69,15 @@ RUNOFFS = [
     (679, 367, 16.0),   # the hairpin at the bottom of Anzac Avenue
 ]
 
+def trimmed(runs):
+    """Run-offs cut back where a building stands beside them (they come in RUNOFFS' order)."""
+    beach, hairpin, bridge, anzac = runs
+    beach = [beach[0], beach[0] + 21, *beach[2:]]     # a building at the exit: stop short of it
+    bridge = [bridge[0], bridge[0] + 21, *bridge[2:]]  # likewise, going onto Grafton Bridge
+    # a building at the braking point: shallow there, all of it from just past the apex
+    return [beach, hairpin, bridge, [*anzac[:3], 3.5], [anzac[0] + 29, *anzac[1:]]]
+
+
 # The museum's footprints in city.json, which js/domain.js draws by hand instead.
 MUSEUM = (1180, 1950, 1280, 2102)  # x0, z0, x1, z1
 CENOTAPH = (1231, 1921)
@@ -318,7 +327,7 @@ def main():
     width = even_widths(ba.half_widths(points, walls, terrain, height, bridge), walls, points)
     # A bank the road stands proud of, just past a mapped bridge, is not a second bridge.
     deck = [[a, b] for a, b in ba.decks(points, height, terrain, bridge) if bridge[a:b + 1].any()]
-    runs = ba.run_offs(points)
+    runs = trimmed(ba.run_offs(points))
     grid = ba.ground_grid(points, width, height, terrain, deck, runs)
     reach = width.copy()
     for a, b, _, e in runs:

@@ -47,6 +47,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
+| `js/replay.js`, `js/replayer.js` | The replay: every car taped thirty times a second, the cameras at the side of the track (found from the track and its trees), and the panel that works it |
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
@@ -117,6 +118,14 @@ a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales
 (`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
 and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
+
+## Replay
+"Replay" (P, or B on a gamepad) in a drive shows your last whole lap and the one in hand; on a
+race's result it shows the whole race. The tape holds the last ten minutes. The TV camera cuts
+between cameras at the side of the track, now and then to onboard or the helicopter; the other
+choices are chase, onboard and helicopter. The cameras are found once per track (`cameraSpots`):
+each stands at the barrier, over the fence, where it can see the whole of its stretch without a
+building, a rise or a tree in the way. Watching moves the live cars about and puts them back.
 
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
@@ -298,7 +307,9 @@ overwrite it without asking (the pull request says so too).
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, four cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
-gamepad (tried with a pretend one only, never a real one), and the fixes from a second code review.
+gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
+a TV replay, and shorter run-offs where buildings stood inside them (three on the Domain, one in
+Paris; `test.mjs` now checks for that on every track).
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on
