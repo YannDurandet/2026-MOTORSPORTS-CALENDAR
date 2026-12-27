@@ -23,6 +23,7 @@ import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
 import { createRewind, REWIND } from './public/js/rewind.js';
+import { createGovernor } from './public/js/governor.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
@@ -1349,6 +1350,40 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     assert.ok(driver.step(at, 20).call, `${id}: called coming up`);
     for (const s of [at - 80, at, at - 200, at]) assert.equal(driver.step((s + track.length) % track.length, 20).call?.startsWith(callOf(notes[1])) ?? false, false, `${id}: said again at ${s}`);
   }
+}
+
+/* ---- fewer pixels on a slow machine ---- */
+{
+  // `seconds` of frames on a machine where a frame takes what `cost(scale)` says
+  const run = (governor, seconds, cost) => {
+    let changes = 0;
+    for (let t = 0; t < seconds; t += cost(governor.scale)) changes += governor.frame(cost(governor.scale));
+    return changes;
+  };
+  const quick = createGovernor();
+  assert.equal(run(quick, 60, () => 1 / 60), 0, 'on time at 60 Hz: left alone');
+  assert.equal(run(quick, 30, () => 1 / 120), 0, 'and at 120 Hz');
+  assert.equal(quick.scale, 1);
+  // pixels cost it: 8 ms of its own and 20 ms for a full screen of them
+  const gpu = (scale) => Math.max(1 / 60, 0.008 + 0.02 * scale * scale);
+  const slow = createGovernor();
+  run(slow, 30, gpu);
+  assert.ok(gpu(slow.scale) <= 1 / 48 && slow.scale >= 0.55, `settled at ${slow.scale}, ${(1000 * gpu(slow.scale)).toFixed(1)} ms a frame`);
+  assert.ok(run(slow, 200, gpu) <= 6, 'and stays about there, trying more less and less often');
+  run(slow, 200, () => 1 / 60);
+  assert.equal(slow.scale, 1, 'it all comes back once frames are on time');
+  // held to 30 frames a second whatever is drawn (a laptop saving power): not worth the blur
+  const capped = createGovernor();
+  run(capped, 20, () => 1 / 30);
+  assert.equal(capped.scale, 1, 'no gain from fewer pixels, so none are given up');
+  // a hitch of loading, or the tab left for a while, is not slowness
+  const away = createGovernor();
+  for (let i = 0; i < 100; i++) away.frame(3);
+  assert.equal(away.scale, 1);
+  // however slow, never below the floor
+  const poor = createGovernor();
+  run(poor, 100, (scale) => 0.1 * scale * scale);
+  assert.ok(poor.scale >= 0.55 - 1e-9 && poor.scale < 0.6, `${poor.scale}`);
 }
 
 console.log('ok');

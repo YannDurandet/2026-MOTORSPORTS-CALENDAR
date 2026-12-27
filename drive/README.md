@@ -40,6 +40,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
 | `js/bike.js` | The motorbike and its rider |
+| `js/governor.js` | Draws fewer pixels on a machine that can't keep its frame rate, and more again once it can |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |

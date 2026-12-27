@@ -21,6 +21,7 @@ import { TRACKS, HOME, onMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
+import { createGovernor } from './governor.js';
 import { createRain } from './rain.js';
 import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
@@ -1863,9 +1864,10 @@ function finishLap(lap) {
 
 /* ---- run ---- */
 
+const governor = createGovernor(); // fewer pixels on a machine that can't keep up
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3.7e6 / (w * h)));
+  const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3.7e6 / (w * h))) * governor.scale;
   renderer.setPixelRatio(ratio);
   renderer.setSize(w, h, false);
   effects.setSize(w, h, ratio);
@@ -1887,6 +1889,10 @@ show();
 let last = performance.now();
 const frame = (now) => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a hidden tab doesn't jump ahead
+  // only driving and watching are what to go by: not a menu, the view from the air or the garage
+  if (mode === 'drive' || mode === 'race' || mode === 'replay') {
+    if (governor.frame((now - last) / 1000)) resize();
+  } else governor.rest();
   last = now;
   tick(dt);
 };
