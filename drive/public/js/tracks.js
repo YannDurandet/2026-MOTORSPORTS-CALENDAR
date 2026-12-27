@@ -8,6 +8,7 @@ export const TRACKS = {
   domain: { name: 'Auckland Domain', short: 'Auckland', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
   rouen2: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
   paris: { name: 'Paris', short: 'Paris', about: 'Paris streets · 7.2 km · round the Arc, over to the Eiffel Tower and back past the Obelisk', data: 'data/paris.json', fog: [260, 1700], rev: 1 },
+  lisbon: { name: 'Lisbon', short: 'Lisbon', about: 'Lisbon streets · 8.2 km · flat out along the Tagus, up through the old town and down the Avenida', data: 'data/lisbon.json', fog: [260, 1700], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
   auckland: { name: 'Auckland', short: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
   rouen: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
