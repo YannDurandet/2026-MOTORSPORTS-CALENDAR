@@ -16,6 +16,7 @@ import { createDash } from './dash.js';
 import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { TRACKS, HOME, onMenu } from './tracks.js';
+import { createSound } from './sound.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -29,6 +30,13 @@ const MOUNTS = {
   cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
 };
 const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
+const GEARS = [0, 95, 135, 170, 205, 235, 265, 285, 310]; // km/h where each gear starts
+/** The gear for a speed, and how far through it (0 to 1). */
+function gearAt(kmh) {
+  let gear = 1;
+  while (gear < 8 && kmh >= GEARS[gear]) gear++;
+  return [gear, clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1)];
+}
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const stored = (key) => {
@@ -60,6 +68,7 @@ try {
 }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const effects = createEffects(renderer, { calm });
+const sound = createSound({ on: stored('dord-drive.sound') !== 'off', gearAt });
 const debug = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
 const gpu = debug ? renderer.getContext().getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
 
@@ -82,6 +91,7 @@ let ghosts = { best: null, last: null }, ghostAt, ghostOf; // the laps to replay
 let mode = 'menu';
 let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
 let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
+let pedals = { throttle: 0, brake: 0, steer: 0 };   // as they were last held, for the sound
 let then = null, introAt = 0;                      // what follows the intro, and when it began
 const seen = new Set(); // tracks already shown from the air this visit
 const maps = new Map(); // track id -> its map data, once downloaded
@@ -114,6 +124,7 @@ for (const id of ['laps', 'grid', 'skill']) {
   });
 }
 function showChoices() {
+  $('sound').setAttribute('aria-pressed', sound.on);
   model.setCockpit(CAMERAS[view] === 'cockpit');
   world?.setLine(lineOn);
   $('line').setAttribute('aria-pressed', lineOn);
@@ -399,6 +410,11 @@ const actions = {
     store('dord-drive.ghost-car', ghostMode);
     showChoices();
   },
+  sound() {
+    sound.set(!sound.on);
+    store('dord-drive.sound', sound.on ? 'on' : 'off');
+    showChoices();
+  },
   theme() {
     const next = theme === 'dark' ? 'light' : 'dark';
     saveTheme(next);
@@ -457,7 +473,7 @@ for (const [button, kind] of [['go', 'drive'], ['race', 'race'], ['again', 'race
     $(button).blur();
   });
 }
-for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
   $(button).addEventListener('click', () => {
     if (track) actions[name]();
     $(button).blur(); // so Space goes back to braking
@@ -604,6 +620,7 @@ function drawIntro(dt) {
 }
 
 function jolt(speed) { // only a real hit moves the view
+  sound.hit(speed);
   if (speed > 4) shake = Math.max(shake, Math.min(0.3, (speed - 4) * 0.02));
 }
 
@@ -613,6 +630,7 @@ const lapDistance = () => clamp(timer.progress - (timer.line - track.length), 0,
 function drive(dt) {
   pending += dt;
   const controls = input.read();
+  pedals = controls;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
   model.setBrake(controls.brake > 0);
   while (pending >= STEP) {
@@ -639,8 +657,12 @@ function drive(dt) {
 
 function race(dt) {
   const { race: running } = raceday;
-  if (raceTime === null) { // the lights: nobody moves
-    if (!raceday.wait(dt)) return;
+  if (raceTime === null) { // the lights: nobody moves, though you may rev
+    pedals = input.read();
+    const lit = raceday.lit, go = raceday.wait(dt);
+    if (raceday.lit > lit) sound.lamp(false);
+    if (!go) return;
+    sound.lamp(true);
     raceTime = 0;
     pending = 0;
   }
@@ -652,6 +674,7 @@ function race(dt) {
     raceday.remember();
     // after the flag your car drives itself round
     const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8, limit: COOL });
+    pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0);
     stepCar(car, keys, track, STEP);
@@ -668,6 +691,7 @@ function race(dt) {
     if (!resultAt) {
       resultAt = raceTime + 2.5;
       toast('Chequered flag');
+      sound.flag();
     } else if (raceTime >= resultAt) setMode('result');
   }
   if (mode === 'result' && raceTime >= resultNext) {
@@ -680,17 +704,22 @@ function race(dt) {
 function tick(dt) {
   if (!track) return;
   if (mode === 'intro') {
+    sound.hush();
     if (!overview.update(dt, camera)) return drawIntro(dt);
     endIntro();
   }
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);
+  if (mode === 'menu') sound.hush();
+  else {
+    const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
+    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals });
+  }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
 }
 
 /* ---- HUD ---- */
 
-const GEARS = [0, 95, 135, 170, 205, 235, 265, 285, 310]; // km/h where each gear starts
 const written = {};
 function write(element, text) {
   if (written[element] !== text) $(element).textContent = written[element] = text;
@@ -705,11 +734,10 @@ function hud(speed) {
   const kmh = Math.round(speed * 3.6);
   const [fx, fz] = forwardOf(car.psi);
   const backwards = !car.spin && car.vx * fx + car.vz * fz < -1;
-  let gear = 1;
-  while (gear < 8 && kmh >= GEARS[gear]) gear++;
+  const [gear, through] = gearAt(kmh);
   write('speed', String(kmh));
   write('gear', backwards ? 'R' : kmh < 2 ? 'N' : String(gear));
-  $('revs').style.width = `${clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1) * 100}%`;
+  $('revs').style.width = `${through * 100}%`;
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
   write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
@@ -784,6 +812,7 @@ load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRAC
     get ghostCar() { return phantom.group; },
     get mode() { return mode; },
     get race() { return raceday.race; },
+    get sound() { return sound; },
     get raceTime() { return raceTime; },
     timer: () => timer,
     tick,

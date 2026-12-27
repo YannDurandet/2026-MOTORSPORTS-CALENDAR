@@ -6,7 +6,7 @@ const DRIVE = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
 };
-const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme' };
+const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound' };
 
 export function createInput({ onAction, onLayout, onDrive }) {
   const held = new Map(); // key code or touch button -> what it does
