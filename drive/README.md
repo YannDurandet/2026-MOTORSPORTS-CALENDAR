@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen or through Paris, or of a banked tri-oval, against your own ghost or in a race. It goes to
+through Rouen, Paris or Lisbon, or of a banked tri-oval, against your own ghost or in a race. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -11,7 +11,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris` or `oval` picks a track;
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon` or `oval` picks a track;
 the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -43,6 +43,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
+| `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js` | Keys and touch buttons |
@@ -50,7 +51,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -184,6 +185,25 @@ whole street and ignore central reserves; the Rond-Point as a chicane, its fount
 the edge of it; the grandstands on the start straight, which are made up. The landmarks in
 `js/paris.js` are simple shapes, not survey drawings, and the mansard roofs go on any building of
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
+
+## Lisbon
+`?track=lisbon`, 8.2 km. Down Avenida da Liberdade from the Marquês de Pombal, through Rossio
+and Rua Áurea, across Praça do Comércio in front of the arch, out under Alfama to a hairpin at
+Santa Apolónia, flat out back along the Tagus towards the 25 de Abril bridge, up Rua do Alecrim
+(8.6%), past Camões, São Pedro de Alcântara and Príncipe Real to Rato, and back to the top. To
+rebuild it after changing `tracks/lisbon.geojson` (the Paris design file's kinds, plus `tram` and
+`south-bank`), with the same setup as Rouen:
+
+```
+python drive/tools/build-lisbon.py
+```
+
+It borrows from `build-paris.py`. Chosen by hand: the road heights; widths wider than the old
+streets, with buildings cut back to the barrier; the river road 2.3 m above the water with the
+Tagus right up to it, where the real quays are wider; the far bank; the two river landmarks
+(bridge and Cristo Rei) nearer than in life; which fronts are tiled or painted; the trams, the
+pines on the castle hill and the grandstands. The landmarks in `js/lisbon.js` are simple shapes,
+not survey drawings. Some streets are driven against their real direction.
 
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys

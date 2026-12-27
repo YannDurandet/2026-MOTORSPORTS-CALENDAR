@@ -1,12 +1,14 @@
 // What stands round the track: the oval's made-up city, or a real one from map data (the
 // ground with its hills, the water, every building, the landmarks). The buildings are drawn
 // as on durandet.studio: plain blocks with a window grid made in the shader, or half-timbered,
-// or in stone with tall windows, or Paris's stone fronts under zinc roofs.
+// or in stone with tall windows, Paris's stone fronts under zinc roofs, or Lisbon's painted and
+// tiled ones under red roofs.
 import * as THREE from 'three';
 import { rightOf } from './track.js';
 import { tower, CONCRETE, PANEL, GLASS, LOUVRE, STEEL } from './tower.js';
 import { DOMAIN_LANDMARKS, trees } from './domain.js';
 import { PARIS_LANDMARKS } from './paris.js';
+import { LISBON_LANDMARKS } from './lisbon.js';
 
 // The blue grid on the ground, 16 m a square.
 function groundTexture({ painters, canvasTexture }) {
@@ -233,6 +235,8 @@ function skyline({ track }, city, rnd) {
 
 // Facade styles, as the shader knows them.
 const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3, HAUSSMANN = 4, MANSARD = 5;
+// Lisbon: a painted front (plus 0.0 to 0.5 for which paint), the arcades of Praça do Comércio, a tiled roof
+const PAINTED = 6, ARCADE = 7, TILED = 8;
 
 // Landmarks are drawn by kind, from whatever the map data says about each.
 const LANDMARKS = {
@@ -312,7 +316,7 @@ export function streetScenery(kit, data) {
     add(new THREE.PlaneGeometry(9000, to - from).rotateX(-Math.PI / 2).translate(0, y, (from + to) / 2), material);
   };
   if (data.river) { // a river town: the water, and the hills that hold it
-    river(kit, data.river, data.water);
+    river(kit, data.river, data.water, data.quay);
     hills(kit, data);
     flat(-4500, 4500, -6, 'ground');
   } else { // flat land to the south, the harbour to the north
@@ -341,12 +345,15 @@ export function streetScenery(kit, data) {
   };
   const timber = new Set(data.timber);
   const roofs = new Map(data.mansards); // building -> the flat top its roof slopes in to
+  const arcades = new Set(data.arcades);
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
-    const [seed, look] = data.haussmann ? [base, HAUSSMANN] : [rnd(), timber.has(i) ? TIMBER : MODERN];
+    const [seed, look] = data.haussmann ? [base, HAUSSMANN]
+      : data.lisbon ? [base, arcades.has(i) ? ARCADE : PAINTED + ((i * 7) % 6) / 10]
+        : [rnd(), timber.has(i) ? TIMBER : MODERN];
     batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3);
-    if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + 3.2);
+    if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + (data.lisbon ? 2.4 : 3.2), data.lisbon ? TILED : MANSARD);
   });
   for (const spot of data.landmarks ?? []) LANDMARKS[spot.kind]?.(kit, spot, square(spot.x, spot.z), rnd);
   const walls = facade(kit);
@@ -358,20 +365,20 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }
 
 // The water, as the map outlines it ([outline, ...islands] for each piece), with a quay wall
 // all along its edge.
-function river({ add, painters }, pieces, level) {
+function river({ add, painters }, pieces, level, wall = 4.4) {
   const pos = [], quay = [];
   for (const piece of pieces) {
     for (const ring of piece) {
       for (let i = 0; i < ring.length; i += 2) {
         const [ax, az, bx, bz] = [ring[i], ring[i + 1], ring[(i + 2) % ring.length], ring[(i + 3) % ring.length]];
-        quay.push(ax, level - 0.5, az, bx, level - 0.5, bz, bx, level + 4.4, bz, ax, level - 0.5, az, bx, level + 4.4, bz, ax, level + 4.4, az);
+        quay.push(ax, level - 0.5, az, bx, level - 0.5, bz, bx, level + wall, bz, ax, level - 0.5, az, bx, level + wall, bz, ax, level + wall, az);
       }
     }
     const [outline, ...islands] = piece.map((flat) => Array.from({ length: flat.length / 2 }, (_, i) => new THREE.Vector2(flat[2 * i], flat[2 * i + 1])));
@@ -666,12 +673,12 @@ function solids() {
   };
   // a Paris roof: slopes from the eaves in to a flat top, `inner` with a corner for each of
   // `ring`'s. Its seed runs up the slope from 0 to 1, so the shader knows where the dormers go.
-  const mansard = (ring, inner, base, top) => {
+  const mansard = (ring, inner, base, top, look = MANSARD) => {
     const face = (points, seeds, n) => points.forEach((p, k) => {
       pos.push(...p);
       normal.push(...n);
       seed.push(seeds[k]);
-      style.push(MANSARD);
+      style.push(look);
     });
     const tops = edges(inner);
     edges(ring).forEach(([ax, az, bx, bz], i) => {
@@ -713,7 +720,7 @@ function facade({ scene, painters }) {
   const colour = () => ({ value: new THREE.Color() });
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
+    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
     vertexShader: `
       attribute float seed, style;
       varying vec3 vWorld, vNormal2;
@@ -729,7 +736,7 @@ function facade({ scene, painters }) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
-      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, fogColor;
+      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, wallA, ochre, rose, pale, azul, tile, fogColor;
       uniform float fogNear, fogFar;
       varying vec3 vWorld, vNormal2;
       varying float vSeed, vStyle, vDepth;
@@ -787,11 +794,75 @@ function facade({ scene, painters }) {
         vec3 face = mix(mix(slate, stone, frame), glass, pane);
         return mix(mix(slate, stone, .12), face, clamp(1.5 - aw * 2., 0., 1.));
       }
+      // Lisbon: tall windows in white frames over a floor of doors, iron balconies, and a front
+      // that is painted or covered in blue and white tiles. The seed is the height of the pavement.
+      vec3 painted(vec3 n) {
+        float along = dot(vWorld.xz, normalize(vec2(-n.z, n.x))), up = vWorld.y - vSeed;
+        float which = floor((vStyle - 6.) * 10. + .5);
+        vec3 paint = which < .5 ? wallA : which < 1.5 ? ochre : which < 2.5 ? pale : which < 3.5 ? rose : wallA;
+        if (which > 3.5 && which < 4.5) { // azulejos: diamonds 90 cm across, one blue when far off
+          vec2 t = vec2(along, up) / .9, tw = fwidth(t), c = abs(fract(t) - .5);
+          float diamond = smoothstep(.42, .42 + tw.x + tw.y, c.x + c.y);
+          float dot_ = 1. - smoothstep(.14, .14 + tw.x + tw.y, c.x + c.y);
+          paint = mix(wallA, azul, .72 * mix(max(diamond, dot_), .34, clamp(max(tw.x, tw.y) * 4., 0., 1.)));
+        }
+        vec2 g = vec2(along / 2.3, (up - 3.8) / 3.2), aw = fwidth(g);
+        float x = abs(fract(g.x) - .5) * 2.3, soft = aw.x * 2.3;
+        vec3 face;
+        if (g.y < 0.) {
+          float arch = up - 2.3 + .5 * x * x; // round-headed doors
+          float door = (1. - smoothstep(.75, .75 + soft, x)) * (1. - smoothstep(0., aw.y * 3.2, arch));
+          face = mix(stone * .9, glass, door);
+        } else {
+          float f = fract(g.y);
+          float r = hash(vec3(floor(g.x), floor(g.y), floor(vSeed * 10. + .5)));
+          float frame = (1. - smoothstep(.64, .64 + soft, x)) * smoothstep(.04, .04 + aw.y, f) * (1. - smoothstep(.82, .82 + aw.y, f));
+          float window = (1. - smoothstep(.48, .48 + soft, x)) * smoothstep(.09, .09 + aw.y, f) * (1. - smoothstep(.76, .76 + aw.y, f));
+          face = mix(mix(paint, stone, frame), r > .9 ? lit : glass, window);
+          float rail = step(.05, f) * (1. - step(.3, f)) * (1. - step(.85, x)) * step(.4, hash(vec3(floor(g.y), floor(vSeed * 7.), 3.)));
+          face = mix(face, timber, rail * (.45 + .4 * step(.6, fract(x * 6.))));
+        }
+        float detail = clamp(1.5 - max(aw.x, aw.y) * 2., 0., 1.);
+        return mix(mix(paint, glass, .2), face, detail);
+      }
+      // the yellow arcades round Praça do Comércio
+      vec3 arcade(vec3 n) {
+        float along = dot(vWorld.xz, normalize(vec2(-n.z, n.x))), up = vWorld.y - vSeed;
+        vec2 g = vec2(along / 4.2, (up - 6.8) / 3.6), aw = fwidth(g);
+        float x = abs(fract(g.x) - .5) * 4.2, soft = aw.x * 4.2;
+        vec3 face = ochre;
+        if (g.y < 0.) {
+          float arch = up - 3.6 - sqrt(max(0., 2.56 - x * x));
+          float open = (1. - smoothstep(1.6, 1.6 + soft, x)) * (1. - smoothstep(0., aw.y * 3.6, arch));
+          face = mix(stone, glass * .75, open);
+        } else {
+          float f = fract(g.y);
+          float frame = (1. - smoothstep(.95, .95 + soft, x)) * smoothstep(.08, .08 + aw.y, f) * (1. - smoothstep(.84, .84 + aw.y, f));
+          float window = (1. - smoothstep(.75, .75 + soft, x)) * smoothstep(.14, .14 + aw.y, f) * (1. - smoothstep(.78, .78 + aw.y, f));
+          face = mix(mix(ochre, stone, frame), glass, window);
+          face = mix(face, stone, 1. - smoothstep(.05, .05 + aw.y, f));
+        }
+        float detail = clamp(1.5 - max(aw.x, aw.y) * 2., 0., 1.);
+        return mix(mix(ochre, glass, .18), face, detail);
+      }
+      // the red tiles of a Lisbon roof, row over row
+      vec3 tiled() {
+        float row = vWorld.y * 3.2, aw = fwidth(row);
+        float shade = mix(.92 + .16 * step(.5, fract(row)), 1., clamp(aw * 2., 0., 1.));
+        return tile * shade * (.9 + .2 * hash(vec3(floor(vWorld.xz / 9.), 1.)));
+      }
       void main() {
         vec3 n = normalize(vNormal2);
         float sun = .8 + .2 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.) + .05 * abs(n.x);
         vec3 c = vStyle > .5 ? slate : roof;
-        if (vStyle > 4.5) {
+        if (vStyle > 7.5) {
+          sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
+          c = tiled();
+        } else if (vStyle > 6.5) {
+          c = abs(n.y) < .5 ? arcade(n) : tile;
+        } else if (vStyle > 5.5) {
+          c = abs(n.y) < .5 ? painted(n) : tile;
+        } else if (vStyle > 4.5) {
           sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
           if (n.y < .9) c = zinc(n);
         } else if (vStyle > 3.5) {
@@ -817,7 +888,7 @@ function facade({ scene, painters }) {
       }`,
   });
   painters.push((p) => {
-    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone']) material.uniforms[key].value.set(p[key]);
+    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'wallA', 'ochre', 'rose', 'pale', 'azul', 'tile']) material.uniforms[key].value.set(p[key]);
     material.uniforms.fogColor.value.set(p.fog);
     material.uniforms.fogNear.value = scene.fog.near;
     material.uniforms.fogFar.value = scene.fog.far;
