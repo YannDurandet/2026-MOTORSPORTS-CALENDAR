@@ -114,7 +114,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         const now = entry.car;
         place(car.group, was.x + (now.x - was.x) * blend, was.z + (now.z - was.z) * blend, was.psi + wrapAngle(now.psi - was.psi) * blend, now.i, forward, up);
         car.setRide(now.ride);
-        car.setSteer(now.steer);
+        car.setSteer(now.steer, Math.hypot(now.vx, now.vz));
         car.setBrake((entry.keys?.brake ?? 0) > 0);
         car.spin((now.vx * Math.sin(now.psi) + now.vz * Math.cos(now.psi)) * dt);
       }

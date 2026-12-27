@@ -487,6 +487,9 @@ function raceOn(track, best) {
   assert.ok(pacing.b > 0 && Number.isFinite(pacing.a), 'the pace could not be worked out');
   const player = createCar(track, 0);
   const race = createRace(track, line, { player, best, random, pacing });
+  // The scripted player contests the same reference lap as the field, not a fixed slower pace.
+  const reference = best ?? lineTime(track, line);
+  race.you.pace = clamp(pacing.b / Math.max(1, reference - pacing.a), 0.6, 1.04);
   assert.equal(race.entries.length, 9);
   assert.equal(race.entries.map((e) => e.slot).join(), '1,2,3,4,5,6,7,8,9');
   assert.deepEqual(race.entries.filter((e) => !e.you).map((e) => e.name).sort(), ['AST', 'FAB', 'HAI', 'LUN', 'OPU', 'SOL', 'SON', 'TER']);
@@ -522,6 +525,30 @@ function raceOn(track, best) {
   assert.ok(hits < 120, `${hits} times into the walls`);
   assert.ok(spins < 20, `${spins} spins`);
 }
+
+// A full-throttle player from the back must earn the lead, not inherit it from a slow first field.
+function quickOvalStart() {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = racingLine(oval), pacing = calibrate(oval, line), player = createCar(oval, 0);
+  const race = createRace(oval, line, { player, best: null, random, pacing });
+  assert.equal(race.you.slot, 9, 'the quick driver starts at the back');
+  let time = 0, place = race.you.slot;
+  while (time < 40 && race.you.timer.progress < oval.length / 4) {
+    stepCar(player, flatOut(player, oval), oval, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    time += DT;
+    place = race.standings().findIndex((e) => e.you) + 1;
+  }
+  const kmh = Math.hypot(player.vx, player.vz) * 3.6;
+  assert.ok(race.you.timer.progress >= oval.length / 4, 'the quick driver reached a quarter lap');
+  assert.ok(kmh > 250, `the quick driver is really quick: ${kmh.toFixed(0)} km/h`);
+  assert.ok(place >= 3, `a quarter lap from P9 should not already be the front row: P${place}`);
+  console.log('oval start', { quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(kmh) });
+}
+
+quickOvalStart();
 raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);
