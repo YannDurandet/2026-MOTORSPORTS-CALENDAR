@@ -17,6 +17,9 @@ const LIVERIES = {
   LUN: { number: '8', body: '#7b3ff2', accent: '#ffffff' },
 };
 
+/** A rival's colour where their car is a mark: the running order and the map. */
+export const chipOf = (name) => LIVERIES[name].chip ?? LIVERIES[name].body;
+
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
  * `elements` are {lights, order, title, result}.
@@ -54,7 +57,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     const item = document.createElement('li');
     if (entry.you) item.className = 'you';
     const colour = document.createElement('i');
-    colour.style.background = entry.you ? 'var(--accent)' : LIVERIES[entry.name].chip ?? LIVERIES[entry.name].body;
+    colour.style.background = entry.you ? 'var(--accent)' : chipOf(entry.name);
     const parts = [String(place), entry.name, text].map((value) => {
       const span = document.createElement('span');
       span.textContent = value;

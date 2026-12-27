@@ -13,12 +13,13 @@ import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
 import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
 import { createDash } from './dash.js';
-import { createRaceDay } from './raceday.js';
+import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { TRACKS, HOME, onMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
+import { createMinimap } from './minimap.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -91,6 +92,7 @@ function modelsFor(kind) {
 }
 let { model, phantom } = modelsFor(cls);
 const fx = createFx(scene, { calm }); // tyre smoke, skid marks and sparks
+const minimap = createMinimap($('minimap'));
 
 // everything that changes with the track
 let id, track, world, overview, car, timer, previous, best;
@@ -289,6 +291,7 @@ async function load(next) {
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data, cls });
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
+    minimap.load(track);
     car = createCar(track, track.length - 14, 0, cls);
     loadRecords();
     showChoices();
@@ -377,6 +380,7 @@ function show() {
   $('splits').hidden = mode !== 'drive';
   $('tower').hidden = !inRace || mode === 'result';
   $('results').hidden = mode !== 'result';
+  document.querySelector('.map').hidden = mode === 'menu'; // the menu has the track's picture
   $('position').hidden = !inRace;
   $('ghost').hidden = inRace;
   document.querySelector('.pads').hidden = mode === 'menu'; // the menu has its own buttons
@@ -575,8 +579,11 @@ function place(group, x, z, psi, hint, forward, up) {
 }
 
 const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
+// held B: from just behind your car, at whoever is following
+const LOOK_BACK = { at: [0, 1.75, -3.4], to: [0, 1, -24], fov: 68, widen: 6, near: 0.5 };
 function aimCamera(dt, speed, psi) {
-  const mount = CARS[cls].views[CAMERAS[view]];
+  const back = (mode === 'drive' || mode === 'race') && input.read().look;
+  const mount = back ? LOOK_BACK : CARS[cls].views[CAMERAS[view]];
   const p = model.group.position, q = model.group.quaternion;
   let fov = 60, widen = 16, near = 0.5;
   if (mount) { // bolted to the car
@@ -584,6 +591,10 @@ function aimCamera(dt, speed, psi) {
     target.fromArray(mount.to).applyQuaternion(q).add(p);
     camera.up.set(0, 1, 0).applyQuaternion(q);
     ({ fov, widen, near } = mount);
+    if (back) {
+      chase = null; // and it is straight behind you again when you let go
+      keepInside();
+    }
   } else {
     // The chase camera takes the heading, the slope and the banking a little late, so a change
     // of gradient is a smooth tilt and nothing in the road shows as a shake. It tilts only half
@@ -634,12 +645,13 @@ function keepInside() {
 
 // The ghost drives a recorded lap, started when you cross the line. It fades out close to you.
 const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
-let ghostWas = null;
+let ghostWas = null, ghostNow = null; // where it was last frame, and is (null: there is none)
 function drawGhost(blend) {
   const lap = ghostMode === 'off' || racing() ? null : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
   // the place it was last on the track only helps while it is the same lap, still being driven
   if (!pose || lap !== ghostOf) [ghostOf, ghostAt] = [lap, undefined];
+  ghostNow = pose;
   const gap = pose ? Math.hypot(pose.x - car.x, pose.z - car.z) : 0;
   const solid = 0.5 * clamp((gap - 2.5) / 10, 0, 1);
   phantom.group.visible = solid > 0.02;
@@ -818,6 +830,10 @@ function hud(speed) {
   const street = track.place(car.s);
   $('place').hidden = !street;
   write('place', street);
+  if (mode !== 'menu') {
+    const rivals = race ? race.entries.filter((e) => !e.you).map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })) : [];
+    minimap.update(car, rivals, ghostNow);
+  }
   const road = track.frame(car.s);
   $('wrong').hidden = mode === 'menu' || !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
   if (toastUntil && clock > toastUntil) {

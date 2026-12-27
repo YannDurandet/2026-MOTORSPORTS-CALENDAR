@@ -66,7 +66,16 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .buttons button { padding: 8px 12px; min-height: 36px; }
 .buttons button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 
-.speed { position: absolute; right: var(--gap); bottom: var(--gap); padding: 12px 16px; width: 196px; text-align: right; }
+/* bottom right: the map over the speed */
+.corner { position: absolute; right: var(--gap); bottom: var(--gap); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.map { padding: 6px; --map-scale: 1; }
+.map svg { display: block; overflow: visible; width: calc(var(--w) * var(--map-scale) * 1px); height: calc(var(--h) * var(--map-scale) * 1px); }
+.map .road { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linejoin: round; }
+.map .line { stroke: var(--strong); stroke-width: 3; }
+.map .rival { stroke: var(--strong); stroke-width: 1; }
+.map .ghost { fill: none; stroke: var(--strong); stroke-width: 1.5; opacity: 0.7; }
+.map .you { fill: var(--accent-bright); stroke: var(--strong); stroke-width: 2; }
+.speed { padding: 12px 16px; width: 196px; text-align: right; }
 .big { font-family: var(--font-title); font-weight: 900; font-size: 2.6rem; line-height: 1; color: var(--strong); font-variant-numeric: tabular-nums; }
 .big small { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
 .speed .label { margin: 8px 0 6px; }
@@ -163,7 +172,9 @@ body.touch .pads:not([hidden]) { display: flex; justify-content: space-between; 
 .pads div { display: flex; gap: 10px; }
 .pads button { width: 68px; height: 68px; font-size: 1.2rem; touch-action: none; }
 .pads button:active { background: var(--accent); color: var(--on-accent); }
-body.touch .speed { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); width: 150px; padding: 10px 12px; }
+body.touch .corner { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); }
+body.touch .speed { width: 150px; padding: 10px 12px; }
+body.touch .map { --map-scale: 0.66; padding: 4px; }
 body.touch .big { font-size: 1.8rem; }
 body.touch .buttons button { padding: 6px 10px; }
 body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.55rem; }
@@ -185,9 +196,11 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   #cars button { padding: 6px 9px; font-size: 0.65rem; letter-spacing: 0.02em; }
 }
 @media (max-width: 560px) {
-  .timing { min-width: 0; padding: 10px 12px; }
+  .timing { min-width: 0; max-width: 140px; padding: 10px 12px; }
   .now { font-size: 1.15rem; }
-  .buttons { gap: 6px; }
+  /* two or three buttons to a row, beside the narrower timing card */
+  .buttons { gap: 6px; max-width: calc(100% - 2 * var(--gap) - 148px); }
+  .map, body.touch .map { --map-scale: 0.6; }
   .pads button { width: 62px; height: 62px; }
   .pads div { gap: 8px; }
   /* no room below on a narrow screen: under the lap times instead */
@@ -215,6 +228,8 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .track svg { height: 30px; }
   .track b { font-size: 0.62rem; letter-spacing: 0; }
   .track .meta { min-height: 1.2em; font-size: 0.62rem; }
+  .corner, body.touch .corner { flex-direction: row; align-items: flex-end; }
+  .map, body.touch .map { --map-scale: 0.45; padding: 3px; }
   .tower { font-size: 0.65rem; padding: 6px 10px; }
   .tower ol { gap: 1px; }
   .tower li:not(.near) { display: none; }

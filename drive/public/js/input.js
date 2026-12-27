@@ -5,6 +5,7 @@ const DRIVE = {
   KeyS: 'brake', ArrowDown: 'brake', Space: 'brake',
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
+  KeyB: 'look', // behind you, for as long as it is held
 };
 const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound' };
 
@@ -58,6 +59,7 @@ export function createInput({ onAction, onLayout, onDrive }) {
         throttle: does.has('throttle') ? 1 : 0,
         brake: does.has('brake') ? 1 : 0,
         steer: (does.has('left') ? 1 : 0) - (does.has('right') ? 1 : 0),
+        look: does.has('look') ? 1 : 0,
       };
     },
   };

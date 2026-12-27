@@ -49,11 +49,14 @@
     <button type="button" id="menu">Track</button>
   </nav>
 
-  <section class="panel speed" aria-label="Speed">
-    <p class="big"><span id="speed">0</span><small>km/h</small></p>
-    <p class="label">Gear <b id="gear">N</b></p>
-    <div class="revs"><i id="revs"></i></div>
-  </section>
+  <div class="corner">
+    <section class="panel map" aria-label="Map of the lap"><svg id="minimap" aria-hidden="true"></svg></section>
+    <section class="panel speed" aria-label="Speed">
+      <p class="big"><span id="speed">0</span><small>km/h</small></p>
+      <p class="label">Gear <b id="gear">N</b></p>
+      <div class="revs"><i id="revs"></i></div>
+    </section>
+  </div>
 
   <div class="lights" id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
 
@@ -63,7 +66,7 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · L line · G ghost · M map · R reset · V sound · T theme</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · B look back · L line · G ghost · M map · R reset · V sound · T theme</p>
   <p class="credit" id="credit" hidden></p>
   <p class="toast panel" id="toast" role="status" hidden></p>
   <p class="wrong panel" id="wrong" hidden>Wrong way</p>
