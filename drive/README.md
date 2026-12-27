@@ -39,6 +39,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
 | `js/input.js` | Keys and touch buttons |
+| `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks on offer, the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json` | The Auckland line, hills and buildings. **Generated** by `tools/build-auckland.py`, never by hand |
@@ -46,7 +47,10 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
-- `track.js`, `physics.js`, `line.js` and `ghost.js` stay free of three.js, so the test runs in Node.
+- `track.js`, `physics.js`, `line.js`, `ghost.js` and `telemetry.js` stay free of three.js, so the
+  test runs in Node.
+- When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
+  with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
   chase camera follows slopes late and only a real hit jolts it.
 - When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
@@ -54,6 +58,12 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   needs "LINZ data, CC BY 4.0" (both are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
+
+## Laps
+The private playable copy keeps every lap in its page's database, collection `laps`: the car as
+it started, each change of the keys by physics step, where it was ten times a second, wall hits,
+resets and frame times. To study one, read the collection into a file and put it through
+`replay(lap, track, seen)`. The public site has no database and records nothing.
 
 ## Auckland
 To rebuild it after changing `tracks/auckland.geojson` (needs a checkout of

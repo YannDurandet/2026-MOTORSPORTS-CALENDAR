@@ -5,6 +5,7 @@ import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/t
 import { CAR, createCar, placeCar, stepCar, createLapTimer } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
+import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 
 const DT = 1 / 120;
 
@@ -219,5 +220,37 @@ assert.equal(poseAt(replay, -0.1), null);
 assert.equal(poseAt(replay, replay.time + 0.1), null, 'the ghost stops at the line');
 assert.equal(unpackLap('nonsense'), null);
 assert.equal(unpackLap(null), null);
+
+/* ---- telemetry ---- */
+
+// A recorded lap, stored as text and driven again from its keys, is the same lap.
+const saved = new Map();
+const log = createTelemetry((name, lapData) => saved.set(name, JSON.stringify(lapData)), 'test');
+const logged = createCar(auckland, auckland.length - 14);
+const official = createLapTimer(auckland.length, logged.s);
+const trail = [];
+let step = 0, resets = 0;
+for (let t = 0; !saved.get('test-001')?.includes('"done":true') && t < 300; t += DT) {
+  const keys = autopilot(logged, auckland);
+  keys.steer = Math.round(keys.steer); // the keys are on or off
+  if (log.active && ++step === 3000) {
+    log.note('reset', logged);
+    placeCar(logged, auckland, logged.s, 0);
+    resets++;
+  }
+  stepCar(logged, keys, auckland, DT);
+  const done = official.update(logged.s, t, DT);
+  if (log.active) trail.push([logged.x, logged.z]);
+  log.step(logged, keys);
+  if (done) log.end(done);
+  if (!log.active && official.start !== null && !done) log.begin(logged, { track: 'auckland' });
+}
+const stored = JSON.parse(saved.get('test-001'));
+assert.ok(stored.done && stored.time > 90 && resets === 1, `a whole lap with a reset: ${stored.time}`);
+assert.ok(saved.get('test-001').length < 200_000, `a lap is ${saved.get('test-001').length} bytes, the store takes 256 KB`);
+let drift = 0;
+driveAgain(stored, auckland, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - trail[at - 1][0], car.z - trail[at - 1][1])); });
+assert.equal(drift, 0, `the replay strays ${drift} m`);
+console.log('telemetry', { lapBytes: saved.get('test-001').length, keyChanges: stored.keys.length / 4, hits: stored.events.filter((e) => e === 'hit').length });
 
 console.log('ok');

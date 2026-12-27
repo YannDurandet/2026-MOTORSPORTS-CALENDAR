@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle, forwardOf, rightOf, makeOval, makeStreetTrack } from './track.js';
 import { createCar, placeCar, stepCar, createLapTimer } from './physics.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './ghost.js';
+import { createTelemetry } from './telemetry.js';
 import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
 import { createEffects } from './effects.js';
@@ -58,6 +59,8 @@ try {
 }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const effects = createEffects(renderer, { calm });
+const debug = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+const gpu = debug ? renderer.getContext().getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x000000, 160, 950);
@@ -89,6 +92,27 @@ function showChoices() {
   $('line').setAttribute('aria-pressed', lineOn);
   $('ghost').textContent = `Ghost: ${ghostMode}`;
 }
+
+/* ---- telemetry ---- */
+
+// Only the private playable copy has a store for laps (js/telemetry.js). Elsewhere this stays off.
+let log = null, keyLayout = 'wasd';
+window.claude?.use?.('db').then((db) => {
+  if (!db) return;
+  let writing = Promise.resolve(); // one write at a time
+  log = createTelemetry((name, lap) => {
+    writing = writing.then(() => db.doc(`laps/${name}`).set(lap)).catch((error) => console.warn('lap not saved', error.message));
+  });
+  $('logging').hidden = false;
+  addEventListener('visibilitychange', () => document.hidden && log.flush());
+}).catch(() => {});
+
+// what else to know about a lap
+const context = () => ({
+  track: id, rev: TRACKS[id].rev ?? 1, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
+  input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
+  calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
+});
 
 /* ---- theme ---- */
 
@@ -166,6 +190,7 @@ function restart(s = track.length - 14) {
   placeCar(car, track, s);
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
+  log?.stop();
   ghostAt = undefined;
   phantom.group.visible = false;
   previous = pose();
@@ -178,6 +203,7 @@ function restart(s = track.length - 14) {
 
 const actions = {
   reset() {
+    log?.note('reset', car);
     placeCar(car, track, car.s, 0);
     previous = pose();
   },
@@ -185,6 +211,7 @@ const actions = {
     view = (view + 1) % CAMERAS.length;
     store('dord-drive.camera', CAMERAS[view]);
     showChoices();
+    log?.note(`camera ${CAMERAS[view]}`, car);
     chase = null;
   },
   line() {
@@ -216,6 +243,7 @@ const input = createInput({
   onAction: (name) => track && actions[name](),
   onDrive: start,
   onLayout(layout) {
+    keyLayout = layout;
     const keys = layout === 'zqsd' ? ['Z', 'Q', 'S', 'D'] : ['W', 'A', 'S', 'D'];
     document.querySelectorAll('[data-keys]').forEach((el) => { el.textContent = keys.join(' '); });
   },
@@ -366,12 +394,18 @@ function tick(dt) {
       const lap = timer.update(car.s, clock, STEP);
       if (lap) finishLap(lap);
       else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
+      if (log) {
+        log.step(car, controls);
+        if (lap) log.end(lap);
+        if (!log.active && timer.start !== null) log.begin(car, context());
+      }
       // kerbs and bumps move the car, never the view; only a real hit jolts it
       if (car.hit > 4) shake = Math.max(shake, Math.min(0.3, (car.hit - 4) * 0.02));
       shake *= Math.exp(-STEP * 7);
       pending -= STEP;
     }
     model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+    log?.frame(dt);
   }
   draw(dt, started ? pending / STEP : 1);
 }
