@@ -5,6 +5,7 @@ import { CAR } from './physics.js';
 
 const G = 9.81;
 const TOP = 84; // m/s, about where the air stops the car
+const LANE = 3; // m off the line, the other two paths speeds are worked out for
 
 /**
  * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
@@ -14,13 +15,58 @@ const TOP = 84; // m/s, about where the air stops the car
  */
 export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } = {}) {
   const { x, z, off, s, n } = leastTurning(track, inset);
+  const { speed, step, slope } = speeds(track, x, z, s, n, grip, braking);
+  // The same road driven a few metres to either side of the line, as a car going by another must:
+  // tighter or edge-bound paths are slower, and a driver off the line has to know it.
+  const lanes = [-LANE, LANE].map((shift) => {
+    const px = new Float64Array(n), pz = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const room = track.frame(s[i]).w - track.margin - 0.9;
+      const p = track.point(s[i], clamp(off[i] + shift, -room, room));
+      [px[i], pz[i]] = [p.x, p.z];
+    }
+    return speeds(track, px, pz, s, n, grip, braking).speed;
+  });
+
+  // braking is where lifting off would not be enough
+  const brake = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = speed[i], next = speed[(i + 1) % n];
+    const needed = (v * v - next * next) / (2 * step[i]);
+    brake[i] = needed > CAR.engineBrake + CAR.drag * v * v + CAR.rolling + slope(i) + 3 ? 1 : 0;
+  }
+  const points = zones(brake, speed, step);
+
+  const spacing = track.length / n;
+  /** The line beside track distance `at`: {off, speed, brake}. */
+  function near(at) {
+    const u = (((at % track.length) + track.length) % track.length) / spacing;
+    const i = Math.floor(u) % n, j = (i + 1) % n, t = u - Math.floor(u);
+    return { off: off[i] + (off[j] - off[i]) * t, speed: speed[i] + (speed[j] - speed[i]) * t, brake: brake[i] };
+  }
+  /** The speed to be doing at `at`, `shift` metres to the right of the line. */
+  function paced(at, shift) {
+    const u = (((at % track.length) + track.length) % track.length) / spacing;
+    const i = Math.floor(u) % n, j = (i + 1) % n, t = u - Math.floor(u);
+    const mine = speed[i] + (speed[j] - speed[i]) * t;
+    if (!shift) return mine;
+    const lane = lanes[shift > 0 ? 1 : 0];
+    const there = Math.min(mine, lane[i] + (lane[j] - lane[i]) * t);
+    return mine + (there - mine) * Math.min(1, Math.abs(shift) / LANE);
+  }
+
+  return { n, s, x, z, off, speed, brake, points, near, paced };
+}
+
+// How fast each station of a path can be taken.
+function speeds(track, x, z, s, n, grip, braking) {
   const step = new Float64Array(n); // metres from each station to the next
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     step[i] = Math.hypot(x[j] - x[i], z[j] - z[i]);
   }
 
-  // the fastest each bend of the line can be taken, with the help of banking, dips and air
+  // the fastest each bend of the path can be taken, with the help of banking, dips and air
   const heading = (i) => Math.atan2(x[(i + 1) % n] - x[(i - 1 + n) % n], z[(i + 1) % n] - z[(i - 1 + n) % n]);
   const speed = new Float64Array(n), frames = [];
   for (let i = 0; i < n; i++) {
@@ -50,24 +96,7 @@ export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } =
     speed[j] = Math.min(speed[j], Math.sqrt(v * v + 2 * Math.max(0, pull) * step[i]));
   }
 
-  // braking is where lifting off would not be enough
-  const brake = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    const v = speed[i], next = speed[(i + 1) % n];
-    const needed = (v * v - next * next) / (2 * step[i]);
-    brake[i] = needed > CAR.engineBrake + CAR.drag * v * v + CAR.rolling + slope(i) + 3 ? 1 : 0;
-  }
-  const points = zones(brake, speed, step);
-
-  const spacing = track.length / n;
-  /** The line beside track distance `at`: {off, speed, brake}. */
-  function near(at) {
-    const u = (((at % track.length) + track.length) % track.length) / spacing;
-    const i = Math.floor(u) % n, j = (i + 1) % n, t = u - Math.floor(u);
-    return { off: off[i] + (off[j] - off[i]) * t, speed: speed[i] + (speed[j] - speed[i]) * t, brake: brake[i] };
-  }
-
-  return { n, s, x, z, off, speed, brake, points, near };
+  return { speed, step, slope };
 }
 
 // Braking zones worth showing: little gaps are closed and dabs that barely slow the car dropped.

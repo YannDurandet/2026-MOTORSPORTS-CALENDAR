@@ -152,7 +152,7 @@ export function createRace(track, line, {
       const askew = other.car.spin > 0 || v < 8 || Math.abs(wrapAngle(other.car.psi - track.frame(other.car.s).psi)) > 0.6;
       const wide = askew ? 2 : 0;
       if (ahead > 0 && (Math.abs(across) < APART - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide)) {
-        limit = Math.min(limit, Math.sqrt(v * v + 26 * Math.max(0, ahead - 6.5)));
+        limit = Math.min(limit, Math.sqrt(v * v + 26 * Math.max(0, ahead - 6.5 - 0.05 * speed)));
       }
       if (ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 && v < speed + 2 && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
       if (Math.abs(ahead) <= 6.5) { // alongside: leave them their road
@@ -213,8 +213,8 @@ export function createRace(track, line, {
     if (braking !== entry.braking && since > 60 && time > 14 && entry.finished === null) {
       entry.slipped = entry.timer.progress;
       if (braking) {
-        if (random() < entry.slips * 0.035) entry.late = { until: time + 1.6 };
-      } else if (entry.car.spin <= 0 && speedOf(entry) > 18 && random() < entry.slips * 0.003) {
+        if (random() < entry.slips * 0.03) entry.late = { until: time + 1.6 };
+      } else if (entry.car.spin <= 0 && speedOf(entry) > 18 && random() < entry.slips * 0.001) {
         loseIt(entry.car, random() < 0.5 ? -3.2 : 3.2);
       }
     }
@@ -257,10 +257,8 @@ export function createRace(track, line, {
     entry.shift += clamp(wanted - entry.shift, -SIDEWAYS * dt, SIDEWAYS * dt);
     entry.aimOff = there + entry.shift;
     if (time < entry.react) return { throttle: 0, brake: 0, steer: 0 };
-    const late = entry.late && time < entry.late.until ? 1.07 : 1;
-    // away from the racing line a bend cannot be taken as fast
-    const astray = line.near(car.s + 1.5 * speed).speed < 60 ? Math.abs(entry.shift) : 0;
-    const pace = (done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late) * (1 - Math.min(0.1, 0.015 * astray));
+    const late = entry.late && time < entry.late.until ? 1.045 : 1;
+    const pace = done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late;
     return pilot(car, track, line, { pace, shift: entry.shift, limit, tow: car.draft });
   }
 
@@ -288,13 +286,17 @@ export function createRace(track, line, {
 
   // a blow off centre turns a car, and a hard one spins it: a tap behind far more than one ahead,
   // where the front tyres can hold it
-  function twist(entry, x, z, jx, jz, closing, time) {
+  function twist(entry, x, z, jx, jz, closing, time, hard) {
     const car = entry.car, [fx, fz] = forwardOf(car.psi);
     let turn = ((z - car.z) * jx - (x - car.x) * jz) / INERTIA;
     if ((x - car.x) * fx + (z - car.z) * fz > 0.5) turn *= 0.4;
     // not in the squeeze of the first bend, nor again straight after a spin
-    if (Math.abs(turn) > SPIN.contact && closing > 7 && time > 14 && time > entry.steady) loseIt(car, turn);
-    else car.yawRate += clamp(turn * 0.5, -0.8, 0.8); // a twitch
+    if (Math.abs(turn) > SPIN.contact && closing > hard && time > 14 && time > entry.steady) loseIt(car, turn);
+    else {
+      // a twitch, and less of one the faster it goes, or the tyres could not hold it
+      const most = Math.min(0.8, 10 / Math.max(speedOf(entry), 1));
+      car.yawRate += clamp(turn * 0.5, -most, most);
+    }
   }
 
   // Two cars that overlap are pushed apart and trade the speed they were closing with.
@@ -322,18 +324,25 @@ export function createRace(track, line, {
     p.vz -= nz * push;
     q.vx += nx * push;
     q.vz += nz * push;
-    twist(a, x, z, -nx * push, -nz * push, closing, time);
-    twist(b, x, z, nx * push, nz * push, closing, time);
+    // Your mistake spins at less than a rival's: one running into the back of you has to hit hard.
+    const rammed = (a.you && gapAlong(a, b) < -2) || (b.you && gapAlong(b, a) < -2);
+    const hard = rammed ? 13 : a.you || b.you ? 7 : 10; // and the rivals are used to each other
+    twist(a, x, z, -nx * push, -nz * push, closing, time, hard);
+    twist(b, x, z, nx * push, nz * push, closing, time, hard);
     return closing;
   }
 
-  // rivals far ahead of you ease a touch and those far behind push a touch, to keep a race on
+  // To keep a race on: rivals well ahead of you ease a touch, and any rival cut adrift from the
+  // front pushes harder and gets a tow of its own on the straights.
   function pull() {
-    if (you.finished !== null) return;
+    const front = Math.max(...order.map((e) => e.timer.progress));
     for (const entry of order) {
       if (entry.you) continue;
-      const lead = ((entry.timer.progress - you.timer.progress) * base) / track.length; // seconds
-      entry.band = -Math.sign(lead) * clamp((Math.abs(lead) - 2.5) * 0.002, 0, 0.012);
+      const seconds = (metres) => (metres * base) / track.length;
+      const adrift = seconds(front - entry.timer.progress);
+      const ahead = you.finished === null ? seconds(entry.timer.progress - you.timer.progress) : 0;
+      entry.band = adrift > 3 ? Math.min(0.02, (adrift - 3) * 0.003) : -clamp((ahead - 2.5) * 0.002, 0, 0.012);
+      if (adrift > 4) entry.car.draft = Math.max(entry.car.draft, Math.min(1, (adrift - 4) / 8));
     }
   }
 

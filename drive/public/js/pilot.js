@@ -20,7 +20,7 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
-    const v = line.near(car.s + d).speed;
+    const v = line.paced(car.s + d, shift);
     target = Math.min(target, v * pace + (v > 60 ? 6 * tow : 0)); // on a straight the tow is worth having
   }
   return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };

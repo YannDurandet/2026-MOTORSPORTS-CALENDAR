@@ -33,7 +33,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
-| `js/line.js` | The racing line, its speeds and braking points, worked out from any track |
+| `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
@@ -81,6 +81,8 @@ eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 
 lap. `race.js` finds each one's pace by driving the track once at start-up (`calibrate`). They
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
 late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
+To keep the race together, a rival cut adrift from the front gets a little more pace and a tow
+on the straights, and one well ahead of you eases a touch.
 Laps driven in a race don't count as records.
 
 ## Laps
@@ -194,20 +196,14 @@ Yann's race list, in the order it was given:
 | 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
 | 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
 | 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
-| 6 | Better rivals (24 s behind over 3 laps was too much) | **Mostly written, needs tuning.** Domain simulations now show about 10 to 17 s between first and last rival over 3 laps (was 23 to 28). Most of what is left is lost in the first-lap traffic |
-| 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` in `race.js` |
+| 6 | Better rivals (24 s behind over 3 laps was too much) | **Done in simulation, not yet driven by Yann.** First to last rival over 3 Domain laps is now about 12 to 15 s (was 23 to 28). Drivers off the racing line brake for the path they are really on (`line.paced`), which stopped most wall hits, and a car cut adrift gets a push (`pull()` in `race.js`) |
+| 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` and `bump()` in `race.js`: your own mistakes spin at 7 m/s of closing speed, a rival running into your back needs 13 |
 | 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
 
-Open from the review of the pull request:
-
-- The pull request says a DNS record at `drive.dord.racing` would make the deploy fail. Wrong:
-  wrangler, run by the workflow, **overwrites** it without asking. Yann should check the
-  Cloudflare DNS for a `drive` record before merging, and the description needs correcting.
-- `src/pages/legal/privacy.astro` doesn't say the game loads three.js from jsDelivr and keeps
-  times in `localStorage` (`docs/SECURITY.md` asks for it in the same pull request).
-- The meta description in `public/index.html` leaves out Rouen, Paris and racing.
+Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
+overwrite it without asking (the pull request says so too).
 
 After the list: a second review of the final code. Only if Yann asks: engine sound, gamepad.
 

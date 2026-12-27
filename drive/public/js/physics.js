@@ -37,7 +37,7 @@ export const SPIN = {
   kick: 1.4,     // rad/s of twist from a wall that breaks the rear loose
   contact: 1.8,  // and from another car
   wall: 17,      // m/s into a barrier, at an angle, that does the same
-  side: 10,      // m/s sliding sideways that does the same
+  side: 10,      // m/s sliding sideways that does the same, and a little more the faster you go
   most: 4.5,     // rad/s, as fast as it ever goes round
   damp: 0.7,     // share of the spin lost each second
   friction: 1.1, // and rad/s lost each second on top
@@ -176,7 +176,7 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   car.vx = fx * ahead + rx * side;
   car.vz = fz * ahead + rz * side;
   // knocked this far sideways the tyres are not getting it back
-  if (Math.abs(side) > SPIN.side) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
+  if (Math.abs(side) > SPIN.side + 0.05 * speed) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
 }
 
 // Kerbs under the four tyres, and the body following them on its springs.
