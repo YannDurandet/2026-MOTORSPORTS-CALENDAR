@@ -270,7 +270,10 @@ export function createRace(track, line, {
     const late = entry.late && time < entry.late.until ? 1.045 : 1;
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late;
     // home, it tours back: no faster than that
-    return pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft });
+    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft });
+    // out of lock and still running wide of where it meant to be: off the power until it is back
+    if (speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - line.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2) keys.throttle = 0;
+    return keys;
   }
 
   function steer(entry, dt, time) {

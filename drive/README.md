@@ -173,7 +173,7 @@ eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 
 lap, or of the racing line's time when you have none. `race.js` finds each one's pace by driving
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
 slipstream, pass by moving off the racing line, make one defensive move and now and then brake
-late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
+late or spin. One that is at full lock and still running wide comes off the power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
 A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
 a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales all of it
 (`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace

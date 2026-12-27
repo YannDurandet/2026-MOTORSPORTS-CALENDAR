@@ -740,8 +740,9 @@ function raceOn(track, best) {
   const spread = order.at(-1).finished - order[0].finished;
   console.log('race', { line: +lineTime(track, line).toFixed(1), order: order.map((e) => e.name).join(' '), wallHits: hits, spins, spread: +spread.toFixed(1) });
   assert.ok(spread < 30, `the field is ${spread.toFixed(1)} s apart at the flag`);
-  assert.ok(hits < 120, `${hits} times into the walls`);
-  assert.ok(spins < 20, `${spins} spins`);
+  // rivals that run wide lift (race.js): without that these were three to ten times higher
+  assert.ok(hits < 20, `${hits} times into the walls`);
+  assert.ok(spins < 6, `${spins} spins`);
 }
 
 // A full-throttle player from the back must earn the lead, not inherit it from a slow first field.
