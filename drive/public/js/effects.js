@@ -46,20 +46,57 @@ export function createEffects(renderer, { calm = false } = {}) {
   );
   screen.frustumCulled = false;
   const flat = new THREE.Camera();
+  let second = null; // the other half's picture, with two players
+  let size = [1, 1, 1];
+  const streaks = (speed) => {
+    const rush = Math.min(1, Math.max(0, (speed - 25) / 55));
+    return calm ? 0 : rush * rush * (3 - 2 * rush);
+  };
+  const tick = (dt) => {
+    if (!calm) uniforms.time.value = (uniforms.time.value + dt) % 10;
+  };
+  const fit = (into, height) => into.setSize(Math.floor(size[0] * size[2]), Math.floor(height * size[2]));
   return {
     setSize(width, height, ratio) {
-      target.setSize(Math.floor(width * ratio), Math.floor(height * ratio));
-      uniforms.aspect.value = width / height;
+      size = [width, height, ratio];
     },
     /** `speed` in m/s. */
     render(scene, camera, speed, dt) {
-      const rush = Math.min(1, Math.max(0, (speed - 25) / 55));
-      uniforms.rush.value = calm ? 0 : rush * rush * (3 - 2 * rush);
-      if (!calm) uniforms.time.value = (uniforms.time.value + dt) % 10;
+      fit(target, size[1]); // as it was, after a split
+      uniforms.picture.value = target.texture;
+      uniforms.aspect.value = size[0] / size[1];
+      uniforms.rush.value = streaks(speed);
+      tick(dt);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       renderer.render(screen, flat);
+    },
+    /** Two views, one above the other: each {camera, speed, ready}, where `ready()` sets the scene
+     *  up for that view just before it is drawn. */
+    split(scene, views, dt) {
+      const [width, height] = size, half = Math.floor(height / 2);
+      second ??= new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+      const into = [target, second];
+      views.forEach(({ camera, ready }, i) => {
+        fit(into[i], half);
+        ready();
+        renderer.setRenderTarget(into[i]);
+        renderer.render(scene, camera);
+      });
+      renderer.setRenderTarget(null);
+      renderer.setScissorTest(true);
+      tick(dt);
+      uniforms.aspect.value = width / half;
+      views.forEach(({ speed }, i) => {
+        renderer.setViewport(0, i ? 0 : height - half, width, half);
+        renderer.setScissor(0, i ? 0 : height - half, width, half);
+        uniforms.picture.value = into[i].texture;
+        uniforms.rush.value = streaks(speed);
+        renderer.render(screen, flat);
+      });
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
     },
   };
 }

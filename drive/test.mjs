@@ -739,6 +739,33 @@ raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
 raceOn(dordRing, null);
+// two on one keyboard: the second takes a rival's place beside you, neither is steered by the race,
+// and the rivals' rubber band follows whichever of you is ahead
+{
+  const line = racingLine(oval), pacing = calibrate(oval, line), player = createCar(oval, 0);
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const race = createRace(oval, line, { player, best: 48.5, random, pacing, two: true });
+  assert.equal(race.entries.length, 9);
+  const mate = race.entries.find((e) => e.human);
+  assert.ok(mate && mate.name === 'P2' && race.you.name === 'P1' && !mate.you);
+  assert.equal(mate.slot, race.you.slot + 1, 'you start side by side');
+  assert.equal(mate.car.air, 1, 'their car is as quick as yours');
+  let time = 0;
+  while (time < 30) {
+    const before = [mate.car.x, mate.car.z];
+    race.step(DT, time);
+    if (time > 1 && time < 1.01) assert.deepEqual([mate.car.x, mate.car.z], before, 'nobody drives a player who is not driving');
+    if (time > 5) {
+      stepCar(mate.car, race.auto(mate, DT, time), oval, DT);
+      stepCar(player, race.auto(race.you, DT, time), oval, DT);
+    }
+    race.you.timer.update(player.s, time, DT);
+    time += DT;
+  }
+  assert.ok(mate.timer.progress > 500, 'their laps are timed');
+}
+
 // the same field gets round in the rain
 tokyo.wet = true;
 raceOn(tokyo, null);

@@ -108,6 +108,11 @@
     </div>
   </div>
   <p class="credit" id="credit" hidden></p>
+  <div id="duel-hud" hidden>
+    <p class="panel player" aria-label="Player 1"><b>P1</b> <span id="p1-place"></span> <span id="p1-lap"></span> <span class="player-speed"><b id="p1-speed">0</b> km/h</span></p>
+    <p class="panel player two" aria-label="Player 2"><b>P2</b> <span id="p2-place"></span> <span id="p2-lap"></span> <span class="player-speed"><b id="p2-speed">0</b> km/h</span></p>
+    <i class="halves"></i>
+  </div>
   <p class="toast panel" id="toast" role="status" hidden></p>
   <div class="drift panel" id="drift" hidden>
     <p class="label" id="drift-title">Drift</p>
@@ -186,6 +191,7 @@
   <div class="row">
     <button type="button" id="go" class="go" disabled>Loading</button>
     <button type="button" id="race" disabled>Race</button>
+    <button type="button" id="duel" disabled>2 players</button>
     <button type="button" id="season" disabled>Season</button>
   </div>
   <p class="label season-line" id="season-line" hidden><span id="season-state"></span> <button type="button" id="season-new">Start over</button></p>

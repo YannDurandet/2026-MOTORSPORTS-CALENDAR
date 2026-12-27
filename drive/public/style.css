@@ -90,6 +90,18 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 
 .hint { position: absolute; left: var(--gap); bottom: calc(var(--gap) + 14px); padding: 8px 12px; background: var(--panel); border-radius: var(--radius); }
 .toast { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); padding: 10px 18px; font-size: 1rem; font-weight: 600; color: var(--strong); white-space: nowrap; border-color: var(--accent); }
+/* two players: the first above, the second below */
+.halves { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--accent); }
+.player { position: absolute; left: var(--gap); bottom: calc(50% + 12px); display: flex; gap: 12px; align-items: baseline; padding: 8px 14px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.player > b { font-family: var(--font-title); color: var(--accent-bright); }
+.player.two { bottom: var(--gap); }
+.player.two > b { color: var(--gold); }
+.player-speed b { font-family: var(--font-title); font-size: 1.4rem; color: var(--strong); }
+body.split :is(.left, .speed, .splits, .hint, .drift) { display: none !important; }
+body.split #hud .corner { bottom: auto; top: 50%; transform: translateY(-50%); }
+body.split .toast { top: 8%; }
+body.split .credit { bottom: auto; top: 1px; }
+body.touch #duel { display: none; } /* one keyboard for two */
 .drift { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 6px 18px; min-width: 132px; text-align: center; white-space: nowrap; }
 .drift.sliding { border-color: var(--accent); }
 .drift.lost { border-color: var(--brake); }
@@ -102,8 +114,8 @@ h1 [data-logo] { display: block; width: 220px; min-height: 43px; }
 h1 svg { display: block; width: 100%; }
 .sub { font-family: var(--font-title); font-weight: 900; font-size: 1.1rem; letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: var(--accent-bright); }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
-.options label { display: flex; align-items: center; gap: 8px; }
+.options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.options label { display: flex; align-items: center; gap: 6px; }
 .options select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; min-height: 36px; cursor: pointer; }
 .options select:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
 .row button { padding: 12px 24px; font-family: var(--font-title); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }

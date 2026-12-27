@@ -6,8 +6,13 @@ const DRIVE = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyB: 'look', // behind you, for as long as it is held
+  // the second player's own (two on one keyboard): they drive on the arrows
+  ShiftRight: 'hand', Enter: 'hand', NumpadEnter: 'hand', Slash: 'look',
 };
-const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', KeyF: 'photo', Escape: 'exit' };
+// With two on one keyboard, the letters and Space are the first player's; the arrows, the keys
+// round them and a gamepad are the second's.
+const OF = { one: (id) => !id.startsWith('Arrow') && !['ShiftRight', 'Enter', 'NumpadEnter', 'Slash'].includes(id), two: (id) => !id.startsWith('Key') && id !== 'Space' && !id.startsWith('touch') };
+const ACTIONS = { Backspace: 'reset2', KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', KeyF: 'photo', Escape: 'exit' };
 
 /** `pad` is what a gamepad is pressing (gamepad.js), read along with the keys and touch. */
 export function createInput({ onAction, onLayout, onDrive, pad }) {
@@ -29,7 +34,7 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
     if ((e.code === 'KeyW' && letter === 'z') || (e.code === 'KeyA' && letter === 'q')) setLayout('zqsd');
     if ((e.code === 'KeyW' && letter === 'w') || (e.code === 'KeyA' && letter === 'a')) setLayout('wasd');
     // Space and Enter still press a focused button
-    if (e.code === 'Space' && e.target.closest?.('button')) return;
+    if ((e.code === 'Space' || e.code.endsWith('Enter')) && e.target.closest?.('button')) return;
     // M is read by its letter: AZERTY keyboards have it somewhere else
     const drive = DRIVE[e.code], action = letter === 'm' ? 'map' : ACTIONS[e.code];
     if (!drive && !action) return;
@@ -54,19 +59,22 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
   }
 
   return {
-    read() {
-      const does = new Set(held.values());
+    /** What is held now: all of it, or with two players only what is `who`'s ('one' or 'two'). */
+    read(who) {
+      const mine = [...held].filter(([id]) => !who || OF[who](id));
+      const does = new Set(mine.map(([, what]) => what));
+      const hand = who === 'one' ? null : pad; // a gamepad is the second player's
       const steer = (does.has('left') ? 1 : 0) - (does.has('right') ? 1 : 0);
       // Space is apart: the brake, or the handbrake of a car that has one (main.js)
-      const braking = [...held].some(([code, what]) => what === 'brake' && code !== 'Space');
+      const braking = mine.some(([code, what]) => what === 'brake' && code !== 'Space');
       // whichever is pushing: the keys, or a gamepad
       return {
-        throttle: Math.max(does.has('throttle') ? 1 : 0, pad?.throttle ?? 0),
-        brake: Math.max(braking ? 1 : 0, pad?.brake ?? 0),
-        space: held.has('Space') ? 1 : 0,
-        handbrake: pad?.handbrake ?? 0,
-        steer: steer || (pad?.steer ?? 0),
-        look: does.has('look') || pad?.look ? 1 : 0,
+        throttle: Math.max(does.has('throttle') ? 1 : 0, hand?.throttle ?? 0),
+        brake: Math.max(braking ? 1 : 0, hand?.brake ?? 0),
+        space: mine.some(([code]) => code === 'Space') || (who === 'two' && does.has('hand')) ? 1 : 0,
+        handbrake: hand?.handbrake ?? 0,
+        steer: steer || (hand?.steer ?? 0),
+        look: does.has('look') || hand?.look ? 1 : 0,
       };
     },
   };

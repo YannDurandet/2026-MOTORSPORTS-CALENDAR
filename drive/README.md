@@ -151,6 +151,12 @@ a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales
 and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
 
+"2 players" is that race with a friend on the same keyboard, the screen split: player 1 above on
+W A S D (or Z Q S D) and Space, player 2 below in a yellow car on the arrows, with right Shift or
+Enter for Space, / to look back and Backspace to get back on the road. A gamepad drives player 2.
+The two take a rival's place on the grid, side by side; the rivals' catch-up follows whichever of
+you leads. The result comes when both are home, or 30 s after the first. Hidden on touch screens.
+
 ## Replay
 "Replay" (P, or B on a gamepad) in a drive shows your last whole lap and the one in hand; on a
 race's result it shows the whole race. The tape holds the last ten minutes. The TV camera cuts
@@ -369,12 +375,13 @@ overwrite it without asking (the pull request says so too).
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, six cars to pick from
-(see "The cars"), a map in the corner, B to look back, lap medals, drift points, a season over every track, a
-gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
-a TV replay, a garage to paint your car, a ghost to chase for each medal, shorter run-offs where buildings stood inside them (three on the Domain, one in
-Paris; `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks
-are a first guess), photo mode (see "Replay"; saving is untried on a real phone) and less smoke
-from a spin.
+(see "The cars"), a map in the corner, B to look back, lap medals, a ghost to chase for each
+medal, drift points, two players on one keyboard, a sunset setting, a season over every track, a
+gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your
+car, shorter run-offs where buildings stood inside them (three on the Domain, one in Paris;
+`test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks are a first
+guess), photo mode (see "Replay"; saving is untried on a real phone), less smoke from a spin and
+the fixes from a second code review.
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on

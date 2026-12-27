@@ -15,6 +15,7 @@ const LIVERIES = {
   SOL: { number: '6', body: '#f4c20d', accent: '#12182b' },
   TER: { number: '7', body: '#17a36b', accent: '#ffffff' },
   LUN: { number: '8', body: '#7b3ff2', accent: '#ffffff' },
+  P2: { number: '2', body: '#ffd23f', accent: '#12182b' }, // the second player on your keyboard
 };
 
 /** A rival's colour where their car is a mark: the running order and the map. */
@@ -43,7 +44,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     return car;
   }
 
-  const rivals = () => (race ? race.entries.filter((e) => !e.you) : []);
+  const rivals = () => (race ? race.entries.filter((e) => !e.you) : []); // everyone but you: P2 too
   const pose = ({ x, z, psi }) => ({ x, z, psi });
 
   function paint(palette) {
@@ -55,7 +56,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
   function line(entry, place, text) {
     const item = document.createElement('li');
-    if (entry.you) item.className = 'you';
+    if (entry.you || entry.human) item.className = 'you';
     const colour = document.createElement('i');
     colour.style.background = entry.you ? 'var(--accent)' : chipOf(entry.name);
     const parts = [String(place), entry.name, text].map((value) => {
@@ -72,13 +73,14 @@ export function createRaceDay({ scene, place, format, elements }) {
     /** How many start lights are on. */
     get lit() { return lit; },
 
-    /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill }) {
+    /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
+     *  second player on the grid. */
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
       if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, pacing: known.get(weather) });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, pacing: known.get(weather) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -92,6 +94,8 @@ export function createRaceDay({ scene, place, format, elements }) {
     },
 
     paint,
+    /** Shows or hides what a driver's eye would not see of their own car. */
+    cockpit: (name, on) => model(name).model.setCockpit(on),
     /** A rival's car on screen. */
     group: (name) => model(name).model.group,
 
@@ -156,7 +160,9 @@ export function createRaceDay({ scene, place, format, elements }) {
         .map((entry) => ({ entry, total: race.expected(entry, time) }))
         .sort((a, b) => a.total - b.total);
       const place = final.findIndex((r) => r.entry.you) + 1;
-      elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
+      const mate = final.findIndex((r) => r.entry.human) + 1; // 0 without a second player
+      if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
+      else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
         const text = i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`;
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);

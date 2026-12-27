@@ -61,29 +61,32 @@ export function calibrate(track, line) {
 /**
  * `player` is your car, which is put on the grid with the others, and `best` your best lap, or
  * null: it sets how quick the rivals are. `grid` is where you start: 'quali' (where your best
- * lap puts you, last without one), 'random' or a place from 1.
+ * lap puts you, last without one), 'random' or a place from 1. With `two`, a second driver on
+ * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro',
+  player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false,
 }) {
   // on a track that is flat out all the way round, pace makes no difference: their cars' air does
   const paceFor = (seconds) => (pacing.b < 2 ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
   const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
-  const field = rivals.map((r) => {
+  const field = rivals.slice(0, two ? -1 : rivals.length).map((r) => {
     const share = r.lap * (SKILLS[skill] ?? 1);
     const aim = share * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
     return { ...r, you: false, aim, share, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
-  const me = { name: 'YOU', you: true, aim: best ?? Infinity, pace: null };
+  const me = { name: two ? 'P1' : 'YOU', you: true, aim: best ?? Infinity, pace: null };
+  const mate = two ? { name: 'P2', you: false, human: true, aim: me.aim, pace: null } : null;
+  const humans = mate ? [me, mate] : [me];
   const order = [...field].sort((a, b) => a.aim - b.aim);
   if (grid === 'random') {
-    order.push(me);
+    order.push(...humans);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
   } else {
-    order.splice(grid === 'quali' ? order.filter((r) => r.aim <= me.aim).length : clamp(grid - 1, 0, order.length), 0, me);
+    order.splice(grid === 'quali' ? order.filter((r) => r.aim <= me.aim).length : clamp(grid - 1, 0, order.length), 0, ...humans);
   }
   order.forEach((entry, i) => {
     const s = track.length - 10 - i * 7 - (i % 2) * 2;
@@ -97,7 +100,7 @@ export function createRace(track, line, {
     } else {
       entry.car = createCar(track, s, off, player.cls);
       // where it is flat out there is no pace to speak of: a slower driver's car has a touch more drag
-      entry.car.air = 1 + (entry.share - 1) * 1.5;
+      if (!entry.human) entry.car.air = 1 + (entry.share - 1) * 1.5;
     }
     Object.assign(entry, {
       timer: createLapTimer(track.length, entry.car.s), finished: null, best: null, marks: [],
@@ -306,6 +309,7 @@ export function createRace(track, line, {
   }
 
   // Two cars that overlap are pushed apart and trade the speed they were closing with.
+  const driven = (entry) => entry.you || entry.human; // by a person
   function bump(a, b, time) {
     const p = a.car, q = b.car;
     if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7 || Math.abs(p.y - q.y) > 3) return 0; // over and under
@@ -333,8 +337,8 @@ export function createRace(track, line, {
     q.vx += nx * push;
     q.vz += nz * push;
     // Your mistake spins at less than a rival's: one running into the back of you has to hit hard.
-    const rammed = (a.you && gapAlong(a, b) < -2) || (b.you && gapAlong(b, a) < -2);
-    const hard = rammed ? 13 : a.you || b.you ? 7 : 10; // and the rivals are used to each other
+    const rammed = (driven(a) && gapAlong(a, b) < -2) || (driven(b) && gapAlong(b, a) < -2);
+    const hard = rammed ? 13 : driven(a) || driven(b) ? 7 : 10; // and the rivals are used to each other
     twist(a, x, z, -nx * push, -nz * push, closing, time, hard);
     twist(b, x, z, nx * push, nz * push, closing, time, hard);
     return closing;
@@ -344,11 +348,13 @@ export function createRace(track, line, {
   // on the straights. A leader only eases after a big gap, and by at most 0.3%: leading must pay.
   function pull() {
     const front = Math.max(...order.map((e) => e.timer.progress));
+    const racing = humans.filter((h) => h.finished === null);
+    const chasing = racing.length ? Math.max(...racing.map((h) => h.timer.progress)) : null; // the leading person
     for (const entry of order) {
-      if (entry.you) continue;
+      if (driven(entry)) continue;
       const seconds = (metres) => (metres * base) / track.length;
       const adrift = seconds(front - entry.timer.progress);
-      const ahead = you.finished === null ? seconds(entry.timer.progress - you.timer.progress) : 0;
+      const ahead = chasing === null ? 0 : seconds(entry.timer.progress - chasing);
       entry.band = adrift > 3 ? Math.min(0.02, (adrift - 3) * 0.003) : -clamp((ahead - 4) * 0.001, 0, 0.003);
       if (adrift > 4) entry.car.draft = Math.max(entry.car.draft, Math.min(1, (adrift - 4) / 8));
     }
@@ -365,12 +371,12 @@ export function createRace(track, line, {
       for (const entry of order) if (entry.car.spin > 0) entry.steady = time + 2;
       slipstream();
       pull();
-      for (const entry of order) if (!entry.you) steer(entry, dt, time);
+      for (const entry of order) if (!driven(entry)) steer(entry, dt, time);
       let hit = 0;
       for (let i = 0; i < order.length; i++) {
         for (let j = i + 1; j < order.length; j++) {
           const closing = bump(order[i], order[j], time);
-          if (order[i].you || order[j].you) hit = Math.max(hit, closing);
+          if (driven(order[i]) || driven(order[j])) hit = Math.max(hit, closing);
         }
       }
       for (const entry of order) {

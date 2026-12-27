@@ -52,31 +52,34 @@ export function createRain(scene, { calm = false } = {}) {
   lines.visible = false;
   scene.add(lines);
   const { eye, streak, time, tint } = material.uniforms;
-  const before = new THREE.Vector3(), speed = new THREE.Vector3(), moved = new THREE.Vector3();
-  let on = false, fresh = true;
+  const moved = new THREE.Vector3();
+  let on = false, seen = new WeakMap(); // camera -> where it was and how fast it goes (two, with two players)
 
   return {
     set(value) {
       on = value;
-      fresh = true;
+      seen = new WeakMap();
       lines.visible = false;
     },
     setColour(colour) {
       tint.value.set(colour);
     },
-    /** Each frame, before drawing. `dry` hides it, as under a tunnel's roof. */
-    update(dt, camera, dry = false) {
+    /** Each frame, before drawing. `dry` hides it, as under a tunnel's roof; `again` draws it for
+     *  a second view of the same moment. */
+    update(dt, camera, dry = false, again = false) {
       lines.visible = on && !dry;
       if (!on) return;
-      time.value = (time.value + dt) % 600;
+      if (!again) time.value = (time.value + dt) % 600;
+      let mine = seen.get(camera);
+      const fresh = !mine;
+      if (fresh) seen.set(camera, mine = { before: new THREE.Vector3(), speed: new THREE.Vector3() });
       // how fast the camera goes, smoothed; a cut to another camera is not a speed
-      moved.subVectors(camera.position, before).divideScalar(Math.max(dt, 1e-3));
-      if (fresh || moved.length() > 150) speed.set(0, 0, 0);
-      else if (dt > 0) speed.lerp(moved, 1 - Math.exp(-dt * 8));
-      before.copy(camera.position);
-      fresh = false;
+      moved.subVectors(camera.position, mine.before).divideScalar(Math.max(dt, 1e-3));
+      if (fresh || moved.length() > 150) mine.speed.set(0, 0, 0);
+      else if (dt > 0) mine.speed.lerp(moved, 1 - Math.exp(-dt * 8));
+      mine.before.copy(camera.position);
       eye.value.copy(camera.position);
-      streak.value.set(...FALL).sub(speed).multiplyScalar(EXPOSURE);
+      streak.value.set(...FALL).sub(mine.speed).multiplyScalar(EXPOSURE);
     },
   };
 }
