@@ -7,7 +7,7 @@ import { LOGO_BOX, LOGO_PATH } from './logo.js';
 
 const BACK = 30;        // m before the start line
 const WIDE = 3.4; // m, one step's top
-const LONG = { kart: 3.6, truck: 7.8 }; // m, and how long, by car (6.2 for the others)
+const LONG = { kart: 3.6, truck: 7.8, bike: 3.8 }; // m, and how long, by car (6.2 for the others)
 // first in the middle, second to the viewer's left, third to their right: across the road (m),
 // height (m) and how far each car is turned in towards the middle
 const STEPS = [{ off: 0, high: 1.15, turn: 0, medal: '#ffd23f' }, { off: 3.6, high: 0.8, turn: 0.22, medal: '#cfd8ea' }, { off: -3.6, high: 0.6, turn: -0.22, medal: '#d9905a' }];

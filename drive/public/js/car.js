@@ -11,6 +11,7 @@ import { closedKit } from './closed.js';
 import { classicKit } from './classic.js';
 import { kartKit } from './kart.js';
 import { truckKit } from './truck.js';
+import { bikeKit } from './bike.js';
 
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
 const FINISH = [
@@ -555,8 +556,11 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
     : cls === 'classic' ? classicKit({ material, sticker })
       : cls === 'kart' ? kartKit({ material, sticker })
-        : cls === 'truck' ? truckKit({ material, sticker }) : closedKit(cls, { material, sticker });
+        : cls === 'truck' ? truckKit({ material, sticker })
+          : cls === 'bike' ? bikeKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);
+  // a bike leans, wheels and all, about the line where its tyres touch the road
+  const body = kit.lean ? new THREE.Group() : group;
   const lights = kit.lamps.map(glow);
   if (!ghost) chassis.add(sticker.mesh(), ...lights);
 
@@ -567,11 +571,13 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
     pivot.rotation.z = wheel.side * 0.02; // a touch of camber
     pivot.add(spinner, new THREE.Mesh((kit.upright ?? upright)(wheel), material));
     hub.add(pivot);
-    group.add(hub);
+    body.add(hub);
     return { ...wheel, hub, pivot, spinner };
   });
   const arms = kit.suspension ? suspension(kit.wheels, ...kit.suspension) : null;
-  group.add(chassis);
+  body.add(chassis);
+  if (body !== group) group.add(body);
+  let lean = 0, bend = 0, last = null; // how far over, how sharp the line is, where it was
   if (arms) group.add(new THREE.Mesh(arms.geometry, material));
   if (!ghost) group.add(shadow(kit.shadow, kit.wheels, kit.shadowSize));
 
@@ -626,12 +632,31 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
     spin(metres) {
       for (const { spinner, radius } of corners) spinner.rotation.x = (spinner.rotation.x + metres / radius) % (Math.PI * 2);
     },
+    /** Leans a bike into its corner, once it has been put where it now is, heading `psi` at
+     *  `speed` m/s, `dt` s after the last time. Worked out from the line it takes, so it holds
+     *  for a ghost, a replay and a rewind alike. Everything else stays level. */
+    setLean(psi, speed, dt) {
+      if (!kit.lean) return;
+      const { x, z } = group.position;
+      if (last) {
+        const moved = (x - last.x) * Math.sin(psi) + (z - last.z) * Math.cos(psi);
+        const turned = Math.atan2(Math.sin(psi - last.psi), Math.cos(psi - last.psi));
+        if (Math.abs(moved) > 0.03 && Math.abs(moved) < 12) bend = turned / moved;
+      }
+      last = { x, z, psi };
+      const want = Math.max(-0.96, Math.min(0.96, Math.atan((speed * speed * bend) / 9.81)));
+      lean += (want - lean) * (1 - Math.exp(-dt * 7));
+      body.rotation.z = -lean;
+      group.userData.lean = lean; // for a camera that is bolted on
+      kit.lean(lean);
+    },
     setRide({ wheels, heave, pitch, roll }) {
       chassis.position.y = heave;
-      chassis.rotation.set(-pitch, 0, roll);
+      chassis.rotation.set(-pitch, 0, kit.lean ? 0 : roll);
       chassis.updateMatrix();
-      corners.forEach(({ hub, radius }, i) => {
-        hub.position.y = radius + wheels[i];
+      corners.forEach(({ hub, radius, from }, i) => {
+        // a bike's two wheels each ride on two of the physics' four corners
+        hub.position.y = radius + (from ? (wheels[from[0]] + wheels[from[1]]) / 2 : wheels[i]);
       });
       arms?.ride(chassis.matrix, wheels);
     },

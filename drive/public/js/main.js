@@ -1238,6 +1238,7 @@ function place(group, x, z, psi, hint, forward, up) {
 }
 
 const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
+const AHEAD = new THREE.Vector3(0, 0, 1); // the way a car points, in its own measures
 // held B: from just behind your car, at whoever is following
 const LOOK_BACK = { at: [0, 1.75, -3.4], to: [0, 1, -24], fov: 68, widen: 6, near: 0.5 };
 // the camera that follows: m behind the car and above it, and how high it looks (a car's `chase`)
@@ -1254,9 +1255,11 @@ function aimCamera(dt, speed, psi, group = model.group, body = car, seat = CAMER
   roof.set(0, 1, 0).applyQuaternion(q);
   let fov = 60, widen = 16, near = 0.5;
   if (mount) { // bolted to the car
-    eye.position.fromArray(mount.at).applyQuaternion(q).add(p);
-    target.fromArray(mount.to).applyQuaternion(q).add(p);
-    eye.up.set(0, 1, 0).applyQuaternion(q);
+    // on a bike the eye goes over with the rider, but the horizon only rolls a third as far
+    const over = back ? 0 : group.userData.lean ?? 0;
+    eye.position.fromArray(mount.at).applyAxisAngle(AHEAD, -over).applyQuaternion(q).add(p);
+    target.fromArray(mount.to).applyAxisAngle(AHEAD, -over).applyQuaternion(q).add(p);
+    eye.up.set(0, 1, 0).applyAxisAngle(AHEAD, calm ? 0 : -over / 3).applyQuaternion(q);
     ({ fov, widen, near } = mount);
     if (back) {
       chase = null; // and it is straight behind you again when you let go
@@ -1343,7 +1346,7 @@ function medalGhost(steps = 0) {
 // The ghost drives a recorded lap, started when you cross the line. It fades out close to you.
 const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
 let ghostWas = null, ghostNow = null; // where it was last frame, and is (null: there is none)
-function drawGhost(blend) {
+function drawGhost(blend, dt) {
   const lap = ghostMode === 'off' || racing() ? null : ghostMode === 'medal' ? medalGhost() : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
   // the place it was last on the track only helps while it is the same lap, still being driven
@@ -1357,7 +1360,11 @@ function drawGhost(blend) {
   ghostAt = track.locate(pose.x, pose.z, ghostAt).i;
   place(phantom.group, pose.x, pose.z, pose.psi, ghostAt, ghostForward, ghostUp);
   phantom.setOpacity(solid);
-  if (ghostWas) phantom.spin(Math.min(2, Math.hypot(pose.x - ghostWas.x, pose.z - ghostWas.z)));
+  if (ghostWas) {
+    const moved = Math.min(2, Math.hypot(pose.x - ghostWas.x, pose.z - ghostWas.z));
+    phantom.spin(moved);
+    if (dt > 0) phantom.setLean(pose.psi, moved / dt, dt);
+  }
   ghostWas = pose;
 }
 
@@ -1373,8 +1380,9 @@ function draw(dt, blend) {
   const psi = previous.psi + wrapAngle(car.psi - previous.psi) * blend;
   place(model.group, x, z, psi, car.i, forward, up);
   model.setRide(car.ride);
+  model.setLean(psi, Math.hypot(car.vx, car.vz), dt);
   shade(dt);
-  drawGhost(blend);
+  drawGhost(blend, dt);
   if (racing()) raceday.draw(blend, dt, flashing());
   if (podium.on && winners.length) return drawPodium(dt);
   shine();
@@ -1412,6 +1420,7 @@ function drawPodium(dt) {
     shown.group.position.set(x, y, z);
     shown.group.rotation.set(0, psi, 0);
     shown.setRide(AT_REST);
+    shown.setLean(psi, 0, 1);
     shown.setSteer(0, 0);
     shown.setBrake(false);
     shown.setCockpit(false);
@@ -1454,9 +1463,10 @@ function drawSplit(dt, speed, psi) {
 function drawGarage(dt) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
+  model.setLean(car.psi, 0, dt);
   shade(dt);
   phantom.group.visible = false;
-  garageRoom.aim(model.group.position, dt, calm, CARS[cls].size);
+  garageRoom.aim(model.group.position, dt, calm, CARS[cls].size, CARS[cls].high);
   world.sky.position.copy(camera.position);
   rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);
@@ -1687,6 +1697,7 @@ function replay(dt) {
   fx.update(show.ran, track, cars);
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
+  model.setLean(car.psi, Math.hypot(car.vx, car.vz), dt);
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
   model.setBrake(show.pedals[0].brake > 0 || flashing());
   model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * show.ran);

@@ -10,11 +10,13 @@ const LANE = 3; // m off the line, the other two paths speeds are worked out for
 /**
  * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
  * doing there, whether that means braking, and the braking points. `grip` and `braking` are the
- * shares of the car's limit it asks for, so a keyboard can manage it; `inset` is how far inside
- * the white line the middle of the car stays.
+ * shares of the car's limit it asks for, so a keyboard can manage it (a car may ask for less,
+ * cars.js `line`); `inset` is how far inside the white line the middle of the car stays.
  */
-export function racingLine(track, { cls = DEFAULT_CAR, inset, grip = 0.94, braking = 0.85 } = {}) {
+export function racingLine(track, { cls = DEFAULT_CAR, inset, grip, braking } = {}) {
   const car = CARS[cls] ?? CARS[DEFAULT_CAR];
+  grip ??= car.line?.grip ?? 0.94;
+  braking ??= car.line?.braking ?? 0.85;
   const { x, z, off, s, n } = shape(track, inset ?? car.radius - 0.2);
   const { speed, step, slope } = speeds(track, x, z, s, n, grip, braking, car);
   // The same road driven a few metres to either side of the line, as a car going by another must:

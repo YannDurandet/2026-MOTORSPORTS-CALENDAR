@@ -180,8 +180,8 @@ h1 svg { display: block; width: 100%; }
 .sketch-bar button:disabled { opacity: 0.45; cursor: default; }
 /* the car: one row of names, and a line on the one picked */
 .cars { display: grid; gap: 6px; justify-items: center; width: 100%; }
-#cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-#cars button { padding: 7px 6px; min-height: 36px; font-family: var(--font-title); font-weight: 900; font-size: 0.66rem; letter-spacing: 0.02em; text-transform: uppercase; }
+#cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+#cars button { padding: 7px 5px; min-height: 36px; font-family: var(--font-title); font-weight: 900; font-size: 0.66rem; letter-spacing: 0.02em; text-transform: uppercase; }
 #cars button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 #car-about { font-size: 0.85rem; color: var(--muted); }
 

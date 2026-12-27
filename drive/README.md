@@ -39,6 +39,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
+| `js/bike.js` | The motorbike and its rider |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
@@ -110,7 +111,7 @@ it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All eight are original shapes.
+best laps and ghosts are kept per car. All nine are original shapes.
 
 | Car | Top | Feel |
 |---|---|---|
@@ -122,13 +123,18 @@ best laps and ghosts are kept per car. All eight are original shapes.
 | Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest of the full-size cars round most laps |
 | Kart | 140 km/h | Tiny and pin-sharp: it turns in a few metres and feels faster than it is. Laps are 35% to 70% longer than the formula's, twice as long on the oval |
 | Truck | 160 km/h | A racing truck (`js/truck.js`): five tonnes of shove, slow to turn, long to stop, and an air horn on H (left stick pressed in). Its governor holds it at 160 km/h, the limit in the European championship |
+| Bike | 310 km/h | A motorbike (`js/bike.js`): it leans into its corners and the rider hangs off. All go out of a bend, patient going in, with nothing to press it down at speed |
 
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
 `js/classic.js`). The
 formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drives every car.
 
 The truck has numbers of its own too: `limit` (the governor cuts the drive there), `inertia` (walls
-and other trucks spin it less) and `apart` (how much room rivals give each other to pass).
+and other trucks spin it less) and `apart` (how much room rivals give each other to pass). The bike
+and the classic have `line`, the share of their grip and brakes the racing line asks for: without
+wings there is none to spare, and rivals on the usual line crash. The bike leans by what its path
+asks for (`setLean` in `car.js`), so a ghost, a rival and a replay lean too, and its two onboard
+cameras go over with it, the horizon rolling a third as far.
 
 Three numbers in `cars.js` are the rally car's own: `rotate` (full lock asks for more than the tyres
 hold, so it drifts, less the further sideways it is), `loose` (how much of what grass and gravel

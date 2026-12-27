@@ -42,7 +42,8 @@ export function lineTime(track, line) {
  */
 export function calibrate(track, line) {
   const lap = (pace) => {
-    const car = createCar(track, track.length - 14, 0, line.cls);
+    // (starting on the line: a bike, with nothing pressing it down, has no grip to spare to get there)
+    const car = createCar(track, track.length - 14, line.near(track.length - 14).off, line.cls);
     const [fx, fz] = forwardOf(car.psi), speed = line.near(car.s).speed * pace;
     [car.vx, car.vz] = [fx * speed, fz * speed];
     const timer = createLapTimer(track.length, car.s);

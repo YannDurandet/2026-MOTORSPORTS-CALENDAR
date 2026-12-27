@@ -117,6 +117,7 @@ export const CARS = {
   classic: {
     name: 'Classic',
     about: 'Nineteen-sixties and no wings: it wants patience, and drifts if you have it.',
+    line: { grip: 0.88, braking: 0.8 }, // no wings: the pilot keeps more in hand
     power: 560, maxDrive: 8.6, drag: 0.001, rolling: 0.35, engineBrake: 2.6, runoffDrag: 3,
     brake: 17, brakeAero: 0.0002, reverse: 7, maxReverse: 12, mu: 1.18, downforce: 0.0001,
     steerRate: 4.6, turnIn: 9, minRadius: 6.6, radius: 0.9, probe: 1.7,
@@ -167,6 +168,27 @@ export const CARS = {
     views: {
       tv: { at: [0, 3.25, 2.4], to: [0, 0.6, 14], fov: 62, widen: 12, near: 0.2 }, // on the roof
       cockpit: { at: [0.55, 2.14, 2.24], to: [0.45, 0.7, 14], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
+  bike: {
+    name: 'Bike',
+    about: 'Two wheels: all go out of a bend, patient going in.',
+    size: 0.6, high: 0.66, // the garage camera looks higher: the rider sits up for such a short thing
+    power: 820, maxDrive: 10.5, drag: 0.00122, rolling: 0.35, engineBrake: 3.2, runoffDrag: 3.5,
+    brake: 16, brakeAero: 0.0002, reverse: 3, maxReverse: 4, mu: 1.38, downforce: 0.00006,
+    steerRate: 3.8, turnIn: 8, minRadius: 5, radius: 0.55, probe: 1.1,
+    inertia: 2.6, apart: 1.8, // narrow: they run side by side, and three abreast
+    bounce: 0.15, wallBite: 0.03, wallMost: 0.55, scrape: 1.4, spring: 26, damping: 0.4,
+    spinSide: 8, tow: 0.35, top: 87,
+    line: { grip: 0.86, braking: 0.78 }, // nothing presses it down: the pilot keeps more in hand
+    wheels: wheels(0.06, 0.72, -0.68),
+    gears: [0, 100, 150, 190, 230, 265, 320],
+    engine: { cylinders: 4, idle: 2200, max: 17500, tone: 1.25, rough: 0.35, lope: 0.04, sub: 0.5, whistle: 0 },
+    chase: { back: 4.2, up: 1.75, aim: 0.75 },
+    look: { at: [0, 1.6, -2.8], to: [0, 0.8, -24], fov: 68, widen: 6, near: 0.3 },
+    views: {
+      tv: { at: [0, 1.95, -1.1], to: [0, 0.6, 12], fov: 62, widen: 12, near: 0.15 }, // over your shoulder
+      cockpit: { at: [0, 1.38, -0.2], to: [0, 0.5, 10], fov: 70, widen: 8, near: 0.05 }, // between your arms
     },
   },
 };
