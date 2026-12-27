@@ -43,6 +43,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
+| `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
@@ -125,6 +126,12 @@ of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (D
 Vantage). It goes on all six cars and is kept between visits; the ghost and the rivals keep
 their own colours. Only what differs from the theme is stored (`js/livery.js`), so an unpainted car
 still follows light and dark.
+
+On your own, a slide of more than 11° at speed scores drift points (`js/drift.js`): more the
+further sideways and the faster, up to five times as many for a chain that swaps sides or goes on
+long. Straight driving banks the chain after a moment; a wall, a spin or the grass loses it. The
+best chain is kept per track, car and weather. It is mostly the rally car's handbrake that earns
+them; in the rain the formula car finds some too.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
@@ -358,7 +365,7 @@ overwrite it without asking (the pull request says so too).
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, six cars to pick from
-(see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
+(see "The cars"), a map in the corner, B to look back, lap medals, drift points, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
 a TV replay, a garage to paint your car, a ghost to chase for each medal, shorter run-offs where buildings stood inside them (three on the Domain, one in
 Paris; `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks

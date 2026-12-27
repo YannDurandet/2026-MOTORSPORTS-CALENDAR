@@ -21,6 +21,7 @@ import { TRACKS, onMenu } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
+import { createDrift, DRIFT } from './public/js/drift.js';
 
 const DT = 1 / 120;
 
@@ -1083,6 +1084,46 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.equal(presetOf({ body: '#123456' }), -1);
   const sponsors = readFileSync(new URL('./public/js/sponsors.js', import.meta.url), 'utf8');
   for (const team of Object.keys(TEAMS)) assert.match(sponsors, new RegExp(`\\n  ${team}: \\{`), `${team} is no sponsor`);
+}
+
+// drift points: a long slide counts, a swap of sides counts for more, a wobble does not count, and
+// a wall, a spin or the grass takes the lot
+{
+  const car = { psi: 0, vx: 0, vz: 20, spin: 0, hit: 0 };
+  const run = (drift, seconds, across, rough = false) => {
+    let ended = null;
+    for (let i = 0; i < seconds * 120; i++) {
+      car.vx = across;
+      ended = drift.step(car, rough, DT) ?? ended;
+    }
+    return ended;
+  };
+  const drift = createDrift();
+  assert.equal(run(drift, 3, 2), null, 'six degrees is no drift');
+  assert.equal(drift.chain, null);
+  run(drift, 1, 8);
+  const one = drift.chain;
+  assert.ok(one.points > 200 && one.times === 1 && one.sliding, `a second sideways: ${JSON.stringify(one)}`);
+  run(drift, 0.5, 0);
+  run(drift, 1, -8);
+  assert.equal(drift.chain.times, 2, 'the other way counts for more');
+  assert.ok(drift.chain.points > 2.5 * one.points);
+  const banked = run(drift, DRIFT.grace + 0.1, 0);
+  assert.ok(banked.kept && Math.abs(banked.points - 3 * one.points) < 3, `driving straight banks it: ${JSON.stringify(banked)}`);
+  assert.equal(drift.chain, null);
+  run(drift, 1, 8);
+  car.hit = 6;
+  assert.equal(drift.step(car, false, DT).kept, false, 'a wall takes it');
+  car.hit = 0;
+  run(drift, 1, 8);
+  assert.equal(run(drift, 0.1, 8, true).kept, false, 'the grass takes it');
+  assert.equal(run(drift, 1, 8, true), null, 'and nothing is scored out there');
+  run(drift, 1, 8);
+  car.spin = 1;
+  assert.equal(drift.step(car, false, DT).kept, false, 'a spin takes it');
+  car.spin = 0;
+  run(drift, 0.05, 8);
+  assert.equal(run(drift, 2, 0), null, 'a wobble is not worth a word');
 }
 
 console.log('ok');

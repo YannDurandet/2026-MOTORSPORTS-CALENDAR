@@ -90,6 +90,10 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 
 .hint { position: absolute; left: var(--gap); bottom: calc(var(--gap) + 14px); padding: 8px 12px; background: var(--panel); border-radius: var(--radius); }
 .toast { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); padding: 10px 18px; font-size: 1rem; font-weight: 600; color: var(--strong); white-space: nowrap; border-color: var(--accent); }
+.drift { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 6px 18px; min-width: 132px; text-align: center; white-space: nowrap; }
+.drift.sliding { border-color: var(--accent); }
+.drift.lost { border-color: var(--brake); }
+.drift-points { font-family: var(--font-title); font-weight: 900; font-size: 1.6rem; line-height: 1.1; color: var(--strong); font-variant-numeric: tabular-nums; }
 .wrong { position: absolute; top: 28%; left: 50%; transform: translateX(-50%); padding: 8px 14px; font-weight: 700; color: var(--strong); border-color: var(--brake); white-space: nowrap; }
 
 #start { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100% - 24px)); max-height: calc(100% - 16px); overflow-y: auto; padding: 24px 20px; text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -189,10 +193,10 @@ h1 svg { display: block; width: 100%; }
 .watch-keys { display: flex; flex-wrap: wrap; gap: 6px; }
 .watch-keys button { padding: 6px 10px; min-height: 34px; }
 .watch-hint { font-size: 0.66rem; }
-body.watching :is(.left, .buttons, .speed, .hint), body.watching .pads:not([hidden]) { display: none !important; }
+body.watching :is(.left, .buttons, .speed, .hint, .drift), body.watching .pads:not([hidden]) { display: none !important; }
 
 /* a photo: what will be saved is inside the frame */
-body.photographing :is(.watch, .corner, .toast) { display: none !important; }
+body.photographing :is(.watch, .corner, .toast, .drift) { display: none !important; }
 body.photographing #view { cursor: grab; }
 body.photographing .credit { z-index: 1; }
 .photo-frame { position: fixed; border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 100vmax rgba(4, 8, 24, 0.55); }
@@ -269,7 +273,7 @@ body.touch.pad .pads { display: none; }
 body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(300px, calc(100% - 340px)); }
 
 /* a narrow window with keys or a gamepad: the speed goes above the line that lists them */
-@media (min-width: 561px) and (max-width: 1180px) { body:not(.touch) .corner { bottom: calc(var(--gap) + 24px + var(--hint, 32px)); } }
+@media (max-width: 1180px) { body:not(.touch) .corner { bottom: calc(var(--gap) + 24px + var(--hint, 32px)); } }
 /* a narrow phone: tighter, so that Drive and Race are not pushed off the screen */
 @media (max-width: 440px) {
   #start { padding: 16px 12px; gap: 10px; }
@@ -300,6 +304,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   /* no room below on a narrow screen: under the lap times instead */
   .splits, body.touch .splits { bottom: auto; top: calc(var(--gap) + 176px); width: min(340px, calc(100% - 32px)); }
   .toast { top: 36%; }
+  .drift { top: 42%; }
   .wrong { top: 44%; }
   /* small start lights, clear of the lap times and buttons */
   .lights { top: 40%; gap: 8px; padding: 8px 10px; }

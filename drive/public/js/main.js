@@ -30,6 +30,7 @@ import { createPhoto } from './photo.js';
 import { createGarage } from './garage.js';
 import { painted } from './livery.js';
 import { solids } from './replay.js';
+import { createDrift } from './drift.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -114,6 +115,8 @@ let ghosts = { best: null, last: null }, ghostAt, ghostOf; // the laps to replay
 // 'menu', 'garage', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
 let mode = 'menu';
 let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
+const drift = createDrift();
+let drifted = null; // how your last chain of slides ended, while that is up
 let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
 let pedals = { throttle: 0, brake: 0, steer: 0 };   // as they were last held, for the sound
 let then = null, introAt = 0;                      // what follows the intro, and when it began
@@ -510,6 +513,8 @@ function restart(s = track.length - 14) {
   recorder.reset();
   replayer.clear();
   dash.reset();
+  drift.reset();
+  drifted = null;
   log?.stop();
   ghostAt = undefined;
   phantom.group.visible = false;
@@ -1193,6 +1198,8 @@ function drive(dt) {
     previous = pose();
     stepCar(car, controls, track, STEP);
     clock += STEP;
+    const slid = drift.step(car, track.surface(car.s, car.off) !== 'road', STEP);
+    if (slid) bankDrift(slid);
     replayer.record(clock, [car], [controls]);
     const lap = timer.update(car.s, clock, STEP);
     if (lap) finishLap(lap);
@@ -1341,6 +1348,23 @@ function replay(dt) {
 
 /* ---- HUD ---- */
 
+function bankDrift({ points, kept }) {
+  const record = kept && points > (Number(stored(recordKey('drift'))) || 0);
+  if (record) store(recordKey('drift'), String(points));
+  drifted = { title: !kept ? 'Drift lost' : record ? 'Best drift' : 'Banked', points, kept, until: clock + 2 };
+}
+/** The chain you are on while you drive on your own, or how the last one ended. */
+function showDrift() {
+  const live = mode === 'drive' ? drift.chain : null;
+  const shown = live ?? (drifted && clock < drifted.until && mode === 'drive' ? drifted : null);
+  $('drift').hidden = !shown;
+  if (!shown) return;
+  write('drift-title', live ? `Drift${live.times > 1 ? ` ×${live.times}` : ''}` : shown.title);
+  write('drift-points', `${!live && shown.kept ? '+' : ''}${shown.points.toLocaleString('en-US')}`);
+  $('drift').classList.toggle('sliding', Boolean(live?.sliding));
+  $('drift').classList.toggle('lost', !live && !shown.kept);
+}
+
 const written = {};
 function write(element, text) {
   if (written[element] !== text) $(element).textContent = written[element] = text;
@@ -1388,6 +1412,7 @@ function hud(speed) {
     const rivals = race ? race.entries.filter((e) => !e.you).map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })) : [];
     minimap.update(car, rivals, ghostNow);
   }
+  showDrift();
   const road = track.frame(car.s);
   $('wrong').hidden = mode === 'menu' || !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
   if (toastUntil && clock > toastUntil) {
