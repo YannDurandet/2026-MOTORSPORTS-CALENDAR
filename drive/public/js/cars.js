@@ -151,7 +151,7 @@ export const CARS = {
   truck: {
     name: 'Truck',
     about: 'Five tonnes of shove, slow to turn, flat out at 160. H honks.',
-    size: 1.45,
+    size: 1.45, high: 1.4,
     power: 240, maxDrive: 6, drag: 0.0011, rolling: 0.5, engineBrake: 3, runoffDrag: 2,
     brake: 13, brakeAero: 0, reverse: 4, maxReverse: 6, mu: 1.15, downforce: 0.0001,
     steerRate: 3.4, turnIn: 6.5, minRadius: 8.5, radius: 1.25, probe: 2.9,

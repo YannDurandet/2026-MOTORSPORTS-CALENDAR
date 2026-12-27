@@ -234,15 +234,15 @@ export function createPhoto({ renderer, scene, camera, effects, canvas, elements
      * the way it faces; `moving` says the shot was streaking with speed. From inside the car there
      * is nothing to walk round, so it starts off its front corner instead.
      */
-    enter({ car, psi, moving }) {
+    enter({ car, psi, moving, size = 1 }) {
       target.copy(car).y += 0.55;
       const away = camera.position.clone().sub(target);
       distance = away.length();
       yaw = Math.atan2(away.x, away.z);
       pitch = Math.asin(clamp(away.y / Math.max(distance, 1e-3), -1, 1));
       shotFov = fov = camera.fov;
-      if (distance < 3) {
-        [distance, pitch, yaw, shotFov, fov] = [7.5, 0.17, psi + 0.65, 42, 42];
+      if (distance < 3.8) { // (or on its roof: the truck's camera)
+        [distance, pitch, yaw, shotFov, fov] = [7.5 + 10 * Math.max(0, size - 1), 0.17, psi + 0.65, 42, 42]; // further off for the truck
       }
       pitch = clamp(pitch, 0.015, 1.45);
       distance = clamp(distance, 3, 250);
@@ -254,7 +254,8 @@ export function createPhoto({ renderer, scene, camera, effects, canvas, elements
       label();
       layout();
       // a car too small in the frame makes a poor picture: no more than 9 m across it to start with
-      distance = Math.min(distance, Math.max(3, (9 * innerHeight) / (crop.w * 2 * half(fov))));
+      // (the truck is given more, to fit)
+      distance = Math.min(distance, Math.max(3, (9 * Math.max(1, size) * innerHeight) / (crop.w * 2 * half(fov))));
       document.fonts?.load('900 40px Orbitron');
       document.fonts?.load('600 40px "JetBrains Mono"');
     },

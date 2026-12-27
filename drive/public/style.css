@@ -381,7 +381,7 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .drift { top: 42%; }
   /* clear of the buttons, three or four rows of them; with keys, of the sector strip too */
   .notes { top: calc(var(--gap) + 262px); }
-  body.touch .notes { top: calc(var(--credit, 0px) + 188px); }
+  body.touch .notes { top: calc(var(--credit, 0px) + 232px); }
   /* in a race the running order is there too: below it */
   #hud:has(#tower:not([hidden])) .notes { top: calc(var(--gap) + 270px); }
   body.touch #hud:has(#tower:not([hidden])) .notes { top: calc(var(--credit, 0px) + 268px); }

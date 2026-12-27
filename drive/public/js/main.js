@@ -103,6 +103,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const lamps = headlights(scene);
 const podium = createPodium(scene);
 let winners = []; // the first three of the race just run, by name
+let cheered = false; // and whether they have had their fanfare
 const hemi = new THREE.HemisphereLight(0xffffff, 0x445588, 2.3);
 const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(-0.5, 0.8, 0.35);
@@ -811,6 +812,7 @@ function begin(kind) {
     raceTime = null;
     resultAt = resultNext = flagged = 0;
     winners = [];
+    cheered = false;
     intro(() => {
       raceday.lights();
       setMode('race');
@@ -884,7 +886,7 @@ function openPhoto() {
   const shot = shown.car ? others()[shown.car - 1] : null;
   const followed = shot ? shot.car : car;
   document.body.classList.add('photographing');
-  photo.enter({ car: (shot ? raceday.group(shot.name) : model.group).position, psi: followed.psi, moving: shown.rush });
+  photo.enter({ car: (shot ? raceday.group(shot.name) : model.group).position, psi: followed.psi, moving: shown.rush, size: CARS[cls].size });
 }
 function shutPhoto() {
   if (!photo.on) return;
@@ -1384,7 +1386,7 @@ function draw(dt, blend) {
   model.setLean(psi, Math.hypot(car.vx, car.vz), dt);
   shade(dt);
   drawGhost(blend, dt);
-  if (racing()) raceday.draw(blend, dt, flashing());
+  if (racing()) raceday.draw(blend, podium.on ? 0 : dt, flashing());
   if (podium.on && winners.length) return drawPodium(dt);
   shine();
   const speed = Math.hypot(car.vx, car.vz);
@@ -1402,7 +1404,8 @@ function stage() {
   if (up === podium.on) return;
   if (up) {
     podium.show(track, cls);
-    sound.fanfare();
+    if (!cheered) sound.fanfare(); // once: not again on the way back from the replay
+    cheered = true;
   } else {
     podium.hide();
     model.group.visible = true;
@@ -1602,7 +1605,7 @@ function race(dt) {
       if (duel.laps <= running.laps) toast(`P2 lap ${format(duel.entry.timer.last)}`);
     }
     replayer.record(clock, taped, [keys, ...rivals.map((e) => e.keys)]);
-    jolt(Math.max(car.hit, bumped * 1.5));
+    if (!podium.on) jolt(Math.max(car.hit, bumped * 1.5));
     if (duel) { // their walls are heard too, and felt in the gamepad, which is theirs
       const theirs = Math.max(duel.entry.car.hit, (duel.entry.bumped ?? 0) * 1.5);
       sound.hit(theirs);
@@ -1611,7 +1614,7 @@ function race(dt) {
     shake *= Math.exp(-STEP * 7);
     pending -= STEP;
   }
-  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+  if (!podium.on) model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
   // the result comes a moment after you finish; with two, after both, or a while after the first
   const home = [running.you, ...(duel ? [duel.entry] : [])].map((e) => e.finished !== null);
   if (home.includes(true) && mode === 'race') {
@@ -1670,7 +1673,8 @@ function tick(dt) {
       sound.update(dt, { car: { ...car, vx: 0, vz: 0, slide: 0, spin: 0 }, controls: { throttle: 0, brake: 0 }, wet });
       fx.update(dt, track, []);
     } else {
-      sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
+      const controls = duel?.entry.keys?.horn ? { ...pedals, horn: 1 } : pedals; // either player's horn
+      sound.update(dt, { car, controls, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
       fx.update(dt, track, [car, ...rivals]);
     }
   }

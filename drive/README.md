@@ -235,7 +235,7 @@ warm light and lit windows, the same in either theme (`golden()` in `theme.js`).
 the dry and shares its records.
 
 "Night" (`?weather=night`) is the dry after dark, also the same in either theme (`moonlit()` in
-`theme.js`): stars, most windows lit, a street lamp every 36 m with its pool of light on the road,
+`theme.js`): stars, more windows lit, a street lamp every 36 m with its pool of light on the road,
 headlights on your car (and the second player's) and tail lamps glowing on every car
 (`js/night.js`; Tokyo keeps the lamps it already had). Same grip, same records as the dry.
 
@@ -447,8 +447,8 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, eight cars to pick from
-(see "The cars", a kart and a truck among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
+marks and sparks, the Lisbon, Tokyo, new San Francisco and Wellington laps, DORD Ring, nine cars to pick from
+(see "The cars", a kart, a truck and a motorbike among them), a map in the corner, B to look back, lap medals, a ghost to chase for each
 medal, drift points, a rewind, two players on one keyboard, sunset and night settings, a podium, a pause, a track you draw
 yourself, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), a TV replay, a garage to paint your

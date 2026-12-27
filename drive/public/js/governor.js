@@ -6,7 +6,7 @@ const LOOK = 2; // s of frames to judge at a time
 export function createGovernor({ least = 0.55, step = 0.12 } = {}) {
   let scale = 1, time = 0, frames = 0;
   let before = null; // s a frame before the last step down, to see whether it helped
-  let hold = 0; // s left in which pixels are known not to be what is slow
+  let hold = 0, wait = 60; // s left in which pixels are known not to be what is slow, and how long next time
   let calm = 0, patience = 20, tried = false; // s on time, how many it takes to try more, and whether it just did
 
   return {
@@ -25,7 +25,8 @@ export function createGovernor({ least = 0.55, step = 0.12 } = {}) {
         before = null;
         if (!helped) { // a screen held to 30 frames a second, say: put it back and leave it
           scale = Math.min(1, scale + step);
-          hold = 60;
+          hold = wait;
+          wait *= 2;
           return true;
         }
       }

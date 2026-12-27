@@ -94,8 +94,9 @@ export function createPodium(scene) {
         const { mesh, plinth } = steps[i], long = LONG[cls] ?? 6.2;
         mesh.scale.set(WIDE, high, long);
         mesh.position.set(centre.x + rx * off, floor + high / 2, centre.z + rz * off);
-        plinth.scale.set(WIDE - 0.04, 2, long - 0.04);
-        plinth.position.set(centre.x + rx * off, floor - 1, centre.z + rz * off);
+        // the plinth goes down far enough to reach a banked road
+        plinth.scale.set(WIDE - 0.04, 6, long - 0.04);
+        plinth.position.set(centre.x + rx * off, floor - 3, centre.z + rz * off);
         mesh.rotation.y = plinth.rotation.y = psi;
       });
       group.visible = true;
@@ -131,7 +132,8 @@ export function createPodium(scene) {
       // have it at the bottom, so the podium sits high and the camera stands further back
       const aspect = camera.aspect, wide = aspect > 1.15;
       const far = wide ? 13.6 : Math.min(30, 13 / aspect);
-      const swing = Math.sin(time * 0.3) * 0.34;
+      // (the further back it stands, the less it swings, or it goes behind the barrier)
+      const swing = Math.sin(time * 0.3) * 0.34 * Math.min(1, 13.6 / far);
       const a = psi + swing, [ax, az] = forwardOf(a);
       eye.set(centre.x + ax * far, floor + 2.2 + far * 0.07, centre.z + az * far);
       target.set(centre.x, floor + 0.9, centre.z);

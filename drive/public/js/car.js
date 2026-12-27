@@ -641,7 +641,10 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
       if (last) {
         const moved = (x - last.x) * Math.sin(psi) + (z - last.z) * Math.cos(psi);
         const turned = Math.atan2(Math.sin(psi - last.psi), Math.cos(psi - last.psi));
-        if (Math.abs(moved) > 0.03 && Math.abs(moved) < 12) bend = turned / moved;
+        // put somewhere else (R, the grid, a skip through a replay): it stands up again
+        if (Math.hypot(x - last.x, z - last.z) > 3 * speed * dt + 2 || Math.abs(turned) > 10 * dt + 0.2) bend = lean = 0;
+        else if (speed < 3) bend = 0;
+        else if (Math.abs(moved) > 0.03) bend = Math.max(-0.2, Math.min(0.2, turned / moved));
       }
       last = { x, z, psi };
       const want = Math.max(-0.96, Math.min(0.96, Math.atan((speed * speed * bend) / 9.81)));

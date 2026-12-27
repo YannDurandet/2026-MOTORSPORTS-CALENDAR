@@ -1376,6 +1376,8 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   const capped = createGovernor();
   run(capped, 20, () => 1 / 30);
   assert.equal(capped.scale, 1, 'no gain from fewer pixels, so none are given up');
+  assert.ok(run(capped, 600, () => 1 / 30) <= 8, 'and it asks again ever more rarely');
+  assert.equal(capped.scale, 1);
   // a hitch of loading, or the tab left for a while, is not slowness
   const away = createGovernor();
   for (let i = 0; i < 100; i++) away.frame(3);
