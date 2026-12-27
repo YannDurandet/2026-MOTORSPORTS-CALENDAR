@@ -173,6 +173,15 @@
       <button type="button" id="sketch-hills" aria-pressed="false">Hills</button>
       <button type="button" id="sketch-clear">Clear</button>
     </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-picture">Trace a map</button>
+      <input type="file" id="sketch-file" accept="image/*" hidden>
+    </div>
+    <div class="sketch-choice" id="sketch-size" role="group" aria-label="How big the picture is" hidden>
+      <button type="button" id="sketch-smaller" aria-label="It covers less ground">−</button>
+      <span id="sketch-across"></span>
+      <button type="button" id="sketch-bigger" aria-label="It covers more ground">+</button>
+    </div>
     <div class="row">
       <button type="button" id="sketch-drive" class="go" disabled>Drive it</button>
       <button type="button" id="sketch-back">Menu</button>

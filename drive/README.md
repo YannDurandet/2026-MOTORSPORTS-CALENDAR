@@ -166,7 +166,9 @@ you leads. The result comes when both are home, or 30 s after the first. Hidden 
 "Draw your own track" on the menu opens a drawing board: draw a loop with the mouse or a finger,
 choose countryside or city, flat or hills, and drive it (`js/editor.js`, `js/draw.js`). The line
 closes by itself; bends tighter than 18 m (12 m in town) are opened up; crossing it once makes a
-bridge. It starts near the end of the longest straight. The last one drawn is kept in the browser,
+bridge. It starts near the end of the longest straight. "Trace a map" (or pasting or dropping a
+screenshot) puts a picture under the board to draw over: set how far across it is with − and +.
+The picture stays in the browser and is not kept. The last one drawn is kept in the browser,
 with its own records, medals (the pilot's lap, driven when you pick it) and rivals. It is not part
 of a season. A lap recorded on one carries the line (`drawn`), to rebuild it with `trace()`.
 

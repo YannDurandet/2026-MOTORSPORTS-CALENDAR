@@ -5,12 +5,17 @@ import { trace } from './draw.js';
 const WIDE = [2300, 1500], TALL = [1300, 2100]; // m, the least the board holds each way
 const GRID = 200; // m a square
 const HELP = 'Draw a loop with your mouse or finger. It closes by itself; cross it once for a bridge.';
+const MAP_HELP = 'Set how far across the picture is, then draw over the streets you want.';
+const ACROSS = 2000; // m, what a picture is taken to cover until you say
 
 export function createEditor({ onDrive, onClose }) {
   const $ = (id) => document.getElementById(id);
   const root = $('editor'), canvas = $('sketch'), ctx = canvas.getContext('2d'), say = $('sketch-say'), go = $('sketch-drive');
   const options = { city: false, hills: false };
   let line = [], made = null, finger = null, scale = 1, midX = 0, midY = 0, building = 0;
+  // a picture to trace over (a screenshot of a map): {bitmap, across} with `across` its width in
+  // metres. It stays on this computer and is forgotten with the page.
+  let map = null;
 
   const toScreen = (x, z) => [midX + x * scale, midY + z * scale];
   const toMetres = (e) => [Math.round(((e.offsetX - midX) / scale) * 10) / 10, Math.round(((e.offsetY - midY) / scale) * 10) / 10];
@@ -26,7 +31,7 @@ export function createEditor({ onDrive, onClose }) {
     made = null;
     go.disabled = true;
     if (line.length < 3) {
-      tell(HELP);
+      tell(map ? MAP_HELP : HELP);
       return render();
     }
     tell('Building…');
@@ -49,6 +54,12 @@ export function createEditor({ onDrive, onClose }) {
     ctx.fillStyle = colour('bg');
     ctx.fillRect(0, 0, width, height);
     ctx.lineJoin = ctx.lineCap = 'round';
+    if (map) {
+      const [w, h] = fitted();
+      ctx.globalAlpha = 0.6;
+      ctx.drawImage(map.bitmap, midX - w / 2, midY - h / 2, w, h);
+      ctx.globalAlpha = 1;
+    }
     const path = (list, close) => {
       ctx.beginPath();
       list.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...toScreen(x, z)));
@@ -85,15 +96,15 @@ export function createEditor({ onDrive, onClose }) {
 
     const { data, bridge } = made, points = data.track.points.map(([x, , z]) => [x, z]), n = points.length;
     const road = Math.max(5, (data.track.points[0][3] - data.margin) * 2 * scale);
-    // what stands round it
+    // what stands round it (not over a map: it would hide the streets)
     ctx.fillStyle = colour('line');
-    for (const [, , ring] of data.buildings) {
+    for (const [, , ring] of map ? [] : data.buildings) {
       path(Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i], ring[2 * i + 1]]), true);
       ctx.fill();
     }
     ctx.fillStyle = colour('green');
     ctx.globalAlpha = 0.35;
-    for (const [x, , z, , r] of data.trees) {
+    for (const [x, , z, , r] of map ? [] : data.trees) {
       ctx.beginPath();
       ctx.arc(...toScreen(x, z), Math.max(1, r * scale), 0, 2 * Math.PI);
       ctx.fill();
@@ -148,16 +159,55 @@ export function createEditor({ onDrive, onClose }) {
     ctx.textBaseline = 'alphabetic';
   }
 
+  // the part of the board between the two panels: [top, height]
+  function free() {
+    const head = root.querySelector('.sketch-head'), bar = root.querySelector('.sketch-bar');
+    const top = head.offsetTop + head.offsetHeight, height = bar.offsetTop - top;
+    return height > 120 ? [top, height] : [0, canvas.clientHeight];
+  }
+  // the picture's size on the screen: as big as there is room for
+  function fitted() {
+    const k = Math.min(canvas.clientWidth / map.bitmap.width, free()[1] / map.bitmap.height) * 0.96;
+    return [map.bitmap.width * k, map.bitmap.height * k];
+  }
+
   function resize() {
     const dpr = Math.min(2, devicePixelRatio || 1), width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width) return;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [across, down] = width >= height ? WIDE : TALL;
-    scale = Math.min(width / across, height / down);
-    [midX, midY] = [width / 2, height / 2];
+    const [across, down] = width >= height ? WIDE : TALL, [top, room] = free();
+    scale = map ? fitted()[0] / map.across : Math.min(width / across, room / down);
+    [midX, midY] = [width / 2, top + room / 2];
     render();
+  }
+
+  function showMap() {
+    $('sketch-picture').textContent = map ? 'Remove map' : 'Trace a map';
+    $('sketch-size').hidden = !map;
+    if (map) $('sketch-across').textContent = `${(map.across / 1000).toFixed(1)} km across`;
+    resize();
+    update();
+  }
+  async function useMap(file) {
+    if (!file?.type.startsWith('image/')) return;
+    try {
+      const bitmap = await createImageBitmap(file);
+      map = { bitmap, across: ACROSS };
+      line = [];
+      showMap();
+    } catch (error) {
+      console.warn(error.message);
+      tell('That picture would not open.', true);
+    }
+  }
+  // the picture covers `k` times as much ground: the line on it grows with it
+  function rescale(k) {
+    const across = Math.min(12000, Math.max(400, map.across * k)), by = across / map.across;
+    map.across = across;
+    line = line.map(([x, z]) => [Math.round(x * by * 10) / 10, Math.round(z * by * 10) / 10]);
+    showMap();
   }
   addEventListener('resize', resize);
 
@@ -204,6 +254,30 @@ export function createEditor({ onDrive, onClose }) {
     update();
   });
   press('sketch-clear', () => { line = []; update(); });
+  press('sketch-picture', () => {
+    if (!map) return $('sketch-file').click();
+    map.bitmap.close();
+    map = null;
+    line = [];
+    showMap();
+  });
+  $('sketch-file').addEventListener('change', (e) => {
+    useMap(e.target.files[0]);
+    e.target.value = ''; // the same one can be picked again
+  });
+  press('sketch-smaller', () => rescale(1 / 1.15));
+  press('sketch-bigger', () => rescale(1.15));
+  // a screenshot pasted or dropped onto the board
+  addEventListener('paste', (e) => {
+    if (root.hidden) return;
+    const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
+    if (item) useMap(item.getAsFile());
+  });
+  root.addEventListener('dragover', (e) => e.preventDefault());
+  root.addEventListener('drop', (e) => {
+    e.preventDefault();
+    useMap(e.dataTransfer?.files[0]);
+  });
   press('sketch-back', () => onClose());
   const drive = () => {
     if (made && !made.error && !go.disabled) onDrive({ line, ...options }, made);
@@ -215,7 +289,7 @@ export function createEditor({ onDrive, onClose }) {
     /** Shows the board, with `saved` ({line, city, hills}) on it if it has nothing yet. */
     open(saved) {
       root.hidden = false;
-      if (!line.length && saved) {
+      if (!line.length && saved && !map) {
         line = saved.line;
         choose(saved.city);
         options.hills = saved.hills;

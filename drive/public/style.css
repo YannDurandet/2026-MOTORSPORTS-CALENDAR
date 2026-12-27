@@ -156,6 +156,14 @@ h1 svg { display: block; width: 100%; }
 .sketch-choice { display: flex; gap: 6px; }
 .sketch-choice button { padding: 8px 12px; }
 .sketch-choice button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+#sketch-size { align-items: center; }
+#sketch-across { min-width: 11ch; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-height: 520px) {
+  .sketch-head { padding-block: 6px; }
+  .sketch-head h2 { display: none; }
+  .sketch-bar { padding-block: 6px; gap: 6px 12px; }
+  .sketch-bar .row button, .sketch-bar .row .go { padding-block: 8px; }
+}
 .sketch-bar .row .go { padding-inline: 26px; }
 .sketch-bar button:disabled { opacity: 0.45; cursor: default; }
 /* the car: one row of names, and a line on the one picked */
