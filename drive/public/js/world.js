@@ -1,5 +1,5 @@
 // Everything along the track: road, kerbs, barriers, boards, catch fence, run-offs, bridges,
-// the racing line, gantry and sky. It is all generated from the track, so a new track gets the
+// tunnels, the racing line, gantry and sky. It is all generated from the track, so a new track gets the
 // lot for free. city.js puts the ground and the buildings round it.
 import * as THREE from 'three';
 import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE } from './track.js';
@@ -9,6 +9,8 @@ import { ovalScenery, streetScenery, groundHeight } from './city.js';
 import { racingLine } from './line.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
+const CEILING = 4.8; // m of air in a tunnel
+const CUT = 1.2; // m the street has to stand above the road before the side of a cutting is walled
 
 /** `data` is a street circuit's map data; without it the scenery is the oval's. */
 export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
@@ -141,7 +143,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
     const f = track.frame(s);
     return track.onDeck(s) ? f.y - ground(f.x, f.z) : 0;
   };
+  // how far below the street the road runs beside one of its barriers: the way down to a tunnel
+  const sunk = (s, side) => {
+    if (!track.tunnels.length || track.onDeck(s) || track.inTunnel(s)) return 0;
+    const [x, y, z] = at(s, side * (faceAt(s, side) + 1.6));
+    return ground(x, z) - y;
+  };
   const wallA = ribbon(), wallB = ribbon(), stripe = ribbon(), slope = ribbon(), mesh = ribbon(), cable = ribbon();
+  const inside = ribbon(), retaining = ribbon(), strip = ribbon();
   for (const side of [-1, 1]) {
     const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
@@ -151,7 +160,24 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       const deck = track.onDeck(s + 2);
       const top = deck ? 0.75 : 1.1; // a low parapet on a bridge, to see over
       band(i % 2 ? wallB : wallA, [inner, 0], [inner, top], block);
+      band(stripe, [from(-0.02), top - 0.68], [from(-0.02), top - 0.38], block);
+      if (track.inTunnel(s + 2)) { // the wall goes on up to the roof, with a line of light along it
+        band(inside, [inner, top], [inner, CEILING], block);
+        band(strip, [from(-0.02), 3], [from(-0.02), 3.12], block);
+        continue;
+      }
       band(wallA, [inner, top], [outer, top], block);
+      if (sunk(s + 2, side) > CUT) { // below the street: a wall up to it, a coping and a rail
+        const street = (by, lift) => (t) => {
+          const [x, , z] = at(t, side * (faceAt(t, side) + by));
+          const [gx, , gz] = at(t, side * (faceAt(t, side) + 1.6));
+          return [x, ground(gx, gz) + lift, z];
+        };
+        band(retaining, [outer, top], street(0.45, 0.12), block);
+        band(wallA, street(0.45, 0.12), street(1.6, 0.12), block);
+        band(cable, street(0.7, 0.9), street(0.7, 1.02), block);
+        continue;
+      }
       if (!deck) {
         band(wallB, [outer, 1.1], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
       } else if (clearance(s + 2) < 2) {
@@ -165,7 +191,6 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
         band(wallB, [outer, top], [outer, -1.1], block);
         band(stripe, [from(0.47), -0.12], [from(0.47), -0.45], block);
       }
-      band(stripe, [from(-0.02), top - 0.68], [from(-0.02), top - 0.38], block);
 
       const post = from(0.2), lip = from(-0.35);
       if (deck) {
@@ -192,6 +217,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   meshes(stripe, lambert('stripe'));
   meshes(slope, lambert('bank'));
   meshes(cable, lambert('post'));
+  const flat = (key) => {
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    painters.push((p) => material.color.set(p[key]));
+    return material;
+  };
+  meshes(inside, flat('tunnel'));
+  meshes(strip, flat('lamp'));
+  meshes(retaining, lambert('retaining'));
 
   const wire = canvasTexture(64, 64, true);
   wire.ctx.strokeStyle = '#fff';
@@ -225,7 +258,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   for (const side of [-1, 1]) {
     for (let s = 0; s + 2 <= length; s += 2) {
       const deck = track.onDeck(s);
-      if (!deck && s % 4) continue;
+      if ((!deck && s % 4) || track.inTunnel(s) || sunk(s, side) > CUT) continue;
       posts.push([...at(s, side * (faceAt(s, side) + 0.24), deck ? 0.75 : 1.1), track.frame(s).psi, deck ? 0.24 : 1]);
     }
   }
@@ -329,7 +362,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
 
   for (const deck of track.decks) {
     const span = (deck.to - deck.from + length) % length;
-    const under = ribbon(), joints = ribbon(), columns = [], beams = [], lamps = [], arms = [], lights = [];
+    const under = ribbon(), joints = ribbon(), columns = [], piers = [], beams = [], lamps = [], arms = [], lights = [];
     const lower = (data.under ?? []).flatMap((flat) => Array.from({ length: flat.length / 2 - 1 }, (_, k) => flat.slice(2 * k, 2 * k + 4)));
     const nearStreet = (x, z) => lower.some(([ax, az, bx, bz]) => {
       const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
@@ -349,17 +382,20 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       lights.push([reach[0], reach[1], reach[2], f.psi]);
       if (clearance(s) < 2) continue;
       const soffit = f.y - 1.1;
-      for (const across of [-1, 1]) {
-        const [x, , z] = at(s, across * (f.w - 1.6));
-        if (nearStreet(x, z)) continue;
-        const foot = ground(x, z) - 0.5;
-        columns.push([x, foot, z, f.psi, soffit - foot]);
-      }
       const [x, , z] = at(s, 0);
+      const wet = ground(x, z) < data.water; // in the river: fewer piers, each as wide as the deck
+      if (wet && i % 2 === 0) piers.push([x, ground(x, z), z, f.psi, soffit - ground(x, z)]);
+      for (const across of wet ? [] : [-1, 1]) {
+        const [cx, , cz] = at(s, across * (f.w - 1.6));
+        if (nearStreet(cx, cz)) continue;
+        const foot = ground(cx, cz) - 0.5;
+        columns.push([cx, foot, cz, f.psi, soffit - foot]);
+      }
       beams.push([x, soffit - 0.35, z, f.psi]);
     }
     // a sign over the way on, so you know what you are climbing
-    const name = track.place(deck.from + 8);
+    const onIt = track.places.find((p) => /pont|bridge|flyover/i.test(p.name) && (p.s - deck.from + 80 + length) % length < span + 80);
+    const name = onIt?.name ?? track.place(deck.from + 8);
     if (name) {
       const s = deck.from - 2, f = track.frame(s), road = track.height(f, 0);
       const board = canvasTexture(1024, 112);
@@ -392,11 +428,67 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
     stand(new THREE.BoxGeometry(1.1, 1, 1.1).translate(0, 0.5, 0), lambert('wallA'), columns);
     const width = 2 * (track.frame(deck.from + span / 2).w + 0.3);
     stand(new THREE.BoxGeometry(width, 0.7, 1.4), lambert('wallA'), beams);
+    if (piers.length) stand(new THREE.BoxGeometry(width * 0.8, 1, 2.6).translate(0, 0.5, 0), lambert('wallB'), piers);
     stand(new THREE.BoxGeometry(0.16, 7.5, 0.16).translate(0, 3.75, 0), lambert('post'), lamps);
     stand(new THREE.BoxGeometry(0.9, 0.09, 0.09), lambert('post'), arms);
     const glow = new THREE.MeshBasicMaterial();
     painters.push((p) => glow.color.set(p.line.go));
     stand(new THREE.BoxGeometry(0.42, 0.12, 0.24), glow, lights);
+  }
+
+  /* ---- tunnels: the roof and its lamps, the dark on the road, and the way in and out ---- */
+
+  for (const tunnel of track.tunnels) {
+    const from = tunnel.from, to = from + ((tunnel.to - tunnel.from + length) % length);
+    const across = [(t) => -faceAt(t, -1), (t) => faceAt(t, 1)];
+    const over = (lift) => [[across[0], lift], [across[1], lift]];
+    const roof = ribbon(), lamps = ribbon(), dark = ribbon(), dusk = ribbon();
+    band(roof, ...over(CEILING), { from, to, step: 4 });
+    for (let s = from + 3; s < to - 5; s += 6) {
+      for (const side of [-1, 1]) band(lamps, [side * 2.3, CEILING - 0.03], [side * 2.75, CEILING - 0.03], { from: s, to: s + 2.6, step: 2.6 });
+    }
+    band(dusk, ...over(0.004), { from, to: from + 7, step: 3.5 });
+    band(dark, ...over(0.004), { from: from + 7, to: to - 7, step: 4 });
+    band(dusk, ...over(0.004), { from: to - 7, to, step: 3.5 });
+    meshes(roof, flat('ceiling'));
+    meshes(lamps, flat('lamp'));
+    for (const [part, opacity] of [[dusk, 0.24], [dark, 0.46]]) {
+      meshes(part, new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false }));
+    }
+
+    // the portals: a frame round the hole, and the tunnel's name over the way in
+    for (const [s, facing] of [[from, -1], [to, 1]]) {
+      const f = track.frame(s), road = track.height(f, 0);
+      const half = Math.max(faceAt(s, -1), faceAt(s, 1)) + 1.6;
+      const [lx, , lz] = at(s, -half), [rx, , rz] = at(s, half);
+      const bottom = road + CEILING, top = Math.max(ground(lx, lz), ground(rx, rz), bottom + 0.8) + 1.1;
+      const lintel = add(new THREE.BoxGeometry(half * 2, top - bottom, 0.6), lambert('wallB'));
+      lintel.position.set(f.x, (top + bottom) / 2, f.z);
+      lintel.rotation.y = f.psi;
+      for (const side of [-1, 1]) {
+        const [x, y, z] = at(s, side * (faceAt(s, side) + 0.9));
+        const pillar = add(new THREE.BoxGeometry(1.4, top - y + 0.6, 0.9), lambert('wallA'));
+        pillar.position.set(x, (top + y - 0.6) / 2, z);
+        pillar.rotation.y = f.psi;
+      }
+      if (facing < 0) {
+        const board = canvasTexture(1024, 112);
+        painters.push((p) => {
+          board.ctx.fillStyle = p.boardA.bg;
+          board.ctx.fillRect(0, 0, 1024, 112);
+          board.ctx.fillStyle = p.boardA.ink;
+          board.ctx.font = '900 58px Orbitron, system-ui, sans-serif';
+          board.ctx.textAlign = 'center';
+          board.ctx.textBaseline = 'middle';
+          board.ctx.fillText(tunnel.name.toUpperCase(), 512, 60, 980);
+          board.texture.needsUpdate = true;
+        });
+        const tall = Math.min(1.15, top - bottom - 0.3);
+        const plate = add(new THREE.PlaneGeometry(tall * 9.2, tall), new THREE.MeshBasicMaterial({ map: board.texture }));
+        plate.position.set(f.x - Math.sin(f.psi) * 0.33, (top + bottom) / 2, f.z - Math.cos(f.psi) * 0.33);
+        plate.rotation.y = f.psi + Math.PI;
+      }
+    }
   }
 
   /* ---- the racing line: light blue where the foot is down, red where it brakes ---- */

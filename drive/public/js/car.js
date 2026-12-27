@@ -665,7 +665,7 @@ const VERTEX = `
 // line but one rolls off the brightest parts, so white bodywork keeps its shape.
 const FRAGMENT = `
   uniform vec3 sky, ground, tint;
-  uniform float tinted, opacity;
+  uniform float tinted, opacity, shade;
   varying vec3 vColour, vFace, vView;
   varying vec4 vFinish;
   void main() {
@@ -679,7 +679,7 @@ const FRAGMENT = `
     c += vFinish.x * (pow(max(dot(n, normalize(sun + v)), 0.), vFinish.y) + .22 * mirrored * sky);
     c += vFinish.w * (pow(1. - facing, 3.) + .25 * max(n.y, 0.)) * sky;
     c -= .6 * max(c - .86, 0.);
-    gl_FragColor = vec4(mix(c, tint, tinted), opacity);
+    gl_FragColor = vec4(mix(c * shade, tint, tinted), opacity);
   }`;
 
 /** `ghost` makes the see-through car that replays a lap: tinted, with no shadow or stickers. */
@@ -692,6 +692,7 @@ export function buildCar({ ghost = false } = {}) {
     tint: { value: new THREE.Color() },
     tinted: { value: ghost ? 0.7 : 0 },
     opacity: { value: ghost ? 0.45 : 1 },
+    shade: { value: 1 },
   };
   const paintWith = (extra) => new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...extra }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: ghost });
   const material = paintWith();
@@ -755,6 +756,10 @@ export function buildCar({ ghost = false } = {}) {
     setCockpit(on) {
       head.visible = hoop.visible = !on;
       sight.visible = on;
+    },
+    /** How much light reaches the car: 1 outside, less in a tunnel. */
+    setShade(value) {
+      uniforms.shade.value = value;
     },
     /** How solid the ghost is, 0 to 1. */
     setOpacity(value) {

@@ -1,7 +1,7 @@
 # DORD Drive
 
-A small browser driving game, built for fun: laps of the Auckland street circuit or a banked
-oval. It goes to drive.dord.racing from its own Worker and shares nothing with the calendar
+A small browser driving game, built for fun: laps of street circuits in Auckland and Rouen, or
+of a banked oval. It goes to drive.dord.racing from its own Worker and shares nothing with the calendar
 site's build.
 
 ## Run it
@@ -11,7 +11,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=oval` or `?track=auckland` picks a track):
+Then the game, on http://localhost:8787 (`?track=auckland`, `rouen` or `oval` picks a track):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -31,10 +31,10 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 |---|---|
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
-| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, the drawn racing line, gantry, sky |
+| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, worked out from any track |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
-| `js/city.js`, `js/tower.js` | What stands around: Auckland's ground, sea, buildings, Sky Tower and Rangitoto, or the oval's made-up city. `tower.js` comes from durandet.studio |
+| `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's made-up blocks. `tower.js` comes from durandet.studio |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
@@ -42,7 +42,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks on offer, the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json` | The Auckland line, hills and buildings. **Generated** by `tools/build-auckland.py`, never by hand |
+| `data/auckland.json`, `data/rouen.json` | Each city's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -55,7 +55,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   chase camera follows slopes late and only a real hit jolts it.
 - When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
 - For OpenStreetMap data, keep a visible "© OpenStreetMap contributors" credit. Auckland also
-  needs "LINZ data, CC BY 4.0" (both are `credit` in the JSON).
+  needs "LINZ data, CC BY 4.0", Rouen names its height tiles (both are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
 
@@ -85,13 +85,29 @@ building. Three things are decided by hand at the top of the script: the lap tak
 Hobson flyover (`REROUTE`, `RIDE_BRIDGES`), and the corner from Karangahape Road into Symonds
 Street has a run-off (`RUNOFFS`).
 
-## Next
-Yann's order (2026-12-27): the oval, then Auckland, then Rouen.
+## Rouen
+To rebuild it after changing `tracks/rouen.geojson` (about 60 MB of downloads, then a minute),
+once:
 
-1. Tune the handling and the look from Yann's feedback.
-2. **Rouen**: `tracks/rouen.geojson`, about 4.4 km, anticlockwise, with two river bridges. By
-   the cathedral it goes through Tunnel Saint-Herbland, not the street above. Buildings from
-   OpenStreetMap footprints, heights from French open data or a guess. `locate()` searches near
-   the last point, so a track may cross itself; a bridge and a tunnel need their own geometry
-   in `city.js`.
+```
+python -m pip install numpy scipy shapely rasterio pyproj pillow
+```
+
+then:
+
+```
+python drive/tools/build-rouen.py
+```
+
+It borrows the line matching and road building from `build-auckland.py`. Guesses in it: the
+tunnel is 5.6 m under the street with ramps no steeper than 8.5%, the two bridges stand 10 m
+above the Seine, building heights come from OpenStreetMap or else from the kind of building,
+and which old-town houses are half-timbered is a pick, not a survey. The height data is a 30 m
+radar surface, so hills are about right and small bumps are not there.
+
+## Next
+Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done.
+
+1. Tune the handling and the tracks from Yann's feedback and recorded laps.
+2. A second Auckland layout, asked for on 2026-12-27.
 3. Only if Yann asks: engine sound, gamepad support.

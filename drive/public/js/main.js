@@ -26,6 +26,7 @@ const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
 const TRACKS = {
   // `rev` goes up when a track's layout changes, so that times set on the old one don't count
   auckland: { about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2 },
+  rouen: { about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700] },
   oval: { about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,7 +78,7 @@ scene.add(model.group, phantom.group);
 // everything that changes with the track
 let id, track, world, car, timer, previous, best;
 let ghosts = { best: null, last: null }, ghostAt; // the laps to replay, and where the ghost last was
-let clock = 0, pending = 0, started = false, shake = 0, toastUntil = 0;
+let clock = 0, pending = 0, started = false, shake = 0, toastUntil = 0, light = 1;
 const maps = new Map(); // track id -> its map data, once downloaded
 const recorder = createRecorder();
 
@@ -160,7 +161,7 @@ async function load(next) {
       if (turn !== loading) return;
       await load('oval');
       store('dord-drive.track', next); // still what they asked for: try it again next visit
-      $('about').textContent = 'Couldn’t download the Auckland map. Check your connection, or drive the oval.';
+      $('about').textContent = `Couldn’t download the ${next[0].toUpperCase()}${next.slice(1)} map. Check your connection, or drive the oval.`;
       return;
     }
   }
@@ -371,6 +372,9 @@ function draw(dt, blend) {
   const psi = previous.psi + wrapAngle(car.psi - previous.psi) * blend;
   place(model.group, x, z, psi, car.i, forward, up);
   model.setRide(car.ride);
+  // the car goes into the shade of a tunnel, and comes out of it, over a few frames
+  light += ((track.inTunnel(car.s) ? 0.55 : 1) - light) * (1 - Math.exp(-dt * 10));
+  model.setShade(light);
   drawGhost(blend);
   const speed = Math.hypot(car.vx, car.vz);
   aimCamera(dt, speed, psi);
@@ -497,5 +501,13 @@ load(Object.hasOwn(TRACKS, asked) ? asked : 'auckland').then(() => {
     load,
     restart,
     stop: () => renderer.setAnimationLoop(null),
+    /** One frame from anywhere, looking at anything: [x, y, z] each. */
+    peek(from, to) {
+      camera.position.fromArray(from);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(...to);
+      world.sky.position.copy(camera.position);
+      effects.render(scene, camera, 0, 0);
+    },
   };
 });
