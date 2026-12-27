@@ -77,12 +77,13 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
 | `js/draw.js`, `js/editor.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, and the ground and trees it shares with the Ring's builder |
+| `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
 - `track.js`, `physics.js`, `cars.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`,
-  `race.js`, `timing.js`, `outline.js`, `medals.js` and `season.js` stay free of three.js, so the test runs in Node.
+  `race.js`, `timing.js`, `outline.js`, `medals.js`, `season.js` and `notes.js` stay free of three.js, so the test runs in Node.
 - When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
@@ -173,6 +174,13 @@ screenshot) puts a picture under the board to draw over: set how far across it i
 The picture stays in the browser and is not kept. The last one drawn is kept in the browser,
 with its own records, medals (the pilot's lap, driven when you pick it) and rivals. It is not part
 of a season. A lap recorded on one carries the line (`drawn`), to rebuild it with `trace()`.
+
+## The co-driver
+"Co-driver" on the menu (Off, Notes or Voice) calls the corners like a rally co-driver: an arrow,
+"Left 3 tightens", how far off, and the one after. 1 is the tightest, 6 nearly flat; "Hairpin" and
+"Square" are named; "long", "tightens", "opens", "over crest" are added. The notes are read off
+the road itself (`js/notes.js`), so every track has them, drawn ones too. Voice uses the browser's
+own speech, is silent with the sound off, and sounds as good as the device's voices.
 
 ## Replay
 "Replay" (P, or B on a gamepad) in a drive shows your last whole lap and the one in hand; on a

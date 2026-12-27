@@ -24,6 +24,7 @@ import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './publ
 import { createDrift, DRIFT } from './public/js/drift.js';
 import { PALETTES, golden } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
+import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 
 const DT = 1 / 120;
 
@@ -1204,6 +1205,41 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
       assert.ok(track.onDeck(data.crossing.over * track.ds), 'the upper road is a bridge');
     }
     assert.ok(createPaceLap(track, 'formula').run().time > 20, `${name}: the pilot gets round`);
+  }
+}
+
+// the co-driver: every corner worth calling, once a lap, and not again for a car thrown back
+{
+  const corner = { way: 1, grade: 3, shape: null, long: false, tightens: false, opens: false, crest: false, tunnel: false, bridge: false };
+  assert.equal(callOf(corner), 'Left 3');
+  assert.equal(callOf({ ...corner, way: -1, grade: 4, long: true, crest: true }), 'Right 4 long over crest');
+  assert.equal(callOf({ ...corner, shape: 'hairpin', tightens: true }), 'Hairpin left tightens');
+  for (const [id, spec] of Object.entries(TRACKS)) {
+    const track = spec.data && id !== 'yours' ? makeStreetTrack(JSON.parse(readFileSync(new URL(`./public/${spec.data}`, import.meta.url)))) : id === 'oval' ? makeOval() : null;
+    if (!track) continue;
+    const notes = paceNotes(track);
+    if (id === 'oval') continue; // flat out all round: nothing to call
+    assert.ok(notes.length >= 8 && notes.length < 45, `${id}: ${notes.length} notes`);
+    for (const [i, note] of notes.entries()) {
+      assert.ok(note.grade >= 1 && note.grade <= 6 && Math.abs(note.way) === 1, `${id}: note ${i}`);
+      assert.ok(note.from >= 0 && note.from < track.length && note.to > note.from && note.gap >= 0, `${id}: note ${i} is where on the road?`);
+      assert.ok(i === 0 || note.from > notes[i - 1].from, `${id}: notes in road order`);
+      assert.ok(!arrowOf(note).includes('NaN'), `${id}: note ${i} has a picture`);
+    }
+    // two laps at 40 m/s: each corner named once a lap (give or take a run of them at each end)
+    const driver = createCoDriver(notes, track.length);
+    let named = 0;
+    for (let s = 0; s < 2 * track.length; s += 2) {
+      const now = driver.step(((s % track.length) + track.length) % track.length, 40);
+      assert.ok(now.away >= 0 && now.away < track.length, `${id}: ${now.away} m away`);
+      named += now.call ? now.call.match(/Left|Right|Hairpin|Square/g).length : 0;
+    }
+    assert.ok(Math.abs(named - 2 * notes.length) <= 3, `${id}: ${named} calls for ${notes.length} corners in two laps`);
+    // back and forth in front of a corner: said once
+    driver.reset();
+    const at = notes[1].from - 30;
+    assert.ok(driver.step(at, 20).call, `${id}: called coming up`);
+    for (const s of [at - 80, at, at - 200, at]) assert.equal(driver.step((s + track.length) % track.length, 20).call?.startsWith(callOf(notes[1])) ?? false, false, `${id}: said again at ${s}`);
   }
 }
 

@@ -62,6 +62,12 @@
 
   <div class="lights" id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
 
+  <div class="panel notes" id="notes" aria-hidden="true" hidden>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path id="note-arrow"/></svg>
+    <p><b id="note-call"></b><span class="label" id="note-away"></span></p>
+    <svg class="after" viewBox="0 0 48 48" aria-hidden="true"><path id="note-after"/></svg>
+  </div>
+
   <section class="panel splits" id="splits" aria-label="Gap to the ghost and sector times" hidden>
     <p class="delta" id="delta" title="Gap to the ghost’s lap">–</p>
     <div class="cells" id="cells"></div>
@@ -232,6 +238,7 @@
     <label class="label">Laps <select id="laps"></select></label>
     <label class="label">Start <select id="grid"></select></label>
     <label class="label">Rivals <select id="skill"></select></label>
+    <label class="label">Co-driver <select id="codriver"><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select></label>
   </div>
   <div class="row">
     <button type="button" id="go" class="go" disabled>Loading</button>

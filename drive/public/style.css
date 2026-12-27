@@ -97,7 +97,7 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .player.two { bottom: var(--gap); }
 .player.two > b { color: var(--gold); }
 .player-speed b { font-family: var(--font-title); font-size: 1.4rem; color: var(--strong); }
-body.split :is(.left, .speed, .splits, .hint, .drift) { display: none !important; }
+body.split :is(.left, .speed, .splits, .hint, .drift, .notes) { display: none !important; }
 body.split #hud .corner { bottom: auto; top: 50%; transform: translateY(-50%); }
 body.split .toast { top: 8%; }
 body.split .credit { bottom: auto; top: 1px; }
@@ -215,6 +215,13 @@ h1 svg { display: block; width: 100%; }
 .lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .lights i { width: 32px; height: 32px; border-radius: 50%; background: var(--line); }
 .lights i.on { background: var(--brake); box-shadow: 0 0 18px var(--brake); }
+/* the co-driver: what is coming, under the buttons */
+.notes { position: absolute; top: calc(var(--gap) + 52px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 10px; white-space: nowrap; }
+.notes svg { width: 46px; height: 46px; fill: none; stroke: var(--accent-bright); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.notes.tight svg:first-child { stroke: var(--brake); }
+.notes .after { width: 30px; height: 30px; stroke: var(--muted); }
+.notes p { min-width: 9.5em; text-align: left; }
+.notes b { display: block; font-family: var(--font-title); font-weight: 900; font-size: 0.95rem; text-transform: uppercase; color: var(--strong); }
 #paused { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 32px); padding: 20px 24px; display: grid; gap: 14px; justify-items: center; }
 #paused h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); text-transform: uppercase; }
 #results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px 24px; display: grid; gap: 14px; }
@@ -348,6 +355,12 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .splits, body.touch .splits { bottom: auto; top: calc(var(--gap) + 176px); width: min(340px, calc(100% - 32px)); }
   .toast { top: 36%; }
   .drift { top: 42%; }
+  /* clear of the buttons, three or four rows of them; with keys, of the sector strip too */
+  .notes { top: calc(var(--gap) + 250px); }
+  body.touch .notes { top: calc(var(--credit, 0px) + 188px); }
+  .notes b { font-size: 0.8rem; }
+  .notes svg { width: 38px; height: 38px; }
+  .notes .after { width: 24px; height: 24px; }
   .wrong { top: 44%; }
   /* small start lights, clear of the lap times and buttons */
   .lights { top: 40%; gap: 8px; padding: 8px 10px; }
@@ -387,6 +400,12 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .track svg { height: 28px; }
   .options { gap: 5px 10px; }
   .options select { min-height: 32px; padding-block: 4px; }
+  /* the buttons run to five rows: the co-driver keeps to the left of the last one */
+  body.touch .notes { left: var(--gap); transform: none; gap: 6px; }
+  body.touch .notes .after { display: none; }
+  body.touch .notes b { font-size: 0.66rem; }
+  body.touch .notes svg { width: 30px; height: 30px; }
+  body.touch .notes p { min-width: 0; }
 }
 
 /* a phone on its side: a shorter start card, clear of the buttons */
@@ -410,6 +429,10 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .watch-keys button { min-height: 30px; padding: 4px 8px; }
   .map, body.touch .map { --map-scale: 0.45; padding: 3px; }
   .tower { font-size: 0.65rem; padding: 6px 10px; }
+  .notes { top: calc(var(--gap) + 76px); }
+  .notes svg { width: 34px; height: 34px; }
+  .notes .after { width: 22px; height: 22px; }
+  .notes b { font-size: 0.75rem; }
   .tower ol { gap: 1px; }
   .tower li:not(.near) { display: none; }
 }

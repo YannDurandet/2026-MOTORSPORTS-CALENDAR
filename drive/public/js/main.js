@@ -16,6 +16,7 @@ import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
+import { arrowOf, callOf, createCoDriver, paceNotes } from './notes.js';
 import { TRACKS, HOME, onMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
@@ -161,6 +162,19 @@ for (const id of ['laps', 'grid', 'skill']) {
     $(id).blur(); // so the keys go back to driving
   });
 }
+// the co-driver: notes on screen, spoken too, or neither
+const speech = window.speechSynthesis;
+if (!speech) $('codriver').querySelector('[value="voice"]').remove();
+let codriver = stored('dord-drive.codriver') ?? 'off';
+if (![...$('codriver').options].some((o) => o.value === codriver)) codriver = 'off';
+let coDriver = null, noted = null; // the notes of the track loaded, and the one on screen
+$('codriver').value = codriver;
+$('codriver').addEventListener('change', () => {
+  codriver = $('codriver').value;
+  store('dord-drive.codriver', codriver);
+  if (codriver === 'voice') say('Co-driver ready'); // some browsers only speak once asked by hand
+  $('codriver').blur();
+});
 $('weather').value = weather();
 $('weather').addEventListener('change', () => {
   setWeather($('weather').value);
@@ -477,6 +491,8 @@ async function load(next) {
     applyTheme(theme); // the world's colours, and the sky and fog the track may have of its own
     overview = createOverview(scene, track, { calm });
     minimap.load(track);
+    coDriver = createCoDriver(paceNotes(track), track.length);
+    noted = null;
     replayer.load(track, solids(data));
     car = createCar(track, track.length - 14, 0, cls);
     loadRecords();
@@ -622,6 +638,8 @@ function restart(s = track.length - 14) {
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
   replayer.clear();
+  coDriver?.reset();
+  speech?.cancel();
   dash.reset();
   drift.reset();
   drifted = null;
@@ -652,6 +670,7 @@ function show() {
   if (mode !== 'drive') $('watch').hidden = true; // in a drive, once there is something to watch (hud)
   $('intro').hidden = mode !== 'intro';
   $('splits').hidden = mode !== 'drive';
+  $('notes').hidden = true; // the next frame driven brings it back
   $('tower').hidden = !inRace || mode === 'result';
   $('wrong').hidden = true;
   document.body.classList.toggle('garaging', mode === 'garage');
@@ -679,7 +698,10 @@ function pause(on = !paused) {
   paused = on;
   $('paused').hidden = !on;
   $('paused-restart').hidden = inSeason; // a season's race is run once
-  if (on) sound.hush();
+  if (on) {
+    sound.hush();
+    speech?.cancel();
+  }
 }
 // a call, or another tab: it waits for you
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
@@ -1603,6 +1625,30 @@ const written = {};
 function write(element, text) {
   if (written[element] !== text) $(element).textContent = written[element] = text;
 }
+function say(words) {
+  if (!speech || !sound.on) return;
+  if (speech.pending) speech.cancel(); // fallen behind: what is stale is dropped
+  const line = new SpeechSynthesisUtterance(words);
+  line.lang = 'en-GB';
+  line.rate = 1.3;
+  speech.speak(line);
+}
+// what is coming: the corner, how far off, and the one after
+function codrive(speed) {
+  const on = codriver !== 'off' && coDriver && !split() && (mode === 'drive' || (mode === 'race' && raceTime !== null));
+  const now = on ? coDriver.step(car.s, speed) : null;
+  $('notes').hidden = !now;
+  if (!now) return;
+  if (noted !== now.note) {
+    noted = now.note;
+    $('note-arrow').setAttribute('d', arrowOf(noted));
+    $('note-after').setAttribute('d', now.then ? arrowOf(now.then) : '');
+    $('notes').classList.toggle('tight', noted.grade <= 2 || Boolean(noted.shape));
+    write('note-call', callOf(noted));
+  }
+  write('note-away', now.away > 5 ? `${Math.round(now.away / 10) * 10 || 5} m` : 'now');
+  if (now.call && codriver === 'voice') say(now.call);
+}
 function toast(text) {
   $('toast').textContent = text;
   $('toast').hidden = false;
@@ -1648,6 +1694,7 @@ function hud(speed) {
   }
   if (split()) showDuel();
   showDrift();
+  codrive(speed);
   const road = track.frame(car.s);
   $('wrong').hidden = mode === 'menu' || !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
   if (toastUntil && clock > toastUntil) {
