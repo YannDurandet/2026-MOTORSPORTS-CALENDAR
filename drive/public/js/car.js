@@ -1,5 +1,6 @@
-// The cars. The open-wheeler is here: an original modern formula car built in code from lofted
-// bodywork, aerofoil wings and turned wheels; the closed cars are in closed.js. Metres, nose
+// The cars. The modern open-wheeler is here: an original formula car built in code from lofted
+// bodywork, aerofoil wings and turned wheels; the sixties one is in classic.js and the closed cars
+// in closed.js. Metres, nose
 // toward +z, +x is its left, tyres on y = 0. Every part shares one shader and carries a paint
 // number per vertex, so a whole car is a dozen draw calls and a change of theme only swaps the
 // paints.
@@ -7,6 +8,7 @@ import * as THREE from 'three';
 import { SPONSORS, stamp } from './sponsors.js';
 import { BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP, span, grid, skin, cap, oval, ball, holed, plate, solid, bar, foil, wing, spline, sculpt, turned } from './shapes.js';
 import { closedKit } from './closed.js';
+import { classicKit } from './classic.js';
 
 // per paint: highlight strength, highlight tightness, light of its own, sheen at grazing angles
 const FINISH = [
@@ -418,10 +420,10 @@ const REAR_ARMS = [
   [[0.11, 0.22, -1.52], [0.58, 0.46, -1.65], 0.018, 0.014], [[0.1, 0.34, -1.65], [0.63, 0.35, -1.65], 0.03, 0.03],
 ];
 
-function suspension() {
+function suspension(wheels, frontArms, rearArms) {
   const mesh = sculpt(), arms = [];
-  WHEELS.forEach(({ side, front }, wheel) => {
-    for (const [inner, outer, wide, tall] of front ? FRONT_ARMS : REAR_ARMS) {
+  wheels.forEach(({ side, front }, wheel) => {
+    for (const [inner, outer, wide, tall] of front ? frontArms : rearArms) {
       const a = new THREE.Vector3(side * inner[0], inner[1], inner[2]), b = new THREE.Vector3(side * outer[0], outer[1], outer[2]);
       arms.push({ from: mesh.count, a, along: b.clone().sub(a), wheel });
       mesh.add(bar([a.toArray(), b.toArray()], wide, tall, DARK, 6));
@@ -511,7 +513,7 @@ function formulaKit({ material, seeThrough, sticker }) {
   return {
     parts: [new THREE.Mesh(shell.geometry(), material), head, hoop, sight, wheelMesh, new THREE.Mesh(controls.armGeometry, material)],
     wheels: WHEELS,
-    suspension: true,
+    suspension: [FRONT_ARMS, REAR_ARMS],
     lamps: [[0, 0.33, -2.57]],
     // soft dark patches [x, z, wide, long, how dark, blur], the tyres' own added after
     shadow: [[0, -0.45, 1.35, 3.1, 0.55, 16], [0, 0.3, 0.6, 5, 0.3, 14], [0, 2.72, 1.9, 0.4, 0.4, 10], [0, -2.35, 1.05, 0.5, 0.35, 12]],
@@ -548,22 +550,23 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const group = new THREE.Group();
   const chassis = new THREE.Group(); // everything the springs carry
   const sticker = decals();
-  const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker }) : closedKit(cls, { material, sticker });
+  const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
+    : cls === 'classic' ? classicKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);
   const lights = kit.lamps.map(glow);
   if (!ghost) chassis.add(sticker.mesh(), ...lights);
 
   const corners = kit.wheels.map((wheel) => {
     const hub = new THREE.Group(), pivot = new THREE.Group();
-    const spinner = new THREE.Mesh(tyre(wheel), material);
+    const spinner = new THREE.Mesh((kit.tyre ?? tyre)(wheel), material);
     hub.position.set(wheel.x, wheel.radius, wheel.z);
     pivot.rotation.z = wheel.side * 0.02; // a touch of camber
-    pivot.add(spinner, new THREE.Mesh(upright(wheel), material));
+    pivot.add(spinner, new THREE.Mesh((kit.upright ?? upright)(wheel), material));
     hub.add(pivot);
     group.add(hub);
     return { ...wheel, hub, pivot, spinner };
   });
-  const arms = kit.suspension ? suspension() : null;
+  const arms = kit.suspension ? suspension(kit.wheels, ...kit.suspension) : null;
   group.add(chassis);
   if (arms) group.add(new THREE.Mesh(arms.geometry, material));
   if (!ghost) group.add(shadow(kit.shadow, kit.wheels));

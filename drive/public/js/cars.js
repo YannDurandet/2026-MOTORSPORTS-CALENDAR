@@ -93,6 +93,22 @@ export const CARS = {
       cockpit: { at: [0.38, 1.29, -0.3], to: [0.34, 1.0, 12], fov: 62, widen: 8, near: 0.08 },
     },
   },
+  classic: {
+    name: 'Classic',
+    about: 'Nineteen-sixties and no wings: it wants patience, and drifts if you have it.',
+    power: 560, maxDrive: 8.6, drag: 0.001, rolling: 0.35, engineBrake: 2.6, runoffDrag: 3,
+    brake: 17, brakeAero: 0.0002, reverse: 7, maxReverse: 12, mu: 1.18, downforce: 0.0001,
+    steerRate: 4.6, turnIn: 9, minRadius: 6.6, radius: 0.9, probe: 1.7,
+    bounce: 0.26, wallBite: 0.024, wallMost: 0.5, scrape: 1.1, spring: 15, damping: 0.3,
+    spinSide: 13, tow: 0.4, top: 80,
+    wheels: wheels(0.73, 1.3, -1.25),
+    gears: [0, 90, 140, 190, 240, 300],
+    engine: { cylinders: 8, idle: 2400, max: 10000, tone: 1.12, rough: 0.55, lope: 0.1, sub: 1.2, whistle: 0 },
+    views: {
+      tv: { at: [0, 1.38, -0.78], to: [0, 0.5, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0, 0.99, -0.2], to: [0, 0.28, 12], fov: 64, widen: 8, near: 0.08 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

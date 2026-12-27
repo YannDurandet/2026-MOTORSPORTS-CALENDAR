@@ -238,8 +238,8 @@ body.touch .splits { bottom: max(16px, env(safe-area-inset-bottom)); width: min(
   .targets { font-size: 0.62rem; }
   .row { gap: 8px; }
   .row button, .row .go { padding: 11px 16px; }
-  #cars { gap: 6px; }
-  #cars button { padding: 6px 9px; font-size: 0.65rem; letter-spacing: 0.02em; }
+  #cars { gap: 4px; }
+  #cars button { padding: 6px 4px; font-size: 0.6rem; letter-spacing: 0; }
 }
 @media (max-width: 560px) {
   .timing { min-width: 0; max-width: 140px; padding: 10px 12px; }
