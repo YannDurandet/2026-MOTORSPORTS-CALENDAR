@@ -48,6 +48,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
+| `js/pacelap.js` | The pilot's lap: what the medal times are measured on, and what the medal ghost drives |
 | `js/replay.js`, `js/replayer.js` | The replay: every car taped thirty times a second, the cameras at the side of the track (found from the track and its trees), and the panel that works it |
 | `js/photo.js` | Photo mode: the camera you walk round the car, the frame shapes, and the saved picture with its caption |
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
@@ -122,7 +123,11 @@ still follows light and dark.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
-your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps (or what you choose) against
+your best lap, yellow doesn't. The gap is to the lap the ghost drives: your best, your last, or
+("Ghost: bronze", then silver and gold) a car tinted like the next medal you have not won, driving
+the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own lap, 1 % quicker.
+
+A race is 3 laps (or what you choose) against
 eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
 lap, or of the racing line's time when you have none. `race.js` finds each one's pace by driving
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
@@ -350,7 +355,7 @@ Yann asked for anything that makes the game better, overnight. Done: sound, tyre
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, five cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
-a TV replay, a garage to paint your car, shorter run-offs where buildings stood inside them (three on the Domain, one in
+a TV replay, a garage to paint your car, a ghost to chase for each medal, shorter run-offs where buildings stood inside them (three on the Domain, one in
 Paris; `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks
 are a first guess), photo mode (see "Replay"; saving is untried on a real phone) and less smoke
 from a spin.

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle, forwardOf, rightOf, makeOval, makeStreetTrack } from './track.js';
 import { createCar, placeCar, stepCar, createLapTimer } from './physics.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './ghost.js';
+import { createPaceLap, stretched } from './pacelap.js';
 import { createTelemetry } from './telemetry.js';
 import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
@@ -35,7 +36,7 @@ THREE.ColorManagement.enabled = false; // the colours on screen are the ones wri
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
 const CAMERAS = ['chase', 'tv', 'cockpit']; // tv and cockpit are fixed to the car (cars.js)
-const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
+const GHOSTS = ['best', 'last', 'medal', 'off']; // which lap the ghost car drives
 /** The gear for a speed, and how far through it (0 to 1). */
 function gearAt(kmh) {
   const gears = CARS[cls].gears;
@@ -157,7 +158,7 @@ function showChoices() {
   model.setCockpit(CAMERAS[view] === 'cockpit');
   world?.setLine(lineOn);
   $('line').setAttribute('aria-pressed', lineOn);
-  $('ghost').textContent = `Ghost: ${ghostMode}`;
+  write('ghost', `Ghost: ${ghostName()}`);
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -260,7 +261,7 @@ function applyTheme(next) {
   hemi.groundColor.set(p.hemiGround);
   world?.setPalette(p);
   paintCar(p);
-  phantom.setPalette(p);
+  paintPhantom(p);
   fx.setPalette(next);
   if (p.rain) rain.setColour(p.rain);
   raceday.paint(p);
@@ -268,6 +269,13 @@ function applyTheme(next) {
   $('theme').textContent = other;
   $('theme').setAttribute('aria-label', `${other} mode`);
 }
+let ghostCoat = ''; // what the ghost car was last painted as: it wears the colour of its medal
+/** The ghost car in the theme's colours; drawGhost tints a medal ghost again. */
+function paintPhantom(palette) {
+  phantom.setPalette(palette);
+  ghostCoat = '';
+}
+
 /** Your car in your colours; the ghost stays the theme's. */
 function paintCar(palette = paletteFor(theme)) {
   const p = painted(palette, garageRoom.paint);
@@ -480,7 +488,7 @@ function useCar(next) {
   model.group.visible = true;
   const p = paletteFor(theme);
   paintCar(p);
-  phantom.setPalette(p);
+  paintPhantom(p);
   sound.setEngine(CARS[cls].engine);
   showCar();
   showRecords();
@@ -1062,11 +1070,37 @@ function keepInside(body) {
   camera.position.y = Math.max(camera.position.y, track.height(at.frame, clamp(at.off, -room, room)) + 0.9);
 }
 
+// The medal ghost drives the pilot's lap (pacelap.js) in the time of the next medal you have not
+// got, and as the pilot drove it ("ace") once you have gold. The lap is worked out over the first
+// frames it is wanted in.
+let chased = null; // { key, job, lap, runs: the lap stretched to each time asked for }
+function tintGhost() {
+  const name = ghostName();
+  if (name === ghostCoat) return;
+  ghostCoat = name;
+  const palette = paletteFor(theme);
+  // the theme's medal colours (style.css); the pilot's own lap is the purple of a fastest time
+  const medal = ghostMode === 'medal' && getComputedStyle(document.documentElement).getPropertyValue(`--${name === 'ace' ? 'purple' : name}`).trim();
+  phantom.setPalette({ ...palette, car: { ...palette.car, ghost: medal || palette.car.ghost } });
+}
+const ghostName = () => (ghostMode !== 'medal' || !parOf() ? ghostMode : nextTarget(best, parOf())?.name ?? 'ace');
+function medalGhost(steps = 0) {
+  const par = parOf();
+  if (!par) return null;
+  const key = recordKey('pace'); // this track, this car, this weather
+  if (chased?.key !== key) chased = { key, job: createPaceLap(track, cls, world.line), lap: null, runs: new Map() };
+  if (!chased.lap && steps) chased.lap = chased.job.run(steps);
+  if (!chased.lap) return null;
+  const time = nextTarget(best, par)?.time ?? chased.lap.time;
+  if (!chased.runs.has(time)) chased.runs.set(time, stretched(chased.lap, time));
+  return chased.runs.get(time);
+}
+
 // The ghost drives a recorded lap, started when you cross the line. It fades out close to you.
 const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
 let ghostWas = null, ghostNow = null; // where it was last frame, and is (null: there is none)
 function drawGhost(blend) {
-  const lap = ghostMode === 'off' || racing() ? null : ghosts[ghostMode];
+  const lap = ghostMode === 'off' || racing() ? null : ghostMode === 'medal' ? medalGhost() : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
   // the place it was last on the track only helps while it is the same lap, still being driven
   if (!pose || lap !== ghostOf) [ghostOf, ghostAt] = [lap, undefined];
@@ -1075,6 +1109,7 @@ function drawGhost(blend) {
   const solid = 0.5 * clamp((gap - 2.5) / 10, 0, 1);
   phantom.group.visible = solid > 0.02;
   if (!pose) return;
+  tintGhost();
   ghostAt = track.locate(pose.x, pose.z, ghostAt).i;
   place(phantom.group, pose.x, pose.z, pose.psi, ghostAt, ghostForward, ghostUp);
   phantom.setOpacity(solid);
@@ -1221,6 +1256,7 @@ function tick(dt) {
   gamepad.poll();
   document.body.classList.toggle('pad', gamepad.connected);
   if (!track) return;
+  if (ghostMode === 'medal' && (mode === 'intro' || mode === 'drive') && !racing()) medalGhost(1500);
   if (mode === 'intro') {
     sound.hush();
     if (!overview.update(dt, camera)) return drawIntro(dt);
@@ -1317,6 +1353,7 @@ function hud(speed) {
   write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
   write('last', timer.last === null ? '–' : format(timer.last));
   write('best', best === null ? '–' : format(best));
+  write('ghost', `Ghost: ${ghostName()}`); // a medal won moves it on to the next
   if (racing()) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
@@ -1330,7 +1367,7 @@ function hud(speed) {
     write('target-text', next ? `${nameOf(next.name)} ${formatShort(next.time)}` : 'Gold won');
   }
   if (mode === 'drive' && !racing()) {
-    const reference = ghostMode === 'last' ? ghosts.last ?? ghosts.best : ghosts.best;
+    const reference = ghostMode === 'medal' ? medalGhost() : ghostMode === 'last' ? ghosts.last ?? ghosts.best : ghosts.best;
     dash.gap(reference, lapDistance(), timer.start === null ? null : clock - timer.start);
   }
   const street = track.place(car.s);

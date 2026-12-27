@@ -11,7 +11,8 @@ import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLIT
 import { createRace, calibrate, lineTime, LAPS } from './public/js/race.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
-import { medals } from './tools/medals.mjs';
+import { medals, flyingLap } from './tools/medals.mjs';
+import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
 import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
@@ -838,6 +839,19 @@ tokyo.wet = false;
   assert.equal(nextTarget(null, 100).name, 'bronze', 'bronze first');
   assert.equal(nextTarget(silver, 100).name, 'gold');
   assert.equal(nextTarget(gold, 100), null, 'nothing after gold');
+
+  // the medal ghost: the pilot's lap worked out a few steps at a time (as the game does), then
+  // driven in the time of a medal
+  const track = makeOval(), job = createPaceLap(track, 'formula');
+  let lap = null, turns = 0;
+  while (!lap) [lap, turns] = [job.run(1500), turns + 1];
+  assert.ok(turns > 5, 'the lap is driven in pieces');
+  assert.equal(Math.round(lap.time * 100) / 100, flyingLap(track, 'formula'), 'and is the lap the medals are measured against');
+  const slow = stretched(lap, lap.time * 1.1);
+  assert.ok(Math.abs(slow.time - lap.time * 1.1) < 1e-9 && slow.samples.length === lap.samples.length);
+  const half = poseAt(lap, lap.time / 2), later = poseAt(slow, slow.time / 2);
+  assert.ok(Math.hypot(half.x - later.x, half.z - later.z) < 0.01, 'half way round at half time, however long it takes');
+  assert.ok(Math.abs(timeAt(profileOf(slow, track), track.length / 2) / timeAt(profileOf(lap, track), track.length / 2) - 1.1) < 0.001, 'the gap is read off the stretched lap');
   for (const [id, { wet, ...dry }] of Object.entries(pars)) {
     for (const [cls, time] of Object.entries(dry)) {
       // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some cars
