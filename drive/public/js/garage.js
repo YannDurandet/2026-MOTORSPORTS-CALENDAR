@@ -1,0 +1,122 @@
+// The garage: pick your colours, number and name while the camera walks round your car.
+import * as THREE from 'three';
+import { PRESETS, TEAMS, cleanPaint, presetOf, readPaint } from './livery.js';
+
+const KEY = 'dord-drive.paint';
+const stored = () => {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+};
+const TURN = 0.28; // rad/s, how fast the camera goes round until you take hold of it
+
+/**
+ * `elements` are the panel's. `change()` paints the car again, `confine(position)` keeps the
+ * camera out of the ground and fences.
+ */
+export function createGarage({ camera, canvas, elements, change, confine }) {
+  const { root, bar, swatches, body, accent, number, team, button } = elements;
+  const target = new THREE.Vector3();
+  let paint = readPaint(stored()), shown; // `shown`: the car's colours as they are now
+  let on = false, yaw = 0, spinning = true, drag = null;
+
+  function keep(next) {
+    paint = cleanPaint(next);
+    try {
+      if (Object.keys(paint).length) localStorage.setItem(KEY, JSON.stringify(paint));
+      else localStorage.removeItem(KEY);
+    } catch { /* storage off */ }
+    change();
+  }
+
+  for (const [name, preset] of PRESETS) {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.title = name;
+    swatch.setAttribute('aria-label', name);
+    swatch.style.setProperty('--body', preset.body ?? '#f5f5f5');
+    swatch.style.setProperty('--trim', preset.accent ?? '#1556f2');
+    swatch.addEventListener('click', () => {
+      keep(paint.number ? { ...preset, number: paint.number } : preset);
+      swatch.blur();
+    });
+    swatches.append(swatch);
+  }
+  for (const [value, name] of Object.entries(TEAMS)) team.add(new Option(name, value));
+  body.addEventListener('input', () => keep({ ...paint, body: body.value }));
+  accent.addEventListener('input', () => keep({ ...paint, accent: accent.value }));
+  team.addEventListener('change', () => {
+    keep({ ...paint, team: team.value });
+    team.blur();
+  });
+  number.addEventListener('input', () => keep({ ...paint, number: number.value }));
+  number.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') number.blur();
+  });
+
+  // drag to walk round the car yourself
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!on) return;
+    canvas.setPointerCapture?.(e.pointerId);
+    drag = [e.pointerId, e.clientX];
+    spinning = false;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!on || drag?.[0] !== e.pointerId) return;
+    yaw += (drag[1] - e.clientX) * 0.008;
+    drag[1] = e.clientX;
+  });
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { drag = null; });
+
+  return {
+    get on() { return on; },
+    get paint() { return paint; },
+    /** Sets the panel to match the car's colours (`car` of a palette, with yours laid over it). */
+    show(car) {
+      shown = car;
+      body.value = car.body;
+      accent.value = car.accent;
+      if (document.activeElement !== number) number.value = car.number ?? '27';
+      team.value = car.team ?? 'dord';
+      const at = presetOf(paint);
+      [...swatches.children].forEach((swatch, i) => swatch.setAttribute('aria-pressed', i === at));
+      button.style.setProperty('--body', car.body);
+      button.style.setProperty('--trim', car.accent);
+    },
+    /** `psi` is the way the car faces: the camera starts off its front corner. */
+    enter(psi) {
+      on = true;
+      yaw = psi + 0.7;
+      spinning = true;
+      root.hidden = false;
+      if (shown) this.show(shown);
+    },
+    exit() {
+      on = false;
+      drag = null;
+      root.hidden = true;
+      camera.clearViewOffset();
+    },
+    turn(by) {
+      yaw += by;
+      spinning = false;
+    },
+    /** Each frame: the camera round `car`, with the car in the room the panel leaves. */
+    aim(car, dt, calm) {
+      if (spinning && !calm) yaw += TURN * dt;
+      const panel = bar.getBoundingClientRect(), side = panel.left > innerWidth / 2;
+      const width = side ? panel.left : innerWidth; // what the car has beside the panel
+      const away = width < innerHeight ? 10.5 : 7.4; // a phone held upright stands further back
+      target.copy(car).y += 0.45;
+      camera.position.set(target.x + away * Math.sin(yaw), target.y + away * 0.24, target.z + away * Math.cos(yaw));
+      confine(camera.position);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(target);
+      // wide enough for the whole car (6.4 m end to end) however near the fences have it
+      const need = (Math.atan((3.2 / camera.position.distanceTo(target)) * (innerHeight / width)) * 360) / Math.PI;
+      camera.fov = Math.min(72, Math.max(38, need));
+      camera.near = 0.5;
+      // the middle of what is left: beside the panel on a phone held sideways, else above it
+      const dx = side ? (innerWidth - panel.left) / 2 : 0, dy = side ? 0 : (innerHeight - panel.top) / 2;
+      camera.setViewOffset(innerWidth, innerHeight, dx, dy, innerWidth, innerHeight);
+    },
+  };
+}

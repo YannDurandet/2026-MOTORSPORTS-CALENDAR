@@ -26,6 +26,8 @@ import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
 import { createReplayer } from './replayer.js';
 import { createPhoto } from './photo.js';
+import { createGarage } from './garage.js';
+import { painted } from './livery.js';
 import { solids } from './replay.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
@@ -108,7 +110,7 @@ const minimap = createMinimap($('minimap'));
 // everything that changes with the track
 let id, track, world, overview, car, timer, previous, best;
 let ghosts = { best: null, last: null }, ghostAt, ghostOf; // the laps to replay, where the ghost last was and on which
-// 'menu', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
+// 'menu', 'garage', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
 let mode = 'menu';
 let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
 let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
@@ -177,6 +179,26 @@ let watched = null; // what to go back to after a replay
 let flagged = 0;    // when you took the flag, on the game's clock
 let shown = { car: 0, rush: true }; // the car the replay's last shot was of, and whether it streaked
 let snapped = false; // photo mode was opened from the driving, so Done goes straight back to it
+// low down, a camera walking round your car stays this side of the barriers, so no fence gets in
+// the way, and above the road; high up, it may go where it likes
+function confine(position) {
+  const near = Math.hypot(position.x - car.x, position.z - car.z) < 50;
+  const at = track.locate(position.x, position.z, near ? car.i : undefined);
+  const room = at.frame.w + track.run(at.s, Math.sign(at.off)) - 0.6, off = clamp(at.off, -room, room);
+  const ground = track.height(at.frame, off);
+  if (position.y > ground + 7 || Math.abs(at.off) > room + 40) return;
+  const [rx, rz] = rightOf(at.frame.psi);
+  position.x -= rx * (at.off - off);
+  position.z -= rz * (at.off - off);
+  position.y = Math.max(position.y, ground + 0.35);
+}
+const garageRoom = createGarage({
+  camera, canvas: $('view'), confine,
+  elements: Object.fromEntries(Object.entries({
+    root: 'garage', bar: 'garage-bar', swatches: 'swatches', body: 'paint-body', accent: 'paint-accent', number: 'paint-number', team: 'paint-team', button: 'paint-open',
+  }).map(([key, id]) => [key, $(id)])),
+  change: () => paintCar(),
+});
 const photo = createPhoto({
   renderer, scene, camera, effects, canvas: $('view'),
   elements: Object.fromEntries(Object.entries({
@@ -184,19 +206,7 @@ const photo = createPhoto({
     caption: 'photo-caption', blur: 'photo-blur', save: 'photo-save',
   }).map(([key, id]) => [key, $(id)])),
   resize: () => resize(),
-  // low down, the camera stays this side of the barriers, so no fence gets in the way of the car,
-  // and above the road; high up, it may go where it likes
-  confine(position) {
-    const near = Math.hypot(position.x - car.x, position.z - car.z) < 50;
-    const at = track.locate(position.x, position.z, near ? car.i : undefined);
-    const room = at.frame.w + track.run(at.s, Math.sign(at.off)) - 0.6, off = clamp(at.off, -room, room);
-    const ground = track.height(at.frame, off);
-    if (position.y > ground + 7 || Math.abs(at.off) > room + 40) return;
-    const [rx, rz] = rightOf(at.frame.psi);
-    position.x -= rx * (at.off - off);
-    position.z -= rz * (at.off - off);
-    position.y = Math.max(position.y, ground + 0.35);
-  },
+  confine,
   step: (seconds) => replayer.on && replayer.nudge(seconds),
   words() {
     const line = [TRACKS[id].name, CARS[cls].name, wet && 'Rain', shown.car === 0 && best !== null && `Best ${format(best)}`]
@@ -249,7 +259,7 @@ function applyTheme(next) {
   hemi.color.set(p.hemiSky);
   hemi.groundColor.set(p.hemiGround);
   world?.setPalette(p);
-  model.setPalette(p);
+  paintCar(p);
   phantom.setPalette(p);
   fx.setPalette(next);
   if (p.rain) rain.setColour(p.rain);
@@ -257,6 +267,12 @@ function applyTheme(next) {
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
   $('theme').setAttribute('aria-label', `${other} mode`);
+}
+/** Your car in your colours; the ghost stays the theme's. */
+function paintCar(palette = paletteFor(theme)) {
+  const p = painted(palette, garageRoom.paint);
+  model.setPalette(p);
+  garageRoom.show(p.car);
 }
 applyTheme(preferredTheme());
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => applyTheme(preferredTheme()));
@@ -463,7 +479,7 @@ function useCar(next) {
   ({ model, phantom } = modelsFor(cls));
   model.group.visible = true;
   const p = paletteFor(theme);
-  model.setPalette(p);
+  paintCar(p);
   phantom.setPalette(p);
   sound.setEngine(CARS[cls].engine);
   showCar();
@@ -507,6 +523,7 @@ function show() {
   $('splits').hidden = mode !== 'drive';
   $('tower').hidden = !inRace || mode === 'result';
   $('wrong').hidden = true;
+  document.body.classList.toggle('garaging', mode === 'garage');
   $('results').hidden = mode !== 'result';
   $('table-title').hidden = $('table-list').hidden = !inSeason;
   if (!inSeason) $('again').textContent = 'Race again';
@@ -546,6 +563,22 @@ function endIntro() {
   const next = then;
   then = null;
   next();
+}
+
+/** From the menu, to paint the car: it waits behind the line while the camera goes round it. */
+function openGarage() {
+  if (mode !== 'menu' || !track) return;
+  chase = null;
+  model.setCockpit(false);
+  garageRoom.enter(car.psi);
+  setMode('garage');
+}
+function closeGarage() {
+  if (mode !== 'garage') return;
+  garageRoom.exit();
+  chase = null;
+  showChoices(); // back in your seat
+  setMode('menu');
 }
 
 /** From the menu: out on your own, into a race, or into the season's next one. */
@@ -759,14 +792,15 @@ const actions = {
   },
   // the circuit again, with everything stopped while you look
   map() {
-    if ($('go').disabled || mode === 'replay') return; // the next track is still on its way
+    if ($('go').disabled || mode === 'replay' || mode === 'garage') return; // the next track is still on its way
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
   },
   replay: () => (photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (photo.on ? closePhoto() : openPhoto()),
-  exit: () => (photo.on ? closePhoto() : leaveReplay()),
+  exit: () => (photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : leaveReplay()),
   menu() {
+    closeGarage();
     leaveReplay();
     if (mode === 'intro') endIntro();
     if (racing()) endRace();
@@ -785,6 +819,10 @@ function padPress(name) {
   if (!track) return;
   if (mode === 'intro') {
     if (performance.now() - introAt > 400) endIntro();
+  } else if (mode === 'garage') {
+    const way = name.replace('stick-', '');
+    if (way === 'left' || way === 'right') garageRoom.turn(way === 'left' ? -0.3 : 0.3);
+    else if (name === 'a' || name === 'b' || name === 'start') closeGarage();
   } else if (mode === 'menu') {
     const way = name.replace('stick-', '');
     if (way === 'left' || way === 'right') choose(way === 'left' ? -1 : 1);
@@ -835,6 +873,10 @@ const input = createInput({
       else if (what === 'throttle') replayer.faster(1);
       else if (code === 'Space') replayer.toggle();
       else if (what === 'brake') replayer.faster(-1);
+      return;
+    }
+    if (mode === 'garage') {
+      if (what === 'left' || what === 'right') garageRoom.turn(what === 'left' ? -0.12 : 0.12);
       return;
     }
     if (mode !== 'menu') return;
@@ -905,6 +947,8 @@ for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-
   onPress($(button), () => replayer.on && act());
 }
 for (const button of ['replay-photo', 'photo-exit']) onPress($(button), () => track && actions.photo());
+onPress($('paint-open'), openGarage);
+onPress($('garage-done'), closeGarage);
 for (const name of Object.keys(photo.press)) onPress($(`photo-${name}`), () => photo.on && photo.press[name]());
 // on a phone the map credit sits at the top, and the panels start under it, however long it is
 new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
@@ -1061,6 +1105,18 @@ function draw(dt, blend) {
   effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
 }
 
+// your car, parked, with the camera going round it
+function drawGarage(dt) {
+  place(model.group, car.x, car.z, car.psi, car.i, forward, up);
+  model.setRide(car.ride);
+  shade(dt);
+  phantom.group.visible = false;
+  garageRoom.aim(model.group.position, dt, calm);
+  world.sky.position.copy(camera.position);
+  rain.update(dt, camera);
+  effects.render(scene, camera, 0, dt);
+}
+
 // the circuit from the air, with everyone waiting where they are
 function drawIntro(dt) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
@@ -1171,6 +1227,11 @@ function tick(dt) {
     endIntro();
   }
   if (mode === 'replay') return replay(dt);
+  if (mode === 'garage') {
+    sound.hush();
+    fx.update(dt, track, []);
+    return drawGarage(dt);
+  }
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);
   if (mode === 'menu') {

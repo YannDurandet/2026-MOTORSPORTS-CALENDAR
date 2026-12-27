@@ -61,6 +61,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/closed.js`, `js/shapes.js` | The GT, stock and prototype bodies and insides, and the shapes all cars are lofted from |
 | `js/lisbon.js` | The Lisbon lap's landmarks: the arch, the columns, the lift, the trams, the wave pavement, the red bridge |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
+| `js/garage.js`, `js/livery.js` | Your own paint: the view that goes round your car, and what a livery is made of |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js`, `js/gamepad.js` | Keys and touch buttons; a gamepad (stick, triggers, buttons, rumble on a crash) |
 | `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights and flag |
@@ -112,6 +113,12 @@ best laps and ghosts are kept per car. All five are original shapes.
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
 `js/classic.js`). The
 formula's numbers are frozen (old laps replay with them); `drive/test.mjs` drives every car.
+
+"Paint" beside the car on the menu opens the garage (`js/garage.js`): body and trim colours (or one
+of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (DORD, DRNDT Studio or
+Vantage). It goes on all five cars and is kept between visits; the ghost and the rivals keep
+their own colours. Only what differs from the theme is stored (`js/livery.js`), so an unpainted car
+still follows light and dark.
 
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
@@ -343,7 +350,7 @@ Yann asked for anything that makes the game better, overnight. Done: sound, tyre
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, five cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
-a TV replay, shorter run-offs where buildings stood inside them (three on the Domain, one in
+a TV replay, a garage to paint your car, shorter run-offs where buildings stood inside them (three on the Domain, one in
 Paris; `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks
 are a first guess), photo mode (see "Replay"; saving is untried on a real phone) and less smoke
 from a spin.

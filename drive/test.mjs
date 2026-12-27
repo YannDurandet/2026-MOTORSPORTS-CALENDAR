@@ -19,6 +19,7 @@ import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
+import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 
 const DT = 1 / 120;
 
@@ -1013,6 +1014,24 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     const walls = proudWalls(JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))).buildings ?? []);
     assert.ok(walls.every((by) => by <= PROUD * 4), `${key}: a wall stands ${Math.max(...walls)} m proud`);
   }
+}
+
+// your own paint: only what is fit to paint with is kept, and it lays over the theme's
+{
+  assert.deepEqual(readPaint(null), {});
+  assert.deepEqual(readPaint('not json'), {});
+  assert.deepEqual(cleanPaint({ body: 'red', accent: '#FF7A1A', team: 'nobody', number: '123' }), { accent: '#ff7a1a' });
+  assert.deepEqual(cleanPaint({ number: '07', team: 'vantage' }), { team: 'vantage', number: '7' });
+  const palette = { car: { body: '#ffffff', accent: '#1556f2', hub: '#5b83ff', helmet: '#5b83ff' } };
+  assert.deepEqual(painted(palette, {}), palette);
+  assert.deepEqual(painted(palette, { accent: '#ff7a1a' }).car, { body: '#ffffff', accent: '#ff7a1a', hub: '#ff7a1a', helmet: '#ff7a1a' });
+  PRESETS.forEach(([name, preset], i) => {
+    assert.deepEqual(cleanPaint(preset), preset, `${name} is not fit to paint with`);
+    assert.equal(presetOf({ ...preset, number: '12' }), i, `${name} is not told apart`);
+  });
+  assert.equal(presetOf({ body: '#123456' }), -1);
+  const sponsors = readFileSync(new URL('./public/js/sponsors.js', import.meta.url), 'utf8');
+  for (const team of Object.keys(TEAMS)) assert.match(sponsors, new RegExp(`\\n  ${team}: \\{`), `${team} is no sponsor`);
 }
 
 console.log('ok');

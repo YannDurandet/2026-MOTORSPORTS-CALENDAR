@@ -123,6 +123,23 @@
   </div>
 </div>
 
+<div id="garage" class="garage" hidden>
+  <div class="panel garage-bar" id="garage-bar">
+    <div class="swatches" id="swatches" role="group" aria-label="Paint"></div>
+    <div class="options">
+      <label class="label">Body <input type="color" id="paint-body"></label>
+      <label class="label">Trim <input type="color" id="paint-accent"></label>
+      <label class="label">Number <input type="number" id="paint-number" min="0" max="99" inputmode="numeric"></label>
+      <label class="label">Name <select id="paint-team"></select></label>
+    </div>
+    <div class="row">
+      <button type="button" id="garage-done" class="go">Done</button>
+    </div>
+    <p class="label watch-hint keys-only">Drag or ← → to go round the car · Esc done</p>
+    <p class="label watch-hint pad-only">Stick goes round · A or B done</p>
+  </div>
+</div>
+
 <div id="intro" class="panel" hidden>
   <p class="label">Circuit</p>
   <h2 id="intro-name"></h2>
@@ -149,7 +166,10 @@
   <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
   <p id="about"></p>
   <p class="label targets" id="targets"></p>
-  <div class="cars" role="group" aria-label="Car"><div id="cars"></div><p id="car-about"></p></div>
+  <div class="cars" role="group" aria-label="Car">
+    <div id="cars"></div>
+    <div class="car-line"><p id="car-about"></p><button type="button" id="paint-open" class="paint-open" aria-label="Paint your car"><i></i>Paint</button></div>
+  </div>
   <p class="label keys-only"><span data-keys>W A S D</span> or arrows to drive · Space brakes · here ← → pick a track, ↓ a car</p>
   <p class="label pad-only">Gamepad: ◀ ▶ track · ▲ ▼ car · A drive · X race · Y season</p>
   <p class="label touch-only">Arrows on the left steer, on the right go and stop</p>
