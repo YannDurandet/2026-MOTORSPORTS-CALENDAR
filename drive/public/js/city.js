@@ -233,15 +233,15 @@ function skyline({ track }, city, rnd) {
 /* ---- a real city ---- */
 
 // Facade styles, as the shader knows them.
-const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3, HAUSSMANN = 4, MANSARD = 5;
+const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3, HAUSSMANN = 4, MANSARD = 5, PAINTED = 6;
 
 // Landmarks are drawn by kind, from whatever the map data says about each.
 const LANDMARKS = {
   // the cathedral, churches and towers, as OpenStreetMap has them in 3D: walls and their roofs
   parts(kit, { parts }, city, rnd) {
-    for (const { r: ring, y0, y1, k, h = 0, g } of parts) {
+    for (const { r: ring, y0, y1, k, h = 0, g, m } of parts) {
       const eaves = y1 - h;
-      city.extrude(ring, [], y0, eaves, rnd(), STONE, 0);
+      city.extrude(ring, [], y0, eaves, rnd(), m ? MODERN : STONE, 0);
       if (k === 'p') city.spire(ring, eaves, y1, rnd());
       if (k === 'g') city.gable(ring, eaves, y1, g, rnd());
     }
@@ -342,10 +342,11 @@ export function streetScenery(kit, data) {
   };
   const timber = new Set(data.timber);
   const roofs = new Map(data.mansards); // building -> the flat top its roof slopes in to
+  const painted = new Set(data.painted); // San Francisco's wooden houses, each its own colour
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
-    const [seed, look] = data.haussmann ? [base, HAUSSMANN] : [rnd(), timber.has(i) ? TIMBER : MODERN];
+    const [seed, look] = data.haussmann ? [base, HAUSSMANN] : [rnd(), painted.has(i) ? PAINTED : timber.has(i) ? TIMBER : MODERN];
     batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3);
     if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + 3.2);
   });
@@ -714,7 +715,7 @@ function facade({ scene, painters }) {
   const colour = () => ({ value: new THREE.Color() });
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
+    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 } },
     vertexShader: `
       attribute float seed, style;
       varying vec3 vWorld, vNormal2;
@@ -730,7 +731,7 @@ function facade({ scene, painters }) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
-      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, fogColor;
+      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, trim, paints[6], fogColor;
       uniform float fogNear, fogFar;
       varying vec3 vWorld, vNormal2;
       varying float vSeed, vStyle, vDepth;
@@ -788,11 +789,30 @@ function facade({ scene, painters }) {
         vec3 face = mix(mix(slate, stone, frame), glass, pane);
         return mix(mix(slate, stone, .12), face, clamp(1.5 - aw * 2., 0., 1.));
       }
+      // San Francisco's wooden houses: a colour each, bay windows in white frames, a board
+      // between the floors. The seed picks the colour.
+      vec3 victorian(vec3 n) {
+        int pick = int(floor(fract(vSeed * 13.7) * 6.));
+        vec3 paint = paints[0];
+        for (int i = 1; i < 6; i++) if (i == pick) paint = paints[i];
+        vec2 g = bays(n, vec2(3.1, 3.3)), aw = fwidth(g), f = fract(g);
+        float x = abs(f.x - .5);
+        float frame = (1. - smoothstep(.3, .3 + aw.x, x)) * smoothstep(.16 - aw.y, .16, f.y) * (1. - smoothstep(.82, .82 + aw.y, f.y));
+        float pane = (1. - smoothstep(.22, .22 + aw.x, x)) * smoothstep(.23, .23 + aw.y, f.y) * (1. - smoothstep(.75, .75 + aw.y, f.y));
+        float side = smoothstep(.3, .3 + aw.x, f.x - .5); // the shaded flank of each bay
+        float r = hash(vec3(floor(g), floor(vSeed * 999.)));
+        vec3 face = mix(paint * (1. - .16 * side), trim, max(frame, 1. - smoothstep(.04, .04 + aw.y, f.y)));
+        face = mix(face, r > .88 ? lit : glass, pane);
+        float detail = clamp(1.5 - max(aw.x, aw.y) * 1.8, 0., 1.);
+        return mix(mix(paint, glass, .18), face, detail);
+      }
       void main() {
         vec3 n = normalize(vNormal2);
         float sun = .8 + .2 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.) + .05 * abs(n.x);
         vec3 c = vStyle > .5 ? slate : roof;
-        if (vStyle > 4.5) {
+        if (vStyle > 5.5) {
+          if (abs(n.y) < .5) c = victorian(n);
+        } else if (vStyle > 4.5) {
           sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
           if (n.y < .9) c = zinc(n);
         } else if (vStyle > 3.5) {
@@ -818,7 +838,8 @@ function facade({ scene, painters }) {
       }`,
   });
   painters.push((p) => {
-    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone']) material.uniforms[key].value.set(p[key]);
+    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'trim']) material.uniforms[key].value.set(p[key]);
+    material.uniforms.paints.value.forEach((paint, i) => paint.set(p.paints[i]));
     material.uniforms.fogColor.value.set(p.fog);
     material.uniforms.fogNear.value = scene.fog.near;
     material.uniforms.fogFar.value = scene.fog.far;

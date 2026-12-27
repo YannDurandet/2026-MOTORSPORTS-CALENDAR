@@ -43,7 +43,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
-| `js/sanfrancisco.js` | The San Francisco lap's simplified Palace of Fine Arts, placed from its OpenStreetMap outline |
+| `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
@@ -65,8 +65,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   chase camera follows slopes late and only a real hit jolts it.
 - When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
 - For OpenStreetMap data, keep a visible "© OpenStreetMap contributors" credit. Auckland also
-  needs "LINZ data, CC BY 4.0", Rouen names its height tiles, and San Francisco names the USGS
-  3DEP (formerly NED) elevation source (all are `credit` in the JSON).
+  needs "LINZ data, CC BY 4.0", Rouen names its height tiles and San Francisco the U.S.
+  Geological Survey (all are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
 
@@ -189,42 +189,24 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## San Francisco
-`?track=sanfrancisco` is a compact 5.9 km street lap through the Presidio and Marina. The source
-route in `tracks/sanfrancisco.geojson` follows OpenStreetMap road centrelines: western Lombard Street,
-Presidio Boulevard, Lincoln Boulevard, McDowell Avenue, Crissy Field Avenue, Mason Street, Marina
-Boulevard and Divisadero Street, back to the start on Mason Street. It deliberately does **not** use
-Lombard's crooked block (OSM way 402111597): its mapped switchbacks are tighter than the game car,
-and the shared easing can jump between adjacent hairpin legs. The western approach is used instead;
-there is no scaled or fictional substitute for that block.
-
-The builder matches the route to OSM again, eases it for the car, and samples the surrounding ground.
-In the verified build the eased line is at most 4.5 m from the source centreline (95th percentile
-1.0 m). A constrained width profile limits changes over 40 m without raising the road into a facade;
-widths are game clearances, not claims about the real pavement. There are no bridge decks or tunnels.
-
-Streets, buildings, parks, mapped trees and the bay come from [OpenStreetMap](https://www.openstreetmap.org/copyright),
-including [bay relation 9451753](https://www.openstreetmap.org/relation/9451753). Elevations come from
-[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 14: United States 3DEP
-(formerly NED), credited as required by the [Tilezen attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
-The visible JSON credit names both OSM and the U.S. Geological Survey. The Palace of Fine Arts uses
-its mapped OSM way 288371295 outline and 48 m height; `js/sanfrancisco.js` simplifies its rotunda and
-columns into game shapes, not a survey drawing, while neighbouring mapped buildings remain ordinary
-blocks.
-
-To rebuild it after changing the source route, once:
-
-```
-python -m pip install numpy scipy shapely rasterio pyproj pillow
-```
-
-then:
+`?track=sanfrancisco`, 7.9 km. North up the Embarcadero under the palms, west along Jefferson
+Street past the wharf, up Hyde Street over Russian Hill, down the crooked block of Lombard Street,
+Columbus Avenue to the Transamerica Pyramid, up Washington Street through Chinatown to Nob Hill,
+and down California Street to Market Street and the Ferry Building. Two hills of 88 m. To rebuild
+it after changing `tracks/sanfrancisco.geojson` (straights, corner radii, widths, start and the
+crooked stretch), about 90 MB of downloads the first time, with the same setup as Rouen:
 
 ```
 python drive/tools/build-sanfrancisco.py
 ```
 
-The builder caches its downloads in the temporary directory by default; `--cache DIR` and `--out FILE`
-choose different locations. Never edit `public/data/sanfrancisco.json` by hand.
+Chosen by hand: it takes one-way streets either way; the crooked block is far wider and gentler
+than the real eight hairpins, which the car could not take; no street is steeper than 21% (the
+real ones reach 25% and more) and the summit on Russian Hill sits some 8 m low; the pastel
+colours are a pick, not a survey; the Golden Gate is nearer and smaller than in life, so that it
+stays in sight; the Bay Bridge's towers are placed by its published spans from the first one.
+The landmarks in `js/sanfrancisco.js` are simple shapes, not survey drawings. Mistral built a
+first, different lap through the Presidio on 2026-12-27; it is in the history.
 
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
@@ -245,7 +227,7 @@ Yann's race list, in the order it was given:
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
 | 11 | Front wheels show less lock at speed | **Done in Chrome, not yet driven by Yann.** `setSteer()` in `car.js` shows full lock at rest, half at 72 km/h and about a fifth at 300 km/h; physics untouched |
-| 12 | A new real-road San Francisco lap | **Done in simulation and Chrome, not yet driven by Yann.** The 5.9 km Presidio–Marina route uses OSM centrelines and USGS 3DEP terrain; menu, race, touch phone and both themes checked. Its generator, sources and simplified Palace are documented above |
+| 12 | A San Francisco lap | **Rebuilt from Mistral's, not yet driven by Yann.** See "San Francisco" above. In simulation a careful lap is 2:26 with no wall hits and the rivals race it; checked in Chromium in both themes, on a phone-sized screen and in a race |
 
 Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
 overwrite it without asking (the pull request says so too).

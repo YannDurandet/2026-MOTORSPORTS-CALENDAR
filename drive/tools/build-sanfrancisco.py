@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
-"""Build drive/public/data/sanfrancisco.json, the San Francisco street circuit.
+"""Builds drive/public/data/sanfrancisco.json, the San Francisco street circuit of DORD Drive.
 
-The lap in tracks/sanfrancisco.geojson is a connected route along OpenStreetMap road
-centrelines, not a fictional outline.  It links western Lombard Street, Presidio Boulevard,
-Lincoln Boulevard, Crissy Field, Mason Street, Marina Boulevard and Divisadero Street.
-The builder snaps that route to OSM again, eases corners only enough for the game car,
-and samples the road and surrounding ground from elevation tiles.
+Laid out like the second Rouen lap: drive/tracks/sanfrancisco.geojson holds it as straights that
+meet at corners, each with a radius, with the widths, the start line and the crooked stretch as
+points beside it. Open it in geojson.io, move a point and run this again.
 
-Run from the repository root, in an environment with the geospatial packages:
+Run from the repository root:
 
     python -m pip install numpy scipy shapely rasterio pyproj pillow
     python drive/tools/build-sanfrancisco.py
 
-Options: --cache DIR (default: dord-sanfrancisco in the temp folder), --out FILE.
+Options: --cache DIR for the downloads (about 90 MB, default: dord-sanfrancisco in the temp
+folder), --out FILE.
 
-Sources (cached on the first run):
-  drive/tracks/sanfrancisco.geojson       the OSM-centreline route and start
-  overpass-api.de/api/interpreter         streets, buildings, parks and mapped trees:
-                                           (c) OpenStreetMap contributors (ODbL)
-  api.openstreetmap.org/api/0.6/relation/9451753/full.json
-                                           San Francisco Bay multipolygon, same licence
-  s3.amazonaws.com/elevation-tiles-prod   Terrarium terrain tiles, AWS Open Data;
-                                           United States 3DEP (formerly NED), zoom 14
+Sources: OpenStreetMap for the streets, buildings, parks, trees, piers and the coastline,
+(c) OpenStreetMap contributors (ODbL); Terrain Tiles for the heights, which in the United States
+are the Geological Survey's 3DEP.
 
-The frame is UTM zone 10N, with x metres east and z metres south of 122.44 W 37.802 N.
-Road heights are in metres above the game's water level.  Corners are eased for the game
-car, as on the other street laps; the route itself comes from the mapped road centrelines.
+The design file:
+  one LineString   the lap in driving order, closed. Its corners are the vertices; `radius` holds
+                   one per vertex (metres) and `street` one name per straight
+  width            a point: `half`, centre line to barrier there; it changes evenly between
+  start            a point
+  wiggle           a point where the road starts swinging from side to side, for `length` metres,
+                   `waves` times, `amplitude` metres each way
 """
 import argparse
 import importlib.util
@@ -33,260 +31,176 @@ import json
 import math
 import sys
 import tempfile
-import time
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 import numpy as np
 import shapely
-from pyproj import Transformer
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, minimum_filter
-from scipy.optimize import linprog
-from scipy.sparse import coo_matrix
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter1d, minimum_filter
 from scipy.spatial import cKDTree
-from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import polygonize, unary_union
+from shapely.geometry import LineString, Polygon
+from shapely.ops import linemerge, polygonize, unary_union
 
 sys.dont_write_bytecode = True
-HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location('build_rouen2', Path(__file__).with_name('build-rouen2.py'))
+r2 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(r2)
+br, ba = r2.br, r2.ba  # build-rouen.py and build-auckland.py, which this moves to San Francisco
 
-def load_module(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-ba = load_module('build_auckland', HERE / 'build-auckland.py')
-br = load_module('build_rouen', HERE / 'build-rouen.py')
-# build-rouen imports its own copy of build-auckland; use that same copy for its helpers.
-ba = br.ba
-REPO = ba.REPO
+REPO = br.REPO
 DESIGN = REPO / 'drive/tracks/sanfrancisco.geojson'
-OVERPASS = 'https://overpass-api.de/api/interpreter'
-BAY = 'https://api.openstreetmap.org/api/0.6/relation/9451753/full.json'
-BBOX = (37.790, -122.480, 37.820, -122.400)  # south, west, north, east
-AREA_QUERY = f'''[out:json][timeout:180];(
-  way["highway"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["building"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["natural"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["waterway"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["landuse"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["leisure"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["tourism"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-  way["man_made"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
-);out body;>;out skel qt;'''
-TREE_QUERY = f'[out:json][timeout:120];node["natural"="tree"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});out body;'
 
-# Shared-builder settings.  These are game clearances, not claims about the real pavement.
-ba.STEP = 2.0
-ba.GRID = 5.0
-ba.AROUND = 360.0
-ba.SMOOTH = 5
-ba.HALF_MIN = 5.0
-ba.HALF_MAX = 9.5
-ba.WALL_GAP = 1.5
-ba.BRIDGE_HALF = 7.0
-ba.WATER = 0.0
-ba.SEABED = -3.0
-ba.RUNOFFS = []
-ba.REROUTE = {}
-ba.RIDE_BRIDGES = set()
-br.GRID = ba.GRID
-br.AROUND = ba.AROUND
-br.SEA_LEVEL = 0.0
-br.QUAY = 1.5
+ba.LON0, ba.LAT0, ba.M_PER_LON, ba.M_PER_LAT = -122.405, 37.800, 87960.0, 110990.0
+ba.GRID = br.GRID = 6.0
+ba.AROUND = br.AROUND = 320.0
+ba.WATER, ba.SEABED = 0.0, -3.0
 br.ZOOM = 14
-GRID = ba.GRID
-AROUND = ba.AROUND
-HILLS, HILL_STEP = 3000.0, 60.0
-START = (-122.4500, 37.8052)  # on the Marina/Mason straight, before Divisadero
-PALACE = 288371295  # OSM way: Palace of Fine Arts, building=temple, height=48
-CREDIT = '© OpenStreetMap contributors · U.S. Geological Survey 3DEP'
+ba.RUNOFFS = []
+QUAY = 4.4                  # the lowest the shore stands above the water: the quay wall's height
+STEEPEST = 0.21             # the real streets reach 0.25 and more
+SHARPEST = 0.007            # most change of slope per metre, on the summits and in the dips
+HILLS, HILL_STEP = 4200.0, 70.0
+CREDIT = '© OpenStreetMap contributors · Elevation: U.S. Geological Survey 3DEP'
 
-# Use one projected, metre-based frame for every shared helper and for the DEM sampler.
-FORWARD = Transformer.from_crs('EPSG:4326', 'EPSG:32610', always_xy=True)
-INVERSE = Transformer.from_crs('EPSG:32610', 'EPSG:4326', always_xy=True)
-ORIGIN_X, ORIGIN_Y = FORWARD.transform(-122.44, 37.802)
-
-def to_xz(lon, lat):
-    x, y = FORWARD.transform(lon, lat)
-    return np.asarray(x) - ORIGIN_X, -(np.asarray(y) - ORIGIN_Y)
-
-def to_lonlat(x, z):
-    return INVERSE.transform(np.asarray(x) + ORIGIN_X, -np.asarray(z) + ORIGIN_Y)
-
-ba.to_xz = to_xz
-ba.to_lonlat = to_lonlat
-br.to_xz = to_xz
+# OpenStreetMap ways that js/sanfrancisco.js draws by hand in place of a plain block
+DRAWN = {24222973: 'pyramid', 28824850: 'coit', 431972186: 'salesforce'}
+PALMS = ('The Embarcadero',)  # streets lined with palms
+RAILS = {'Hyde Street': 'cable car', 'California Street': 'cable car', 'The Embarcadero': None}
+# Where the pastel houses are: west of this longitude, and no taller than this
+PAINTED_WEST, PAINTED_TALL = -122.4060, 17.0
 
 
-def fetch_post(query, path):
-    """Cache an Overpass POST, with the same retry behaviour as the other builders."""
-    if path.exists():
-        return path
-    print('downloading', OVERPASS, path.name)
-    request = urllib.request.Request(
-        OVERPASS, data=urllib.parse.urlencode({'data': query}).encode(),
-        headers={'User-Agent': 'DORD-Drive-track-builder/1.0'})
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(request, timeout=240) as response:
-                payload = response.read()
+def xz(lon, lat):
+    return np.array(ba.to_xz(lon, lat), float)
+
+
+class Terrain(br.Terrain):
+    """The ground: the survey here is bare earth, so it is only smoothed, never cut down."""
+
+    def __init__(self, dem, water, x0, z0, x1, z1):
+        self.water = water
+        shapely.prepare(water)
+        self.x0, self.z0 = x0, z0
+        gx, gz = np.meshgrid(np.arange(x0, x1 + ba.GRID, ba.GRID), np.arange(z0, z1 + ba.GRID, ba.GRID))
+        h = dem(gx, gz)
+        land = ~shapely.contains_xy(water, gx, gz)
+        weight = gaussian_filter(land.astype(float), 1.4)
+        smooth = gaussian_filter(np.where(land, h, 0), 1.4) / np.maximum(weight, 1e-6)
+        self.h = np.maximum(smooth, QUAY)
+
+
+def bay(nodes, ways):
+    """The bay: everything on the sea side of the mapped coast, which OpenStreetMap draws with the
+    water on its right, closed far out; and the ponds."""
+    lines = [LineString(np.c_[br.to_xz(*np.array([nodes[r] for r in refs]).T)])
+             for refs, t in ways.values() if t.get('natural') == 'coastline' and all(r in nodes for r in refs)]
+    chain = linemerge(lines)
+    chain = max(getattr(chain, 'geoms', [chain]), key=lambda g: g.length)
+    shore = np.array(chain.coords)
+    if shore[0, 0] > shore[-1, 0]:
+        shore = shore[::-1]  # from the west end to the south end
+    (wx, wz), (sx, sz) = shore[0], shore[-1]
+    far = HILLS + 100
+    sea = Polygon(np.vstack([shore, [(sx, far), (far, far), (far, -far), (-far, -far), (-far, wz)]]))
+    ponds = [Polygon(br.ring_xz(refs, nodes)).buffer(0) for refs, t in ways.values()
+             if t.get('natural') == 'water' and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs)]
+    return shapely.make_valid(unary_union([sea.buffer(0), *ponds]))
+
+
+def piers(nodes, ways, water):
+    """The mapped piers that stand out over the water, as rings."""
+    out = []
+    for refs, t in ways.values():
+        if t.get('man_made') == 'pier' and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs):
+            over = Polygon(br.ring_xz(refs, nodes)).buffer(0).intersection(water)
+            out += [np.array(g.simplify(1).exterior.coords)[:-1] for g in getattr(over, 'geoms', [over])
+                    if g.geom_type == 'Polygon' and g.area > 60]
+    return out
+
+
+def wiggle(line, names, spot, step):
+    """Swings the line from side to side over a stretch of it, starting and ending straight."""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    fine = np.arange(0, s[-1], step)
+    pts = np.c_[np.interp(fine, s, line[:, 0]), np.interp(fine, s, line[:, 1])]
+    called = [names[i] for i in np.clip(np.searchsorted(s, fine), 0, len(names) - 1)]
+    first = int(cKDTree(pts).query(spot['at'])[1])
+    n = int(spot['length'] / step)
+    t = np.arange(n) / (n - 1)
+    edge = 0.5 / spot['waves']  # the first and last half wave build up and die away
+    ramp = np.clip(np.minimum(t, 1 - t) / edge, 0, 1)
+    swing = spot['amplitude'] * np.sin(2 * math.pi * spot['waves'] * t) * ramp * ramp * (3 - 2 * ramp)
+    tangent = np.gradient(pts, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    normal = np.c_[-tangent[:, 1], tangent[:, 0]]
+    pts[first:first + n] += normal[first:first + n] * swing[:, None]
+    mark = np.zeros(len(pts), bool)
+    mark[first:first + n] = True
+    return pts, called, mark
+
+
+def gentle(height, step):
+    """Takes the steepest pitches down to STEEPEST and rounds off the sharpest crests and dips,
+    keeping the hills."""
+    h = height.copy()
+    for _ in range(4000):
+        rise = np.roll(h, -1) - h
+        over = np.clip(np.abs(rise) - STEEPEST * step, 0, None) * np.sign(rise)
+        bend = np.roll(h, -1) - 2 * h + np.roll(h, 1)
+        sharp = np.abs(bend) > SHARPEST * step ** 2
+        if not sharp.any() and np.abs(over).max() < 1e-3:
             break
-        except OSError:
-            if attempt == 3:
-                raise
-            time.sleep(5 * (attempt + 1))
-    part = path.with_name(path.name + '.part')
-    part.write_bytes(payload)
-    part.replace(path)
-    return path
-
-
-def read_osm(cache):
-    area = json.loads(fetch_post(AREA_QUERY, cache / 'osm-area.json').read_text(encoding='utf-8'))
-    nodes = {e['id']: (e['lon'], e['lat']) for e in area['elements'] if e['type'] == 'node'}
-    ways, rels = {}, {}
-    for e in area['elements']:
-        if e['type'] == 'way':
-            refs = e['nodes']
-            # Zero-length OSM segments make the shared matcher divide by zero.
-            refs = [r for i, r in enumerate(refs) if i == 0 or r != refs[i - 1]]
-            ways[e['id']] = (refs, e.get('tags', {}))
-        elif e['type'] == 'relation':
-            rels[e['id']] = (e.get('members', []), e.get('tags', {}))
-    tree_data = json.loads(fetch_post(TREE_QUERY, cache / 'osm-trees.json').read_text(encoding='utf-8'))
-    trees = [(e['lon'], e['lat'], e.get('tags', {})) for e in tree_data['elements']
-             if e['type'] == 'node' and e.get('tags', {}).get('natural') == 'tree']
-    return nodes, ways, rels, trees
-
-
-def bay_water(nodes, ways, cache):
-    """The mapped bay, its islands, and the small mapped ponds beside the lap."""
-    data = json.loads(ba.fetch(BAY, cache / 'san-francisco-bay.json').read_text(encoding='utf-8'))
-    at = {e['id']: (e['lon'], e['lat']) for e in data['elements'] if e['type'] == 'node'}
-    refs = {e['id']: e['nodes'] for e in data['elements'] if e['type'] == 'way'}
-    relation = next(e for e in data['elements'] if e['type'] == 'relation' and e['id'] == 9451753)
-    lines = {'outer': [], 'inner': []}
-    for member in relation['members']:
-        if member['type'] == 'way' and member['ref'] in refs:
-            coords = [at[r] for r in refs[member['ref']] if r in at]
-            if len(coords) > 1:
-                lines[member.get('role') or 'outer'].append(LineString(np.c_[to_xz(*np.array(coords).T)]))
-    outer = unary_union(list(polygonize(unary_union(lines['outer']))))
-    inner = unary_union(list(polygonize(unary_union(lines['inner'])))) if lines['inner'] else Polygon()
-    water = outer.difference(inner)
-    ponds = []
-    for refs_, tags in ways.values():
-        if tags.get('natural') == 'water' and len(refs_) > 3 and refs_[0] == refs_[-1] \
-                and all(r in nodes for r in refs_):
-            ponds.append(Polygon(np.c_[to_xz(*np.array([nodes[r] for r in refs_]).T)]).buffer(0))
-    return shapely.make_valid(unary_union([water, *ponds]))
-
-
-def yes(value):
-    return value not in (None, 'no', 'false', '0', 0, False)
+        h += 0.25 * over - 0.25 * np.roll(over, 1)
+        near = maximum_filter1d(sharp.astype(float), 9, mode='wrap') > 0
+        h = np.where(near, gaussian_filter1d(h, 2, mode='wrap'), h)
+    return h
 
 
 def greens(nodes, ways, rels, grid):
     """Mapped parks and grass, as runs of ground vertices for city.js."""
     x0, z0, cols, rows, _ = grid
-    areas = []
+
     def park(tags):
         return tags.get('leisure') in ('park', 'garden', 'common') \
             or tags.get('landuse') in ('grass', 'meadow', 'forest', 'recreation_ground') \
-            or tags.get('natural') in ('wood', 'grassland')
-    for refs, tags in ways.values():
-        if park(tags) and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs):
-            areas.append(Polygon(np.c_[to_xz(*np.array([nodes[r] for r in refs]).T)]).buffer(0))
+            or tags.get('natural') in ('wood', 'grassland', 'scrub')
+
+    areas = [Polygon(br.ring_xz(refs, nodes)).buffer(0) for refs, tags in ways.values()
+             if park(tags) and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs)]
     for members, tags in rels.values():
-        if not park(tags) or tags.get('type') != 'multipolygon':
-            continue
-        lines = [LineString(np.c_[to_xz(*np.array([nodes[r] for r in ways[m['ref']][0] if r in nodes]).T)])
-                 for m in members if m['type'] == 'way' and m['ref'] in ways
-                 and m.get('role') != 'inner' and all(r in nodes for r in ways[m['ref']][0])]
-        if lines:
-            areas.extend(polygonize(unary_union(lines)))
+        if park(tags) and tags.get('type') == 'multipolygon':
+            lines = [LineString(np.c_[br.to_xz(*np.array([nodes[r] for r in ways[m['ref']][0]]).T)])
+                     for m in members if m['type'] == 'way' and m['ref'] in ways and m.get('role') != 'inner'
+                     and all(r in nodes for r in ways[m['ref']][0])]
+            areas += list(polygonize(unary_union(lines))) if lines else []
     if not areas:
         return []
-    gx, gz = np.meshgrid(x0 + np.arange(cols) * GRID, z0 + np.arange(rows) * GRID)
+    gx, gz = np.meshgrid(x0 + np.arange(cols) * ba.GRID, z0 + np.arange(rows) * ba.GRID)
     green = unary_union(areas)
     shapely.prepare(green)
     mask = shapely.contains_xy(green, gx, gz).ravel()
-    out, k = [], 0
-    while k < mask.size:
-        if not mask[k]:
-            k += 1
-            continue
-        first = k
-        while k < mask.size and mask[k]:
-            k += 1
-        out += [first, k - first]
-    return out
+    edges = np.flatnonzero(np.diff(np.r_[False, mask, False]))
+    return [int(v) for a, b in zip(edges[::2], edges[1::2]) for v in (a, b - a)]
 
 
-def mapped_trees(tree_nodes, everything, water, points, width, grid):
-    """Mapped trees near the road; missing dimensions are deterministic game approximations."""
-    x0, z0, cols, rows, y = grid
-    def ground(x, z):
-        fx = np.clip((x - x0) / GRID, 0, cols - 1.001)
-        fz = np.clip((z - z0) / GRID, 0, rows - 1.001)
-        i, j = int(fx), int(fz)
-        a, b = fx - i, fz - j
-        return float(y[j, i] * (1 - a) * (1 - b) + y[j, i + 1] * a * (1 - b)
-                     + y[j + 1, i] * (1 - a) * b + y[j + 1, i + 1] * a * b)
-    rng = np.random.default_rng(7)
+def palms(points, width, streets, everything, terrain, height_at, spacing=18.0):
+    """[x, y, z, height] beside the streets that have them, clear of the walls and the water."""
+    out = []
+    tangent = np.roll(points, -1, 0) - np.roll(points, 1, 0)
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    right = np.c_[-tangent[:, 1], tangent[:, 0]]
+    every = int(spacing / ba.STEP)
     near = cKDTree(points)
-    out, taken = [], []
-    for lon, lat, tags in sorted(tree_nodes, key=lambda t: (round(t[0], 5), round(t[1], 5))):
-        x, z = map(float, to_xz(lon, lat))
-        dist, i = near.query((x, z))
-        if dist < width[i] + 2.0 or dist > 75:
+    for i in range(0, len(points), every):
+        if streets[i]['name'] not in PALMS:
             continue
-        here = Point(x, z)
-        if water.contains(here) or len(everything.tree.query(here.buffer(1.5), predicate='intersects')):
-            continue
-        if any(math.hypot(x - px, z - pz) < 3 for px, pz in taken[-400:]):
-            continue
-        taken.append((x, z))
-        tall = br.metres(tags.get('height'), float(rng.uniform(7, 11)))
-        crown = br.metres(tags.get('diameter_crown'), float(rng.uniform(4.5, 7))) / 2
-        out.append([ba.number(x), ba.number(ground(x, z)), ba.number(z),
-                    ba.number(min(max(tall, 4), 20)), ba.number(min(max(crown, 1.5), 5))])
+        for side in (-1, 1):
+            p = points[i] + side * (width[i] + 2.6) * right[i]
+            here = shapely.Point(*p)
+            if near.query(p)[0] < width[i] + 2.0 or not terrain.on_land(*p) \
+                    or len(everything.tree.query(here.buffer(1.5), predicate='intersects')):
+                continue
+            out.append([ba.number(p[0]), ba.number(height_at(*p)), ba.number(p[1]), ba.number(9 + (i * 7 % 5) * 0.7)])
     return out
-
-
-def gradual_width(raw, lag=20, change=1.0):
-    """Keep facade clearance while limiting width changes over each 40 m.
-
-    An isolated building can make the raw profile fall several metres at once.  This
-    linear program lowers the wide side of that transition, never raises the road into
-    a facade, and limits both narrowing and widening around the closed lap.
-    """
-    raw = np.asarray(raw, float)
-    n = len(raw)
-    rows, cols, values, bounds = [], [], [], []
-    for i in range(n):
-        j = (i + lag) % n
-        for sign in (1, -1):
-            row = len(bounds)
-            rows.extend([row, row])
-            cols.extend([i, j])
-            values.extend([sign, -sign])
-            bounds.append(change)
-    matrix = coo_matrix((values, (rows, cols)), shape=(len(bounds), n)).tocsr()
-    lower = np.full(n, ba.HALF_MIN)
-    upper = np.maximum(raw, ba.HALF_MIN)
-    result = linprog(-np.ones(n), A_ub=matrix, b_ub=np.array(bounds),
-                     bounds=list(zip(lower, upper)), method='highs')
-    if not result.success:
-        raise SystemExit(f'could not make the road widths gradual: {result.message}')
-    return result.x
-
-
-def flat_ring(ring):
-    return [ba.number(v) for p in np.asarray(ring)[:-1] for v in p]
 
 
 def main():
@@ -296,102 +210,174 @@ def main():
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
 
-    route = json.loads(DESIGN.read_text(encoding='utf-8'))
-    drawn = np.array(route['features'][0]['geometry']['coordinates'], float)
-    if np.allclose(drawn[0], drawn[-1], atol=1e-4):
-        drawn = drawn[:-1]
-    drawn = drawn[np.r_[True, np.any(np.diff(drawn, axis=0) != 0, axis=1)]]
-    nodes, ways, rels, tree_nodes = read_osm(args.cache)
-    water = bay_water(nodes, ways, args.cache)
-    anchors = np.column_stack(to_xz(drawn[:, 0], drawn[:, 1]))
-    lo, hi = anchors.min(0) - AROUND - 60, anchors.max(0) + AROUND + 60
+    corners, radius, street, spots = r2.read_design(DESIGN)
+    fine, fine_names, _ = r2.layout(corners, radius, street, {k: v for k, v in spots.items() if k != 'roundabout'})
+    fine = np.vstack([fine, fine[0]])
+    fine_names = fine_names + fine_names[:1]
+    crooked = np.zeros(len(fine), bool)
+    for spot in spots.get('wiggle', []):
+        fine, fine_names, crooked = wiggle(fine, fine_names, spot, 0.5)
+    points = ba.resample(fine, ba.STEP)
+    start = spots['start'][0]['at']
+    points = np.roll(points, -int(np.linalg.norm(points - start, axis=1).argmin()), axis=0)
+    at_fine = cKDTree(fine).query(points)[1]
+    names = [fine_names[i] for i in at_fine]
+    crooked = crooked[at_fine]
+    streets = [{'name': name} for name in names]
+
+    drawn = np.c_[ba.to_lonlat(*points[::20].T)]
+    nodes, ways, rels = br.load_osm(drawn, args.cache)
+    water = bay(nodes, ways)
+    lo, hi = points.min(0) - ba.AROUND - 60, points.max(0) + ba.AROUND + 60
     dem = br.Dem(args.cache)
-    terrain = br.Terrain(dem, water, *lo, *hi)
+    terrain = Terrain(dem, water, *lo, *hi)
 
-    roads = {k: (refs, tags) for k, (refs, tags) in ways.items()
-             if tags.get('highway') in ba.ROADS | {'service'} and tags.get('area') != 'yes'}
-    line, tags = ba.match_route(drawn, nodes, roads)
-    properties = route['features'][0].get('properties', {})
-    crooked = properties.get('crookedWay')
-    if crooked and not any(t.get('name') == 'Lombard Street' and t.get('width') == '5.75' for t in tags):
-        raise SystemExit(f'the map-match lost OSM way {crooked}, Lombard\'s crooked block')
-    required = set(properties.get('streets', []))
-    found = {t.get('name') for t in tags}
-    if required and not required <= found:
-        raise SystemExit(f'the map-match lost streets: {sorted(required - found)}')
-    if any(yes(t.get('tunnel')) for t in tags):
-        raise SystemExit('this lap is intended to stay on the surface')
+    height = gentle(ba.road_heights(points, terrain, streets), ba.STEP)
+    width = r2.along(points, [(w['at'], w['half']) for w in spots['width']])
+    width = gaussian_filter1d(width, 6, mode='wrap')
 
-    outline = LineString(np.vstack([line, line[0]]))
+    outline = LineString(np.vstack([points, points[0]]))
     parts, stood_in = br.landmarks(nodes, ways, rels, outline, terrain)
-    all_prints = br.footprints(nodes, ways, rels)
-    palace_print = next((p for p in all_prints if p[0] == PALACE), None)
-    if palace_print is None or palace_print[1].get('name') != 'Palace of Fine Arts':
-        raise SystemExit(f'OSM way {PALACE} (Palace of Fine Arts) is missing from the cached map')
-    _, palace_tags, palace_rings = palace_print
+    prints = br.footprints(nodes, ways, rels)
+    by_hand = {}
+    for key, tags, rings in prints:
+        if key in DRAWN:
+            by_hand[DRAWN[key]] = (tags, rings[0])
+    if missing := set(DRAWN.values()) - set(by_hand):
+        raise SystemExit(f'OpenStreetMap no longer has the outline of: {sorted(missing)}')
+    stood = [Polygon(ring) for _, ring in by_hand.values()]
+    # OpenStreetMap's 3D parts: the churches keep their stone and roofs, the office towers are
+    # drawn like any other modern block, and none stand inside what is drawn by hand
+    churches = [Polygon(rings[0]).buffer(2) for _, tags, rings in prints
+                if tags.get('building') in ('church', 'cathedral', 'chapel') or tags.get('amenity') == 'place_of_worship']
+    kept = []
+    for part in parts:
+        middle = Polygon(part['r']).representative_point()
+        if any(s.buffer(3).contains(middle) for s in stood):
+            continue
+        if not any(c.contains(middle) for c in churches):
+            part = {k: v for k, v in part.items() if k not in ('k', 'h', 'g')} | {'m': 1}
+        kept.append(part)
+    parts = kept
+
     items = []
-    for key, tags_, rings in all_prints:
-        if key == PALACE or key in stood_in or tags_.get('building') == 'roof' or tags_.get('location') == 'underground' \
-                or br.metres(tags_.get('layer'), 0) < 0:
+    for key, tags, rings in prints:
+        if key in DRAWN or key in stood_in or tags.get('building') == 'roof' or tags.get('location') == 'underground' \
+                or br.metres(tags.get('layer'), 0) < 0:
             continue
         poly = Polygon(rings[0])
-        if poly.area < 12 or outline.distance(poly) > 280:
+        h = br.height_of(tags, key)
+        far = outline.distance(poly)
+        if poly.area < 12 or (far > 260 and not (h >= 60 and far < 1000)):
             continue
-        h = br.height_of(tags_, key)
-        items.append((max(h, 2.5), br.metres(tags_.get('min_height'), 0.0), rings,
-                      tags_.get('building') in ('house', 'detached')))
+        if any(s.contains(poly.representative_point()) for s in stood):  # its own parts
+            continue
+        items.append((max(h, 2.5), br.metres(tags.get('min_height'), 0.0), rings,
+                      tags.get('building') in ('house', 'detached')))
     everything = br.Footprints(items)
 
-    osm = ba.resample(line, ba.STEP)
-    osm_streets = ba.street_at(osm, line, tags)
-    over = np.array([yes(t.get('bridge')) or yes(t.get('tunnel')) for t in osm_streets])
-    # Keep the matched road as the target.  The band only eases tight junctions/hairpins;
-    # its clearance term stops it running through the mapped facades.
-    points = ba.elastic_band(osm, everything, min_radius=10.0, clear=4.0, rounds=100)
-    start = np.array(to_xz(*properties.get('start', START)))
-    points = np.roll(points, -int(np.linalg.norm(points - start, axis=1).argmin()), axis=0)
-    streets = ba.street_at(points, line, tags)
-    bridge = np.array([yes(t.get('bridge')) for t in streets])
-    height = ba.road_heights(points, terrain, streets)
-    height = np.maximum(height, ba.WATER + 0.8)
-    width = ba.half_widths(points, everything, terrain, height, bridge)
-    width = gaussian_filter1d(width, 3, mode='wrap')
-    width = gradual_width(width)
-    deck = ba.decks(points, height, terrain, bridge)
     runs = ba.run_offs(points)
+    deck = []
     grid = ba.ground_grid(points, width, height, terrain, deck, runs)
-    buildings, dropped, chosen = ba.building_list(everything, terrain, grid, points, width)
     x0, z0, cols, rows, y = grid
+    ground = terrain(*points.T)
+    buildings, dropped, chosen = ba.building_list(everything, terrain, grid, points, width)
 
-    # The Palace keeps its mapped outline, but its rotunda and columns are simplified in
-    # sanfrancisco.js.  Use the same rounded, duplicate-free ring as the building pipeline.
-    palace_ring = np.round(np.asarray(palace_rings[0], float), 1)
-    palace_ring = palace_ring[np.any(palace_ring != np.roll(palace_ring, 1, axis=0), axis=1)]
-    palace_polygon = Polygon(palace_ring)
-    if len(palace_ring) < 3 or not palace_polygon.is_valid:
-        raise SystemExit('the Palace of Fine Arts outline is not a valid ring')
-    palace_center = np.array(palace_polygon.centroid.coords[0])
-    fx = float(np.clip((palace_center[0] - x0) / GRID, 0, cols - 1.001))
-    fz = float(np.clip((palace_center[1] - z0) / GRID, 0, rows - 1.001))
-    i, j = int(fx), int(fz)
-    a, b = fx - i, fz - j
-    palace_y = float(y[j, i] * (1 - a) * (1 - b) + y[j, i + 1] * a * (1 - b)
-                     + y[j + 1, i] * (1 - a) * b + y[j + 1, i + 1] * a * b)
-    palace_height = br.metres(palace_tags.get('height'), 48.0)
+    def height_at(x, z):
+        c = min(max(int(round((x - x0) / ba.GRID)), 0), cols - 1)
+        r = min(max(int(round((z - z0) / ba.GRID)), 0), rows - 1)
+        return float(y[r, c])
 
-    # Distant terrain and the actual bay outline, clipped to the scenery frame.
+    centre_line = cKDTree(points)
+    painted = []
+    for k, source in enumerate(chosen):
+        h, _, rings, _ = everything.items[source]
+        middle = rings[0].mean(0)
+        lon = ba.to_lonlat(*middle)[0]
+        if h <= PAINTED_TALL and lon < PAINTED_WEST and centre_line.query(middle)[0] < 90:
+            painted.append(k)
+
+    palm = palms(points, width, streets, everything, terrain, height_at)
+    trees = r2.trees(r2.tree_nodes(args.cache), everything, water, points, width, runs, height_at, [])
+
+    def flat(ring, closed=True):
+        ring = np.round(np.asarray(ring, float), 1)
+        return [ba.number(v) for p in (ring[:-1] if closed else ring) for v in p]
+
+    def spot_of(name):
+        tags, ring = by_hand[name]
+        middle = np.array(Polygon(ring).centroid.coords[0])
+        return {'kind': name, 'x': ba.number(middle[0]), 'y': ba.number(height_at(*middle)), 'z': ba.number(middle[1]),
+                'height': ba.number(br.metres(tags.get('height'), 60.0)), 'ring': flat(ring, closed=False)}
+
+    def placed(kind, lon, lat, **more):
+        x, z = xz(lon, lat)
+        return {'kind': kind, 'x': ba.number(x), 'y': ba.number(max(height_at(x, z), 0)), 'z': ba.number(z), **more}
+
+    def stretch(mask):
+        """The road over each run of `mask`, as [x, y, z, half width] every point."""
+        n = len(mask)
+        out = []
+        for a in [i for i in range(n) if mask[i] and not mask[i - 1]]:
+            run = []
+            k = a
+            while mask[k % n] and k - a < n:
+                i = k % n
+                run += [ba.number(points[i, 0], 2), ba.number(height[i], 3), ba.number(points[i, 1], 2), ba.number(width[i], 2)]
+                k += 1
+            out.append(run)
+        return out
+
+    centre = cKDTree(points)
+
+    def lanterns(lon, lat):
+        """A string of them across the road: the middle of the road there, and which way it goes."""
+        i = int(centre.query(xz(lon, lat))[1])
+        ahead = points[(i + 3) % len(points)] - points[i - 3]
+        return {'kind': 'lanterns', 'x': ba.number(points[i, 0]), 'y': ba.number(height[i]), 'z': ba.number(points[i, 1]),
+                'yaw': round(math.atan2(ahead[0], ahead[1]), 4), 'half': ba.number(width[i])}
+
+    landmarks = [
+        {'kind': 'parts', 'x': 0, 'y': 0, 'z': 0, 'yaw': 0, 'parts': [
+            {**p, 'r': [ba.number(v) for q in p['r'] for v in q], 'y0': ba.number(p['y0']), 'y1': ba.number(p['y1']),
+             **({'h': ba.number(p['h'])} if 'h' in p else {}),
+             **({'g': [ba.number(v, 3) for v in p['g']]} if 'g' in p else {})} for p in parts]},
+        spot_of('pyramid'), spot_of('coit'), spot_of('salesforce'),
+        # the Ferry Building's clock tower, on the middle of its front
+        {**placed('clocktower', -122.39353, 37.79551, bearing=-126), 'y': QUAY},
+        # the western Bay Bridge: the first tower as OpenStreetMap has it, the rest at the spans'
+        # lengths along the bridge (704 m and 354 m)
+        {'kind': 'baybridge', 'x': ba.number(xz(-122.38586, 37.79076)[0]), 'y': 0,
+         'z': ba.number(xz(-122.38586, 37.79076)[1]), 'bearing': 40},
+        # far off: drawn by hand where they stand, the Golden Gate brought nearer and made smaller
+        # by the same share, so that it looks the right size and stays inside the camera's reach
+        placed('alcatraz', -122.42297, 37.82670),
+        {'kind': 'goldengate', 'x': ba.number(xz(-122.4484, 37.8135)[0]), 'y': 0,
+         'z': ba.number(xz(-122.4484, 37.8135)[1]), 'scale': 0.48, 'bearing': -6},
+        placed('island', -122.3664, 37.8103),
+        # cable cars stood on the side streets, and the one on the turntable at the foot of Hyde
+        *[placed('cablecar', lon, lat, bearing=bearing) for lon, lat, bearing in (
+            (-122.42093, 37.80668, 35), (-122.41997, 37.80300, 81), (-122.40928, 37.79232, 171))],
+        lanterns(-122.40653, 37.79515), lanterns(-122.40809, 37.79495), lanterns(-122.40596, 37.79246),
+        {'kind': 'crooked', 'x': 0, 'y': 0, 'z': 0, 'road': stretch(crooked)},
+        {'kind': 'rails', 'x': 0, 'y': 0, 'z': 0, 'road': stretch(np.array([RAILS.get(n) == 'cable car' for n in names]))},
+        {'kind': 'piers', 'x': 0, 'y': 0, 'z': 0, 'rings': [flat(r, closed=False) for r in piers(nodes, ways, water)]},
+        {'kind': 'palms', 'x': 0, 'y': 0, 'z': 0, 'at': [v for p in palm for v in p]},
+    ]
+
+    # distant ground, and the bay's outline out to the edge of it
     hx = np.arange(-HILLS, HILLS + HILL_STEP, HILL_STEP)
     mx, mz = np.meshgrid(hx, hx)
-    far = np.maximum(dem(mx, mz), 0)
+    far = np.where(shapely.contains_xy(water, mx, mz), 0, np.maximum(dem(mx, mz), 0))
     far = gaussian_filter(minimum_filter(far, 3), 1)
-    shown = water.intersection(box(-HILLS, -HILLS, HILLS, HILLS)).simplify(2)
+    shown = water.intersection(shapely.box(-HILLS, -HILLS, HILLS, HILLS)).simplify(1.5)
     pieces = [p for p in getattr(shown, 'geoms', [shown]) if p.geom_type == 'Polygon' and p.area > 500]
-    trees = mapped_trees(tree_nodes, everything, water, points, width, grid)
 
     places = []
     for name, i in ba.places(streets):
-        if name and (not places or places[-1][0] != name):
+        if not places or places[-1][0] != name:
             places.append([name, i])
+
     data = {
         'id': 'sanfrancisco',
         'name': 'San Francisco',
@@ -403,26 +389,13 @@ def main():
         'under': [],
         'runoffs': runs,
         'tunnels': [],
-        'buildings': [[ba.number(v[0]), ba.number(v[1])] + [[ba.number(c) for c in r] for r in v[2:]]
-                      for v in buildings],
+        'buildings': [[ba.number(v[0]), ba.number(v[1])] + [[ba.number(c) for c in r] for r in v[2:]] for v in buildings],
+        'painted': painted,
         'trees': trees,
-        'landmarks': [
-            {'kind': 'parts', 'x': 0, 'y': 0, 'z': 0, 'yaw': 0, 'parts': [
-                {**p, 'r': [ba.number(v) for q in p['r'] for v in q],
-                 'y0': ba.number(p['y0']), 'y1': ba.number(p['y1']),
-                 **({'h': ba.number(p['h'])} if 'h' in p else {}),
-                 **({'g': [ba.number(v, 3) for v in p['g']]} if 'g' in p else {})}
-                for p in parts]},
-            {'kind': 'palace', 'x': ba.number(palace_center[0]), 'y': ba.number(palace_y),
-             'z': ba.number(palace_center[1]), 'height': ba.number(palace_height),
-             'ring': [ba.number(v) for p in palace_ring for v in p],
-             'source': f'OpenStreetMap way {PALACE}'},
-        ],
-        'ground': {'x0': ba.number(x0), 'z0': ba.number(z0), 'step': ba.number(GRID),
-                   'cols': cols, 'rows': rows, 'y': np.round(y * 10).astype(int).ravel().tolist(),
-                   'holes': [], 'green': greens(nodes, ways, rels, grid)},
-        'river': [[flat_ring(np.array(p.exterior.coords))] +
-                  [flat_ring(np.array(h.coords)) for h in p.interiors] for p in pieces],
+        'landmarks': landmarks,
+        'ground': {'x0': ba.number(x0), 'z0': ba.number(z0), 'step': ba.number(ba.GRID), 'cols': cols, 'rows': rows,
+                   'y': np.round(y * 10).astype(int).ravel().tolist(), 'holes': [], 'green': greens(nodes, ways, rels, grid)},
+        'river': [[flat(p.exterior.coords)] + [flat(h.coords) for h in p.interiors] for p in pieces],
         'hills': {'x0': -HILLS, 'z0': -HILLS, 'step': HILL_STEP, 'cols': len(hx), 'rows': len(hx),
                   'y': np.round(far).astype(int).ravel().tolist()},
         'places': places,
@@ -431,20 +404,19 @@ def main():
     args.out.write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n', encoding='utf-8')
 
     lap = np.linalg.norm(np.roll(points, -1, 0) - points, axis=1).sum()
-    source_line = LineString(np.vstack([osm, osm[0]]))
-    deviation = np.array([source_line.distance(Point(p)) for p in points[::10]])
-    grade = np.gradient(height, ba.STEP)
+    grade = (np.roll(height, -1) - height) / ba.STEP
+    bend = np.roll(height, -1) - 2 * height + np.roll(height, 1)
     print(f'wrote {args.out} ({args.out.stat().st_size / 1e6:.2f} MB)')
     print(f'lap {lap:.0f} m, {len(points)} points, tightest radius {ba.radius(points).min():.1f} m, '
           f'road {height.min():.1f} to {height.max():.1f} m, steepest {np.abs(grade).max() * 100:.1f}%, '
-          f'half-width {width.min():.1f} to {width.max():.1f} m')
-    print(f'OSM-centreline deviation after easing: max {deviation.max():.1f} m, '
-          f'95th percentile {np.quantile(deviation, .95):.1f} m')
-    print(f'{len(buildings)} buildings, {len(parts)} landmark parts, {len(trees)} trees, '
-          f'ground {cols} x {rows}, {len(pieces)} water pieces')
-    print('streets:', ' > '.join(name for name, _ in places))
-    print('footprints dropped because the corridor cuts them:', len(dropped),
-          sorted(dropped, key=lambda d: -d[1])[:8])
+          f'sharpest crest {-bend.min() / ba.STEP ** 2:.4f}/m, half-width {width.min():.1f} to {width.max():.1f} m')
+    worst = int(np.argmax(np.abs(height - ground)))
+    print(f'furthest from the ground at {worst * ba.STEP:.0f} m ({names[worst]})')
+    print(f'road above the ground by at most {(height - ground).max():.1f} m, below it by {(ground - height).max():.1f} m')
+    print(f'{len(buildings)} buildings ({len(painted)} painted), {len(parts)} landmark parts, {len(trees)} trees, '
+          f'{len(palm)} palms, ground {cols} x {rows}, {len(pieces)} water pieces')
+    print('streets:', ' > '.join(f'{name} {i * ba.STEP:.0f}' for name, i in places))
+    print('footprints dropped because the corridor cuts them:', len(dropped), sorted(dropped, key=lambda d: -d[1])[:10])
 
 
 if __name__ == '__main__':
