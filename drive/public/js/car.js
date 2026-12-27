@@ -11,7 +11,7 @@ const FINISH = [
   [0.3, 40, 0.02, 0.16], // body
   [0.22, 40, 0.1, 0.1], // accent
   [0.14, 18, 0, 0.14], // dark
-  [0.08, 6, 0, 0.2], // tyre
+  [0.08, 6, 0, 0.4], // tyre
   [0.4, 22, 0.1, 0.2], // hub
   [0.6, 60, 0.12, 0.3], // helmet
   [0.8, 80, 0, 0.4], // glass
@@ -567,6 +567,8 @@ function tyre({ side, radius: r, half: w }) {
     [0, r + 0.002], [w - 0.055, r], [w - 0.024, r - 0.007], [w - 0.002, r - 0.024], [w + 0.003, 0.305], [w + 0.006, 0.282], [w + 0.004, 0.268], [w, 0.252], [w - 0.012, 0.232]];
   // a sidewall band with two gaps, and lettering between them, so the spin shows
   mesh.add(turned(side, rubber, 40, (i, j) => {
+    // a line round each shoulder, or the black tyre vanishes into the road seen from behind
+    if (j === 4 || j === 7) return BODY;
     if (j === 10 && i % 20 >= 3) return ACCENT;
     return j === 9 && [8, 9, 11, 12, 13].includes(i % 20) ? BODY : TYRE;
   }));
