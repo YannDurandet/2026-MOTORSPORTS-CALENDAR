@@ -2,7 +2,7 @@
 // The race itself is js/race.js.
 import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
-import { createRace, calibrate } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -31,6 +31,8 @@ export function createRaceDay({ scene, place, format, elements }) {
   let kind = 'formula'; // the car everyone is in this race: the same as yours
   const lamps = [...elements.lights.children];
   let race = null, start = null, written = 0, lit = 0;
+  let gaps = { ahead: null, behind: null };
+  const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
 
   function model(name) {
     let car = cars.get(`${kind} ${name}`);
@@ -54,7 +56,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     }
   }
 
-  function line(entry, place, text) {
+  function line(entry, place, text, marks) {
     const item = document.createElement('li');
     if (entry.you || entry.human) item.className = 'you';
     const colour = document.createElement('i');
@@ -64,12 +66,22 @@ export function createRaceDay({ scene, place, format, elements }) {
       span.textContent = value;
       return span;
     });
-    item.append(parts[0], colour, parts[1], parts[2]);
+    item.append(parts[0], colour, parts[1]);
+    if (marks) { // a mark for each sector
+      const row = document.createElement('span');
+      row.className = 'marks';
+      row.append(...marks.map((sector) => Object.assign(document.createElement('b'), { className: sector?.colour ?? '' })));
+      item.append(row);
+    }
+    item.append(parts[2]);
     return item;
   }
 
   return {
     get race() { return race; },
+    /** The car ahead and behind you, and each driver's sectors, as `order` last saw them. */
+    get gaps() { return gaps; },
+    sectors,
     /** How many start lights are on. */
     get lit() { return lit; },
 
@@ -89,6 +101,8 @@ export function createRaceDay({ scene, place, format, elements }) {
       paint(palette);
       start = null;
       written = 0;
+      gaps = { ahead: null, behind: null };
+      sectors.clear();
       elements.order.replaceChildren();
       return race;
     },
@@ -147,9 +161,11 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (time < written && elements.order.childElementCount) return you;
       written = time + 0.3;
       const leader = running[0];
+      gaps = neighbours(race, gaps);
+      for (const entry of running) sectors.set(entry.name, sectorColours(entry, race.entries));
       elements.order.replaceChildren(...running.map((entry, i) => {
         const gap = i ? race.gap(leader, entry) : null;
-        const item = line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`);
+        const item = line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`, sectors.get(entry.name));
         // the leader and those round you: all a small screen has room for
         if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
         return item;

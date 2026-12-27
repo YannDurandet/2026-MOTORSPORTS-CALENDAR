@@ -37,6 +37,38 @@ export function lineTime(track, line) {
 }
 
 /**
+ * A driver's last three sectors as the timing screens colour them: purple the quickest anyone has
+ * been there this race, green their own quickest, yellow neither. Null for one not driven yet.
+ */
+export function sectorColours(entry, entries) {
+  return entry.splits.last.map((seconds, k) => {
+    if (seconds === null) return null;
+    const fastest = Math.min(...entries.map((e) => e.splits.best[k] ?? Infinity));
+    return { seconds, colour: seconds <= fastest ? 'purple' : seconds <= entry.splits.best[k] ? 'green' : 'yellow' };
+  });
+}
+
+/**
+ * The cars either side of you on the road of the race: their names and the seconds between, with
+ * `trend` 1 while it goes your way (catching the one ahead, leaving the one behind) and -1 while it
+ * does not. `was` is what this said last time.
+ */
+export function neighbours(race, was = {}) {
+  const running = race.standings(), at = running.indexOf(race.you);
+  const side = (other, seconds, last, better) => {
+    if (!other) return null;
+    const same = last?.name === other.name && last.seconds != null && seconds != null;
+    const trend = !same ? 0 : seconds === last.seconds ? last.trend : Math.sign((seconds - last.seconds) * better);
+    return { name: other.name, seconds, trend };
+  };
+  const ahead = running[at - 1], behind = running[at + 1];
+  return {
+    ahead: side(ahead, ahead && race.gap(ahead, race.you), was.ahead, -1),
+    behind: side(behind, behind && race.gap(race.you, behind), was.behind, 1),
+  };
+}
+
+/**
  * How the pilot's pace turns into lap time on this track, found by driving it: close enough to
  * `seconds = a + b / pace`. The rivals' pace is worked back from the laps they aim for.
  */
@@ -103,10 +135,13 @@ export function createRace(track, line, {
       // where it is flat out there is no pace to speak of: a slower driver's car has a touch more drag
       if (!entry.human) entry.car.air = 1 + (entry.share - 1) * 1.5;
     }
+    const timer = createLapTimer(track.length, entry.car.s);
     Object.assign(entry, {
-      timer: createLapTimer(track.length, entry.car.s), finished: null, best: null, marks: [],
+      timer, finished: null, best: null, marks: [],
       shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
       turning: false, stuck: 0, band: 0, steady: 0,
+      // its sectors: how many are done, when the one being driven began, and the times
+      splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
   });
   const you = order.find((e) => e.you);
@@ -365,6 +400,24 @@ export function createRace(track, line, {
     }
   }
 
+  // the lap in thirds, from the line: timed as the lap itself is, to the moment each is crossed
+  const third = track.length / 3;
+  function clockSectors(entry, time, dt) {
+    const { timer, splits } = entry, moved = timer.progress - splits.was;
+    splits.was = timer.progress;
+    if (timer.start === null) return; // not over the line yet
+    splits.from ??= timer.start;
+    while (timer.progress >= (splits.count + 1) * third) {
+      const past = timer.progress - (splits.count + 1) * third;
+      const at = time - (moved > 0 ? Math.min(1, past / moved) : 0) * dt;
+      const k = splits.count % 3, seconds = at - splits.from;
+      splits.last[k] = seconds;
+      splits.best[k] = Math.min(seconds, splits.best[k] ?? Infinity);
+      splits.from = at;
+      splits.count++;
+    }
+  }
+
   return {
     entries: order,
     you,
@@ -391,6 +444,7 @@ export function createRace(track, line, {
           const lap = entry.timer.update(entry.car.s, time, dt);
           if (lap && (entry.best === null || lap < entry.best)) entry.best = lap;
         }
+        if (entry.finished === null) clockSectors(entry, time, dt);
         const mark = Math.floor(entry.timer.progress / MARK);
         if (mark >= 0 && entry.marks[mark] === undefined) entry.marks[mark] = time;
         if (entry.finished === null && entry.timer.laps >= laps) entry.finished = entry.timer.start;

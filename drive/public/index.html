@@ -25,6 +25,18 @@
 <canvas id="view" aria-label="The track, seen from behind your car"></canvas>
 
 <div id="hud">
+  <div class="pads" id="pads">
+    <button type="button" data-hold="brake" class="half half-brake" aria-label="Brake and reverse"><span aria-hidden="true">Brake</span></button>
+    <button type="button" data-hold="throttle" class="half half-gas" aria-label="Accelerate"><span aria-hidden="true">Go</span></button>
+    <div class="presses arrows">
+      <button type="button" data-hold="left" aria-label="Steer left">◀</button>
+      <button type="button" data-hold="right" aria-label="Steer right">▶</button>
+    </div>
+    <div class="presses pedals">
+      <button type="button" data-hold="brake" aria-label="Brake and reverse">▼</button>
+      <button type="button" data-hold="throttle" aria-label="Accelerate">▲</button>
+    </div>
+  </div>
   <div class="left">
   <section class="panel timing" aria-label="Lap times">
     <p class="label">Lap <span id="lap">1</span></p>
@@ -40,27 +52,31 @@
   <div class="panel tower" id="tower" aria-label="Running order" hidden><ol id="order"></ol></div>
   </div>
 
-  <nav class="buttons" aria-label="Game">
-    <button type="button" id="camera">Camera</button>
-    <button type="button" id="line" aria-pressed="true">Line</button>
-    <button type="button" id="ghost">Ghost: best</button>
-    <button type="button" id="map">Map</button>
-    <button type="button" id="rewind" data-hold="rewind" title="Hold to go back">Rewind</button>
-    <button type="button" id="reset">Reset</button>
-    <button type="button" id="sound" aria-pressed="true">Sound</button>
-    <button type="button" id="theme">Light</button>
-    <button type="button" id="watch" hidden>Replay</button>
-    <button type="button" id="menu">Track</button>
-  </nav>
+  <button type="button" id="pause" class="pause" aria-label="Pause" hidden><i aria-hidden="true"></i><span class="word">Pause</span></button>
 
-  <div class="corner">
-    <section class="panel map" aria-label="Map of the lap"><svg id="minimap" aria-hidden="true"></svg></section>
-    <section class="panel speed" aria-label="Speed">
-      <p class="big"><span id="speed">0</span><small>km/h</small></p>
-      <p class="label">Gear <b id="gear">N</b></p>
-      <div class="revs"><i id="revs"></i></div>
-    </section>
-  </div>
+  <section class="panel map" id="map-panel" aria-label="Map of the lap"><svg id="minimap" aria-hidden="true"></svg></section>
+
+  <section class="panel cluster" id="cluster" aria-label="Gear, speed and gaps">
+    <div class="revs" id="revs" aria-hidden="true"></div>
+    <div class="dash-row">
+      <div class="side">
+        <p class="solo-only"><span class="label">Delta</span><b class="delta" id="delta" title="Gap to the ghost’s lap">–</b></p>
+        <p class="race-only"><span class="label" id="ahead-name">Ahead</span><b id="ahead-gap">–</b></p>
+      </div>
+      <div class="centre">
+        <b class="gear" id="gear">N</b>
+        <p class="kmh"><b id="speed">0</b><small>km/h</small></p>
+      </div>
+      <div class="side">
+        <p class="solo-only"><span class="label">Predicted</span><b id="predict">–</b></p>
+        <p class="race-only"><span class="label" id="behind-name">Behind</span><b id="behind-gap">–</b></p>
+      </div>
+    </div>
+    <div class="mini">
+      <div class="cells" id="cells"></div>
+      <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
+    </div>
+  </section>
 
   <div class="lights" id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
 
@@ -70,14 +86,6 @@
     <svg class="after" viewBox="0 0 48 48" aria-hidden="true"><path id="note-after"/></svg>
   </div>
 
-  <section class="panel splits" id="splits" aria-label="Gap to the ghost and sector times" hidden>
-    <p class="delta" id="delta" title="Gap to the ghost’s lap">–</p>
-    <div class="cells" id="cells"></div>
-    <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
-  </section>
-
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · <span data-handbrake hidden>Space handbrake · </span><span data-horn hidden>H horn · </span>C camera · B look back · L line · G ghost · M map · P replay · F photo · <span data-solo>E rewind (hold) · </span>R reset · V sound · T theme · Esc pause</p>
-  <p class="hint label pad-only">Left stick steers · RT go · LT brake · <span data-handbrake hidden>LB handbrake · </span><span data-horn hidden>L3 horn · </span>RB look back · Y camera · X reset · <span data-solo>R3 rewind · </span>B replay · Back map · Start menu</p>
   <div class="watch" id="replay" hidden>
     <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
     <div class="panel watch-bar">
@@ -128,16 +136,6 @@
   </div>
   <p class="wrong panel" id="wrong" hidden>Wrong way</p>
 
-  <div class="pads">
-    <div>
-      <button type="button" data-hold="left" aria-label="Steer left">◀</button>
-      <button type="button" data-hold="right" aria-label="Steer right">▶</button>
-    </div>
-    <div>
-      <button type="button" data-hold="brake" aria-label="Brake and reverse">▼</button>
-      <button type="button" data-hold="throttle" aria-label="Accelerate">▲</button>
-    </div>
-  </div>
 </div>
 
 <div id="garage" class="garage" hidden>
@@ -204,8 +202,52 @@
     <button type="button" id="paused-restart">Restart</button>
     <button type="button" id="paused-quit">Menu</button>
   </div>
-  <p class="label keys-only">Esc carries on</p>
-  <p class="label pad-only">A carries on · B menu</p>
+  <div class="settings" role="group" aria-label="Settings">
+    <button type="button" id="camera">Camera</button>
+    <button type="button" id="line" aria-pressed="true">Racing line</button>
+    <button type="button" id="ghost">Ghost: best</button>
+    <button type="button" id="map-zoom">Map</button>
+    <button type="button" id="sound" aria-pressed="true">Sound</button>
+    <button type="button" id="theme">Theme</button>
+  </div>
+  <div class="settings extras">
+    <button type="button" id="reset">Reset car</button>
+    <button type="button" id="aerial">From the air</button>
+    <button type="button" id="watch" hidden>Replay</button>
+    <button type="button" id="snap">Photo</button>
+  </div>
+  <ul class="keys keys-only" aria-label="Keys">
+    <li><kbd data-keys>W A S D</kbd> or arrows</li>
+    <li data-handbrake hidden><kbd>Space</kbd> handbrake</li>
+    <li data-horn hidden><kbd>H</kbd> horn</li>
+    <li><kbd>C</kbd> camera</li>
+    <li><kbd>B</kbd> look back</li>
+    <li><kbd>L</kbd> racing line</li>
+    <li><kbd>G</kbd> ghost</li>
+    <li><kbd>M</kbd> map</li>
+    <li><kbd>P</kbd> replay</li>
+    <li><kbd>F</kbd> photo</li>
+    <li data-solo><kbd>E</kbd> rewind (hold)</li>
+    <li><kbd>R</kbd> reset car</li>
+    <li><kbd>V</kbd> sound</li>
+    <li><kbd>T</kbd> theme</li>
+    <li><kbd>Esc</kbd> resume</li>
+  </ul>
+  <ul class="keys pad-only" aria-label="Gamepad">
+    <li><kbd>Left stick</kbd> steers</li>
+    <li><kbd>RT</kbd> go</li>
+    <li><kbd>LT</kbd> brake</li>
+    <li data-handbrake hidden><kbd>LB</kbd> handbrake</li>
+    <li data-horn hidden><kbd>L3</kbd> horn</li>
+    <li><kbd>RB</kbd> look back</li>
+    <li><kbd>Y</kbd> camera</li>
+    <li><kbd>X</kbd> reset</li>
+    <li data-solo><kbd>R3</kbd> rewind</li>
+    <li><kbd>Back</kbd> map</li>
+    <li><kbd>A</kbd> resume</li>
+    <li><kbd>B</kbd> menu</li>
+  </ul>
+  <p class="label attribution" id="paused-credit"></p>
 </div>
 
 <div id="results" class="panel" hidden>
@@ -235,13 +277,15 @@
   </div>
   <p class="label keys-only"><span data-keys>W A S D</span> or arrows to drive · <span data-space>Space brakes</span> · here ← → pick a track, ↓ a car</p>
   <p class="label pad-only">Gamepad: ◀ ▶ track · ▲ ▼ car · A drive · X race · Y season</p>
-  <p class="label touch-only">Arrows on the left steer, on the right go and stop</p>
+  <p class="label touch-only">Tip your phone to steer · left half brakes, right half goes</p>
   <div class="options" role="group" aria-label="Settings">
     <label class="label">Weather <select id="weather"><option value="dry">Dry</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="wet">Rain</option></select></label>
     <label class="label">Laps <select id="laps"></select></label>
     <label class="label">Start <select id="grid"></select></label>
     <label class="label">Rivals <select id="skill"></select></label>
     <label class="label">Co-driver <select id="codriver"><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select></label>
+    <button type="button" id="menu-sound" aria-pressed="true">Sound</button>
+    <button type="button" id="menu-theme">Theme</button>
   </div>
   <div class="row start-row">
     <button type="button" id="go" class="go" disabled>Loading</button>
@@ -259,6 +303,12 @@
   <div class="cabinet-scroll"><table id="cabinet-table"></table></div>
   <p class="label" id="cabinet-count"></p>
   <button type="button" id="cabinet-close">Close</button>
+</div>
+
+<div class="rotate" id="rotate">
+  <i aria-hidden="true"></i>
+  <p>Turn your phone sideways</p>
+  <button type="button" id="rotate-anyway">Play it upright</button>
 </div>
 
 <p id="fail" class="panel" hidden>This browser can’t start 3D graphics (WebGL), which the game needs.</p>

@@ -47,13 +47,13 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
-| `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
+| `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the dash that shows them |
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
-| `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
+| `js/minimap.js`, `js/outline.js` | The map bottom left (you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/cabinet.js` | The medal page (every track against every car) and the day's challenge: one track, car and weather a day, the same for everyone on that date |
 | `js/resume.js` | Keeps the drive or race over a reload: the viewer of the shared private copy reloads the page when a new version arrives, and `main.js` puts you back, paused, through `window.claude.hot` |
@@ -76,6 +76,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/garage.js`, `js/livery.js` | Your own paint: the view that goes round your car, and what a livery is made of |
 | `js/sponsors.js`, `js/logo.js`, `js/drndt.js`, `js/vantage.js` | DORD, DRNDT Studio and Vantage: their logos and colours, on the barriers and the cars |
 | `js/input.js`, `js/gamepad.js` | Keys and touch buttons; a gamepad (stick, triggers, buttons, rumble on a crash) |
+| `js/tilt.js` | Steering by tipping a phone like a wheel: how far is full lock, and the asking for the sensors |
 | `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights, flag and the truck's horn |
 | `js/fx.js` | Tyre smoke, skid marks, sparks (wall scrapes, and the floor touching down flat out) and spray, out of fixed pools |
 | `js/rain.js` | The rain itself: streaks in a box that goes about with the camera, moved in the shader |
@@ -185,9 +186,23 @@ A race on your own ends on the podium: the first three on their steps by the sta
 confetti, with a fanfare, and the result beside them (`js/podium.js`; the cars are put there by
 `drawPodium` in `main.js`). Two players keep their two views instead.
 
-Esc (Start on a gamepad) pauses a drive or a race: resume, start it again or go to the menu. So
-does leaving the tab. In a race the "Track" button pauses first, so that one press never throws
-the race away. A season's race can't be started again.
+The driving screen has the lap times top left (with the race tower under them), the map bottom
+left (M, or a click: the whole lap or the road round you), the dash bottom centre and one button,
+Pause. The dash is revs, gear and speed, with the gap to the ghost and the lap you are on course
+for, or in a race the gaps to the cars ahead and behind (green while it goes your way). The tower
+gives every car's last three sectors: purple the quickest of the race, green their own quickest,
+yellow neither.
+
+Esc (Start on a gamepad) or Pause stops a drive or a race: resume, start it again or go to the
+menu, with the settings (camera, racing line, ghost, map, sound, theme, reset, from the air,
+replay, photo), the keys and the map's credit. So does leaving the tab. A season's race can't be
+started again.
+
+On a phone it is played sideways, and it asks you to turn an upright one: the left half of the
+screen brakes, the right half goes, and tipping the phone steers (`js/tilt.js`). An iPhone asks for
+motion access on the first tap; the private copy is asked for by Claude's viewer too, and Claude's
+own apps can't give it. Where nothing says how the phone is held, there are arrows and pedals to
+press instead. This has only been tried in an emulated phone, never a real one.
 
 "2 players" is that race with a friend on the same keyboard, the screen split: player 1 above on
 W A S D (or Z Q S D) and Space, player 2 below in a yellow car on the arrows, with right Shift or

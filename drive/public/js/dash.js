@@ -1,5 +1,5 @@
-// The strip at the bottom of the screen while you practise: the gap to the ghost's lap, and the lap
-// in three sectors of five parts each, coloured as they are finished (js/timing.js does the sums).
+// What the dash shows while you practise: the gap to the ghost's lap, and the lap in three sectors
+// of five parts each, coloured as they are finished (js/timing.js does the sums).
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SECTORS, PARTS, SPLITS } from './timing.js';
 
 const empty = (n) => Array(n).fill(null);
@@ -102,16 +102,18 @@ export function createDash({ delta, cells, sectors }, keep) {
       }
       next();
     },
-    /** The gap to `reference`, a recorded lap, this far into the lap (null: nothing to show). */
+    /** The gap to `reference`, a recorded lap, this far into the lap (null: nothing to show).
+     *  Returns it in seconds, for the predicted lap time. */
     gap(reference, distance, time) {
       if (!reference || time === null) {
         delta.textContent = '–';
         delta.className = 'delta';
-        return;
+        return null;
       }
       const seconds = time - timeAt(profile(reference), distance);
       delta.textContent = `${seconds <= 0 ? '−' : '+'}${Math.abs(seconds).toFixed(2)}`;
       delta.className = `delta ${seconds <= 0 ? 'green' : 'yellow'}`;
+      return seconds;
     },
   };
 }

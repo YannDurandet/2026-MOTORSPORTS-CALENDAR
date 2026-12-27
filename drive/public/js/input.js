@@ -16,8 +16,9 @@ const DRIVE = {
 const OF = { one: (id) => !id.startsWith('Arrow') && !['ShiftRight', 'Enter', 'NumpadEnter', 'Slash'].includes(id), two: (id) => !id.startsWith('Key') && id !== 'Space' && !id.startsWith('touch') };
 const ACTIONS = { Backspace: 'reset2', KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', KeyF: 'photo', Escape: 'exit' };
 
-/** `pad` is what a gamepad is pressing (gamepad.js), read along with the keys and touch. */
-export function createInput({ onAction, onLayout, onDrive, pad }) {
+/** `pad` is what a gamepad is pressing (gamepad.js) and `tilt` how a phone is tipped (tilt.js),
+ *  read along with the keys and touch. */
+export function createInput({ onAction, onLayout, onDrive, pad, tilt }) {
   const held = new Map(); // key code or touch button -> what it does
   let layout;
   const setLayout = (next) => {
@@ -54,9 +55,15 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
     button.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       held.set(id, button.dataset.hold);
+      button.classList.add('held');
       onDrive(button.dataset.hold, false);
     });
-    for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, () => held.delete(id));
+    for (const end of ['pointerup', 'pointercancel', 'pointerleave']) {
+      button.addEventListener(end, () => {
+        held.delete(id);
+        button.classList.remove('held');
+      });
+    }
     button.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -75,7 +82,7 @@ export function createInput({ onAction, onLayout, onDrive, pad }) {
         brake: Math.max(braking ? 1 : 0, hand?.brake ?? 0),
         space: mine.some(([code]) => code === 'Space') || (who === 'two' && does.has('hand')) ? 1 : 0,
         handbrake: hand?.handbrake ?? 0,
-        steer: steer || (hand?.steer ?? 0),
+        steer: steer || (hand?.steer ?? 0) || (who === 'two' ? 0 : tilt?.steer ?? 0),
         look: does.has('look') || hand?.look ? 1 : 0,
         rewind: does.has('rewind') || hand?.rewind ? 1 : 0,
         horn: does.has('horn') || hand?.horn ? 1 : 0,

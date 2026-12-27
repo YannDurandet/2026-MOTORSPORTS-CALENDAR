@@ -41,12 +41,20 @@ import { trace, stamp } from './draw.js';
 import { shape } from './outline.js';
 import { headlights } from './night.js';
 import { createPodium } from './podium.js';
+import { createTilt } from './tilt.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
 const $ = (id) => document.getElementById(id);
+const written = {}; // id -> what it says, so that the page is only touched when that changes
+function write(element, text) {
+  if (written[element] !== text) $(element).textContent = written[element] = text;
+}
 const STEP = 1 / 120;
 const CAMERAS = ['chase', 'tv', 'cockpit']; // tv and cockpit are fixed to the car (cars.js)
+const CAMERA_NAMES = { chase: 'chase', tv: 'TV pod', cockpit: 'cockpit' };
+const REVS = 14; // lights on the dash
+const touch = matchMedia('(pointer: coarse)').matches; // a phone or a tablet
 const GHOSTS = ['best', 'last', 'medal', 'off']; // which lap the ghost car drives
 /** The gear for a speed, and how far through it (0 to 1). */
 function gearAt(kmh) {
@@ -125,6 +133,8 @@ const fx = createFx(scene, { calm }); // tyre smoke, skid marks, sparks and spra
 const rain = createRain(scene, { calm });
 rain.set(wet);
 const minimap = createMinimap($('minimap'));
+for (let i = 0; i < REVS; i++) $('revs').append(document.createElement('i'));
+const revLights = [...$('revs').children];
 
 // everything that changes with the track
 let id, track, world, overview, car, timer, previous, best;
@@ -154,6 +164,8 @@ const recorder = createRecorder();
 // how you like it, kept between visits
 let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
 let lineOn = stored('dord-drive.line') !== 'off';
+let mapNear = stored('dord-drive.map') === 'near'; // the map close up round your car, or the whole lap
+minimap.setNear(mapNear);
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
 // records are kept per track, layout, car and weather (the dry formula's under its old names)
 const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${car === DEFAULT_CAR ? '' : `.${car}`}${rain ? '.wet' : ''}`;
@@ -196,12 +208,22 @@ $('weather').addEventListener('change', () => {
   setWeather($('weather').value);
   $('weather').blur();
 });
+/** What the pause menu's buttons say. */
 function showChoices() {
-  $('sound').setAttribute('aria-pressed', sound.on);
+  showSound();
   model.setCockpit(CAMERAS[view] === 'cockpit');
   world?.setLine(lineOn);
   $('line').setAttribute('aria-pressed', lineOn);
+  write('line', `Racing line: ${lineOn ? 'on' : 'off'}`);
+  write('camera', `Camera: ${CAMERA_NAMES[CAMERAS[view]]}`);
   write('ghost', `Ghost: ${ghostName()}`);
+  write('map-zoom', `Map: ${mapNear ? 'close up' : 'whole lap'}`);
+}
+function showSound() {
+  for (const id of ['sound', 'menu-sound']) {
+    $(id).setAttribute('aria-pressed', sound.on);
+    write(id, `Sound: ${sound.on ? 'on' : 'off'}`);
+  }
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -318,9 +340,8 @@ function applyTheme(next) {
   if (p.rain) rain.setColour(p.rain);
   if (mode === 'draw') editor.render();
   raceday.paint(p);
-  const other = next === 'dark' ? 'Light' : 'Dark';
-  $('theme').textContent = other;
-  $('theme').setAttribute('aria-label', `${other} mode`);
+  write('theme', `Theme: ${next}`);
+  write('menu-theme', `Theme: ${next}`);
 }
 let ghostCoat = ''; // what the ghost car was last painted as: it wears the colour of its medal
 /** The ghost car in the theme's colours; drawGhost tints a medal ghost again. */
@@ -517,7 +538,7 @@ async function load(next) {
     showChoices();
     restart();
     $('credit').hidden = !data;
-    $('credit').textContent = data?.credit ?? '';
+    $('credit').textContent = $('paused-credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
   }
   $('go').disabled = $('race').disabled = $('duel').disabled = $('season').disabled = false;
@@ -670,6 +691,7 @@ $('cabinet-close').addEventListener('click', closeCabinet);
 $('daily-go').addEventListener('click', async () => {
   const c = today();
   closeCabinet();
+  if (touch) await tipping.enable();
   setWeather(c.weather);
   useCar(c.cls);
   await load(c.track);
@@ -755,6 +777,12 @@ function show() {
   $('start').hidden = mode !== 'menu';
   $('editor').hidden = mode !== 'draw';
   $('hud').hidden = mode === 'intro' || mode === 'draw';
+  const driving = mode === 'drive' || mode === 'race';
+  document.body.classList.toggle('driving', driving); // the map's credit moves to the pause menu
+  $('pause').hidden = !driving;
+  document.querySelector('.left').hidden = mode === 'menu';
+  $('cluster').hidden = mode === 'menu' || mode === 'result';
+  $('cluster').classList.toggle('racing', inRace);
   $('replay').hidden = mode !== 'replay';
   document.body.classList.toggle('watching', mode === 'replay');
   document.body.classList.toggle('split', split());
@@ -762,10 +790,8 @@ function show() {
   frameCameras();
   if (mode !== 'drive') $('watch').hidden = true; // in a drive, once there is something to watch (hud)
   $('intro').hidden = mode !== 'intro';
-  $('splits').hidden = mode !== 'drive';
   $('notes').hidden = true; // the next frame driven brings it back
   $('tower').hidden = !inRace || mode === 'result';
-  $('rewind').hidden = mode !== 'drive';
   for (const el of document.querySelectorAll('[data-solo]')) el.hidden = inRace;
   $('wrong').hidden = true;
   document.body.classList.toggle('garaging', mode === 'garage');
@@ -780,6 +806,7 @@ function show() {
 }
 function setMode(next) {
   mode = next;
+  if (next === 'drive' || next === 'race') drivingSince = performance.now();
   pause(false);
   shake = 0;
   if (mode !== 'drive') {
@@ -1057,6 +1084,7 @@ const actions = {
     view = (view + 1) % CAMERAS.length;
     store('dord-drive.camera', CAMERAS[view]);
     showChoices();
+    notify(`Camera: ${CAMERA_NAMES[CAMERAS[view]]}`);
     log?.note(`camera ${CAMERAS[view]}`, car);
     chase = null;
     if (duel) duel.chase = null;
@@ -1066,6 +1094,7 @@ const actions = {
     lineOn = !lineOn;
     store('dord-drive.line', lineOn ? 'on' : 'off');
     showChoices();
+    notify(`Racing line ${lineOn ? 'on' : 'off'}`);
   },
   ghost() {
     if (photo.on) return;
@@ -1073,20 +1102,29 @@ const actions = {
     ghostMode = GHOSTS[(GHOSTS.indexOf(ghostMode) + 1) % GHOSTS.length];
     store('dord-drive.ghost-car', ghostMode);
     showChoices();
+    if (!racing()) notify(`Ghost: ${ghostName()}`);
   },
   sound() {
     sound.set(!sound.on);
     if (!sound.on) speech?.cancel();
     store('dord-drive.sound', sound.on ? 'on' : 'off');
-    showChoices();
+    showSound();
+    notify(`Sound ${sound.on ? 'on' : 'off'}`);
   },
   theme() {
     const next = theme === 'dark' ? 'light' : 'dark';
     saveTheme(next);
     applyTheme(next);
   },
-  // the circuit again, with everything stopped while you look
+  /** The map in the corner: the whole lap, or close up round your car. */
   map() {
+    mapNear = !mapNear;
+    store('dord-drive.map', mapNear ? 'near' : 'full');
+    minimap.setNear(mapNear);
+    showChoices();
+  },
+  // the circuit again, with everything stopped while you look
+  aerial() {
     if (paused || $('go').disabled || mode === 'replay' || mode === 'garage') return; // the next track may still be on its way
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
@@ -1164,8 +1202,10 @@ function padPress(name) {
     if (action) actions[action]();
   }
 }
+const tipping = createTilt(); // a phone tipped like a wheel
 const input = createInput({
   pad: gamepad.state,
+  tilt: tipping.state,
   onAction: (name) => track && ((mode !== 'draw' && !cabinetOpen()) || ['exit', 'theme', 'sound'].includes(name)) && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
@@ -1224,15 +1264,17 @@ function swallowClick() {
 addEventListener('keydown', skip, true);
 addEventListener('pointerdown', skip, true);
 
+// on a phone, the tap that starts you also asks for the sensors that tilting steers by
+const withTilt = (start) => (touch ? tipping.enable().then(start) : start());
 for (const [button, kind] of [['go', 'drive'], ['race', 'race'], ['duel', 'duel']]) {
   $(button).addEventListener('click', () => {
-    begin(kind);
+    withTilt(() => begin(kind));
     $(button).blur();
   });
 }
 $('season').addEventListener('click', () => {
   $('season').blur();
-  seasonRound();
+  withTilt(seasonRound);
 });
 // The buttons on screen while you drive. A second finger (one already on a pad) gets no click
 // from the browser, so it acts as it lifts, if it is still on the button.
@@ -1256,11 +1298,19 @@ onPress($('again'), again);
 onPress($('resume'), () => pause(false));
 onPress($('paused-restart'), startOver);
 onPress($('paused-quit'), () => actions.menu());
-for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['back', 'menu'], ['watch', 'replay'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['menu-sound', 'sound'], ['theme', 'theme'], ['menu-theme', 'theme'], ['map-zoom', 'map'], ['back', 'menu'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
   onPress($(button), () => track && actions[name]());
 }
-// in a race "Track" stops the clock first, so that one press never throws the race away
-onPress($('menu'), () => (mode === 'race' && !paused ? pause(true) : track && actions.menu()));
+// from the pause menu, the ones that need the game running again
+for (const [button, name] of [['reset', 'reset'], ['aerial', 'aerial'], ['watch', 'replay'], ['snap', 'photo']]) {
+  onPress($(button), () => {
+    if (!track) return;
+    pause(false);
+    actions[name]();
+  });
+}
+onPress($('pause'), () => pause(true));
+$('map-panel').addEventListener('click', () => !touch && actions.map());
 for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-play', () => replayer.toggle()], ['replay-forward', () => replayer.seek(5)], ['replay-rate', () => replayer.faster()]]) {
   onPress($(button), () => replayer.on && act());
 }
@@ -1270,11 +1320,12 @@ onPress($('garage-done'), closeGarage);
 for (const name of Object.keys(photo.press)) onPress($(`photo-${name}`), () => photo.on && photo.press[name]());
 // on a phone the map credit sits at the top, and the panels start under it, however long it is
 new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
-// the sector strip and the speed sit above the key hint, however many lines it takes
-const hints = [...document.querySelectorAll('.hint')];
-const hintSize = new ResizeObserver(() => $('hud').style.setProperty('--hint', `${Math.max(...hints.map((hint) => hint.offsetHeight))}px`));
-hints.forEach((hint) => hintSize.observe(hint));
-if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+if (touch) document.body.classList.add('touch');
+// a phone held upright is asked to turn (style.css); turning it upright mid-drive pauses
+$('rotate-anyway').addEventListener('click', () => document.body.classList.add('upright'));
+matchMedia('(orientation: portrait)').addEventListener('change', (e) => {
+  if (e.matches && touch && !document.body.classList.contains('upright')) pause(true);
+});
 
 /* ---- frame ---- */
 
@@ -1829,10 +1880,6 @@ function showDuel() {
   }
 }
 
-const written = {};
-function write(element, text) {
-  if (written[element] !== text) $(element).textContent = written[element] = text;
-}
 function say(words) {
   if (!speech || !sound.on) return;
   if (speech.pending) speech.cancel(); // fallen behind: what is stale is dropped
@@ -1857,6 +1904,7 @@ function codrive(speed) {
   write('note-away', now.away > 5 ? `${Math.round(now.away / 10) * 10 || 5} m` : 'now');
   if (now.call && codriver === 'voice') say(now.call);
 }
+const notify = (text) => !paused && (mode === 'drive' || mode === 'race') && toast(text);
 function toast(text) {
   $('toast').textContent = text;
   $('toast').hidden = false;
@@ -1870,7 +1918,8 @@ function hud(speed) {
   const [gear, through] = gearAt(kmh);
   write('speed', String(kmh));
   write('gear', backwards ? 'R' : kmh < 2 ? 'N' : String(gear));
-  $('revs').style.width = `${through * 100}%`;
+  const lit = Math.round(through * REVS);
+  revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
   write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
@@ -1880,6 +1929,7 @@ function hud(speed) {
   if (racing()) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
+    showGaps();
   }
   $('watch').hidden = !(mode === 'drive' && replayer.length >= 3);
   $('rewound').hidden = !(mode === 'drive' && rewound && timer.start !== null);
@@ -1893,7 +1943,8 @@ function hud(speed) {
   }
   if (mode === 'drive' && !racing()) {
     const reference = ghostMode === 'medal' ? medalGhost() : ghostMode === 'last' ? ghosts.last ?? ghosts.best : ghosts.best;
-    dash.gap(reference, lapDistance(), timer.start === null ? null : clock - timer.start);
+    const delta = dash.gap(reference, lapDistance(), timer.start === null ? null : clock - timer.start);
+    write('predict', delta === null || rewound ? '–' : format(reference.time + delta));
   }
   const street = track.place(car.s);
   $('place').hidden = !street;
@@ -1903,6 +1954,7 @@ function hud(speed) {
     minimap.update(car, rivals, ghostNow);
   }
   if (split()) showDuel();
+  if (touch) showTilt();
   showDrift();
   codrive(speed);
   const road = track.frame(car.s);
@@ -1910,6 +1962,34 @@ function hud(speed) {
   if (toastUntil && clock > toastUntil) {
     $('toast').hidden = true;
     toastUntil = 0;
+  }
+}
+
+/** A race's dash: the car ahead and the car behind, and your last three sectors. */
+function showGaps() {
+  const { ahead, behind } = raceday.gaps;
+  for (const [side, near, last] of [['ahead', ahead, 'Leading'], ['behind', behind, 'Last']]) {
+    write(`${side}-name`, near ? near.name : last);
+    write(`${side}-gap`, near?.seconds == null ? '–' : `${near.seconds.toFixed(1)} s`);
+    // green while it goes your way: catching the one ahead, pulling away from the one behind
+    $(`${side}-gap`).className = near?.trend ? (near.trend > 0 ? 'green' : 'yellow') : '';
+  }
+  const mine = raceday.sectors.get(raceday.race.you.name) ?? [];
+  [...$('sectors').children].forEach((el, k) => {
+    const sector = mine[k];
+    el.textContent = sector ? sector.seconds.toFixed(2) : `S${k + 1}`;
+    el.className = sector?.colour ?? '';
+  });
+}
+
+let drivingSince = 0, toldTilt = false;
+/** A phone that sends nothing when tipped gets arrows and pedals to press instead. */
+function showTilt() {
+  const none = !tipping.seen && (mode === 'drive' || mode === 'race') && performance.now() - drivingSince > 1500;
+  document.body.classList.toggle('no-tilt', none);
+  if (none && !toldTilt) {
+    toldTilt = true;
+    toast('No tilt steering here: use the arrows');
   }
 }
 

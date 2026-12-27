@@ -1,11 +1,13 @@
 // The map in the corner while you drive: the lap from above with you, your rivals and the ghost
-// on it. An SVG that style.css colours, so it follows the theme by itself.
+// on it, either the whole lap north up, or close up round your car with the way you are going up.
+// An SVG that style.css colours, so it follows the theme by itself.
 import { shape } from './outline.js';
 import { rightOf } from './track.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const SIZE = 176; // px across the track's longer side; style.css shrinks it on small screens
 const YOU = 6, OTHER = 4.5;
+const NEAR = 0.5; // px a metre close up: some 350 m across
 
 export function createMinimap(svg) {
   const make = (tag, attributes) => {
@@ -17,9 +19,29 @@ export function createMinimap(svg) {
   const ghostDot = make('circle', { class: 'ghost', r: OTHER });
   const others = make('g', {});
   const youDot = make('circle', { class: 'you', r: YOU });
-  svg.append(road, line, ghostDot, others, youDot);
+  const sheet = make('g', {}); // the whole lap, moved and turned under your car when close up
+  sheet.append(road, line, ghostDot, others, youDot);
+  svg.append(sheet);
   const dots = new Map(); // a rival's name -> its dot
-  let map = null;
+  let map = null, near = false, zoom = 1, across = null;
+
+  // the whole lap, or a square round your car
+  function frame() {
+    if (!map) return;
+    zoom = near ? NEAR / (map.fit(1, 0)[0] - map.fit(0, 0)[0]) : 1;
+    const [width, height] = near ? [SIZE, SIZE] : [map.width, map.height];
+    svg.setAttribute('viewBox', `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`);
+    svg.style.setProperty('--w', width.toFixed(1));
+    svg.style.setProperty('--h', height.toFixed(1));
+    svg.parentElement?.classList.toggle('near', near);
+    youDot.setAttribute('r', YOU / zoom);
+    ghostDot.setAttribute('r', OTHER / zoom);
+    for (const dot of dots.values()) dot.setAttribute('r', OTHER / zoom);
+    // the start line: a tick across the road
+    const [x, y] = map.start, [rx, rz] = across, half = 7 / zoom;
+    line.setAttribute('d', `M${x - rx * half},${y - rz * half}L${x + rx * half},${y + rz * half}`);
+    if (!near) sheet.removeAttribute('transform');
+  }
 
   const put = (dot, thing) => {
     const [x, y] = map.fit(thing.x, thing.z);
@@ -31,14 +53,16 @@ export function createMinimap(svg) {
   return {
     /** Draws the lap of a track just loaded. */
     load(track) {
-      map = shape(track, { points: Math.ceil(track.length / 12), size: SIZE, pad: 8 });
-      svg.setAttribute('viewBox', `0 0 ${map.width.toFixed(1)} ${map.height.toFixed(1)}`);
-      svg.style.setProperty('--w', map.width.toFixed(1));
-      svg.style.setProperty('--h', map.height.toFixed(1));
+      map = shape(track, { points: Math.ceil(track.length / 8), size: SIZE, pad: 8 });
       road.setAttribute('d', map.d);
-      // the start line: a tick across the road
-      const [rx, rz] = rightOf(track.frame(0).psi), [x, y] = map.start;
-      line.setAttribute('d', `M${x - rx * 7},${y - rz * 7}L${x + rx * 7},${y + rz * 7}`);
+      across = rightOf(track.frame(0).psi);
+      frame();
+    },
+
+    /** Close up round your car, or the whole lap. */
+    setNear(on) {
+      near = on;
+      frame();
     },
 
     /** `rivals` are [{ name, x, z, colour }]; `ghost` is { x, z } or null. */
@@ -49,7 +73,7 @@ export function createMinimap(svg) {
       for (const rival of rivals) {
         let dot = dots.get(rival.name);
         if (!dot) {
-          dot = others.appendChild(make('circle', { class: 'rival', r: OTHER }));
+          dot = others.appendChild(make('circle', { class: 'rival', r: OTHER / zoom }));
           dots.set(rival.name, dot);
         }
         dot.style.fill = rival.colour;
@@ -57,6 +81,10 @@ export function createMinimap(svg) {
       }
       if (ghost) put(ghostDot, ghost);
       else ghostDot.setAttribute('display', 'none');
+      if (near) { // your car a little below the middle, so more of what is coming shows
+        const [x, y] = map.fit(you.x, you.z);
+        sheet.setAttribute('transform', `translate(${SIZE / 2} ${SIZE * 0.66}) rotate(${((you.psi * 180) / Math.PI - 180).toFixed(1)}) scale(${zoom.toFixed(3)}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})`);
+      }
     },
   };
 }

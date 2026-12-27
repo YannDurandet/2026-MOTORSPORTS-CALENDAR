@@ -8,7 +8,8 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, LAPS } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, LAPS } from './public/js/race.js';
+import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
@@ -738,6 +739,11 @@ function raceOn(track, best) {
     assert.ok(order[i].finished >= order[i - 1].finished, 'the order is not the order they finished in');
     assert.ok(race.gap(order[0], order[i]) >= 0);
   }
+  for (const e of race.entries) {
+    assert.equal(e.splits.count, 3 * LAPS, `${e.name} timed ${e.splits.count} sectors`);
+    const sum = e.splits.last.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - e.timer.last) < 1e-6, `${e.name}: sectors make ${sum}, the lap was ${e.timer.last}`);
+  }
   const spread = order.at(-1).finished - order[0].finished;
   console.log('race', { line: +lineTime(track, line).toFixed(1), order: order.map((e) => e.name).join(' '), wallHits: hits, spins, spread: +spread.toFixed(1) });
   assert.ok(spread < 30, `the field is ${spread.toFixed(1)} s apart at the flag`);
@@ -1407,6 +1413,66 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.ok(same < 70, `the same track two days running ${same} times in a year`);
 }
 
+/* ---- the race tower and the dash ---- */
+{
+  // purple: the best anyone has done; green: your own best; yellow: neither
+  const car = (last, best) => ({ splits: { last, best } });
+  const a = car([10, 20, 30], [10, 19.5, 30]), b = car([11, 19.5, null], [9.5, 19.5, null]);
+  assert.deepEqual(sectorColours(a, [a, b]).map((c) => c?.colour ?? null), ['green', 'yellow', 'purple']);
+  assert.deepEqual(sectorColours(b, [a, b]).map((c) => c?.colour ?? null), ['yellow', 'purple', null]);
+
+  // the cars either side of you, and whether it is going your way
+  const you = { name: 'YOU' }, front = { name: 'FAB' }, back = { name: 'LUN' };
+  let gaps = { 'FAB YOU': 2, 'YOU LUN': 1 };
+  const race = { you, standings: () => [front, you, back], gap: (x, y) => gaps[`${x.name} ${y.name}`] };
+  const first = neighbours(race);
+  assert.deepEqual(first, { ahead: { name: 'FAB', seconds: 2, trend: 0 }, behind: { name: 'LUN', seconds: 1, trend: 0 } });
+  gaps = { 'FAB YOU': 1.5, 'YOU LUN': 0.8 };
+  const next = neighbours(race, first);
+  assert.deepEqual([next.ahead.trend, next.behind.trend], [1, -1], 'catching the one ahead, caught by the one behind');
+  race.standings = () => [you, back];
+  assert.equal(neighbours(race, next).ahead, null, 'no one ahead of the leader');
+}
+
+/* ---- a phone tipped like a wheel ---- */
+{
+  // in landscape, either way up: level is straight ahead, and the side that goes down is the way you go
+  assert.equal(tiltSteer(0, -50, 90), 0);
+  assert.equal(tiltSteer(2, -50, 90), 0, 'a little is nothing');
+  assert.ok(tiltSteer(15, -50, 90) < -0.3 && tiltSteer(-15, -50, 90) > 0.3, 'turned one way');
+  assert.ok(tiltSteer(15, 50, 270) > 0.3 && tiltSteer(-15, 50, 270) < -0.3, 'and the other');
+  assert.equal(tiltSteer(-45, -50, 90), 1, 'full lock, and no more');
+  assert.equal(tiltSteer(45, -50, 90), -1);
+  // upright, the right edge down steers right
+  assert.ok(tiltSteer(40, 15, 0) < -0.2);
+
+  // nothing is listened to until it is asked for; a browser that only says "prompt" is listened to
+  const fake = (answer, viewer) => {
+    const heard = [], asked = [];
+    return {
+      heard, asked,
+      addEventListener: (type, fn) => { if (type === 'deviceorientation') heard.push(fn); },
+      screen: { orientation: { angle: 90 } },
+      DeviceOrientationEvent: { requestPermission: async () => { asked.push('phone'); return answer; } },
+      claude: viewer && { use: async () => ({ state: async () => 'prompt', request: async () => { asked.push('viewer'); return { motion: viewer }; } }) },
+    };
+  };
+  const phone = fake('prompt'), tilt = createTilt(phone);
+  assert.equal(phone.heard.length, 0);
+  assert.equal(await tilt.enable(), true);
+  assert.equal(phone.heard.length, 1);
+  phone.heard[0]({ beta: null, gamma: null });
+  assert.ok(!tilt.seen, 'a browser with no sensor says nothing');
+  phone.heard[0]({ beta: -20, gamma: -40 });
+  assert.ok(tilt.seen && tilt.state.steer > 0.3);
+  // refused by Claude's viewer: not listened to (that would ask again), and asked again next tap
+  const held = fake('granted', 'denied'), no = createTilt(held);
+  await new Promise(setImmediate); // (the viewer's answer about where things stand)
+  assert.equal(await no.enable(), false);
+  assert.equal(await no.enable(), false);
+  assert.deepEqual([held.heard.length, held.asked.join()], [0, 'viewer,viewer']);
+}
+
 /* ---- over a reload ---- */
 {
   const now = 1e12, kept = { v: RESUME, at: now - 3000, mode: 'race' };
@@ -1436,6 +1502,8 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   after.race.you.pace = before.race.you.pace;
   const places = (race) => race.standings().map((e) => `${e.name} ${e.car.x.toFixed(2)} ${e.car.z.toFixed(2)} ${e.timer.laps} ${e.best?.toFixed(3)}`);
   assert.deepEqual(places(after.race), places(before.race));
+  const splits = (race) => Object.fromEntries(race.entries.map((e) => [e.name, e.splits]));
+  assert.deepEqual(splits(after.race), JSON.parse(JSON.stringify(splits(before.race))), 'sector times are kept');
   assert.equal(after.player, after.race.you.car, 'your car is still your car');
   assert.equal(typeof after.race.you.timer.update, 'function');
   assert.equal(after.race.gap(after.race.standings()[0], after.race.standings()[8]), before.race.gap(before.race.standings()[0], before.race.standings()[8]));
