@@ -17,6 +17,7 @@ import { createRaceDay } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { TRACKS, HOME, onMenu } from './tracks.js';
 import { createSound } from './sound.js';
+import { createFx } from './fx.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -83,6 +84,7 @@ const model = buildCar();
 const phantom = buildCar({ ghost: true });
 phantom.group.visible = false;
 scene.add(model.group, phantom.group);
+const fx = createFx(scene, { calm }); // tyre smoke, skid marks and sparks
 
 // everything that changes with the track
 let id, track, world, overview, car, timer, previous, best;
@@ -177,6 +179,7 @@ function applyTheme(next) {
   world?.setPalette(p);
   model.setPalette(p);
   phantom.setPalette(p);
+  fx.setPalette(next);
   raceday.paint(p);
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
@@ -303,6 +306,7 @@ function restart(s = track.length - 14) {
   ghostAt = undefined;
   phantom.group.visible = false;
   previous = pose();
+  fx.clear();
   shake = toastUntil = pending = 0;
   chase = null;
   $('toast').hidden = true;
@@ -716,6 +720,7 @@ function tick(dt) {
   else {
     const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
     sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals });
+    fx.update(dt, track, [car, ...rivals]);
   }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
 }
@@ -815,6 +820,7 @@ load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRAC
     get mode() { return mode; },
     get race() { return raceday.race; },
     get sound() { return sound; },
+    get fx() { return fx; },
     get raceTime() { return raceTime; },
     timer: () => timer,
     tick,

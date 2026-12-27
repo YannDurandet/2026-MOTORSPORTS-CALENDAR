@@ -50,7 +50,7 @@ export const INERTIA = 2.6; // m², how hard a car is to turn, per kilogram
 const WHEELS = [[0.8, 1.75], [-0.8, 1.75], [0.8, -1.65], [-0.8, -1.65]];
 
 export function createCar(track, s = 0, off = 0) {
-  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, spin: 0, draft: 0, air: 1, ride: null };
+  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, struck: 0, spin: 0, draft: 0, air: 1, ride: null };
   placeCar(car, track, s, off);
   return car;
 }
@@ -227,6 +227,7 @@ function hitWalls(car, track, dt) {
       car.vx = (car.vx - (1 + CAR.bounce) * into * wx) * keep;
       car.vz = (car.vz - (1 + CAR.bounce) * into * wz) * keep;
       car.hit = Math.max(car.hit, into);
+      car.struck = Math.max(car.struck, into); // kept until the sparks have been drawn (fx.js)
     }
     if (thrown) {
       loseIt(car, clamp(twist * 0.35, -SPIN.most, SPIN.most));
