@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle, forwardOf, rightOf, makeOval, makeStreetTrack } from './track.js';
 import { createCar, placeCar, stepCar, createLapTimer } from './physics.js';
+import { createRecorder, poseAt, packLap, unpackLap } from './ghost.js';
 import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
 import { createEffects } from './effects.js';
@@ -13,9 +14,17 @@ THREE.ColorManagement.enabled = false; // the colours on screen are the ones wri
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
-const CAMERAS = ['chase', 'far', 'onboard'];
+const CAMERAS = ['chase', 'tv', 'cockpit'];
+// The cameras fixed to the car, in its own metres (+z is forward): where each is and looks,
+// its angle of view and how much that opens with speed, and how close it can see.
+const MOUNTS = {
+  tv: { at: [0, 1.22, -0.78], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
+  cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
+};
+const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
 const TRACKS = {
-  auckland: { about: 'Auckland streets · 6.0 km · up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600] },
+  // `rev` goes up when a track's layout changes, so that times set on the old one don't count
+  auckland: { about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2 },
   oval: { about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,12 +67,28 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(-0.5, 0.8, 0.35);
 scene.add(hemi, sun);
 const model = buildCar();
-scene.add(model.group);
+const phantom = buildCar({ ghost: true });
+phantom.group.visible = false;
+scene.add(model.group, phantom.group);
 
 // everything that changes with the track
 let id, track, world, car, timer, previous, best;
-let clock = 0, pending = 0, started = false, shake = 0, view = 0, toastUntil = 0;
+let ghosts = { best: null, last: null }, ghostAt; // the laps to replay, and where the ghost last was
+let clock = 0, pending = 0, started = false, shake = 0, toastUntil = 0;
 const maps = new Map(); // track id -> its map data, once downloaded
+const recorder = createRecorder();
+
+// how you like it, kept between visits
+let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
+let lineOn = stored('dord-drive.line') !== 'off';
+let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
+const recordKey = (kind) => `dord-drive.${kind}.${id}${TRACKS[id].rev ? `.${TRACKS[id].rev}` : ''}`;
+function showChoices() {
+  model.setCockpit(CAMERAS[view] === 'cockpit');
+  world?.setLine(lineOn);
+  $('line').setAttribute('aria-pressed', lineOn);
+  $('ghost').textContent = `Ghost: ${ghostMode}`;
+}
 
 /* ---- theme ---- */
 
@@ -79,6 +104,7 @@ function applyTheme(next) {
   hemi.groundColor.set(p.hemiGround);
   world?.setPalette(p);
   model.setPalette(p);
+  phantom.setPalette(p);
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
   $('theme').setAttribute('aria-label', `${other} mode`);
@@ -123,7 +149,9 @@ async function load(next) {
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data });
     world.setPalette(PALETTES[theme]);
     car = createCar(track, track.length - 14);
-    best = Number(stored(`dord-drive.best.${id}`)) || null;
+    best = Number(stored(recordKey('best'))) || null;
+    ghosts = { best: unpackLap(stored(recordKey('ghost'))), last: null };
+    showChoices();
     restart();
     $('credit').hidden = !data;
     $('credit').textContent = data?.credit ?? '';
@@ -137,6 +165,9 @@ async function load(next) {
 function restart(s = track.length - 14) {
   placeCar(car, track, s);
   timer = createLapTimer(track.length, car.s);
+  recorder.reset();
+  ghostAt = undefined;
+  phantom.group.visible = false;
   previous = pose();
   shake = toastUntil = 0;
   chase = null;
@@ -152,7 +183,19 @@ const actions = {
   },
   camera() {
     view = (view + 1) % CAMERAS.length;
+    store('dord-drive.camera', CAMERAS[view]);
+    showChoices();
     chase = null;
+  },
+  line() {
+    lineOn = !lineOn;
+    store('dord-drive.line', lineOn ? 'on' : 'off');
+    showChoices();
+  },
+  ghost() {
+    ghostMode = GHOSTS[(GHOSTS.indexOf(ghostMode) + 1) % GHOSTS.length];
+    store('dord-drive.ghost-car', ghostMode);
+    showChoices();
   },
   theme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -181,7 +224,7 @@ $('go').addEventListener('click', () => {
   start();
   $('go').blur();
 });
-for (const name of ['camera', 'theme', 'reset', 'menu']) {
+for (const name of ['camera', 'line', 'ghost', 'theme', 'reset', 'menu']) {
   $(name).addEventListener('click', () => {
     if (track) actions[name]();
     $(name).blur(); // so Space goes back to braking
@@ -204,12 +247,13 @@ function pose() {
 const forward = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), across = new THREE.Vector3(), leftAxis = new THREE.Vector3();
 const basis = new THREE.Matrix4();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
-let chase = null; // the camera's own heading and up, which lag the car's a little
+let chase = null; // the chase camera's own heading, slope and up, which lag the car's a little
 
-// Sits the car flat on the road, hill and banking: heights under the nose, tail and both sides.
-function place(x, z, psi) {
+// Sits a car flat on the road, hill and banking: heights under the nose, tail and both sides.
+// It leaves the car's own forward and up in the vectors given to it.
+function place(group, x, z, psi, hint, forward, up) {
   const height = (px, pz) => {
-    const at = track.locate(px, pz, car.i);
+    const at = track.locate(px, pz, hint);
     return track.height(at.frame, clamp(at.off, -at.frame.w, at.frame.w));
   };
   const [fx, fz] = forwardOf(psi), [rx, rz] = rightOf(psi);
@@ -219,36 +263,47 @@ function place(x, z, psi) {
   across.set(rx * 1.8, right - left, rz * 1.8).normalize();
   up.crossVectors(across, forward).normalize();
   leftAxis.crossVectors(up, forward);
-  model.group.position.set(x, (nose + tail + right + left) / 4, z);
-  model.group.quaternion.setFromRotationMatrix(basis.makeBasis(leftAxis, up, forward));
+  group.position.set(x, (nose + tail + right + left) / 4, z);
+  group.quaternion.setFromRotationMatrix(basis.makeBasis(leftAxis, up, forward));
 }
 
+const target = new THREE.Vector3(), ahead = new THREE.Vector3(), tilt = new THREE.Vector3();
 function aimCamera(dt, speed, psi) {
-  const k = clamp(speed / 84, 0, 1);
-  const onboard = CAMERAS[view] === 'onboard';
-  const tilt = up.clone().lerp(WORLD_UP, onboard ? 0 : 0.25).normalize();
-  if (!chase) chase = { psi, up: tilt.clone() };
-  chase.psi += wrapAngle(psi - chase.psi) * (1 - Math.exp(-dt * (onboard ? 30 : 7)));
-  chase.up.lerp(tilt, 1 - Math.exp(-dt * (onboard ? 20 : 5))).normalize();
-
-  const lag = onboard ? 0 : wrapAngle(chase.psi - psi);
-  const ahead = forward.clone().applyAxisAngle(up, lag).normalize();
-  const p = model.group.position;
-  const rig = { chase: [7.6, 2.5, 5, 0.9, 60, 16], far: [15, 6, 4, 0.5, 55, 8], onboard: [1.15, 1.7, 22, 0.5, 66, 12] }[CAMERAS[view]];
-  const [back, high, lookAhead, lookUp, fov, widen] = rig;
-  camera.position.copy(p).addScaledVector(ahead, -back).addScaledVector(chase.up, high);
-  if (!onboard) keepInside();
-  const target = p.clone().addScaledVector(ahead, lookAhead).addScaledVector(chase.up, lookUp);
-  if (shake > 0.002 && !calm) {
+  const mount = MOUNTS[CAMERAS[view]];
+  const p = model.group.position, q = model.group.quaternion;
+  let fov = 60, widen = 16, near = 0.5;
+  if (mount) { // bolted to the car
+    camera.position.fromArray(mount.at).applyQuaternion(q).add(p);
+    target.fromArray(mount.to).applyQuaternion(q).add(p);
+    camera.up.set(0, 1, 0).applyQuaternion(q);
+    ({ fov, widen, near } = mount);
+  } else {
+    // The chase camera takes the heading, the slope and the banking a little late, so a change
+    // of gradient is a smooth tilt and nothing in the road shows as a shake. It tilts only half
+    // as much as the road does, so that a climb looks like a climb.
+    tilt.copy(up).lerp(WORLD_UP, 0.25).normalize();
+    const slope = forward.y / Math.hypot(forward.x, forward.z);
+    chase ??= { psi, slope, up: tilt.clone() };
+    chase.psi += wrapAngle(psi - chase.psi) * (1 - Math.exp(-dt * 7));
+    chase.slope += (slope - chase.slope) * (1 - Math.exp(-dt * 5));
+    chase.up.lerp(tilt, 1 - Math.exp(-dt * 5)).normalize();
+    const [fx, fz] = forwardOf(chase.psi);
+    ahead.set(fx, chase.slope / 2, fz).normalize();
+    camera.position.copy(p).addScaledVector(ahead, -7.6).addScaledVector(chase.up, 2.5);
+    keepInside();
+    target.copy(p).addScaledVector(ahead, 5).addScaledVector(chase.up, 0.9);
+    camera.up.copy(chase.up);
+  }
+  if (shake > 0.002 && !calm) { // only a real hit
     camera.position.x += (Math.random() - 0.5) * shake;
     camera.position.y += (Math.random() - 0.5) * shake;
   }
-  camera.up.copy(chase.up);
   camera.lookAt(target);
   // a tall phone screen needs a wider view to see the corner coming
-  const next = fov + (calm ? 0 : widen * k) + Math.max(0, 1 - camera.aspect) * 24;
-  if (Math.abs(camera.fov - next) > 0.05) {
+  const next = fov + (calm ? 0 : widen * clamp(speed / 84, 0, 1)) + Math.max(0, 1 - camera.aspect) * 24;
+  if (Math.abs(camera.fov - next) > 0.05 || camera.near !== near) {
     camera.fov = next;
+    camera.near = near;
     camera.updateProjectionMatrix();
   }
 }
@@ -256,7 +311,7 @@ function aimCamera(dt, speed, psi) {
 // The camera swings wide in hairpins; keep it this side of the barriers and above the road.
 function keepInside() {
   const at = track.locate(camera.position.x, camera.position.z, car.i);
-  const room = at.frame.w - 0.6;
+  const room = at.frame.w + track.run(at.s, Math.sign(at.off)) - 0.6;
   if (Math.abs(at.off) > room) {
     const [rx, rz] = rightOf(at.frame.psi), over = at.off - Math.sign(at.off) * room;
     camera.position.x -= rx * over;
@@ -265,12 +320,30 @@ function keepInside() {
   camera.position.y = Math.max(camera.position.y, track.height(at.frame, clamp(at.off, -room, room)) + 0.9);
 }
 
+// The ghost drives a recorded lap, started when you cross the line. It fades out close to you.
+const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
+let ghostWas = null;
+function drawGhost(blend) {
+  const lap = ghostMode === 'off' ? null : ghosts[ghostMode];
+  const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
+  const gap = pose ? Math.hypot(pose.x - car.x, pose.z - car.z) : 0;
+  const solid = 0.5 * clamp((gap - 2.5) / 10, 0, 1);
+  phantom.group.visible = solid > 0.02;
+  if (!pose) return;
+  ghostAt = track.locate(pose.x, pose.z, ghostAt).i;
+  place(phantom.group, pose.x, pose.z, pose.psi, ghostAt, ghostForward, ghostUp);
+  phantom.setOpacity(solid);
+  if (ghostWas) phantom.spin(Math.min(2, Math.hypot(pose.x - ghostWas.x, pose.z - ghostWas.z)));
+  ghostWas = pose;
+}
+
 function draw(dt, blend) {
   const x = previous.x + (car.x - previous.x) * blend;
   const z = previous.z + (car.z - previous.z) * blend;
   const psi = previous.psi + wrapAngle(car.psi - previous.psi) * blend;
-  place(x, z, psi);
+  place(model.group, x, z, psi, car.i, forward, up);
   model.setRide(car.ride);
+  drawGhost(blend);
   const speed = Math.hypot(car.vx, car.vz);
   aimCamera(dt, speed, psi);
   world.sky.position.copy(camera.position);
@@ -292,8 +365,9 @@ function tick(dt) {
       clock += STEP;
       const lap = timer.update(car.s, clock, STEP);
       if (lap) finishLap(lap);
-      const rumble = car.kerb && Math.hypot(car.vx, car.vz) > 8 ? 0.025 + Math.min(0.06, Math.abs(car.ride.vHeave) * 0.2) : 0;
-      shake = Math.max(shake, Math.min(0.5, car.hit * 0.025), rumble);
+      else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
+      // kerbs and bumps move the car, never the view; only a real hit jolts it
+      if (car.hit > 4) shake = Math.max(shake, Math.min(0.3, (car.hit - 4) * 0.02));
       shake *= Math.exp(-STEP * 7);
       pending -= STEP;
     }
@@ -339,7 +413,12 @@ function finishLap(lap) {
   const record = best === null || lap < best;
   if (record) {
     best = lap;
-    store(`dord-drive.best.${id}`, String(lap));
+    store(recordKey('best'), String(lap));
+  }
+  ghosts.last = recorder.finish(lap, clock - timer.start, car.x, car.z, car.psi);
+  if (!ghosts.best || lap < ghosts.best.time) {
+    ghosts.best = ghosts.last;
+    store(recordKey('ghost'), packLap(ghosts.best));
   }
   $('toast').textContent = `${record ? 'Best lap' : 'Lap'} ${format(lap)}`;
   $('toast').hidden = false;
@@ -374,6 +453,11 @@ load(Object.hasOwn(TRACKS, asked) ? asked : 'auckland').then(() => {
   window.drive = {
     get car() { return car; },
     get track() { return track; },
+    get world() { return world; },
+    get camera() { return camera; },
+    get ghosts() { return ghosts; },
+    get model() { return model.group; },
+    get ghostCar() { return phantom.group; },
     timer: () => timer,
     tick,
     load,

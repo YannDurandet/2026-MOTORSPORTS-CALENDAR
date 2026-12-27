@@ -1,0 +1,136 @@
+// The ideal racing line: the path round a track that turns as gently as the road allows, how
+// fast it can be taken, and so where to brake. Plain maths (drive/test.mjs drives it).
+import { clamp, wrapAngle, rightOf } from './track.js';
+import { CAR } from './physics.js';
+
+const G = 9.81;
+const TOP = 84; // m/s, about where the air stops the car
+
+/**
+ * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
+ * doing there, whether that means braking, and the braking points. `grip` and `braking` are the
+ * shares of the car's limit it asks for, so a keyboard can manage it; `inset` is how far inside
+ * the white line the middle of the car stays.
+ */
+export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } = {}) {
+  const { x, z, off, s, n } = leastTurning(track, inset);
+  const step = new Float64Array(n); // metres from each station to the next
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    step[i] = Math.hypot(x[j] - x[i], z[j] - z[i]);
+  }
+
+  // the fastest each bend of the line can be taken, with the help of banking, dips and air
+  const heading = (i) => Math.atan2(x[(i + 1) % n] - x[(i - 1 + n) % n], z[(i + 1) % n] - z[(i - 1 + n) % n]);
+  const speed = new Float64Array(n), frames = [];
+  for (let i = 0; i < n; i++) {
+    const f = frames[i] = track.frame(s[i]);
+    let run = 0;
+    for (let k = -3; k < 3; k++) run += step[(i + k + n) % n];
+    const bend = wrapAngle(heading((i + 3) % n) - heading((i - 3 + n) % n)) / run; // positive turns left
+    const cos = Math.cos(f.bank), lean = Math.sign(bend) * Math.sin(f.bank);
+    const load = f.kappa * Math.sin(f.bank) + f.crest;
+    const tyres = grip * CAR.mu * cos;
+    const still = G * cos * (tyres + lean); // what can be held at walking pace
+    const more = tyres * (load + CAR.downforce) + load * lean; // and what speed adds, times v²
+    const short = Math.abs(bend) - more;
+    speed[i] = short > 1e-6 ? Math.min(TOP, Math.sqrt(Math.max(1, still / short))) : TOP;
+  }
+
+  // you can only arrive as fast as the brakes, and leave as fast as the engine, allow
+  const slope = (i) => (G * frames[i].grade) / Math.hypot(1, frames[i].grade);
+  for (let k = 2 * n - 1; k >= 0; k--) {
+    const i = k % n, v = speed[(i + 1) % n];
+    const slowing = braking * (CAR.brake + CAR.brakeAero * v * v) + CAR.drag * v * v + CAR.rolling + slope(i);
+    speed[i] = Math.min(speed[i], Math.sqrt(v * v + 2 * Math.max(1, slowing) * step[i]));
+  }
+  for (let k = 0; k < 2 * n; k++) {
+    const i = k % n, j = (i + 1) % n, v = speed[i];
+    const pull = Math.min(CAR.maxDrive, CAR.power / Math.max(v, 1)) - CAR.drag * v * v - CAR.rolling - slope(i);
+    speed[j] = Math.min(speed[j], Math.sqrt(v * v + 2 * Math.max(0, pull) * step[i]));
+  }
+
+  // braking is where lifting off would not be enough
+  const brake = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = speed[i], next = speed[(i + 1) % n];
+    const needed = (v * v - next * next) / (2 * step[i]);
+    brake[i] = needed > CAR.engineBrake + CAR.drag * v * v + CAR.rolling + slope(i) + 3 ? 1 : 0;
+  }
+  const points = zones(brake, speed, step);
+
+  const spacing = track.length / n;
+  /** The line beside track distance `at`: {off, speed, brake}. */
+  function near(at) {
+    const u = (((at % track.length) + track.length) % track.length) / spacing;
+    const i = Math.floor(u) % n, j = (i + 1) % n, t = u - Math.floor(u);
+    return { off: off[i] + (off[j] - off[i]) * t, speed: speed[i] + (speed[j] - speed[i]) * t, brake: brake[i] };
+  }
+
+  return { n, s, x, z, off, speed, brake, points, near };
+}
+
+// Braking zones worth showing: little gaps are closed and dabs that barely slow the car dropped.
+function zones(brake, speed, step) {
+  const n = brake.length;
+  const run = (i, value) => {
+    let k = 0, metres = 0;
+    while (k < n && brake[(i + k) % n] === value) metres += step[(i + k++) % n];
+    return { k, metres };
+  };
+  const starts = (value) => [...Array(n).keys()].filter((i) => brake[i] === value && brake[(i - 1 + n) % n] !== value);
+  for (const i of starts(0)) {
+    const gap = run(i, 0);
+    if (gap.metres < 12) for (let k = 0; k < gap.k; k++) brake[(i + k) % n] = 1;
+  }
+  const points = [];
+  for (const i of starts(1)) {
+    const zone = run(i, 1);
+    const drop = speed[i] - speed[(i + zone.k) % n];
+    // too little to brake for: a lift covers it
+    if (drop < 10 || zone.metres < 6) for (let k = 0; k < zone.k; k++) brake[(i + k) % n] = 0;
+    else points.push({ i, metres: zone.metres, from: speed[i], to: speed[(i + zone.k) % n] });
+  }
+  return points;
+}
+
+// Slide the points of the line across the road until it bends as little as it can (the least
+// sum of squared second differences), first with points far apart and then ever closer.
+function leastTurning(track, inset) {
+  const { length, margin } = track;
+  let off = null, n = 0, x, z, s;
+  for (const [spacing, rounds] of [[32, 500], [16, 500], [8, 400], [4, 250], [2, 150]]) {
+    const m = Math.max(8, Math.round(length / spacing));
+    const cx = new Float64Array(m), cz = new Float64Array(m), rx = new Float64Array(m), rz = new Float64Array(m);
+    const room = new Float64Array(m), next = new Float64Array(m);
+    s = new Float64Array(m);
+    x = new Float64Array(m);
+    z = new Float64Array(m);
+    for (let j = 0; j < m; j++) {
+      s[j] = (j * length) / m;
+      const f = track.frame(s[j]);
+      [cx[j], cz[j]] = [f.x, f.z];
+      [rx[j], rz[j]] = rightOf(f.psi);
+      room[j] = Math.max(0, f.w - margin - inset);
+      if (off) { // start from the last, coarser answer
+        const u = (j * n) / m, i = Math.floor(u) % n, t = u - Math.floor(u);
+        next[j] = clamp(off[i] + (off[(i + 1) % n] - off[i]) * t, -room[j], room[j]);
+      }
+      x[j] = cx[j] + rx[j] * next[j];
+      z[j] = cz[j] + rz[j] * next[j];
+    }
+    for (let round = 0; round < rounds; round++) {
+      for (let j = 0; j < m; j++) {
+        const a = (j - 2 + m) % m, b = (j - 1 + m) % m, c = (j + 1) % m, d = (j + 2) % m;
+        const wx = (4 * (x[b] + x[c]) - x[a] - x[d]) / 6 - cx[j];
+        const wz = (4 * (z[b] + z[c]) - z[a] - z[d]) / 6 - cz[j];
+        next[j] = clamp(next[j] + 1.7 * (wx * rx[j] + wz * rz[j] - next[j]), -room[j], room[j]);
+        x[j] = cx[j] + rx[j] * next[j];
+        z[j] = cz[j] + rz[j] * next[j];
+      }
+    }
+    off = next;
+    n = m;
+  }
+  return { x, z, off, s, n };
+}

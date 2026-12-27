@@ -10,7 +10,10 @@ export const PALETTES = {
     check: ['#f5f5f5', '#0a1030'], gantry: '#dfe7ff', boardC: { bg: '#070a12', ink: '#ffffff' },
     sea: '#06144a', island: '#0a2474',
     wall: '#2551d6', glass: '#0b1f6b', lit: '#a9c0ff', roof: '#1b3ca8',
-    car: { body: '#f5f5f5', accent: '#1556f2', dark: '#0b1230', tyre: '#070c22', hub: '#5b83ff', helmet: '#5b83ff' },
+    car: { body: '#f5f5f5', accent: '#1556f2', dark: '#0b1230', tyre: '#070c22', hub: '#5b83ff', helmet: '#5b83ff', ghost: '#a9c4ff' },
+    line: { go: '#35c8ff', stop: '#ff3b4a' },
+    runoff: { a: '#1a44b8', b: '#b9c9f5' },
+    tyres: { wall: '#080d22', capA: '#1556f2', capB: '#e8eeff' },
   },
   light: {
     sky: '#9dbbff', fog: '#edf2fc', hemiSky: '#ffffff', hemiGround: '#aab8da',
@@ -22,7 +25,10 @@ export const PALETTES = {
     check: ['#ffffff', '#1b2433'], gantry: '#1556f2', boardC: { bg: '#10141c', ink: '#ffffff' },
     sea: '#86a6ee', island: '#a9bdec',
     wall: '#ffffff', glass: '#94b0f4', lit: '#1556f2', roof: '#dde5f6',
-    car: { body: '#ffffff', accent: '#1556f2', dark: '#1b2433', tyre: '#141b2d', hub: '#1556f2', helmet: '#1556f2' },
+    car: { body: '#ffffff', accent: '#1556f2', dark: '#1b2433', tyre: '#141b2d', hub: '#1556f2', helmet: '#1556f2', ghost: '#2a6bff' },
+    line: { go: '#3fc4ff', stop: '#ff2a3a' },
+    runoff: { a: '#1556f2', b: '#f0f4ff' },
+    tyres: { wall: '#1b2433', capA: '#1556f2', capB: '#ffffff' },
   },
 };
 

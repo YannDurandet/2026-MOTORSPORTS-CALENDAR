@@ -27,13 +27,16 @@ export function kerbProfile(u, s) {
   return across * (KERB.height + KERB.tooth * tooth);
 }
 
+export const RUNOFF_EASE = 24; // m, how gradually a run-off opens and closes
+
 /**
  * Any closed loop is a track once it is a list of evenly spaced points:
  * {x, z, psi, kappa, bank, y, w}. `bank` is in radians, positive when the right side is raised,
  * `y` is the road's height and `w` the distance from the centreline to the barriers.
- * `margin` is the strip between the white line and the barrier.
+ * `margin` is the strip between the white line and the barrier. `runoffs` move the barrier back
+ * on one side ({from, to, side, extra}), and `decks` are the stretches on a bridge ({from, to}).
  */
-export function makeTrack({ points, length, margin, kerbs = [], places = [] }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [] }) {
   const count = points.length;
   const ds = length / count;
   const around = (i) => points[mod(i, count)];
@@ -80,9 +83,17 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [] }) {
       const d = (x - points[i].x) ** 2 + (z - points[i].z) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     }
-    const a = points[best];
-    const [fx, fz] = forwardOf(a.psi);
-    const s = mod(best * ds + (x - a.x) * fx + (z - a.z) * fz, length);
+    // How far (x, z) is ahead of a sample, along its heading. It changes sign where (x, z) is
+    // abreast of the track, and finding that place between two samples moves smoothly, where
+    // projecting onto a single sample's heading would jump in the bends.
+    const ahead = (i) => {
+      const a = points[mod(i, count)];
+      const [fx, fz] = forwardOf(a.psi);
+      return (x - a.x) * fx + (z - a.z) * fz;
+    };
+    const i = ahead(best) < 0 ? best - 1 : best;
+    const here = ahead(i), next = ahead(i + 1);
+    const s = mod((i + (here > next ? clamp(here / (here - next), 0, 1) : 0)) * ds, length);
     const f = frame(s);
     const [rx, rz] = rightOf(f.psi);
     return { i: best, s, off: (x - f.x) * rx + (z - f.z) * rz, frame: f };
@@ -103,6 +114,19 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [] }) {
     return 0;
   }
 
+  /** Metres the barrier stands back beyond `w` on `side` (1 right, -1 left) at `s`. */
+  function run(s, side) {
+    let extra = 0;
+    for (const r of runoffs) {
+      if (r.side !== side) continue;
+      const into = mod(s - r.from + RUNOFF_EASE, length), span = mod(r.to - r.from, length) + 2 * RUNOFF_EASE;
+      if (into < span) extra = Math.max(extra, r.extra * ramp(Math.min(into, span - into), 0, RUNOFF_EASE));
+    }
+    return extra;
+  }
+
+  const onDeck = (s) => decks.some((d) => mod(s - d.from, length) < mod(d.to - d.from, length));
+
   const indexAt = (s) => Math.floor(mod(s, length) / ds) % count;
 
   /** The street the car is on, for tracks that have names. */
@@ -112,7 +136,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [] }) {
     return name;
   }
 
-  return { length, ds, margin, kerbs, places, frame, height, point, locate, kerbHeight, indexAt, place };
+  return { length, ds, margin, kerbs, places, runoffs, decks, frame, height, point, locate, kerbHeight, run, onDeck, indexAt, place };
 }
 
 /**
@@ -166,7 +190,7 @@ export function makeOval({
  * A street circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth]
  * about 2 m apart, and street names by point index. Kerbs go where the corners are.
  */
-export function makeStreetTrack({ track: { points: raw }, places = [] }, { margin = 1.2 } = {}) {
+export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [] }, { margin = 1.2 } = {}) {
   // even spacing: walk the line and take a sample every step
   const n = raw.length;
   const along = [0];
@@ -186,7 +210,7 @@ export function makeStreetTrack({ track: { points: raw }, places = [] }, { margi
     points.push({ x: mix(0), y: mix(1), z: mix(2), w: mix(3), bank: 0 });
   }
 
-  // heading and curvature over a few samples, because the data is rounded to 10 cm
+  // heading and curvature over a few samples, to take out the rounding in the data
   const at = (i) => points[mod(i, count)];
   points.forEach((p, i) => { p.psi = Math.atan2(at(i + 2).x - at(i - 2).x, at(i + 2).z - at(i - 2).z); });
   points.forEach((p, i) => { p.kappa = wrapAngle(at(i + 2).psi - at(i - 2).psi) / (4 * ds); });
@@ -197,6 +221,8 @@ export function makeStreetTrack({ track: { points: raw }, places = [] }, { margi
     margin,
     kerbs: cornerKerbs(points, ds, length),
     places: places.map(([name, i]) => ({ name, s: along[i] })),
+    runoffs: runoffs.map(([a, b, side, extra]) => ({ from: along[a], to: along[b], side, extra })),
+    decks: bridges.map(([a, b]) => ({ from: along[a], to: along[b] })),
   });
   track.corners = cornersOf(points, ds);
   return track;

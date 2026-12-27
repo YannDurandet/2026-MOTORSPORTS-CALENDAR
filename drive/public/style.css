@@ -50,8 +50,10 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .now { font-size: 1.6rem; font-weight: 600; color: var(--strong); font-variant-numeric: tabular-nums; }
 .timing b { font-variant-numeric: tabular-nums; }
 
-.buttons { position: absolute; top: var(--gap); right: var(--gap); display: flex; gap: 8px; }
+/* the buttons wrap before they reach the lap times */
+.buttons { position: absolute; top: var(--gap); right: var(--gap); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 2 * var(--gap) - 220px); }
 .buttons button { padding: 8px 12px; min-height: 36px; }
+.buttons button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 
 .speed { position: absolute; right: var(--gap); bottom: var(--gap); padding: 12px 16px; width: 196px; text-align: right; }
 .big { font-family: var(--font-title); font-weight: 900; font-size: 2.6rem; line-height: 1; color: var(--strong); font-variant-numeric: tabular-nums; }
@@ -89,13 +91,13 @@ body.touch .pads { display: flex; justify-content: space-between; position: abso
 .pads button:active { background: var(--accent); color: var(--on-accent); }
 body.touch .speed { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); width: 150px; padding: 10px 12px; }
 body.touch .big { font-size: 1.8rem; }
-body.touch #reset, body.touch #camera, body.touch #theme, body.touch #menu { padding: 6px 10px; }
+body.touch .buttons button { padding: 6px 10px; }
 body.touch .credit { bottom: auto; top: 1px; padding: 0 6px; font-size: 0.6rem; }
 
 @media (max-width: 560px) {
   .timing { min-width: 0; padding: 10px 12px; }
   .now { font-size: 1.15rem; }
-  .buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  .buttons { gap: 6px; }
   .pads button { width: 62px; height: 62px; }
   .pads div { gap: 8px; }
 }

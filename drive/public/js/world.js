@@ -1,11 +1,12 @@
-// Everything along the track: road, kerbs, barriers, boards, catch fence, gantry and sky.
-// It is all generated from the track, so a new track gets the lot for free. city.js puts the
-// ground and the buildings round it.
+// Everything along the track: road, kerbs, barriers, boards, catch fence, run-offs, bridges,
+// the racing line, gantry and sky. It is all generated from the track, so a new track gets the
+// lot for free. city.js puts the ground and the buildings round it.
 import * as THREE from 'three';
-import { rightOf, forwardOf, KERB, kerbProfile, clamp } from './track.js';
+import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE } from './track.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { DRNDT_BOX, DRNDT_PATHS } from './drndt.js';
-import { ovalScenery, streetScenery } from './city.js';
+import { ovalScenery, streetScenery, groundHeight } from './city.js';
+import { racingLine } from './line.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
 
@@ -15,17 +16,24 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   const group = new THREE.Group();
   scene.add(group);
   const { length, margin } = track;
-  const edgeAt = (s) => track.frame(s).w; // centreline to barrier
+  const edgeAt = (s) => track.frame(s).w; // centreline to barrier, where there is no run-off
   const halfAt = (s) => track.frame(s).w - margin; // centreline to white line
+  // Centreline to the face of the wall on one side. A run-off pushes it back, and leaves room
+  // behind the point where the car stops for the tyre wall.
+  const faceAt = (s, side) => {
+    const run = track.run(s, side);
+    return edgeAt(s) + run + 0.8 * clamp(run / 8, 0, 1);
+  };
 
   const add = (geometry, material) => {
     const mesh = new THREE.Mesh(geometry, material);
     group.add(mesh);
     return mesh;
   };
+  // `key` names a palette colour, or picks one out of the palette
   const lambert = (key, extra) => {
     const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...extra });
-    painters.push((p) => material.color.set(p[key]));
+    painters.push((p) => material.color.set(typeof key === 'function' ? key(p) : p[key]));
     return material;
   };
   const canvasTexture = (w, h, repeat) => {
@@ -65,16 +73,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       quad(into, s0, [corner(a, s0), corner(b, s0), corner(b, s1), corner(a, s1)], uv && [uv(s0, 0), uv(s0, 1), uv(s1, 1), uv(s1, 0)]);
     }
   };
-  const meshes = (into, material) => {
-    for (const part of into) {
-      if (!part) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
-      if (part.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
-      g.computeVertexNormals();
-      add(g, material);
-    }
-  };
+  // one mesh a stretch (the parts are a sparse list, one slot per stretch)
+  const meshes = (into, material) => Object.values(into).map((part) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
+    if (part.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
+    g.computeVertexNormals();
+    return add(g, material);
+  });
 
   /* ---- road ---- */
 
@@ -95,13 +101,13 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
   band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
   for (const side of [-1, 1]) {
-    const edge = (s) => side * edgeAt(s);
+    const edge = (s) => side * faceAt(s, side);
     band(apron, [inset(side, 0), 0], [edge, 0], { uv: tiled(inset(side, 0), edge) });
     band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
   }
   meshes(road, lambert('asphalt', { map: tarmac.texture }));
   meshes(apron, lambert('apron', { map: tarmac.texture }));
-  meshes(lines, lambert('line'));
+  meshes(lines, lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); // the close-up cameras see less depth far off
 
   /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
 
@@ -127,19 +133,49 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   meshes(kerbA, lambert('kerbA'));
   meshes(kerbB, lambert('kerbB'));
 
-  /* ---- barriers: concrete blocks, a blue line, sponsor boards and the catch fence ---- */
+  /* ---- barriers: concrete blocks, a blue line and the catch fence (a railing on a bridge) ---- */
 
+  const ground = data && groundHeight(data.ground);
+  // the road's height above the ground, on a bridge
+  const clearance = (s) => {
+    const f = track.frame(s);
+    return track.onDeck(s) ? f.y - ground(f.x, f.z) : 0;
+  };
   const wallA = ribbon(), wallB = ribbon(), stripe = ribbon(), slope = ribbon(), mesh = ribbon(), cable = ribbon();
   for (const side of [-1, 1]) {
-    const from = (by) => (s) => side * (edgeAt(s) + by);
+    const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
-    // one set of stations (every 2 m) for everything on the face, so no layer pokes through another in a bend
+    // one set of stations (every 4 m) for everything on the face, so no layer pokes through another in a bend
     for (let s = 0, i = 0; s < length; s += 4, i++) {
       const block = { from: s, to: Math.min(s + 4, length) };
-      band(i % 2 ? wallB : wallA, [inner, 0], [inner, 1.1], block);
-      band(wallA, [inner, 1.1], [outer, 1.1], block);
-      band(wallB, [outer, 1.1], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
-      band(stripe, [from(-0.02), 0.42], [from(-0.02), 0.72], block);
+      const deck = track.onDeck(s + 2);
+      const top = deck ? 0.75 : 1.1; // a low parapet on a bridge, to see over
+      band(i % 2 ? wallB : wallA, [inner, 0], [inner, top], block);
+      band(wallA, [inner, top], [outer, top], block);
+      if (!deck) {
+        band(wallB, [outer, 1.1], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
+      } else if (clearance(s + 2) < 2) {
+        // the ramp: solid down to the ground
+        band(wallB, [outer, top], (at0) => {
+          const [x, y, z] = at(at0, outer(at0));
+          return [x, Math.min(y - 1.1, ground(x, z) - 0.5), z];
+        }, block);
+      } else {
+        // the edge of the deck, with a blue line along it
+        band(wallB, [outer, top], [outer, -1.1], block);
+        band(stripe, [from(0.47), -0.12], [from(0.47), -0.45], block);
+      }
+      band(stripe, [from(-0.02), top - 0.68], [from(-0.02), top - 0.38], block);
+
+      const post = from(0.2), lip = from(-0.35);
+      if (deck) {
+        band(cable, [post, 1.3], [post, 1.42], block);
+      } else {
+        band(mesh, [post, 1.1], [post, 3.2], { ...block, uv: (t, k) => [t / 0.5, k ? 4.2 : 0] });
+        band(mesh, [post, 3.2], [lip, 3.8], { ...block, uv: (t, k) => [t / 0.5, k ? 5.9 : 4.2] });
+        band(cable, [post, 3.17], [post, 3.25], block);
+        band(cable, [lip, 3.76], [lip, 3.86], block);
+      }
     }
 
     // the outside of a banked turn slopes down to the street
@@ -150,12 +186,6 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
         return [x, 0, z];
       });
     }
-
-    const post = from(0.2), lip = from(-0.35);
-    band(mesh, [post, 1.1], [post, 3.2], { uv: (s, k) => [s / 0.5, k ? 4.2 : 0] });
-    band(mesh, [post, 3.2], [lip, 3.8], { uv: (s, k) => [s / 0.5, k ? 5.9 : 4.2] });
-    band(cable, [post, 3.17], [post, 3.25]);
-    band(cable, [lip, 3.76], [lip, 3.86]);
   }
   meshes(wallA, lambert('wallA'));
   meshes(wallB, lambert('wallB'));
@@ -176,22 +206,30 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   painters.push((p) => fence.color.set(p.fence));
   meshes(mesh, fence);
 
-  const spacing = 4;
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 2.7, 0.1).translate(0, 1.35, 0), lambert('post'), Math.floor(length / spacing) * 2);
-  {
-    const dummy = new THREE.Object3D();
-    let i = 0;
-    for (const side of [-1, 1]) {
-      for (let s = 0; s + spacing <= length; s += spacing) {
-        dummy.position.set(...at(s, side * (edgeAt(s) + 0.24), 1.1));
-        dummy.rotation.y = track.frame(s).psi;
-        dummy.updateMatrix();
-        posts.setMatrixAt(i++, dummy.matrix);
-      }
+  // fence posts every 4 m; on a bridge, short ones every 2 m under the rail
+  const dummy = new THREE.Object3D();
+  const stand = (geometry, material, places) => {
+    const set = new THREE.InstancedMesh(geometry, material, places.length);
+    places.forEach(([x, y, z, turn = 0, tall = 1], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, turn, 0);
+      dummy.scale.set(1, tall, 1);
+      dummy.updateMatrix();
+      set.setMatrixAt(i, dummy.matrix);
+    });
+    set.computeBoundingSphere();
+    group.add(set);
+    return set;
+  };
+  const posts = [];
+  for (const side of [-1, 1]) {
+    for (let s = 0; s + 2 <= length; s += 2) {
+      const deck = track.onDeck(s);
+      if (!deck && s % 4) continue;
+      posts.push([...at(s, side * (faceAt(s, side) + 0.24), deck ? 0.75 : 1.1), track.frame(s).psi, deck ? 0.24 : 1]);
     }
-    posts.count = i;
   }
-  group.add(posts);
+  stand(new THREE.BoxGeometry(0.1, 2.7, 0.1).translate(0, 1.35, 0), lambert('post'), posts);
 
   // boards: DORD and DRNDT Studio turn and turn about
   const boards = [canvasTexture(768, 96), canvasTexture(768, 96), canvasTexture(768, 96)];
@@ -199,9 +237,10 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   const order = [0, 2, 1, 2];
   for (const side of [-1, 1]) {
     for (let s = side > 0 ? 8 : 22, i = side > 0 ? 0 : 1; s + 6 < length; s += 30, i++) {
-      const off = (t) => side * (edgeAt(t) - 0.04), start = s;
+      const off = (t) => side * (faceAt(t, side) - 0.04), start = s;
       // text runs left to right as seen from the track, on both sides
-      band(boardRuns[order[i % 4]], [off, 0.2], [off, 1], { from: s, to: s + 6, uv: (t, k) => [side > 0 ? 1 - (t - start) / 6 : (t - start) / 6, k] });
+      const high = track.onDeck(s) || track.onDeck(s + 6) ? 0.7 : 1;
+      band(boardRuns[order[i % 4]], [off, high - 0.8 < 0.05 ? 0.05 : high - 0.8], [off, high], { from: s, to: s + 6, uv: (t, k) => [side > 0 ? 1 - (t - start) / 6 : (t - start) / 6, k] });
     }
   }
   boards.forEach((board, i) => meshes(boardRuns[i], new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.DoubleSide })));
@@ -236,9 +275,148 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
         if (track.corners.some((c) => c !== corner && c.radius < 60 && (s - c.from + length) % length < c.to - c.from + 10)) continue;
         const f = track.frame(s);
         const sign = add(plane, material);
-        sign.position.set(...at(s, corner.way * (f.w - 0.8), 1.7));
+        sign.position.set(...at(s, corner.way * (faceAt(s, corner.way) - 0.8), 1.7));
         sign.rotation.y = f.psi + Math.PI;
       }
+    }
+  }
+
+  /* ---- run-offs: blue and white stripes across to a wall of tyres ---- */
+
+  if (track.runoffs.length) {
+    const stripes = canvasTexture(64, 64, true);
+    painters.push((p) => {
+      stripes.ctx.fillStyle = p.runoff.a;
+      stripes.ctx.fillRect(0, 0, 64, 64);
+      stripes.ctx.fillStyle = p.runoff.b;
+      for (const x of [-64, 0, 64]) {
+        stripes.ctx.beginPath();
+        stripes.ctx.moveTo(x, 0);
+        stripes.ctx.lineTo(x + 26, 0);
+        stripes.ctx.lineTo(x - 38, 64);
+        stripes.ctx.lineTo(x - 64, 64);
+        stripes.ctx.fill();
+      }
+      stripes.texture.needsUpdate = true;
+    });
+    const paint = ribbon(), stacks = [], caps = [];
+    for (const r of track.runoffs) {
+      const from = r.from - RUNOFF_EASE, to = from + ((r.to - r.from + length) % length) + 2 * RUNOFF_EASE;
+      const near = (s) => r.side * (halfAt(s) + 1), far = (s) => r.side * Math.max(halfAt(s) + 1, faceAt(s, r.side) - 0.05);
+      band(paint, [near, 0.008], [far, 0.008], { from, to, uv: (s, k) => [(k ? far : near)(s) / 9, s / 9] });
+      for (let s = from, i = 0; s <= to; s += 0.78, i++) {
+        if (track.run(s, r.side) < 6) continue;
+        const off = r.side * (edgeAt(s) + track.run(s, r.side) + 0.4);
+        stacks.push(at(s, off));
+        caps.push([...at(s, off, 0.88), Math.floor(i / 4) % 2]);
+      }
+    }
+    meshes(paint, new THREE.MeshLambertMaterial({ map: stripes.texture, side: THREE.DoubleSide }));
+    const tyre = new THREE.CylinderGeometry(0.37, 0.37, 0.27, 12).translate(0, 0.14, 0);
+    const rubber = lambert((p) => p.tyres.wall);
+    for (const lift of [0, 0.3, 0.6]) stand(tyre.clone().translate(0, lift, 0), rubber, stacks);
+    tyre.dispose();
+    const top = new THREE.MeshBasicMaterial();
+    const lids = stand(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 12), top, caps.map(([x, y, z]) => [x, y, z]));
+    painters.push((p) => {
+      const colours = [new THREE.Color(p.tyres.capA), new THREE.Color(p.tyres.capB)];
+      caps.forEach(([, , , which], i) => lids.setColorAt(i, colours[which]));
+      if (lids.instanceColor) lids.instanceColor.needsUpdate = true;
+    });
+  }
+
+  /* ---- bridges: the underside, piers, joints in the road and lamp posts ---- */
+
+  for (const deck of track.decks) {
+    const span = (deck.to - deck.from + length) % length;
+    const under = ribbon(), joints = ribbon(), columns = [], beams = [], lamps = [], arms = [], lights = [];
+    const lower = (data.under ?? []).flatMap((flat) => Array.from({ length: flat.length / 2 - 1 }, (_, k) => flat.slice(2 * k, 2 * k + 4)));
+    const nearStreet = (x, z) => lower.some(([ax, az, bx, bz]) => {
+      const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
+      return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 6.5;
+    });
+    for (let d = 0; d < span; d += 4) {
+      const s = deck.from + d;
+      if (clearance(s + 2) >= 2) band(under, [(t) => -faceAt(t, -1) - 0.45, -1.1], [(t) => faceAt(t, 1) + 0.45, -1.1], { from: s, to: deck.from + Math.min(span, d + 4) });
+    }
+    for (let d = 0, i = 0; d <= span; d += 18, i++) {
+      const s = deck.from + d, f = track.frame(s);
+      band(joints, [(t) => -faceAt(t, -1), 0.006], [(t) => faceAt(t, 1), 0.006], { from: s - 0.12, to: s + 0.12, step: 0.24 });
+      const side = i % 2 ? 1 : -1, base = at(s, side * (faceAt(s, side) + 0.7));
+      lamps.push([base[0], base[1] - 1, base[2], f.psi]);
+      const reach = at(s, side * (faceAt(s, side) - 0.1), 6.4), mid = at(s, side * (faceAt(s, side) + 0.3), 6.45);
+      arms.push([mid[0], mid[1], mid[2], f.psi]);
+      lights.push([reach[0], reach[1], reach[2], f.psi]);
+      if (clearance(s) < 2) continue;
+      const soffit = f.y - 1.1;
+      for (const across of [-1, 1]) {
+        const [x, , z] = at(s, across * (f.w - 1.6));
+        if (nearStreet(x, z)) continue;
+        const foot = ground(x, z) - 0.5;
+        columns.push([x, foot, z, f.psi, soffit - foot]);
+      }
+      const [x, , z] = at(s, 0);
+      beams.push([x, soffit - 0.35, z, f.psi]);
+    }
+    // a sign over the way on, so you know what you are climbing
+    const name = track.place(deck.from + 8);
+    if (name) {
+      const s = deck.from - 2, f = track.frame(s), road = track.height(f, 0);
+      const board = canvasTexture(1024, 112);
+      painters.push((p) => {
+        board.ctx.fillStyle = p.boardA.bg;
+        board.ctx.fillRect(0, 0, 1024, 112);
+        board.ctx.fillStyle = p.boardA.ink;
+        board.ctx.font = '900 58px Orbitron, system-ui, sans-serif';
+        board.ctx.textAlign = 'center';
+        board.ctx.textBaseline = 'middle';
+        board.ctx.fillText(name.toUpperCase(), 512, 60, 980);
+        board.texture.needsUpdate = true;
+      });
+      const span = f.w + 0.9;
+      for (const side of [-1, 1]) {
+        const [x, y, z] = at(s, side * span);
+        const post = add(new THREE.BoxGeometry(0.5, 7.2, 0.5), lambert('gantry'));
+        post.position.set(x, y + 3.2, z);
+        post.rotation.y = f.psi;
+      }
+      const plate = add(new THREE.PlaneGeometry(10.5, 1.15), new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.FrontSide }));
+      plate.position.set(f.x, road + 6.2, f.z);
+      plate.rotation.y = f.psi + Math.PI;
+      const beam = add(new THREE.BoxGeometry(span * 2, 0.3, 0.3), lambert('gantry'));
+      beam.position.set(f.x, road + 6.95, f.z);
+      beam.rotation.y = f.psi;
+    }
+    meshes(under, lambert('wallB'));
+    meshes(joints, new THREE.MeshBasicMaterial({ color: 0x05070f, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false }));
+    stand(new THREE.BoxGeometry(1.1, 1, 1.1).translate(0, 0.5, 0), lambert('wallA'), columns);
+    const width = 2 * (track.frame(deck.from + span / 2).w + 0.3);
+    stand(new THREE.BoxGeometry(width, 0.7, 1.4), lambert('wallA'), beams);
+    stand(new THREE.BoxGeometry(0.16, 7.5, 0.16).translate(0, 3.75, 0), lambert('post'), lamps);
+    stand(new THREE.BoxGeometry(0.9, 0.09, 0.09), lambert('post'), arms);
+    const glow = new THREE.MeshBasicMaterial();
+    painters.push((p) => glow.color.set(p.line.go));
+    stand(new THREE.BoxGeometry(0.42, 0.12, 0.24), glow, lights);
+  }
+
+  /* ---- the racing line: light blue where the foot is down, red where it brakes ---- */
+
+  const ideal = racingLine(track);
+  const drawn = new THREE.Group();
+  group.add(drawn);
+  {
+    const go = ribbon(), stop = ribbon();
+    const ds = length / ideal.n;
+    const beside = (by) => [(s) => ideal.near(s).off + by, 0.035];
+    for (let i = 0; i < ideal.n; i++) {
+      band(ideal.brake[i] ? stop : go, beside(-0.15), beside(0.15), { from: i * ds, to: (i + 1) * ds, step: ds });
+    }
+    // a bar across at each braking point
+    for (const { i } of ideal.points) band(stop, beside(-1.6), beside(1.6), { from: i * ds - 0.5, to: i * ds + 0.5, step: 1 });
+    for (const [part, key] of [[go, 'go'], [stop, 'stop']]) {
+      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      painters.push((p) => material.color.set(p.line[key]));
+      for (const mesh of meshes(part, material)) drawn.add(mesh);
     }
   }
 
@@ -256,7 +434,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
   });
   const startLine = ribbon();
   band(startLine, [inset(-1, 0), 0.02], [inset(1, 0), 0.02], { from: -1, to: 1, step: 1, uv: (s, k) => [(k ? 1 : -1) * halfAt(0) / 2, s / 2] });
-  meshes(startLine, new THREE.MeshBasicMaterial({ map: check.texture, side: THREE.DoubleSide }));
+  meshes(startLine, new THREE.MeshBasicMaterial({ map: check.texture, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
 
   const gantry = lambert('gantry');
   const line = track.frame(0);
@@ -303,6 +481,10 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
 
   return {
     sky,
+    line: ideal,
+    setLine(on) {
+      drawn.visible = on;
+    },
     setPalette(palette) {
       for (const paint of painters) paint(palette);
     },

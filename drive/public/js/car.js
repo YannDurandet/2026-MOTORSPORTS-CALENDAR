@@ -473,27 +473,19 @@ function frontWing(add) {
   }
 }
 
-/* ---- cockpit: driver, wheel, halo and mirrors ---- */
+/* ---- cockpit: driver, halo and mirrors ---- */
 
-function cockpit(add) {
+// the helmet is a mesh of its own: the cockpit camera sits inside it
+function helmet(add) {
   add(ball([0, 0.735, 0], [0.135, 0.138, 0.148], HELMET, 14, 22),
     [([x, y]) => Math.min(0.027 - Math.abs(x), y - 0.775), BODY],
     [([, y, z]) => Math.min(y - 0.702, 0.768 - y, z - 0.055), GLASS],
     [([, y]) => 0.655 - y, DARK]);
+}
+
+function cockpit(add) {
   add(ball([0, 0.5, -0.06], [0.2, 0.13, 0.16], DARK)); // shoulders
   add(bar([[0.21, 0.66, 0.16], [0.23, 0.69, -0.14], [0, 0.715, -0.27], [-0.23, 0.69, -0.14], [-0.21, 0.66, 0.16]], 0.042, 0.038, DARK, 8, 20)); // headrest
-  // the steering wheel leans toward the nose
-  const lean = 0.35, tilt = (u, v, w) => [u, 0.605 + v * Math.cos(lean) + w * Math.sin(lean), 0.3 + v * Math.sin(lean) - w * Math.cos(lean)];
-  add(plate([[-0.135, -0.05], [-0.155, 0], [-0.135, 0.07], [-0.075, 0.075], [-0.05, 0.048], [0.05, 0.048], [0.075, 0.075], [0.135, 0.07], [0.155, 0], [0.135, -0.05], [0.06, -0.062], [-0.06, -0.062]], tilt, 0.036, DARK));
-  add(plate([[-0.052, -0.012], [-0.052, 0.034], [0.052, 0.034], [0.052, -0.012]], (u, v, w) => tilt(u, v, w + 0.022), 0.006, ACCENT));
-  for (const side of [1, -1]) {
-    add(ball([side * 0.135, 0.615, 0.285], [0.038, 0.048, 0.045], BODY, 6, 8)); // gloves
-    add(bar([[side * 0.14, 0.6, 0.27], [side * 0.19, 0.52, 0.12], [side * 0.17, 0.52, -0.04]], 0.036, 0.036, DARK, 8, 8)); // arms
-  }
-  // halo
-  const loop = [[0.315, 0.62, -0.33], [0.34, 0.775, -0.2], [0.305, 0.862, 0.1], [0.195, 0.887, 0.37], [0, 0.893, 0.47]];
-  add(bar([...loop, ...loop.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])], 0.037, 0.026, ACCENT, 10, 40));
-  add(bar([[0, 0.89, 0.465], [0, 0.765, 0.578], [0, 0.625, 0.645]], 0.017, 0.033, ACCENT, 10, 8));
   // mirrors on their stalks
   for (const side of [1, -1]) {
     const shell = [[0.51, 0.03, 0.012], [0.498, 0.064, 0.027], [0.47, 0.085, 0.036], [0.43, 0.092, 0.039], [0.39, 0.092, 0.039]]
@@ -504,6 +496,60 @@ function cockpit(add) {
     add(cap(oval(side * 0.5, 0.69, 0.388, 0.076, 0.027, 4, 14), GLASS));
     add(bar([[side * 0.28, 0.6, 0.52], [side * 0.36, 0.66, 0.47], [side * 0.45, 0.675, 0.45]], 0.014, 0.01, DARK, 6, 6));
   }
+}
+
+// The halo and its middle leg. `slim` is the one the cockpit camera looks through: the real
+// thing would fill a third of the screen.
+function halo(add, slim) {
+  const thin = slim ? 0.42 : 1;
+  const loop = [[0.315, 0.62, -0.33], [0.34, 0.775, -0.2], [0.305, 0.862, 0.1], [0.195, 0.887, 0.37], [0, 0.893, 0.47]];
+  add(bar([...loop, ...loop.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])], 0.037 * thin, 0.026 * thin, ACCENT, 10, 40));
+  add(bar([[0, 0.89, 0.465], [0, 0.765, 0.578], [0, 0.625, 0.645]], 0.017 * thin, 0.033 * thin, ACCENT, 10, 8));
+}
+
+/* ---- steering wheel, gloves and arms ---- */
+
+const LEAN = 0.35; // the wheel leans toward the nose
+const HUB_AT = new THREE.Vector3(0, 0.605, 0.3);
+const COLUMN = new THREE.Vector3(0, Math.sin(LEAN), -Math.cos(LEAN)); // out of the wheel, toward the driver
+
+function steering() {
+  const tilt = (u, v, w) => [u, HUB_AT.y + v * Math.cos(LEAN) + w * Math.sin(LEAN), HUB_AT.z + v * Math.sin(LEAN) - w * Math.cos(LEAN)];
+  const wheel = sculpt();
+  wheel.add(plate([[-0.135, -0.05], [-0.155, 0], [-0.135, 0.07], [-0.075, 0.075], [-0.05, 0.048], [0.05, 0.048], [0.075, 0.075], [0.135, 0.07], [0.155, 0], [0.135, -0.05], [0.06, -0.062], [-0.06, -0.062]], tilt, 0.036, DARK));
+  wheel.add(plate([[-0.052, -0.012], [-0.052, 0.034], [0.052, 0.034], [0.052, -0.012]], (u, v, w) => tilt(u, v, w + 0.022), 0.006, ACCENT));
+  wheel.add(plate([[-0.056, 0.05], [-0.056, 0.061], [0.056, 0.061], [0.056, 0.05]], (u, v, w) => tilt(u, v, w + 0.022), 0.006, HUB)); // shift lights
+  for (const side of [1, -1]) { // gloves, wrapped round the grips
+    wheel.add(ball([side * 0.14, 0.612, 0.285], [0.027, 0.038, 0.033], ACCENT, 8, 10), [([, y]) => y - 0.626, BODY]);
+  }
+  const wheelGeometry = wheel.geometry().translate(-HUB_AT.x, -HUB_AT.y, -HUB_AT.z);
+
+  const arms = sculpt();
+  for (const side of [1, -1]) arms.add(bar([[side * 0.145, 0.595, 0.265], [side * 0.2, 0.49, 0.13], [side * 0.18, 0.5, -0.04]], 0.026, 0.026, DARK, 8, 8),
+    [([, , z]) => z - 0.22, ACCENT]); // the cuffs
+  const armGeometry = arms.geometry();
+  const position = armGeometry.attributes.position;
+  const rest = position.array.slice();
+  const p = new THREE.Vector3(), q = new THREE.Vector3();
+  let turned = 0;
+  return {
+    wheelGeometry,
+    armGeometry,
+    /** `angle` in radians, anticlockwise as the driver sees it. The hands follow, the shoulders stay. */
+    turn(wheelMesh, angle) {
+      if (Math.abs(angle - turned) < 0.002) return;
+      turned = angle;
+      wheelMesh.quaternion.setFromAxisAngle(COLUMN, angle);
+      for (let i = 0; i < position.count; i++) {
+        p.fromArray(rest, i * 3);
+        const reach = THREE.MathUtils.clamp((p.z + 0.04) / 0.31, 0, 1);
+        q.copy(p).sub(HUB_AT).applyAxisAngle(COLUMN, angle).add(HUB_AT);
+        p.lerp(q, reach * reach);
+        position.setXYZ(i, p.x, p.y, p.z);
+      }
+      position.needsUpdate = true;
+    },
+  };
 }
 
 /* ---- wheels ---- */
@@ -618,7 +664,8 @@ const VERTEX = `
 // Lit like the scene (main.js's sun, the theme's sky and ground) with a gloss on top. The last
 // line but one rolls off the brightest parts, so white bodywork keeps its shape.
 const FRAGMENT = `
-  uniform vec3 sky, ground;
+  uniform vec3 sky, ground, tint;
+  uniform float tinted, opacity;
   varying vec3 vColour, vFace, vView;
   varying vec4 vFinish;
   void main() {
@@ -632,24 +679,44 @@ const FRAGMENT = `
     c += vFinish.x * (pow(max(dot(n, normalize(sun + v)), 0.), vFinish.y) + .22 * mirrored * sky);
     c += vFinish.w * (pow(1. - facing, 3.) + .25 * max(n.y, 0.)) * sky;
     c -= .6 * max(c - .86, 0.);
-    gl_FragColor = vec4(c, 1.);
+    gl_FragColor = vec4(mix(c, tint, tinted), opacity);
   }`;
 
-export function buildCar() {
+/** `ghost` makes the see-through car that replays a lap: tinted, with no shadow or stickers. */
+export function buildCar({ ghost = false } = {}) {
   const uniforms = {
     paints: { value: FINISH.map(() => new THREE.Color()) },
     finishes: { value: FINISH.map((f) => new THREE.Vector4(...f)) },
     sky: { value: new THREE.Color() },
     ground: { value: new THREE.Color() },
+    tint: { value: new THREE.Color() },
+    tinted: { value: ghost ? 0.7 : 0 },
+    opacity: { value: ghost ? 0.45 : 1 },
   };
-  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide });
+  const paintWith = (extra) => new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...extra }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: ghost });
+  const material = paintWith();
+  const seeThrough = paintWith({ opacity: { value: ghost ? uniforms.opacity.value : 0.55 } }); // the cockpit's halo
+  seeThrough.transparent = true;
 
   const group = new THREE.Group();
   const chassis = new THREE.Group(); // everything the springs carry
   const shell = sculpt(), sticker = decals();
   for (const part of [tub, sidepods, cowl, floor, rearWing, frontWing, cockpit]) part(shell.add, sticker);
+  const lid = sculpt(), full = sculpt(), slim = sculpt();
+  helmet(lid.add);
+  halo(full.add, false);
+  halo(slim.add, true);
+  const head = new THREE.Mesh(lid.geometry(), material);
+  const hoop = new THREE.Mesh(full.geometry(), material);
+  const sight = new THREE.Mesh(slim.geometry(), seeThrough);
+  sight.visible = false;
+  const controls = steering();
+  const wheelMesh = new THREE.Mesh(controls.wheelGeometry, material);
+  wheelMesh.position.copy(HUB_AT);
+  chassis.add(new THREE.Mesh(shell.geometry(), material), head, hoop, sight,
+    wheelMesh, new THREE.Mesh(controls.armGeometry, material));
   const light = glow();
-  chassis.add(new THREE.Mesh(shell.geometry(), material), sticker.mesh(), light);
+  if (!ghost) chassis.add(sticker.mesh(), light);
 
   const corners = WHEELS.map((wheel) => {
     const hub = new THREE.Group(), pivot = new THREE.Group();
@@ -662,7 +729,8 @@ export function buildCar() {
     return { ...wheel, hub, pivot, spinner };
   });
   const arms = suspension();
-  group.add(chassis, new THREE.Mesh(arms.geometry, material), shadow());
+  group.add(chassis, new THREE.Mesh(arms.geometry, material));
+  if (!ghost) group.add(shadow());
 
   let braking = false;
   const paintLamp = () => {
@@ -676,11 +744,21 @@ export function buildCar() {
     group,
     setSteer(amount) {
       for (const { front, pivot } of corners) if (front) pivot.rotation.y = amount * 0.32;
+      controls.turn(wheelMesh, amount * 0.75);
     },
     setBrake(on) {
       if (on === braking) return;
       braking = on;
       paintLamp();
+    },
+    /** The view from the driver's seat: no helmet in the way, and a slim halo to look through. */
+    setCockpit(on) {
+      head.visible = hoop.visible = !on;
+      sight.visible = on;
+    },
+    /** How solid the ghost is, 0 to 1. */
+    setOpacity(value) {
+      uniforms.opacity.value = value;
     },
     setPalette(p) {
       const c = p.car;
@@ -688,6 +766,7 @@ export function buildCar() {
       [c.body, c.accent, c.dark, c.tyre, c.hub, c.helmet, '#0a1128', '#8793b8'].forEach((hex, i) => uniforms.paints.value[i].set(hex));
       uniforms.sky.value.set(p.hemiSky);
       uniforms.ground.value.set(p.hemiGround);
+      uniforms.tint.value.set(c.ghost);
       sticker.paint(c);
     },
     spin(metres) {

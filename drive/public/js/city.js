@@ -80,6 +80,50 @@ function cityBlocks(track, random) {
 
 /* ---- a real city ---- */
 
+/** The height of the ground at (x, z), on the same triangles as the meshes are drawn with. */
+export function groundHeight({ x0, z0, step, cols, rows, y }) {
+  const at = (c, r) => y[Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))] / 10;
+  return (x, z) => {
+    const c = Math.floor((x - x0) / step), r = Math.floor((z - z0) / step);
+    const u = (x - x0) / step - c, v = (z - z0) / step - r;
+    return u + v <= 1
+      ? at(c, r) + (at(c + 1, r) - at(c, r)) * u + (at(c, r + 1) - at(c, r)) * v
+      : at(c + 1, r + 1) + (at(c, r + 1) - at(c + 1, r + 1)) * (1 - u) + (at(c + 1, r) - at(c + 1, r + 1)) * (1 - v);
+  };
+}
+
+// The streets that pass under a flyover, so there is something down there to look at.
+function underStreets({ add, painters }, streets, height) {
+  const road = [], edges = [];
+  for (const flat of streets) {
+    for (let k = 0; k + 3 < flat.length; k += 2) {
+      const [ax, az, bx, bz] = flat.slice(k, k + 4);
+      const length = Math.hypot(bx - ax, bz - az), pieces = Math.ceil(length / 2);
+      const rx = -(bz - az) / length, rz = (bx - ax) / length;
+      for (let i = 0; i < pieces; i++) {
+        const ribbon = (into, from, to, lift) => {
+          const corner = (t, off) => {
+            const x = ax + (bx - ax) * t + rx * off, z = az + (bz - az) * t + rz * off;
+            return [x, height(x, z) + lift, z];
+          };
+          const a = corner(i / pieces, from), b = corner(i / pieces, to), c = corner((i + 1) / pieces, to), d = corner((i + 1) / pieces, from);
+          into.push(...a, ...b, ...c, ...a, ...c, ...d);
+        };
+        ribbon(road, -4.5, 4.5, 0.06);
+        ribbon(edges, -4.2, -4, 0.08);
+        ribbon(edges, 4, 4.2, 0.08);
+      }
+    }
+  }
+  for (const [positions, key] of [[road, 'asphalt'], [edges, 'line']]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    painters.push((p) => material.color.set(p[key]));
+    add(g, material);
+  }
+}
+
 export function streetScenery(kit, data) {
   const { add, painters, track, random } = kit;
   const rnd = random(2027);
@@ -87,6 +131,7 @@ export function streetScenery(kit, data) {
   const grid = groundTexture(kit);
   const earth = new THREE.MeshBasicMaterial({ map: grid, vertexColors: true });
   for (const geometry of ground.tiles) add(geometry, earth);
+  underStreets(kit, data.under ?? [], groundHeight(data.ground));
 
   // beyond the map: flat land to the south, the harbour to the north
   const flat = (from, to, y, key) => {

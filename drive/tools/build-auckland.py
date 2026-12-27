@@ -33,7 +33,7 @@ import rasterio
 import shapely
 from pyproj import Transformer
 from scipy import sparse
-from scipy.ndimage import gaussian_filter1d, median_filter, minimum_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d, median_filter, minimum_filter1d
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon
@@ -54,6 +54,16 @@ NUDGE_PAST = 2.0              # extra room aimed for when shifting the line: the
 START_BEFORE_T1 = 110         # the start line, in metres before the Queen / Customs Street corner
 WATER, SEABED, WHARF = 0.0, -3.0, 2.5
 GRID, AROUND = 5.0, 400.0     # ground grid spacing, and how far it reaches past the track
+SMOOTH = 8                    # heights are smoothed over this many points (16 m): hills stay, bumps go
+RIDE_BRIDGES = {'Lower Hobson Street'}  # bridges the lap goes over rather than past
+BRIDGE_HALF = 7.0             # centre line to parapet on them
+RUNOFFS = [(-45, 1765, 20.0)] # corners with room to run wide: a point near each, metres of extra width
+# Where the drawn line could mean two streets, this says which: drawn point number -> the points that
+# replace it, each (x, z, street, on its bridge). Here: up the Lower Hobson flyover, then Fanshawe
+# Street down to Nelson Street, instead of the lanes beside the flyover and Sturdee Street.
+REROUTE = {5: [(-24, 102, 'Lower Hobson Street', True), (-55, 186, 'Lower Hobson Street', True),
+               (-140, 251, 'Fanshawe Street', False), (-215, 313, 'Fanshawe Street', False)],
+           6: []}
 
 ROADS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary',
          'secondary_link', 'tertiary', 'tertiary_link', 'unclassified', 'residential', 'living_street',
@@ -240,7 +250,15 @@ def match_route(drawn, nodes, ways):
             for u, v in zip(chain, chain[1:]):
                 adj[u][v] = adj[v][u] = (length / k, tags)
     pos = np.array(pos)
-    anchors = np.c_[to_xz(drawn[:, 0], drawn[:, 1])]
+    anchors, wanted = [], []
+    for k, (lon, lat) in enumerate(drawn[:, :2]):
+        if k not in REROUTE:
+            anchors.append(to_xz(lon, lat))
+            wanted.append(None)
+        for x, z, name, bridge in REROUTE.get(k, []):
+            anchors.append((x, z))
+            wanted.append((name, bridge))
+    anchors = np.array(anchors, float)
     m = len(anchors)
 
     def off_segment(p, a, b):
@@ -249,12 +267,14 @@ def match_route(drawn, nodes, ways):
         return np.linalg.norm(p - a - np.multiply.outer(t, d), axis=-1)
 
     candidates = []
-    for p in anchors:
+    for p, want in zip(anchors, wanted):
         d = np.linalg.norm(pos - p, axis=1)
         chosen, per_street = [], collections.Counter()
         for j in np.argsort(d):
             if d[j] > 16:
                 break
+            if want and not any(t.get('name') == want[0] and bool(t.get('bridge')) == want[1] for _, t in adj[j].values()):
+                continue
             streets = {id(tags) for _, tags in adj[j].values()}
             if streets and any(per_street[s] < 3 for s in streets) \
                     and all(np.linalg.norm(pos[j] - pos[k]) > 2.5 for k in chosen):
@@ -279,7 +299,8 @@ def match_route(drawn, nodes, ways):
                     if v not in near:
                         continue
                     stray = off_segment((pos[u] + pos[v]) / 2, a, b)
-                    new = c + length * (3 if tags.get('bridge') else 1) * (1 + (stray / 10) ** 2)
+                    shun = tags.get('bridge') and tags.get('name') not in RIDE_BRIDGES
+                    new = c + length * (3 if shun else 1) * (1 + (stray / 10) ** 2)
                     if new < cost.get(v, math.inf):
                         cost[v], prev[v] = new, u
                         heapq.heappush(heap, (new, v))
@@ -324,7 +345,7 @@ def match_route(drawn, nodes, ways):
     return np.array(line), tags
 
 
-def nudge_off_walls(line, walls, terrain):
+def nudge_off_walls(line, walls, terrain, bridge):
     """Shifts the line sideways only where a facade (or a retaining wall) is too close for full width."""
     _, n = frame(line)
     ground = terrain(*line.T)
@@ -344,6 +365,7 @@ def nudge_off_walls(line, walls, terrain):
     s = np.arange(len(line))
     offset = np.interp(s, s[~turning], offset[~turning], period=len(line))  # rays mean nothing mid-corner
     offset = median_filter(np.clip(offset, -6, 6), 31, mode='wrap')
+    offset[maximum_filter1d(bridge.astype(int), 41, mode='wrap') > 0] = 0
     return line + n * gaussian_filter1d(offset, 14, mode='wrap')[:, None]  # eases in over some 30 m
 
 
@@ -435,24 +457,26 @@ def road_heights(points, terrain, streets):
         s = np.arange(len(h))
         solid = ~(minimum_filter1d((~bridge).astype(int), 7, mode='wrap') == 0)
         h = np.where(solid, h, np.interp(s, s[solid], h[solid], period=len(h)))
-    return gaussian_filter1d(h, 4, mode='wrap')  # 8 m: takes out the noise, keeps crests and dips
+    return gaussian_filter1d(h, SMOOTH, mode='wrap')
 
 
-def half_widths(points, walls, terrain, height):
+def half_widths(points, walls, terrain, height, bridge):
     _, n = frame(points)
     w = np.minimum(walls.distance(points)[0] - WALL_GAP, HALF_MAX)
     for side in (-1, 1):
         for o in np.arange(10, 5.5, -0.5):  # stop short of a drop or a retaining wall
             step = np.abs(terrain(*(points + side * o * n).T) - height) > 1.5
-            w = np.where(step, np.minimum(w, o - 0.5), w)
+            w = np.where(step & ~bridge, np.minimum(w, o - 0.5), w)
     w = np.maximum(np.minimum(w, radius(points) - 2), HALF_MIN)
+    w = np.where(bridge, BRIDGE_HALF, w)
     # take the narrowest within 20 m, then ease in and out; never wider than the raw value
     return gaussian_filter1d(minimum_filter1d(w, 21, mode='wrap'), 3, mode='wrap', truncate=3)
 
 
 def places(streets):
     """[name, index] wherever the lap turns onto another street, starting with the one at point 0."""
-    names = [s.get('name') for s in streets]
+    names = [f"{s['name'].removesuffix(' Street')} flyover" if s.get('bridge') and s.get('name') in RIDE_BRIDGES
+             else s.get('name') for s in streets]
     n = len(names)
     for _ in range(2):  # unnamed slip lanes belong to the street they lead to
         for i in range(n - 1, -1, -1):
@@ -472,7 +496,55 @@ def places(streets):
     return merged
 
 
-def ground_grid(points, width, height, terrain):
+def decks(points, height, terrain, bridge):
+    """[from, to] point indices of each stretch that stands off the ground on a bridge."""
+    up = height - terrain(*points.T) > 0.6
+    near = maximum_filter1d(bridge.astype(int), 81, mode='wrap') > 0  # the ramps on and off too
+    on = up & near
+    n = len(on)
+    starts = [i for i in range(n) if on[i] and not on[i - 1]]
+    out = []
+    for i in starts:
+        j = i
+        while on[(j + 1) % n]:
+            j += 1
+        if (j - i) * STEP > 20:
+            out.append([i, j % n])
+    return out
+
+
+def under_decks(points, deck, nodes, ways):
+    """The streets that pass beneath the decks, as flat [x, z, x, z, ...] lines, so they can be drawn."""
+    out = []
+    for a, b in deck:
+        idx = np.arange(a + 8, b - 7 + (len(points) if b < a else 0)) % len(points)
+        span = shapely.LineString(points[idx])
+        for refs, tags in ways.values():
+            if tags.get('bridge') or tags.get('tunnel'):
+                continue
+            line = [to_xz(*nodes[r]) for r in refs if r in nodes]
+            if len(line) > 1 and shapely.LineString(line).crosses(span):
+                part = shapely.LineString(line).intersection(span.buffer(40))
+                for piece in getattr(part, 'geoms', [part]):
+                    out.append([number(v) for p in piece.coords for v in p])
+    return out
+
+
+def run_offs(points):
+    """[from, to, side, extra]: where the barrier stands back on the outside of a corner."""
+    t, _ = frame(points)
+    heading = np.arctan2(t[:, 0], t[:, 1])
+    turn = np.angle(np.exp(1j * (np.roll(heading, -15) - np.roll(heading, 15))))
+    out = []
+    for x, z, extra in RUNOFFS:
+        near = np.nonzero(np.hypot(points[:, 0] - x, points[:, 1] - z) < 60)[0]
+        apex = int(near[radius(points)[near].argmin()])
+        side = 1 if turn[apex] > 0 else -1  # turning left, the outside is on the right
+        out.append([(apex - int(50 / STEP)) % len(points), (apex + int(16 / STEP)) % len(points), side, extra])
+    return out
+
+
+def ground_grid(points, width, height, terrain, deck, runs):
     x0, z0 = (math.floor((points[:, k].min() - AROUND) / GRID) * GRID for k in (0, 1))
     cols, rows = (math.ceil((points[:, k].max() + AROUND - o) / GRID) + 1 for k, o in ((0, x0), (1, z0)))
     gx, gz = np.meshgrid(x0 + np.arange(cols) * GRID, z0 + np.arange(rows) * GRID)
@@ -487,7 +559,16 @@ def ground_grid(points, width, height, terrain):
     h = np.interp(s, s0, np.r_[height, height[0]])
     dist, i = cKDTree(fine).query(np.c_[gx.ravel(), gz.ravel()])
     dist, i = dist.reshape(gx.shape), i.reshape(gx.shape)
-    y = np.where(dist < w[i] + GRID * 1.5, h[i] - 0.3, y)
+    # no grading under a deck, and further out where a run-off needs flat ground
+    on_deck, extra = np.zeros(len(points)), np.zeros(len(points))
+    for a, b in deck:
+        on_deck[np.arange(a, b + 1 + (len(points) if b < a else 0)) % len(points)] = 1
+    for a, b, _, e in runs:
+        extra[np.arange(a - 12, b + 13 + (len(points) if b < a else 0)) % len(points)] = e
+    clear = height - terrain(*points.T)
+    flat = np.interp(s, s0, np.r_[(on_deck == 0) | (clear < 1.2), True]) > 0.5
+    w = w + np.interp(s, s0, np.r_[extra, extra[0]])
+    y = np.where((dist < w[i] + GRID * 1.5) & flat[i], h[i] - 0.3, y)
     return x0, z0, cols, rows, y
 
 
@@ -552,8 +633,8 @@ def building_list(walls, terrain, grid, points, width):
 
 # ---------------------------------------------------------------- output
 
-def number(v):
-    v = round(float(v), 1)
+def number(v, digits=1):
+    v = round(float(v), digits)
     return int(v) if v == int(v) else v
 
 
@@ -574,13 +655,20 @@ def main():
 
     line, tags = match_route(drawn, nodes, ways)
     osm = resample(line, STEP)
-    points = elastic_band(nudge_off_walls(osm, walls, terrain), walls)
+    over = np.array([bool(t.get('bridge')) for t in street_at(osm, line, tags)])
+    points = elastic_band(nudge_off_walls(osm, walls, terrain, over), walls)
     points = start_at_queen_street(points, drawn)
     streets = street_at(points, line, tags)
     height = road_heights(points, terrain, streets)
-    width = half_widths(points, walls, terrain, height)
-    grid = ground_grid(points, width, height, terrain)
-    buildings, dropped, _ = building_list(walls, terrain, grid, points, width)
+    bridge = np.array([bool(t.get('bridge')) for t in streets])
+    width = half_widths(points, walls, terrain, height, bridge)
+    deck = decks(points, height, terrain, bridge)
+    runs = run_offs(points)
+    grid = ground_grid(points, width, height, terrain, deck, runs)
+    reach = width.copy()
+    for a, b, _, e in runs:
+        reach[np.arange(a - 12, b + 13 + (len(points) if b < a else 0)) % len(points)] += e
+    buildings, dropped, _ = building_list(walls, terrain, grid, points, reach)
 
     x0, z0, cols, rows, y = grid
     track = np.c_[points[:, 0], height, points[:, 1], width]
@@ -589,7 +677,11 @@ def main():
         'name': 'Auckland',
         'credit': '\u00a9 OpenStreetMap contributors \u00b7 LINZ data, CC BY 4.0',
         'water': number(WATER),
-        'track': {'points': [[number(v) for v in p] for p in track]},
+        # centimetres matter for heights: rounded to 10 cm, the road is a staircase and the camera shakes
+        'track': {'points': [[number(x, 2), number(y, 3), number(z, 2), number(w, 2)] for x, y, z, w in track]},
+        'bridges': deck,
+        'under': under_decks(points, deck, nodes, ways),
+        'runoffs': runs,
         'buildings': [[number(b[0]), number(b[1])] + [[number(v) for v in r] for r in b[2:]] for b in buildings],
         'ground': {'x0': number(x0), 'z0': number(z0), 'step': number(GRID), 'cols': cols, 'rows': rows,
                    'y': np.round(y * 10).astype(int).ravel().tolist()},

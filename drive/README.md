@@ -31,23 +31,29 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 |---|---|
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
-| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, gantry, sky |
+| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, the drawn racing line, gantry, sky |
+| `js/line.js` | The racing line, its speeds and braking points, worked out from any track |
+| `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/city.js`, `js/tower.js` | What stands around: Auckland's ground, sea, buildings, Sky Tower and Rangitoto, or the oval's made-up city. `tower.js` comes from durandet.studio |
-| `js/car.js` | The formula car, with its own shader |
+| `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
 | `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
 | `js/input.js` | Keys and touch buttons |
-| `js/main.js` | The loop, the tracks on offer, the cameras, the HUD |
+| `js/main.js` | The loop, the tracks on offer, the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json` | The Auckland line, hills and buildings. **Generated** by `tools/build-auckland.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
-- `track.js` and `physics.js` stay free of three.js, so the test runs in Node.
+- `track.js`, `physics.js`, `line.js` and `ghost.js` stay free of three.js, so the test runs in Node.
+- Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
+  chase camera follows slopes late and only a real hit jolts it.
+- When a track's layout changes, raise its `rev` in `main.js`, so old best times and ghosts go.
 - For OpenStreetMap data, keep a visible "© OpenStreetMap contributors" credit. Auckland also
   needs "LINZ data, CC BY 4.0" (both are `credit` in the JSON).
-- `window.drive` (`stop`, `tick`, `restart`, `load`) lets a browser test draw one frame at a time.
+- `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
+  test draw one frame at a time.
 
 ## Auckland
 To rebuild it after changing `tracks/auckland.geojson` (needs a checkout of
@@ -64,8 +70,10 @@ python drive/tools/build-auckland.py PATH/TO/yann-durandet-portfolio
 ```
 
 Guesses in it, to fix if they drive wrong: road widths come from the gap between buildings, not
-from kerb lines; Lower Hobson Street takes the ground lanes, not the flyover; the line shifts a
-few metres on Wellesley Street East to clear a trench and a building.
+from kerb lines; the line shifts a few metres on Wellesley Street East to clear a trench and a
+building. Three things are decided by hand at the top of the script: the lap takes the Lower
+Hobson flyover (`REROUTE`, `RIDE_BRIDGES`), and the corner from Karangahape Road into Symonds
+Street has a run-off (`RUNOFFS`).
 
 ## Next
 Yann's order (2026-12-27): the oval, then Auckland, then Rouen.
@@ -76,4 +84,4 @@ Yann's order (2026-12-27): the oval, then Auckland, then Rouen.
    OpenStreetMap footprints, heights from French open data or a guess. `locate()` searches near
    the last point, so a track may cross itself; a bridge and a tunnel need their own geometry
    in `city.js`.
-3. Only if Yann asks: engine sound, a ghost of the best lap, gamepad support.
+3. Only if Yann asks: engine sound, gamepad support.

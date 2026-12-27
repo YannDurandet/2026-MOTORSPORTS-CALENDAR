@@ -12,6 +12,7 @@ export const CAR = {
   drag: 0.00125,     // air, times speed²
   rolling: 0.35,     // m/s²
   engineBrake: 2.5,  // m/s² with no pedal held
+  runoffDrag: 3,     // m/s² more when out on a run-off
   brake: 26,         // m/s²
   brakeAero: 0.0025, // extra braking, times speed²
   reverse: 7,        // m/s²
@@ -99,7 +100,9 @@ export function stepCar(car, input, track, dt) {
 
   // Resistance slows the car but never pushes it backwards.
   const idle = input.throttle || input.brake ? 0 : CAR.engineBrake;
-  const drag = (CAR.drag * ahead * ahead + CAR.rolling + idle) * dt;
+  // out on a run-off, past the white line, the loose paint and marbles slow the car
+  const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
+  const drag = (CAR.drag * ahead * ahead + CAR.rolling + idle + (wide ? CAR.runoffDrag : 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.
@@ -152,7 +155,7 @@ function hitWalls(car, track, dt) {
   for (const reach of [CAR.probe, -CAR.probe]) {
     const [fx, fz] = forwardOf(car.psi);
     const p = track.locate(car.x + fx * reach, car.z + fz * reach, car.i);
-    const over = Math.abs(p.off) - (p.frame.w - CAR.radius);
+    const over = Math.abs(p.off) - (p.frame.w + track.run(p.s, Math.sign(p.off)) - CAR.radius);
     if (over <= 0) continue;
     const [rx, rz] = rightOf(p.frame.psi);
     const wx = rx * Math.sign(p.off), wz = rz * Math.sign(p.off); // into the barrier

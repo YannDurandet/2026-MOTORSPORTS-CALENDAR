@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/track.js';
 import { CAR, createCar, placeCar, stepCar, createLapTimer } from './public/js/physics.js';
+import { racingLine } from './public/js/line.js';
+import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
 
 const DT = 1 / 120;
 
@@ -59,7 +61,7 @@ function barriersHold(track, every) {
       car.vz = Math.cos(car.psi) * 80;
       for (let i = 0; i < 240; i++) {
         stepCar(car, { throttle: 1, brake: 0, steer: 0 }, track, DT);
-        const room = track.frame(car.s).w - CAR.radius;
+        const room = track.frame(car.s).w + track.run(car.s, Math.sign(car.off)) - CAR.radius;
         assert.ok(Math.abs(car.off) <= room + 0.15, `through the barrier at s=${s}: off=${car.off}, room=${room}`);
       }
     }
@@ -99,6 +101,33 @@ assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.h
 assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
 barriersHold(auckland, 131);
 
+// A run-off lets a late braker run wide, past where the barrier would be, then stops them.
+const escape = auckland.runoffs[0];
+assert.ok(escape && auckland.run(escape.from, escape.side) > 15, 'no run-off');
+assert.equal(auckland.run(escape.from - 100, escape.side), 0, 'the run-off should end');
+const late = createCar(auckland, escape.from);
+let out = 0;
+late.vx = Math.sin(late.psi) * 45;
+late.vz = Math.cos(late.psi) * 45;
+for (let i = 0; i < 600; i++) {
+  stepCar(late, { throttle: 0, brake: 0, steer: 0 }, auckland, DT);
+  out = Math.max(out, late.off * escape.side - auckland.frame(late.s).w);
+}
+assert.ok(out > 4, `straight on should use the run-off: ${out.toFixed(1)} m past the edge`);
+assert.ok(out < escape.extra, `and stay inside it: ${out.toFixed(1)} m`);
+
+// The road is smooth: what the camera sits on must not jitter (heights were once rounded to 10 cm).
+let bumpiest = 0;
+for (let at = 0; at < auckland.length; at += 1) {
+  const [a, b, c] = [at - 1, at, at + 1].map((v) => auckland.frame(v).y);
+  bumpiest = Math.max(bumpiest, Math.abs(a - 2 * b + c));
+}
+assert.ok(bumpiest < 0.012, `a ${(bumpiest * 100).toFixed(1)} cm step in the road`);
+
+// The flyover climbs and stands clear of the ground.
+const deck = auckland.decks[0];
+assert.ok(deck && auckland.frame(deck.to).y - auckland.frame(deck.from).y > 4, 'the flyover should climb');
+
 // Kerbs lift the wheels that are on them, and only those.
 const k = auckland.kerbs[0];
 const s = k.from + (k.to - k.from) / 2;
@@ -132,8 +161,63 @@ for (const [track, at] of [[oval, 100], [auckland, hill]]) {
 }
 
 // Put down just past the line, the clock waits for the line instead of counting from long ago.
-const late = createLapTimer(oval.length, 200);
-assert.equal(late.update(200.001, 5, DT), null);
-assert.equal(late.start, null, `a lap started away from the line: ${late.start}`);
+const tardy = createLapTimer(oval.length, 200);
+assert.equal(tardy.update(200.001, 5, DT), null);
+assert.equal(tardy.start, null, `a lap started away from the line: ${tardy.start}`);
+
+/* ---- the racing line ---- */
+
+const ideal = racingLine(auckland);
+assert.ok(ideal.points.length >= 8, `only ${ideal.points.length} braking points`);
+for (let i = 0; i < ideal.n; i++) {
+  const f = auckland.frame(ideal.s[i]);
+  assert.ok(Math.abs(ideal.off[i]) <= f.w - auckland.margin, `the line leaves the road at ${ideal.s[i].toFixed(0)} m`);
+  assert.ok(ideal.speed[i] > 5 && ideal.speed[i] <= 84, `an odd speed: ${ideal.speed[i]}`);
+}
+assert.equal(racingLine(oval).points.length, 0, 'the banked oval is flat out');
+
+// Steers for the bend of the line, brakes and drives to its speed.
+function follow(car, track) {
+  const speed = Math.hypot(car.vx, car.vz);
+  const at = (s) => track.point(s, ideal.near(s).off);
+  const [a, b, c] = [-3, 1, 5].map((d) => at(car.s + d + speed * 0.16));
+  const bend = wrapAngle(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z)) / 4;
+  const aim = at(car.s + 5 + speed * 0.2);
+  const off = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - car.psi);
+  const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
+  const target = ideal.near(car.s + speed * 0.1).speed;
+  return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend + 2.2 * off) / yawMax, -1, 1) };
+}
+const quick = run(auckland, 260, follow);
+console.log('auckland on the line', { laps: quick.laps.map((l) => +l.toFixed(2)), hits: quick.hits });
+assert.ok(quick.laps.length >= 1 && quick.laps[0] < lap.laps[0] - 10, 'the line should be much quicker than the middle of the road');
+assert.ok(quick.hits < 10, `following the line should keep off the walls: ${quick.hits} hit steps`);
+
+/* ---- the ghost ---- */
+
+const recorder = createRecorder();
+const driver = createCar(oval, oval.length - 14);
+const clockwork = createLapTimer(oval.length, driver.s);
+const seen = [];
+let recorded = null;
+for (let t = 0; !recorded && t < 60; t += DT) {
+  stepCar(driver, autopilot(driver, oval), oval, DT);
+  const done = clockwork.update(driver.s, t, DT);
+  if (done) recorded = recorder.finish(done, t - clockwork.start, driver.x, driver.z, driver.psi);
+  else if (clockwork.start !== null) {
+    recorder.step(t - clockwork.start, driver.x, driver.z, driver.psi);
+    seen.push([t - clockwork.start, driver.x, driver.z]);
+  }
+}
+assert.ok(recorded && Math.abs(recorded.samples.length - recorded.time * 20) < 4, 'twenty samples a second');
+const replay = unpackLap(packLap(recorded));
+for (const [t, x, z] of seen) {
+  const pose = poseAt(replay, t);
+  assert.ok(pose && Math.hypot(pose.x - x, pose.z - z) < 0.2, `the ghost is off its own lap at ${t.toFixed(2)}s`);
+}
+assert.equal(poseAt(replay, -0.1), null);
+assert.equal(poseAt(replay, replay.time + 0.1), null, 'the ghost stops at the line');
+assert.equal(unpackLap('nonsense'), null);
+assert.equal(unpackLap(null), null);
 
 console.log('ok');
