@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const DOMAIN_LANDMARKS = { museum, cenotaph, graftonArch };
 
 // Everything of one colour goes into one mesh, lit like the rest of the track.
-function solidColours({ add, painters }) {
+export function solidColours({ add, painters }) {
   const sets = {};
   const into = (key, geometry) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -32,7 +32,7 @@ function solidColours({ add, painters }) {
 }
 
 // An outline [x, z, x, z, ...] raised from y0 to y1.
-function block(ring, y0, y1) {
+export function block(ring, y0, y1) {
   const shape = new THREE.Shape();
   for (let i = 0; i < ring.length; i += 2) shape[i ? 'lineTo' : 'moveTo'](ring[i], -ring[i + 1]);
   return new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0);

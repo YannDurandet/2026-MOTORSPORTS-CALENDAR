@@ -365,6 +365,43 @@ for (let at = from('Anzac Avenue'); at < from('Anzac Avenue') + 550; at += 1) {
   assert.ok(domain.frame(at).w > 9.4, `Anzac Avenue narrows at ${at} m`);
 }
 
+/* ---- Paris ---- */
+
+const parisMap = JSON.parse(readFileSync(new URL('./public/data/paris.json', import.meta.url)));
+const paris = makeStreetTrack(parisMap);
+{
+  closes(paris);
+  assert.ok(Math.abs(paris.length - 7205) < 150, `Paris is ${Math.round(paris.length)} m`);
+  const lap = run(paris, 380);
+  console.log('paris', summary(lap, paris), { corners: paris.corners.length, kerbs: paris.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Paris in 380 s');
+  assert.ok(lap.laps.every((l) => l > 100 && l < 240), 'Paris lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(paris, 131);
+  for (let at = 0; at < paris.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => paris.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(paris.frame(at).grade) < 0.09, `too steep at ${at} m`);
+    assert.ok(paris.frame(at).w - paris.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+  }
+  // the two bridges are over the Seine, and only one of them has anything standing in it
+  const { x0, z0, step, cols, y } = parisMap.ground;
+  const below = ({ x, z }) => y[Math.round((z - z0) / step) * cols + Math.round((x - x0) / step)] / 10;
+  assert.equal(paris.decks.length, 2, 'two bridges');
+  for (const span of paris.decks) {
+    const middle = paris.point((span.from + span.to) / 2);
+    let water = 0;
+    for (let at = span.from; at < span.to; at += 10) if (below(paris.point(at)) < parisMap.water) water += 10;
+    assert.ok(middle.y - parisMap.water > 4 && water > 80, `a bridge ${middle.y.toFixed(1)} m up with ${water} m of river under it`);
+  }
+  assert.equal(parisMap.landmarks.filter((l) => l.noPiers).length, 1, 'the Pont Alexandre III is one arch');
+  const line = racingLine(paris);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= paris.frame(line.s[i]).w - paris.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
@@ -461,5 +498,6 @@ function raceOn(track, best) {
 raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 20.5);
+raceOn(paris, null);
 
 console.log('ok');

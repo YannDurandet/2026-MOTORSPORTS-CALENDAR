@@ -1,10 +1,11 @@
 // What stands round the track: the oval's made-up city, or a real one from map data (the
 // ground with its hills, the water, every building, the landmarks). The buildings are drawn
 // as on durandet.studio: plain blocks with a window grid made in the shader, or half-timbered,
-// or in stone with tall windows.
+// or in stone with tall windows, or Paris's stone fronts under zinc roofs.
 import * as THREE from 'three';
 import { tower, CONCRETE, PANEL, GLASS, LOUVRE, STEEL } from './tower.js';
 import { DOMAIN_LANDMARKS, trees } from './domain.js';
+import { PARIS_LANDMARKS } from './paris.js';
 
 // The blue grid on the ground, 16 m a square.
 function groundTexture({ painters, canvasTexture }) {
@@ -83,7 +84,7 @@ function cityBlocks(track, random) {
 /* ---- a real city ---- */
 
 // Facade styles, as the shader knows them.
-const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3;
+const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3, HAUSSMANN = 4, MANSARD = 5;
 
 // Landmarks are drawn by kind, from whatever the map data says about each.
 const LANDMARKS = {
@@ -149,6 +150,12 @@ export function streetScenery(kit, data) {
   const grid = groundTexture(kit);
   const earth = new THREE.MeshBasicMaterial({ map: grid, vertexColors: true });
   for (const geometry of ground.tiles) add(geometry, earth);
+  if (ground.lawns.length) {
+    // the parks, on the same triangles as the ground: the polygon offset stops the two flickering
+    const grass = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    painters.push((p) => grass.color.set(p.lawn));
+    for (const geometry of ground.lawns) add(geometry, grass);
+  }
   underStreets(kit, data.under ?? [], groundHeight(data.ground));
 
   const flat = (from, to, y, key) => {
@@ -185,8 +192,13 @@ export function streetScenery(kit, data) {
     return squares.get(key);
   };
   const timber = new Set(data.timber);
+  const roofs = new Map(data.mansards); // building -> the flat top its roof slopes in to
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
-    square(ring[0], ring[1]).extrude(ring, holes, base, base + height, rnd(), timber.has(i) ? TIMBER : MODERN, overTunnel(ring) ? 0 : 3);
+    const batch = square(ring[0], ring[1]);
+    // in Paris the seed is the height of the pavement, so the storeys line up with it
+    const [seed, look] = data.haussmann ? [base, HAUSSMANN] : [rnd(), timber.has(i) ? TIMBER : MODERN];
+    batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3);
+    if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + 3.2);
   });
   for (const spot of data.landmarks ?? []) LANDMARKS[spot.kind]?.(kit, spot, square(spot.x, spot.z), rnd);
   const walls = facade(kit);
@@ -198,7 +210,8 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  for (const spot of data.landmarks ?? []) DOMAIN_LANDMARKS[spot.kind]?.({ ...kit, ground: height }, spot);
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS };
+  for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }
 
@@ -293,8 +306,10 @@ function hills({ add, painters, scene }, data) {
 
 // The height grid as meshes: fine beside the road, coarse further off, with a skirt round each
 // tile so the two never leave a gap.
-function terrain({ x0, z0, step, cols, rows, y, holes = [] }, track) {
+function terrain({ x0, z0, step, cols, rows, y, holes = [], green = [] }, track) {
   const TILE = 16;
+  const lawn = new Set(); // grid points in a park or garden, given as [first, how many, ...]
+  for (let k = 0; k < green.length; k += 2) for (let i = 0; i < green[k + 1]; i++) lawn.add(green[k] + i);
   const open = new Set(holes); // cells a cutting runs through, row * (cols - 1) + column
   const ground = groundHeight({ x0, z0, step, cols, rows, y });
   const buried = []; // where the road runs under the ground: a cutting or a tunnel
@@ -318,19 +333,20 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [] }, track) {
     return Math.min(1.25, Math.max(0.6, 1 + 1.6 * dx - 1.1 * dz));
   };
 
-  const tiles = [];
+  const tiles = [], lawns = [];
   let coast = z0;
   for (let tr = 0; tr * TILE < rows - 1; tr++) {
     for (let tc = 0; tc * TILE < cols - 1; tc++) {
       const by = near.has(`${tc},${tr}`) ? 1 : 4;
       const n = TILE / by;
-      const pos = [], uv = [], colour = [], index = [];
+      const pos = [], uv = [], colour = [], index = [], grass = [], onGrass = [];
       const vertex = (c, r, drop = 0) => {
         const x = x0 + Math.min(cols - 1, c) * step, z = z0 + Math.min(rows - 1, r) * step, h = height(c, r);
         pos.push(x, h - drop, z);
         uv.push(x / 16, z / 16);
         const k = shade(c, r);
         colour.push(k, k, k);
+        grass.push(!drop && lawn.has(Math.min(rows - 1, r) * cols + Math.min(cols - 1, c)));
         if (h < 0) coast = Math.max(coast, z);
         return pos.length / 3 - 1;
       };
@@ -340,6 +356,8 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [] }, track) {
           if (by === 1 && open.has((tr * TILE + j) * (cols - 1) + tc * TILE + i)) continue;
           const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
           index.push(a, c, b, b, c, d);
+          if (grass[a] && grass[c] && grass[b]) onGrass.push(a, c, b);
+          if (grass[b] && grass[c] && grass[d]) onGrass.push(b, c, d);
         }
       }
       // the skirt
@@ -362,6 +380,12 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [] }, track) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
       g.setIndex(index);
       tiles.push(g);
+      if (onGrass.length) {
+        const over = new THREE.BufferGeometry();
+        for (const key of ['position', 'color']) over.setAttribute(key, g.getAttribute(key));
+        over.setIndex(onGrass);
+        lawns.push(over);
+      }
     }
   }
   if (holes.length) tiles.push(patches());
@@ -398,7 +422,7 @@ function terrain({ x0, z0, step, cols, rows, y, holes = [] }, track) {
     g.setIndex(index);
     return g;
   }
-  return { tiles, coast };
+  return { tiles, lawns, coast };
 }
 
 function skyTower({ add, painters }, [x, y, z]) {
@@ -492,6 +516,30 @@ function solids() {
       slope(a, rb, ra, id);
     }
   };
+  // a Paris roof: slopes from the eaves in to a flat top, `inner` with a corner for each of
+  // `ring`'s. Its seed runs up the slope from 0 to 1, so the shader knows where the dormers go.
+  const mansard = (ring, inner, base, top) => {
+    const face = (points, seeds, n) => points.forEach((p, k) => {
+      pos.push(...p);
+      normal.push(...n);
+      seed.push(seeds[k]);
+      style.push(MANSARD);
+    });
+    const tops = edges(inner);
+    edges(ring).forEach(([ax, az, bx, bz], i) => {
+      const [dx, dz, cx, cz] = tops[i];
+      const a = [ax, base, az], b = [bx, base, bz], c = [cx, top, cz], d = [dx, top, dz];
+      const u = [bx - ax, 0, bz - az], v = [dx - ax, top - base, dz - az];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n) * (n[1] < 0 ? -1 : 1);
+      if (!l) return;
+      n = n.map((k) => k / l);
+      face([a, b, c], [0, 0, 1], n);
+      face([a, c, d], [0, 1, 1], n);
+    });
+    const points = Array.from({ length: inner.length / 2 }, (_, i) => new THREE.Vector2(inner[2 * i], inner[2 * i + 1]));
+    for (const f of THREE.ShapeUtils.triangulateShape(points, [])) face(f.map((i) => [points[i].x, top, points[i].y]), [1, 1, 1], [0, 1, 0]);
+  };
   const box = (w, h, d, x, y, z, yaw, id) => {
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed().rotateY(yaw).translate(x, y, z);
     for (const v of g.attributes.position.array) pos.push(v);
@@ -510,7 +558,7 @@ function solids() {
     g.setAttribute('style', new THREE.Float32BufferAttribute(style, 1));
     return g;
   };
-  return { box, extrude, spire, gable, geometry };
+  return { box, extrude, spire, gable, mansard, geometry };
 }
 
 function facade({ scene, painters }) {
@@ -561,11 +609,46 @@ function facade({ scene, painters }) {
         vec3 face = mix(mix(stone, glass, window), stone * .74, relief);
         return mix(mix(stone, glass, .15), face, clamp(1.5 - max(aw.x, aw.y) * 2., 0., 1.));
       }
+      // Paris: cream stone, tall windows over a floor of shops, balconies on the second and fifth
+      // floors. The seed is the height of the pavement.
+      vec3 haussmann(vec3 n) {
+        vec2 g = vec2(dot(vWorld.xz, normalize(vec2(-n.z, n.x))) / 2.6, (vWorld.y - vSeed - 4.) / 3.1), aw = fwidth(g);
+        float x = abs(fract(g.x) - .5) * 2.6, soft = aw.x * 2.6; // metres from the middle of the bay
+        vec3 face;
+        if (g.y < 0.) {
+          float door = (1. - smoothstep(.95, .95 + soft, x)) * (1. - smoothstep(-.3, -.3 + aw.y, g.y));
+          face = mix(stone * .86, glass, door);
+        } else {
+          float f = fract(g.y), storey = floor(g.y);
+          // the pavement is given to 10 cm: rounded, not floored, so one window is one colour
+          float r = hash(vec3(floor(g.x), storey, floor(vSeed * 10. + .5)));
+          float window = (1. - smoothstep(.52, .52 + soft, x)) * smoothstep(.1, .1 + aw.y, f) * (1. - smoothstep(.78, .78 + aw.y, f));
+          face = mix(stone, r > .88 ? lit : glass, window);
+          face = mix(face, stone * .8, 1. - smoothstep(.04, .04 + aw.y, f)); // the string course
+          if (storey == 1. || storey == 4.) face = mix(face, timber, .7 * step(.04, f) * (1. - step(.3, f))); // the rail
+        }
+        float detail = clamp(1.5 - max(aw.x, aw.y) * 2., 0., 1.);
+        return mix(mix(stone, glass, .22), face, detail);
+      }
+      // the zinc slope of a mansard, with a row of dormers in stone frames
+      vec3 zinc(vec3 n) {
+        float u = dot(vWorld.xz, normalize(vec2(-n.z, n.x))) / 3.2, aw = fwidth(u);
+        float x = abs(fract(u) - .5) * 3.2, soft = aw * 3.2;
+        float frame = (1. - smoothstep(.62, .62 + soft, x)) * step(.12, vSeed) * (1. - step(.74, vSeed));
+        float pane = (1. - smoothstep(.4, .4 + soft, x)) * step(.2, vSeed) * (1. - step(.62, vSeed));
+        vec3 face = mix(mix(slate, stone, frame), glass, pane);
+        return mix(mix(slate, stone, .12), face, clamp(1.5 - aw * 2., 0., 1.));
+      }
       void main() {
         vec3 n = normalize(vNormal2);
         float sun = .8 + .2 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.) + .05 * abs(n.x);
         vec3 c = vStyle > .5 ? slate : roof;
-        if (vStyle > 2.5) {
+        if (vStyle > 4.5) {
+          sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
+          if (n.y < .9) c = zinc(n);
+        } else if (vStyle > 3.5) {
+          if (abs(n.y) < .5) c = haussmann(n);
+        } else if (vStyle > 2.5) {
           sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
         } else if (abs(n.y) < .5 && vStyle > 1.5) {
           c = gothic(n);

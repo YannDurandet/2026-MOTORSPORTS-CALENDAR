@@ -91,7 +91,7 @@ h1 svg { display: block; width: 100%; }
 .place { color: var(--accent-bright); }
 .credit { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 1px 8px; font-size: 0.65rem; color: var(--muted); background: var(--panel); border-radius: 4px; white-space: nowrap; }
 .tracks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.tracks button { padding: 8px 16px; min-height: 36px; }
+.tracks button { padding: 8px 12px; min-height: 36px; }
 .tracks button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
 /* the gap to the ghost, and the lap in sectors */
