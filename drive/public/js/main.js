@@ -1,0 +1,296 @@
+// DORD Drive: sets up the scene, runs the loop, moves the camera and writes the HUD.
+import * as THREE from 'three';
+import { clamp, wrapAngle, forwardOf, rightOf, makeOval } from './track.js';
+import { createCar, placeCar, stepCar, createLapTimer } from './physics.js';
+import { buildWorld } from './world.js';
+import { buildCar } from './car.js';
+import { createInput } from './input.js';
+import { PALETTES, preferredTheme, saveTheme } from './theme.js';
+import { LOGO_BOX, LOGO_PATH } from './logo.js';
+
+THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
+
+const $ = (id) => document.getElementById(id);
+const STEP = 1 / 120;
+const CAMERAS = ['chase', 'far', 'onboard'];
+const BEST = 'dord-drive.best.oval';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+for (const el of document.querySelectorAll('[data-logo]')) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', LOGO_BOX.join(' '));
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', LOGO_PATH);
+  path.setAttribute('fill', 'currentColor');
+  path.setAttribute('fill-rule', 'evenodd');
+  svg.append(path);
+  el.replaceChildren(svg);
+}
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+} catch (error) {
+  $('fail').hidden = false;
+  $('start').hidden = true;
+  throw error;
+}
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+
+const track = makeOval();
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 160, 950);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 3000);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x445588, 2.3);
+const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+sun.position.set(-0.5, 0.8, 0.35);
+scene.add(hemi, sun);
+
+const world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy() });
+const model = buildCar();
+scene.add(model.group);
+
+const car = createCar(track, track.length - 14);
+let timer = createLapTimer(track.length, car.s);
+let previous = pose();
+let clock = 0, pending = 0, started = false, shake = 0, view = 0, toastUntil = 0;
+let best = readBest();
+
+/* ---- theme ---- */
+
+let theme;
+function applyTheme(next) {
+  theme = next;
+  const p = PALETTES[next];
+  document.documentElement.dataset.theme = next;
+  document.querySelector('meta[name="theme-color"]').content = p.fog;
+  renderer.setClearColor(p.fog);
+  scene.fog.color.set(p.fog);
+  hemi.color.set(p.hemiSky);
+  hemi.groundColor.set(p.hemiGround);
+  world.setPalette(p);
+  model.setPalette(p);
+  const other = next === 'dark' ? 'Light' : 'Dark';
+  $('theme').textContent = other;
+  $('theme').setAttribute('aria-label', `${other} mode`);
+}
+applyTheme(preferredTheme());
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => applyTheme(preferredTheme()));
+
+/* ---- controls ---- */
+
+const actions = {
+  reset() {
+    placeCar(car, track, car.s, 0);
+    previous = pose();
+  },
+  camera() {
+    view = (view + 1) % CAMERAS.length;
+    chase = null;
+  },
+  theme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    saveTheme(next);
+    applyTheme(next);
+  },
+};
+function start() {
+  if (started) return;
+  started = true;
+  $('start').hidden = true;
+}
+const input = createInput({
+  onAction: (name) => actions[name](),
+  onDrive: start,
+  onLayout(layout) {
+    const keys = layout === 'zqsd' ? ['Z', 'Q', 'S', 'D'] : ['W', 'A', 'S', 'D'];
+    document.querySelectorAll('[data-keys]').forEach((el) => { el.textContent = keys.join(' '); });
+  },
+});
+$('go').addEventListener('click', () => {
+  start();
+  $('go').blur();
+});
+for (const id of ['camera', 'theme', 'reset']) {
+  $(id).addEventListener('click', () => {
+    actions[id]();
+    $(id).blur(); // so Space goes back to braking
+  });
+}
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+
+/* ---- frame ---- */
+
+function pose() {
+  return { x: car.x, z: car.z, psi: car.psi };
+}
+
+const up = new THREE.Vector3(0, 1, 0);
+const forward = new THREE.Vector3();
+const basis = new THREE.Matrix4();
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+let chase = null; // the camera's own heading and up, which lag the car's a little
+
+// Sits the car flat on the banked road: heights under the nose, tail and both sides.
+function place(x, z, psi) {
+  const height = (px, pz) => {
+    const at = track.locate(px, pz, car.i);
+    return track.height(at.frame, clamp(at.off, -track.edge, track.edge));
+  };
+  const [fx, fz] = forwardOf(psi), [rx, rz] = rightOf(psi);
+  const nose = height(x + fx * 1.8, z + fz * 1.8), tail = height(x - fx * 1.8, z - fz * 1.8);
+  const right = height(x + rx * 0.9, z + rz * 0.9), left = height(x - rx * 0.9, z - rz * 0.9);
+  forward.set(fx * 3.6, nose - tail, fz * 3.6).normalize();
+  const across = new THREE.Vector3(rx * 1.8, right - left, rz * 1.8).normalize();
+  const normal = new THREE.Vector3().crossVectors(across, forward).normalize();
+  const leftAxis = new THREE.Vector3().crossVectors(normal, forward);
+  model.group.position.set(x, (nose + tail + right + left) / 4, z);
+  model.group.quaternion.setFromRotationMatrix(basis.makeBasis(leftAxis, normal, forward));
+  up.copy(normal);
+}
+
+function aimCamera(dt, speed) {
+  const k = clamp(speed / 84, 0, 1);
+  const onboard = CAMERAS[view] === 'onboard';
+  const psi = model.group.userData.psi;
+  if (!chase) chase = { psi, up: up.clone().lerp(WORLD_UP, onboard ? 0 : 0.25).normalize() };
+  chase.psi += wrapAngle(psi - chase.psi) * (1 - Math.exp(-dt * (onboard ? 30 : 7)));
+  chase.up.lerp(up.clone().lerp(WORLD_UP, onboard ? 0 : 0.25).normalize(), 1 - Math.exp(-dt * (onboard ? 20 : 5))).normalize();
+
+  const lag = onboard ? 0 : wrapAngle(chase.psi - psi);
+  const ahead = forward.clone().applyAxisAngle(up, lag).normalize();
+  const p = model.group.position;
+  const rig = { chase: [7.6, 2.5, 5, 0.9, 60, 16], far: [15, 6, 4, 0.5, 55, 8], onboard: [1.15, 1.7, 22, 0.5, 66, 12] }[CAMERAS[view]];
+  const [back, high, lookAhead, lookUp, fov, widen] = rig;
+  camera.position.copy(p).addScaledVector(ahead, -back).addScaledVector(chase.up, high);
+  const target = p.clone().addScaledVector(ahead, lookAhead).addScaledVector(chase.up, lookUp);
+  if (shake > 0.002 && !calm) {
+    camera.position.x += (Math.random() - 0.5) * shake;
+    camera.position.y += (Math.random() - 0.5) * shake;
+  }
+  camera.up.copy(chase.up);
+  camera.lookAt(target);
+  // a tall phone screen needs a wider view to see the corner coming
+  const next = fov + (calm ? 0 : widen * k) + Math.max(0, 1 - camera.aspect) * 24;
+  if (Math.abs(camera.fov - next) > 0.05) {
+    camera.fov = next;
+    camera.updateProjectionMatrix();
+  }
+}
+
+function draw(dt, blend) {
+  const x = previous.x + (car.x - previous.x) * blend;
+  const z = previous.z + (car.z - previous.z) * blend;
+  const psi = previous.psi + wrapAngle(car.psi - previous.psi) * blend;
+  place(x, z, psi);
+  model.group.userData.psi = psi;
+  const speed = Math.hypot(car.vx, car.vz);
+  aimCamera(dt, speed);
+  world.sky.position.copy(camera.position);
+  hud(speed);
+  renderer.render(scene, camera);
+}
+
+/** Advances the game by `dt` seconds and draws it. */
+function tick(dt) {
+  if (started) {
+    pending += dt;
+    const controls = input.read();
+    model.setSteer(car.steer);
+    model.setBrake(controls.brake > 0);
+    while (pending >= STEP) {
+      previous = pose();
+      stepCar(car, controls, track, STEP);
+      clock += STEP;
+      const lap = timer.update(car.s, clock, STEP);
+      if (lap) finishLap(lap);
+      shake = Math.max(shake, Math.min(0.5, car.hit * 0.025), car.kerb && Math.hypot(car.vx, car.vz) > 8 ? 0.035 : 0);
+      shake *= Math.exp(-STEP * 7);
+      pending -= STEP;
+    }
+  }
+  draw(dt, started ? pending / STEP : 1);
+}
+
+/* ---- HUD ---- */
+
+const GEARS = [0, 95, 135, 170, 205, 235, 265, 285, 310]; // km/h where each gear starts
+const written = {};
+function write(id, text) {
+  if (written[id] !== text) $(id).textContent = written[id] = text;
+}
+const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+
+function hud(speed) {
+  const kmh = Math.round(speed * 3.6);
+  const [fx, fz] = forwardOf(car.psi);
+  const backwards = car.vx * fx + car.vz * fz < -1;
+  let gear = 1;
+  while (gear < 8 && kmh >= GEARS[gear]) gear++;
+  write('speed', String(kmh));
+  write('gear', backwards ? 'R' : kmh < 2 ? 'N' : String(gear));
+  $('revs').style.width = `${clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1) * 100}%`;
+  write('lap', String(timer.laps + 1));
+  write('time', format(timer.start === null ? 0 : clock - timer.start));
+  write('last', timer.last === null ? '–' : format(timer.last));
+  write('best', best === null ? '–' : format(best));
+  const road = track.frame(car.s);
+  $('wrong').hidden = !(car.vx * Math.sin(road.psi) + car.vz * Math.cos(road.psi) < -4);
+  if (toastUntil && clock > toastUntil) {
+    $('toast').hidden = true;
+    toastUntil = 0;
+  }
+}
+
+function finishLap(lap) {
+  const record = best === null || lap < best;
+  if (record) {
+    best = lap;
+    try { localStorage.setItem(BEST, String(lap)); } catch { /* storage off */ }
+  }
+  $('toast').textContent = `${record ? 'Best lap' : 'Lap'} ${format(lap)}`;
+  $('toast').hidden = false;
+  toastUntil = clock + 3;
+}
+
+function readBest() {
+  try {
+    return Number(localStorage.getItem(BEST)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---- run ---- */
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(4.5e6 / (w * h))));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a hidden tab doesn't jump ahead
+  last = now;
+  tick(dt);
+});
+
+// for tests and the console
+window.drive = {
+  car,
+  track,
+  timer: () => timer,
+  tick,
+  stop: () => renderer.setAnimationLoop(null),
+  restart(s = track.length - 14) {
+    placeCar(car, track, s);
+    timer = createLapTimer(track.length, car.s);
+    previous = pose();
+  },
+};

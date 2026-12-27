@@ -1,0 +1,32 @@
+name: Deploy drive.dord.racing
+
+# The driving game in drive/ is its own Worker, so it ships on its own.
+on:
+  push:
+    branches: [main]
+    paths: ['drive/**', '.github/workflows/deploy-drive.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - run: node drive/test.mjs
+
+      - name: Deploy to Cloudflare Workers
+        run: npx wrangler deploy --config drive/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

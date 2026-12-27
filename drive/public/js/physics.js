@@ -1,0 +1,160 @@
+// Easy driving: the car goes where it points until the tyres run out, and banking adds grip.
+// Units are metres and seconds. No three.js, so drive/test.mjs can run it.
+import { clamp, wrapAngle, forwardOf, rightOf } from './track.js';
+
+const G = 9.81;
+
+// The numbers that decide how it feels. Change these first.
+export const CAR = {
+  power: 780,        // W per kg
+  maxDrive: 13,      // m/s² the rear tyres can put down
+  drag: 0.00125,     // air, times speed²
+  rolling: 0.35,     // m/s²
+  engineBrake: 2.5,  // m/s² with no pedal held
+  brake: 26,         // m/s²
+  brakeAero: 0.0025, // extra braking, times speed²
+  reverse: 7,        // m/s²
+  maxReverse: 12,    // m/s
+  mu: 1.35,          // tyre grip
+  downforce: 0.0012, // extra load, times speed²
+  steerRate: 5,      // how fast a held key reaches full lock, per second
+  minRadius: 7,      // m, the tightest turn at walking pace
+  radius: 1.0,       // half the car's width, for the barriers
+  probe: 1.8,        // how far ahead and behind the middle the barriers are felt
+  bounce: 0.2,
+};
+
+export function createCar(track, s = 0, off = 0) {
+  const car = { x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0 };
+  placeCar(car, track, s, off);
+  return car;
+}
+
+/** Puts the car on the road at `s`, standing still and facing the right way. */
+export function placeCar(car, track, s, off = 0) {
+  const p = track.point(s, off);
+  Object.assign(car, { x: p.x, z: p.z, psi: p.psi, vx: 0, vz: 0, yawRate: 0, steer: 0, hit: 0, slide: 0, kerb: false });
+  // search near `s` only, so a track that crosses itself stays on the right deck
+  const at = track.locate(car.x, car.z, track.indexAt(s));
+  Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off) });
+}
+
+/** One step. `input` is {throttle: 0..1, brake: 0..1, steer: -1..1, left positive}. */
+export function stepCar(car, input, track, dt) {
+  // The wheel eases toward the key and comes back faster than it went.
+  const want = clamp(input.steer, -1, 1);
+  const rate = want === 0 ? 7 : want * car.steer < 0 ? 9 : CAR.steerRate;
+  car.steer += clamp(want - car.steer, -rate * dt, rate * dt);
+
+  const { frame } = track.locate(car.x, car.z, car.i);
+  const [roadRx, roadRz] = rightOf(frame.psi);
+  const speed = Math.hypot(car.vx, car.vz);
+  const along = car.vx * Math.sin(frame.psi) + car.vz * Math.cos(frame.psi);
+
+  // Banking presses the car into the road when it corners with it: N = g cos θ + v²κ sin θ.
+  const load = Math.max(0.3 * G, G * Math.cos(frame.bank) + along * along * frame.kappa * Math.sin(frame.bank));
+  const grip = CAR.mu * (load + CAR.downforce * speed * speed);
+  // The same load leans the car toward the low side.
+  const lean = -load * Math.sin(frame.bank);
+  const leanX = lean * roadRx, leanZ = lean * roadRz;
+
+  // Turning. Full lock asks for a touch more than the tyres and the banking can give.
+  let [fx, fz] = forwardOf(car.psi);
+  let [rx, rz] = rightOf(car.psi);
+  const backing = car.vx * fx + car.vz * fz < -0.5;
+  const help = -Math.sign(car.steer) * (leanX * rx + leanZ * rz);
+  const yawMax = Math.min(speed / CAR.minRadius, (1.05 * (grip * Math.cos(frame.bank) + help)) / Math.max(speed, 1));
+  const yawWant = car.steer * Math.max(0, yawMax) * (backing ? -1 : 1);
+  car.yawRate += (yawWant - car.yawRate) * Math.min(1, 12 * dt);
+  car.psi = wrapAngle(car.psi + car.yawRate * dt);
+
+  [fx, fz] = forwardOf(car.psi);
+  [rx, rz] = rightOf(car.psi);
+  let ahead = car.vx * fx + car.vz * fz;
+  let side = car.vx * rx + car.vz * rz;
+
+  // Pedals. Holding brake at a standstill reverses.
+  const was = ahead;
+  let push = leanX * fx + leanZ * fz; // the part of the slope that runs along the car
+  if (input.throttle > 0) push += ahead < -0.5 ? CAR.brake : Math.min(CAR.maxDrive, CAR.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.brake > 0) {
+    if (ahead > 0.5) push -= (CAR.brake + CAR.brakeAero * ahead * ahead) * input.brake;
+    else if (ahead > -CAR.maxReverse) push -= CAR.reverse * input.brake;
+  }
+  ahead += push * dt;
+  if (input.brake > 0 && was > 0.5 && ahead < 0) ahead = 0;
+
+  // Resistance slows the car but never pushes it backwards.
+  const idle = input.throttle || input.brake ? 0 : CAR.engineBrake;
+  const drag = (CAR.drag * ahead * ahead + CAR.rolling + idle) * dt;
+  ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
+
+  // Tyres kill sideways motion up to their grip; beyond that the car slides.
+  const leanSide = leanX * rx + leanZ * rz;
+  side += (leanSide + clamp(-side / dt - leanSide, -grip, grip)) * dt;
+  car.slide = Math.abs(side);
+
+  car.vx = fx * ahead + rx * side;
+  car.vz = fz * ahead + rz * side;
+  car.x += car.vx * dt;
+  car.z += car.vz * dt;
+
+  hitWalls(car, track, dt);
+
+  const at = track.locate(car.x, car.z, car.i);
+  Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off), kerb: track.onKerb(at.s, at.off) });
+}
+
+// Two feelers, nose and tail, so an angled hit swings the car straight.
+function hitWalls(car, track, dt) {
+  car.hit = 0;
+  const limit = track.edge - CAR.radius;
+  for (const reach of [CAR.probe, -CAR.probe]) {
+    const [fx, fz] = forwardOf(car.psi);
+    const p = track.locate(car.x + fx * reach, car.z + fz * reach, car.i);
+    const over = Math.abs(p.off) - limit;
+    if (over <= 0) continue;
+    const [rx, rz] = rightOf(p.frame.psi);
+    const wx = rx * Math.sign(p.off), wz = rz * Math.sign(p.off); // into the barrier
+    car.x -= wx * over;
+    car.z -= wz * over;
+    const into = car.vx * wx + car.vz * wz;
+    if (into > 0) {
+      const keep = (1 - Math.min(0.3, into * 0.012)) * (1 - 0.4 * dt); // the hit, then the scrape
+      car.vx = (car.vx - (1 + CAR.bounce) * into * wx) * keep;
+      car.vz = (car.vz - (1 + CAR.bounce) * into * wz) * keep;
+      car.hit = Math.max(car.hit, into);
+    }
+    let turn = wrapAngle(p.frame.psi - car.psi);
+    if (Math.abs(turn) > Math.PI / 2) turn = wrapAngle(turn + Math.PI);
+    car.psi = wrapAngle(car.psi + turn * Math.min(0.5, 0.03 + Math.max(0, into) * 0.02));
+    car.yawRate *= 0.7;
+  }
+}
+
+/** Laps and lap times. Reversing over the line and back never counts twice. */
+export function createLapTimer(length, s) {
+  // the line to watch for is the next one ahead: at 0 from behind it, a lap away from past it
+  const behind = s > length / 2;
+  const timer = { at: s, progress: behind ? s - length : s, line: behind ? 0 : length, start: null, laps: 0, last: null };
+  timer.update = (now, time, dt) => {
+    let moved = now - timer.at;
+    if (moved > length / 2) moved -= length;
+    if (moved < -length / 2) moved += length;
+    timer.at = now;
+    timer.progress += moved;
+    if (timer.progress < timer.line) return null;
+    // when the line was crossed, part-way through this step
+    const crossed = time - (moved > 0 ? (timer.progress - timer.line) / moved : 0) * dt;
+    let lap = null;
+    if (timer.start !== null) {
+      lap = crossed - timer.start;
+      timer.laps++;
+      timer.last = lap;
+    }
+    timer.start = crossed;
+    timer.line += length;
+    return lap;
+  };
+  return timer;
+}

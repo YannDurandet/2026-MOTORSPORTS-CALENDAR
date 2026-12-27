@@ -1,0 +1,62 @@
+// Keys are read by where they sit, not by their letter: the W A S D positions are Z Q S D
+// on an AZERTY keyboard, so both work with no setting. Only the on-screen labels differ.
+const DRIVE = {
+  KeyW: 'throttle', ArrowUp: 'throttle',
+  KeyS: 'brake', ArrowDown: 'brake', Space: 'brake',
+  KeyA: 'left', ArrowLeft: 'left',
+  KeyD: 'right', ArrowRight: 'right',
+};
+const ACTIONS = { KeyR: 'reset', KeyC: 'camera', KeyT: 'theme' };
+
+export function createInput({ onAction, onLayout, onDrive }) {
+  const held = new Map(); // key code or touch button -> what it does
+  let layout;
+  const setLayout = (next) => {
+    if (next !== layout) onLayout((layout = next));
+  };
+
+  // A first guess from the language, then the browser's own layout map (Chrome, Edge),
+  // then whatever the first key actually types (Safari, Firefox).
+  setLayout(/^fr(-(FR|BE))?$/i.test(navigator.language) ? 'zqsd' : 'wasd');
+  navigator.keyboard?.getLayoutMap?.().then((map) => setLayout(map.get('KeyW') === 'z' ? 'zqsd' : 'wasd'), () => {});
+
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const letter = e.key.toLowerCase();
+    if ((e.code === 'KeyW' && letter === 'z') || (e.code === 'KeyA' && letter === 'q')) setLayout('zqsd');
+    if ((e.code === 'KeyW' && letter === 'w') || (e.code === 'KeyA' && letter === 'a')) setLayout('wasd');
+    // Space and Enter still press a focused button
+    if (e.code === 'Space' && e.target.closest?.('button')) return;
+    const drive = DRIVE[e.code], action = ACTIONS[e.code];
+    if (!drive && !action) return;
+    e.preventDefault();
+    if (drive) {
+      held.set(e.code, drive);
+      onDrive();
+    } else if (!e.repeat) onAction(action);
+  });
+  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('blur', () => held.clear());
+
+  for (const button of document.querySelectorAll('[data-hold]')) {
+    const id = `touch:${button.dataset.hold}`;
+    button.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      held.set(id, button.dataset.hold);
+      onDrive();
+    });
+    for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, () => held.delete(id));
+    button.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  return {
+    read() {
+      const does = new Set(held.values());
+      return {
+        throttle: does.has('throttle') ? 1 : 0,
+        brake: does.has('brake') ? 1 : 0,
+        steer: (does.has('left') ? 1 : 0) - (does.has('right') ? 1 : 0),
+      };
+    },
+  };
+}

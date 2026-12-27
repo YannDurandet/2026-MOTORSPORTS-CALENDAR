@@ -1,0 +1,42 @@
+// DORD's white and blue for the 3D world. The HUD's colours are in style.css.
+export const PALETTES = {
+  dark: {
+    sky: '#050a1e', fog: '#0c3392', hemiSky: '#c6d3ff', hemiGround: '#38478f',
+    ground: '#0a1b5c', grid: '#1a3796', bank: '#10266f',
+    asphalt: '#182a66', apron: '#111f52', line: '#e8eeff',
+    kerbA: '#f5f5f5', kerbB: '#1556f2',
+    wallA: '#cdd8f8', wallB: '#aebdec', stripe: '#1556f2', fence: '#8ba8ff', post: '#9bb2f0',
+    boardA: { bg: '#1556f2', ink: '#f5f5f5' }, boardB: { bg: '#f5f5f5', ink: '#1556f2' },
+    check: ['#f5f5f5', '#0a1030'], gantry: '#dfe7ff',
+    wall: '#2551d6', glass: '#0b1f6b', lit: '#a9c0ff', roof: '#1b3ca8',
+    car: { body: '#f5f5f5', accent: '#1556f2', dark: '#0b1230', tyre: '#070c22', hub: '#5b83ff', helmet: '#5b83ff' },
+  },
+  light: {
+    sky: '#9dbbff', fog: '#edf2fc', hemiSky: '#ffffff', hemiGround: '#aab8da',
+    ground: '#e4eaf6', grid: '#c6d4ee', bank: '#d3ddef',
+    asphalt: '#2e3a5c', apron: '#47547d', line: '#ffffff',
+    kerbA: '#ffffff', kerbB: '#1556f2',
+    wallA: '#ffffff', wallB: '#dfe6f6', stripe: '#1556f2', fence: '#5b6b94', post: '#7d8db5',
+    boardA: { bg: '#1556f2', ink: '#ffffff' }, boardB: { bg: '#ffffff', ink: '#1556f2' },
+    check: ['#ffffff', '#1b2433'], gantry: '#1556f2',
+    wall: '#ffffff', glass: '#94b0f4', lit: '#1556f2', roof: '#dde5f6',
+    car: { body: '#ffffff', accent: '#1556f2', dark: '#1b2433', tyre: '#141b2d', hub: '#1556f2', helmet: '#1556f2' },
+  },
+};
+
+const KEY = 'dord-drive.theme';
+const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+/** The stored choice if there is one, else the computer's setting. */
+export function preferredTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem(KEY); } catch { /* storage off */ }
+  return stored === 'light' || stored === 'dark' ? stored : system();
+}
+
+export function saveTheme(theme) {
+  try {
+    if (theme === system()) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, theme);
+  } catch { /* storage off */ }
+}
