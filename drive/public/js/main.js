@@ -25,6 +25,7 @@ const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
 const TRACKS = {
   // `rev` goes up when a track's layout changes, so that times set on the old one don't count
   auckland: { about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2 },
+  domain: { about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 1 },
   oval: { about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

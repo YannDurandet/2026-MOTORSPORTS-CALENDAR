@@ -352,6 +352,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data } = {}) {
       for (const across of [-1, 1]) {
         const [x, , z] = at(s, across * (f.w - 1.6));
         if (nearStreet(x, z)) continue;
+        if (data.landmarks?.some((l) => l.noPiers && Math.hypot(x - l.x, z - l.z) < l.noPiers)) continue; // an arch carries it
         const foot = ground(x, z) - 0.5;
         columns.push([x, foot, z, f.psi, soffit - foot]);
       }

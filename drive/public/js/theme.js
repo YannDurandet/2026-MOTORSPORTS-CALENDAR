@@ -14,6 +14,7 @@ export const PALETTES = {
     line: { go: '#35c8ff', stop: '#ff3b4a' },
     runoff: { a: '#1a44b8', b: '#b9c9f5' },
     tyres: { wall: '#080d22', capA: '#1556f2', capB: '#e8eeff' },
+    stone: '#c3cff5', stoneShade: '#7f92cc', dome: '#2f6bf0', tree: '#186a78', trunk: '#27304d',
   },
   light: {
     sky: '#9dbbff', fog: '#edf2fc', hemiSky: '#ffffff', hemiGround: '#aab8da',
@@ -29,6 +30,7 @@ export const PALETTES = {
     line: { go: '#3fc4ff', stop: '#ff2a3a' },
     runoff: { a: '#1556f2', b: '#f0f4ff' },
     tyres: { wall: '#1b2433', capA: '#1556f2', capB: '#ffffff' },
+    stone: '#eef1f9', stoneShade: '#bac5e0', dome: '#4a7ae8', tree: '#6ea394', trunk: '#66708c',
   },
 };
 

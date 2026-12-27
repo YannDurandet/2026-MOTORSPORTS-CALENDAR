@@ -3,6 +3,7 @@
 // as on durandet.studio: plain blocks with a window grid made in the shader.
 import * as THREE from 'three';
 import { tower, CONCRETE, PANEL, GLASS, LOUVRE, STEEL } from './tower.js';
+import { DOMAIN_LANDMARKS, trees } from './domain.js';
 
 // The blue grid on the ground, 16 m a square.
 function groundTexture({ painters, canvasTexture }) {
@@ -154,6 +155,10 @@ export function streetScenery(kit, data) {
 
   skyTower(kit, data.tower);
   rangitoto(kit);
+
+  const height = groundHeight(data.ground);
+  for (const spot of data.landmarks ?? []) DOMAIN_LANDMARKS[spot.kind]?.({ ...kit, ground: height }, spot);
+  if (data.trees) trees(kit, data.trees);
 }
 
 // The height grid as meshes: fine beside the road, coarse further off, with a skirt round each

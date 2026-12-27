@@ -1,4 +1,4 @@
-// Drives both tracks without a browser and checks the basics: `node drive/test.mjs`.
+// Drives the tracks without a browser and checks the basics: `node drive/test.mjs`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/track.js';
@@ -219,5 +219,35 @@ assert.equal(poseAt(replay, -0.1), null);
 assert.equal(poseAt(replay, replay.time + 0.1), null, 'the ghost stops at the line');
 assert.equal(unpackLap('nonsense'), null);
 assert.equal(unpackLap(null), null);
+
+/* ---- the Domain ---- */
+
+const domain = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/domain.json', import.meta.url))));
+closes(domain);
+assert.ok(Math.abs(domain.length - 6119) < 150, `the Domain lap is ${Math.round(domain.length)} m`);
+const tour = run(domain, 330);
+console.log('domain', summary(tour, domain), { corners: domain.corners.length, kerbs: domain.kerbs.length });
+assert.ok(tour.laps.length >= 1, 'no lap of the Domain in 330 s');
+assert.ok(tour.laps.every((l) => l > 90 && l < 200), 'the Domain lap time is off');
+assert.ok(tour.hits < 40, `a careful driver should mostly miss the walls: ${tour.hits} hit steps`);
+assert.ok(tour.heave < 0.2, `the body bounced ${tour.heave} m`);
+barriersHold(domain, 131);
+// Real hills, none of them a ramp or a bump.
+for (let at = 0; at < domain.length; at += 1) {
+  const [a, b, c] = [at - 1, at, at + 1].map((v) => domain.frame(v).y);
+  assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+  assert.ok(Math.abs(domain.frame(at).grade) < 0.11, `too steep at ${at} m`);
+}
+assert.ok(domain.decks.length === 1 && domain.decks[0].to - domain.decks[0].from > 200, 'Grafton Bridge should be a long deck');
+// The road never pinches: a step in width at a corner's exit is where people hit the wall.
+for (let at = 0; at < domain.length; at += 4) {
+  const lost = domain.frame(at).w - domain.frame(at + 40).w;
+  assert.ok(Math.abs(lost) < 1.1, `the road narrows ${lost.toFixed(1)} m in 40 m at ${at} m`);
+}
+const inside = racingLine(domain);
+for (let i = 0; i < inside.n; i++) {
+  const f = domain.frame(inside.s[i]);
+  assert.ok(Math.abs(inside.off[i]) <= f.w - domain.margin, `the line leaves the road at ${inside.s[i].toFixed(0)} m`);
+}
 
 console.log('ok');
