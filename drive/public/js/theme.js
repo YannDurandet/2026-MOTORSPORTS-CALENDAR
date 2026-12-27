@@ -16,7 +16,7 @@ export const PALETTES = {
     line: { go: '#35c8ff', stop: '#ff3b4a' },
     runoff: { a: '#1a44b8', b: '#b9c9f5' },
     tyres: { wall: '#080d22', capA: '#1556f2', capB: '#e8eeff' },
-    portland: '#c3cff5', portlandShade: '#7f92cc', dome: '#2f6bf0', tree: '#186a78', trunk: '#27304d', lawn: '#0c3f60',
+    portland: '#c3cff5', portlandShade: '#7f92cc', dome: '#2f6bf0', tree: '#186a78', trunk: '#27304d', lawn: '#0c3f60', gravel: '#484c66',
     trim: '#cfd8f4', paints: ['#4a67bd', '#6d5aa6', '#3f7f9c', '#8a5f86', '#8290cc', '#3b5c92'],
     bridge: '#d0603f', silver: '#aebbe4', concrete: '#6f7fb4', headland: '#14306e', rock: '#3a4676', cream: '#d9def2', clockface: '#f5f5f5', hands: '#0b1230',
     brick: '#8c3f52', mortar: '#3c2a52', hedge: '#1d6a6e', bloom: '#d78ae0', rail: '#0a1030', cablecar: '#9c3346', lantern: '#e0434f', gold: '#ffd23f',
@@ -38,7 +38,7 @@ export const PALETTES = {
     line: { go: '#3fc4ff', stop: '#ff2a3a' },
     runoff: { a: '#1556f2', b: '#f0f4ff' },
     tyres: { wall: '#1b2433', capA: '#1556f2', capB: '#ffffff' },
-    portland: '#eef1f9', portlandShade: '#bac5e0', dome: '#4a7ae8', tree: '#6ea394', trunk: '#66708c', lawn: '#cfe7dd',
+    portland: '#eef1f9', portlandShade: '#bac5e0', dome: '#4a7ae8', tree: '#6ea394', trunk: '#66708c', lawn: '#cfe7dd', gravel: '#d8ceb6',
     trim: '#ffffff', paints: ['#fbfaf6', '#bcd2fb', '#f3cdb8', '#c5e3d2', '#f4e6ad', '#d9ccef'],
     bridge: '#d9552f', silver: '#c2cbdd', concrete: '#bcc3d4', headland: '#8aa79c', rock: '#a9a596', cream: '#f4efe0', clockface: '#ffffff', hands: '#1b2433',
     brick: '#b4594c', mortar: '#e0cfc6', hedge: '#5c9a72', bloom: '#e06aa8', rail: '#5d6680', cablecar: '#9c2f35', lantern: '#d8343c', gold: '#f0b429',
@@ -59,7 +59,7 @@ export function rainy(p, theme) {
   const wet = { ...p, sky: mix(p.sky, grey, 0.65), fog: mix(p.fog, grey, 0.55), hemiSky: mix(p.hemiSky, grey, 0.25), rain };
   wet.sheen = mix(wet.fog, '#ffffff', theme === 'dark' ? 0.2 : 0.12);
   for (const key of ['asphalt', 'apron', 'flat']) wet[key] = mix(p[key], '#000000', 1 - road);
-  for (const key of ['ground', 'grid', 'bank', 'lawn', 'sea', 'island']) wet[key] = mix(p[key], '#000000', 1 - ground);
+  for (const key of ['ground', 'grid', 'bank', 'lawn', 'gravel', 'sea', 'island']) wet[key] = mix(p[key], '#000000', 1 - ground);
   return wet;
 }
 

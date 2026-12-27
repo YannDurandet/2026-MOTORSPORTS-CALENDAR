@@ -1,5 +1,5 @@
-// Tyre smoke, skid marks, sparks and, on a wet road, spray, for your car and the others, out of
-// fixed pools: the oldest make way for the newest.
+// Tyre smoke, skid marks, sparks, dust off the road and, on a wet road, spray, for your car and
+// the others, out of fixed pools: the oldest make way for the newest.
 import * as THREE from 'three';
 import { forwardOf, rightOf, clamp } from './track.js';
 import { specOf } from './cars.js';
@@ -117,6 +117,7 @@ export function createFx(scene, { calm = false } = {}) {
   }
   const smoke = createCloud(calm ? 140 : 360, { grow: 3, drag: 1.6, near: [0.5, 4] });
   const spray = createCloud(calm ? 160 : 520, { grow: 3.2, drag: 3, near: [1.5, 7] });
+  const dust = createCloud(calm ? 80 : 240, { grow: 2.4, drag: 1.2, near: [0.6, 3.5] }); // grass and gravel thrown up
 
   /* ---- skid marks: a ring of little quads laid on the road ---- */
   const marks = new THREE.BufferGeometry();
@@ -148,7 +149,7 @@ export function createFx(scene, { calm = false } = {}) {
   const sparks = Array.from({ length: SPARKS }, () => ({ age: 1, life: 1, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0, fromX: 0, fromZ: 0, floor: 0 }));
   let nextSpark = 0;
 
-  group.add(skids, smoke.mesh, spray.mesh, flash);
+  group.add(skids, smoke.mesh, spray.mesh, dust.mesh, flash);
   const last = new WeakMap(); // car -> where each of its tyres left off marking, and how long its floor still drags
 
   const ground = (track, x, z, hint) => {
@@ -193,7 +194,7 @@ export function createFx(scene, { calm = false } = {}) {
     const sliding = spinning ? 1 : speed > 8 ? clamp((car.slide - 2.6) / 5, 0, 1) : 0;
     const [fx, fz] = forwardOf(car.psi), [rx, rz] = rightOf(car.psi);
     let memo = last.get(car);
-    if (!memo) last.set(car, (memo = { tyres: [null, null, null, null], drag: 0, water: 0 }));
+    if (!memo) last.set(car, (memo = { tyres: [null, null, null, null], drag: 0, water: 0, dirt: 0 }));
     const state = memo.tyres;
     // the rear tyres mark, and all four in a spin: [metres left of the middle, metres ahead]
     const [frontLeft, frontRight, rearLeft, rearRight] = specOf(car).wheels;
@@ -210,6 +211,21 @@ export function createFx(scene, { calm = false } = {}) {
           life: 0.35 + Math.random() * 0.4, x, y: ground(track, x, z, car.i) + 0.3, z, size: 0.35,
           strength: (own ? 0.17 : 0.28) * clamp((speed - 14) / 40, 0.3, 1),
           vx: car.vx * 0.4 + (Math.random() - 0.5) * 2, vy: 0.8 + Math.random() * 1.8, vz: car.vz * 0.4 + (Math.random() - 0.5) * 2,
+        });
+      }
+    }
+    // off the road of a circuit with grass and gravel, the rear tyres throw it up
+    const under = speed > 8 && !track.wet ? track.surface(car.s, car.off) : 'road';
+    if (under !== 'road') {
+      memo.dirt += dt * Math.min(40, speed) * (under === 'gravel' ? 1 : 0.4) * (calm ? 0.4 : 1);
+      while (memo.dirt >= 1) {
+        memo.dirt--;
+        const [left, ahead] = Math.random() < 0.5 ? rearLeft : rearRight;
+        const x = car.x + fx * (ahead - 0.5) - rx * left, z = car.z + fz * (ahead - 0.5) - rz * left;
+        dust.add({
+          life: 0.6 + Math.random() * 0.7, x, y: ground(track, x, z, car.i) + 0.2, z, size: 0.4,
+          strength: (own ? 0.4 : 0.65) * (under === 'gravel' ? 1 : 0.6),
+          vx: car.vx * 0.75 + (Math.random() - 0.5) * 6, vy: 0.9 + Math.random() * 2.4, vz: car.vz * 0.75 + (Math.random() - 0.5) * 6,
         });
       }
     }
@@ -268,17 +284,19 @@ export function createFx(scene, { calm = false } = {}) {
     group,
     /** How much is in the air now, for the tests. */
     get live() {
-      return { sparks: sparks.filter((s) => s.age < s.life).length, smoke: smoke.live, spray: spray.live };
+      return { sparks: sparks.filter((s) => s.age < s.life).length, smoke: smoke.live, spray: spray.live, dust: dust.live };
     },
     setPalette(theme) {
       smoke.tint.set(theme === 'light' ? '#dfe4ee' : '#b9c2d8');
       spray.tint.set(theme === 'light' ? '#eef1fb' : '#9fb0e6');
+      dust.tint.set(theme === 'light' ? '#a8966c' : '#b9b4cc');
       rubber.color.set(theme === 'light' ? '#1b2234' : '#000000');
       rubber.opacity = theme === 'light' ? 0.75 : 1;
     },
     clear() {
       smoke.clear();
       spray.clear();
+      dust.clear();
       for (const s of sparks) s.age = s.life;
       at.array.fill(0);
       shade.array.fill(0);
@@ -292,6 +310,7 @@ export function createFx(scene, { calm = false } = {}) {
       cars.forEach((car, i) => emit(dt, track, car, i === 0));
       smoke.update(dt);
       spray.update(dt);
+      dust.update(dt);
       for (let i = 0; i < SPARKS; i++) {
         const s = sparks[i];
         if (s.age >= s.life) {

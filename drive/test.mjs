@@ -17,6 +17,7 @@ import { createSeason, nextTrack, standings, restore } from './public/js/season.
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
+import { ring } from './tools/build-ring.mjs';
 
 const DT = 1 / 120;
 
@@ -531,6 +532,86 @@ const tokyo = makeStreetTrack(tokyoMap);
   }
 }
 
+/* ---- DORD Ring ---- */
+
+const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
+const dordRing = makeStreetTrack(ringMap);
+{
+  assert.deepEqual(ringMap, JSON.parse(JSON.stringify(ring())), 'ring.json is out of date: run node drive/tools/build-ring.mjs');
+  closes(dordRing);
+  assert.ok(Math.abs(dordRing.length - 4643) < 120, `DORD Ring is ${Math.round(dordRing.length)} m`);
+  barriersHold(dordRing, 97);
+  for (let at = 0; at < dordRing.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => dordRing.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(dordRing.frame(at).grade) < 0.09, `too steep at ${at} m`);
+  }
+  const line = racingLine(dordRing);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= dordRing.frame(line.s[i]).w - dordRing.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+
+  // the road goes over itself, well clear, on a bridge; nowhere else does it run into itself
+  const [over, under] = [ringMap.crossing.over, ringMap.crossing.under].map((i) => {
+    const [x, , z] = ringMap.track.points[i];
+    return dordRing.locate(x, z, Math.round((i * 2) / dordRing.ds));
+  });
+  const height = (at) => dordRing.height(at.frame, 0);
+  assert.ok(Math.hypot(over.frame.x - under.frame.x, over.frame.z - under.frame.z) < 3, 'the crossing');
+  assert.ok(height(over) - height(under) > 7.5, `only ${(height(over) - height(under)).toFixed(1)} m between the two`);
+  assert.ok(dordRing.onDeck(over.s) && !dordRing.onDeck(under.s), 'the upper road is the bridge');
+  const room = (s) => dordRing.frame(s).w + Math.max(dordRing.run(s, 1), dordRing.run(s, -1));
+  for (let a = 0; a < dordRing.length; a += 8) {
+    const p = dordRing.point(a);
+    for (let b = a + 160; b < dordRing.length && b < a + dordRing.length - 160; b += 8) {
+      const q = dordRing.point(b);
+      if (Math.hypot(p.x - over.frame.x, p.z - over.frame.z) < 60 && Math.hypot(q.x - over.frame.x, q.z - over.frame.z) < 60) continue;
+      assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > room(a) + room(b) - 4, `the road at ${a} m runs into the road at ${b} m`);
+    }
+  }
+
+  // every car gets round without a wall, and hardly a wheel on the grass
+  for (const cls of Object.keys(CARS)) {
+    const car = createCar(dordRing, dordRing.length - 14, 0, cls), ideal = racingLine(dordRing, { cls });
+    const timer = createLapTimer(dordRing.length, car.s);
+    let lap = null, hits = 0, soft = 0;
+    for (let t = 0; t < 400 && !lap; t += DT) {
+      stepCar(car, pilot(car, dordRing, ideal), dordRing, DT);
+      if (car.hit > 0) hits++;
+      if (dordRing.surface(car.s, car.off) !== 'road') soft++;
+      lap = timer.update(car.s, t, DT);
+    }
+    assert.ok(lap, `no lap of DORD Ring in the ${cls} car`);
+    assert.equal(hits, 0, `${cls}: into a wall`);
+    assert.ok(soft * DT < 0.5, `${cls}: ${(soft * DT).toFixed(1)} s off the road`);
+  }
+
+  // grass slows you, and gravel more
+  const trap = dordRing.runoffs.find((r) => r.kind === 'gravel'), inTrap = (trap.from + trap.to) / 2;
+  const half = (s) => dordRing.frame(s).w - dordRing.margin;
+  const places = { road: [100, 0], grass: [100, half(100) + 3], gravel: [inTrap, trap.side * (half(inTrap) + 6)] };
+  const lost = {};
+  for (const [name, [s, off]] of Object.entries(places)) {
+    assert.equal(dordRing.surface(s, off), name);
+    const car = createCar(dordRing, s, off);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 40, Math.cos(car.psi) * 40];
+    for (let i = 0; i < 60; i++) stepCar(car, { throttle: 0, brake: 0, steer: 0 }, dordRing, DT);
+    lost[name] = 40 - Math.hypot(car.vx, car.vz);
+  }
+  assert.ok(lost.grass > lost.road + 0.5 && lost.gravel > lost.grass + 1, `lost ${JSON.stringify(lost)} m/s in half a second`);
+
+  // a car on the bridge and one under it are not touching
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const race = createRace(dordRing, line, { player: createCar(dordRing, 0), best: null, random, pacing: calibrate(dordRing, line) });
+  const [high, low] = race.entries.filter((e) => !e.you);
+  placeCar(high.car, dordRing, over.s);
+  placeCar(low.car, dordRing, under.s);
+  const spots = [high, low].map((e) => [e.car.x, e.car.z]);
+  race.step(DT, 100);
+  [high, low].forEach((e, i) => assert.ok(Math.hypot(e.car.x - spots[i][0], e.car.z - spots[i][1]) < 0.3, 'pushed by a car on another level'));
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
@@ -652,6 +733,7 @@ raceOn(paris, null);
 raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
+raceOn(dordRing, null);
 // the same field gets round in the rain
 tokyo.wet = true;
 raceOn(tokyo, null);

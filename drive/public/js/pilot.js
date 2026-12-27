@@ -35,5 +35,9 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
     const share = clamp((line.top - v) / 14, 0.1, 1); // fast sweepers are nearly flat too
     target = Math.min(target, v * (1 - (1 - pace) * share) + (v > 60 ? 6 * tow : 0));
   }
-  return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };
+  const steer = clamp((speed * bend) / yawMax, -1, 1);
+  // Past the kerbs of a circuit with a verge there is grass, not a wall to lean on: out of
+  // lock and running wide, it lifts until it is back.
+  const wide = track.verge && Math.abs(steer) > 0.9 && (car.off - line.near(car.s).off) * Math.sign(steer) > 1.2;
+  return { throttle: speed < target && !wide ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer };
 }

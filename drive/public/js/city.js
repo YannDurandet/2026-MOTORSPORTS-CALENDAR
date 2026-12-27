@@ -11,6 +11,20 @@ import { PARIS_LANDMARKS } from './paris.js';
 import { SANFRANCISCO_LANDMARKS } from './sanfrancisco.js';
 import { LISBON_LANDMARKS } from './lisbon.js';
 import { TOKYO_LANDMARKS } from './tokyo.js';
+import { RING_LANDMARKS } from './ring.js';
+
+// Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
+export function grassTexture({ painters, canvasTexture }) {
+  const grass = canvasTexture(64, 256, true);
+  painters.push((p) => {
+    grass.ctx.fillStyle = p.lawn;
+    grass.ctx.fillRect(0, 0, 64, 256);
+    grass.ctx.fillStyle = 'rgba(255, 255, 255, .045)';
+    grass.ctx.fillRect(0, 0, 64, 128);
+    grass.texture.needsUpdate = true;
+  });
+  return grass.texture;
+}
 
 // The blue grid on the ground, 16 m a square.
 function groundTexture({ painters, canvasTexture }) {
@@ -303,7 +317,7 @@ export function streetScenery(kit, data) {
   const { add, painters, track, random } = kit;
   const rnd = random(2027);
   const ground = terrain(data.ground, track);
-  const grid = groundTexture(kit);
+  const grid = data.country ? kit.grass : groundTexture(kit);
   const earth = new THREE.MeshBasicMaterial({ map: grid, vertexColors: true });
   for (const geometry of ground.tiles) add(geometry, earth);
   if (ground.lawns.length) {
@@ -319,7 +333,9 @@ export function streetScenery(kit, data) {
     painters.push((p) => material.color.set(p[key]));
     add(new THREE.PlaneGeometry(9000, to - from).rotateX(-Math.PI / 2).translate(0, y, (from + to) / 2), material);
   };
-  if (data.river) { // a river town: the water, and the hills that hold it
+  if (data.country) { // the land runs on under it all, out of sight below the lowest of it
+    flat(-4500, 4500, Math.min(...data.ground.y) / 10 - 8, 'lawn');
+  } else if (data.river) { // a river town: the water, and the hills that hold it
     river(kit, data.river, data.water, data.quay);
     hills(kit, data);
     flat(-4500, 4500, -6, 'ground');
@@ -370,7 +386,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }

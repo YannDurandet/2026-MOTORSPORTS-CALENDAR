@@ -308,7 +308,7 @@ export function createRace(track, line, {
   // Two cars that overlap are pushed apart and trade the speed they were closing with.
   function bump(a, b, time) {
     const p = a.car, q = b.car;
-    if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7) return 0;
+    if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7 || Math.abs(p.y - q.y) > 3) return 0; // over and under
     // three circles along each car, as long and wide as it is
     const P = specOf(p), Q = specOf(q);
     let deepest = 0, nx = 0, nz = 0, x = 0, z = 0;

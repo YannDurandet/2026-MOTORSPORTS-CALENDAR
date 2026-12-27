@@ -1,7 +1,8 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris, Lisbon or San Francisco, through Tokyo at night, or of a banked tri-oval, against your own ghost or in a race, dry or in the rain. It goes to
+through Rouen, Paris, Lisbon or San Francisco, through Tokyo at night, round DORD Ring in the
+hills or of a banked tri-oval, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -11,7 +12,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo` or `oval` picks a track,
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `ring` or `oval` picks a track,
 `?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -53,6 +54,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
+| `js/ring.js` | What stands round DORD Ring: grandstands, the pits and their tower, the footbridge |
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
 | `js/classic.js` | The 1960s car: its cigar body, open engine, driver, wire wheels and suspension |
@@ -69,6 +71,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
@@ -298,6 +301,18 @@ Chosen by hand: the road heights (no radar tiles), the landmarks, which are simp
 signs, which are made up, and the viaducts, which are approximate. Buildings that reached past
 the barriers are cut back to them. The colours are `palette` on the track's entry in `tracks.js`.
 
+## DORD Ring
+`?track=ring`, 4.6 km, a made-up permanent circuit in the hills: a figure of eight that goes over
+itself on a bridge, with esses, a plunge, a banked bowl, a chicane, gravel traps, grandstands and
+pits. Unlike the streets it has grass past the kerbs: less grip and more drag (`SOFT` in
+`physics.js`), and more of both in the gravel; the rivals lift rather than run onto it. The road,
+the hills and the trees come from `tools/build-ring.mjs` (corners, heights, banking and run-offs
+are lists at the top of it), and needs nothing but Node:
+
+```
+node drive/tools/build-ring.mjs
+```
+
 ## Handoff (2026-12-27): where to pick up
 Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
 drive.dord.racing, so it waits for Yann and a review by a fresh session (`REVIEW.md`).
@@ -325,7 +340,7 @@ overwrite it without asking (the pull request says so too).
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
-marks and sparks, the Lisbon, Tokyo and new San Francisco laps, five cars to pick from
+marks and sparks, the Lisbon, Tokyo and new San Francisco laps, DORD Ring, five cars to pick from
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
 a TV replay, shorter run-offs where buildings stood inside them (three on the Domain, one in

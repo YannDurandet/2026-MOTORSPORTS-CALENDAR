@@ -42,9 +42,11 @@ export const APRON_BEND = [-1, -0.5, 0, 0.5, 1].map((u) => LIP + u * BEND);
  * `margin` is the strip between the white line and the barrier. `runoffs` move the barrier back
  * on one side ({from, to, side, extra}), `decks` are the stretches on a bridge ({from, to}) and
  * `tunnels` those under a roof ({from, to, name}). `apron` is a flat strip on the low side of a
- * banked track ({side, width}), and `lock` the share of the steering left at speed.
+ * banked track ({side, width}), and `lock` the share of the steering left at speed. A `verge`
+ * is what lies past the kerbs where there is no paved run-off ('grass'), and a run-off may be of
+ * `kind` 'gravel'.
  */
-export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [], apron = null, lock = 1 }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [], apron = null, lock = 1, verge = null }) {
   const count = points.length;
   const ds = length / count;
   const around = (i) => points[mod(i, count)];
@@ -145,6 +147,17 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return extra;
   }
 
+  /** What is under a wheel at (s, off): the road, or on a track with a verge, grass or gravel. */
+  function surface(s, off) {
+    if (!verge) return 'road';
+    const out = Math.abs(off) - (frame(s).w - margin); // metres past the white line
+    if (out <= KERB.width - KERB.inner) return 'road';
+    const trap = runoffs.find((r) => r.side === Math.sign(off) && within(r, s));
+    if (!trap) return 'grass';
+    if (trap.kind !== 'gravel') return 'road'; // a paved run-off
+    return out > 2.5 ? 'gravel' : 'grass';
+  }
+
   const onDeck = (s) => decks.some((d) => mod(s - d.from, length) < mod(d.to - d.from, length));
   const inTunnel = (s) => tunnels.some((t) => mod(s - t.from, length) < mod(t.to - t.from, length));
 
@@ -157,7 +170,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return name;
   }
 
-  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, apron, lock, frame, height, bankAt, point, locate, kerbHeight, run, onDeck, inTunnel, indexAt, place };
+  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, apron, lock, verge, frame, height, bankAt, point, locate, kerbHeight, run, surface, onDeck, inTunnel, indexAt, place };
 }
 
 /**
@@ -223,10 +236,13 @@ export function makeOval({
 }
 
 /**
- * A street circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth]
- * about 2 m apart, and street names by point index. Kerbs go where the corners are.
+ * A circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth, bank]
+ * about 2 m apart, `halfWidth` to the barriers and `bank` left out where the road is flat, and
+ * street names by point index. Kerbs go where the corners are. A `margin` (white line to
+ * barrier), a `verge` and a `kerbRadius` (corners up to it have kerbs) come with a circuit that
+ * is not a street.
  */
-export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [] }, { margin = 1.2 } = {}) {
+export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [], margin: wide = 1.2, verge = null, kerbRadius = 70 }, { margin = wide } = {}) {
   // even spacing: walk the line and take a sample every step
   const n = raw.length;
   const along = [0];
@@ -243,7 +259,7 @@ export function makeStreetTrack({ track: { points: raw }, places = [], runoffs =
     while (along[i + 1] < s) i++;
     const a = raw[i], b = raw[(i + 1) % n], t = (s - along[i]) / (along[i + 1] - along[i] || 1);
     const mix = (j) => a[j] + (b[j] - a[j]) * t;
-    points.push({ x: mix(0), y: mix(1), z: mix(2), w: mix(3), bank: 0 });
+    points.push({ x: mix(0), y: mix(1), z: mix(2), w: mix(3), bank: a.length > 4 ? mix(4) : 0 });
   }
 
   // heading and curvature over a few samples, to take out the rounding in the data
@@ -255,11 +271,12 @@ export function makeStreetTrack({ track: { points: raw }, places = [], runoffs =
     points,
     length,
     margin,
-    kerbs: cornerKerbs(points, ds, length),
+    kerbs: cornerKerbs(points, ds, length, kerbRadius),
     places: places.map(([name, i]) => ({ name, s: along[i] })),
-    runoffs: runoffs.map(([a, b, side, extra]) => ({ from: along[a], to: along[b], side, extra })),
+    runoffs: runoffs.map(([a, b, side, extra, kind]) => ({ from: along[a], to: along[b], side, extra, kind })),
     decks: bridges.map(([a, b]) => ({ from: along[a], to: along[b] })),
     tunnels: tunnels.map(([a, b, name]) => ({ from: along[a], to: along[b], name })),
+    verge,
   });
   track.corners = cornersOf(points, ds);
   return track;
@@ -290,8 +307,8 @@ export function cornersOf(points, ds, tight = 1 / 60) {
 }
 
 // A kerb on the inside of every corner and one on the way out.
-function cornerKerbs(points, ds, length) {
-  return cornersOf(points, ds, 1 / 70).flatMap(({ from, to, way }) => {
+function cornerKerbs(points, ds, length, radius) {
+  return cornersOf(points, ds, 1 / radius).flatMap(({ from, to, way }) => {
     const run = to - from;
     return [
       { side: -way, from: from + run * 0.15, to: to - run * 0.1 },

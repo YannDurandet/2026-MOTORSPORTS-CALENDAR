@@ -1178,7 +1178,7 @@ function tick(dt) {
     fx.update(dt, track, []); // what is in the air settles
   } else {
     const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
-    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet });
+    sound.update(dt, { car, controls: pedals, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
     fx.update(dt, track, [car, ...rivals]);
   }
   draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
@@ -1199,6 +1199,7 @@ function replay(dt) {
     sound.update(dt, {
       car: followed, controls: show.pedals[show.car], tunnel: track.inTunnel(followed.s),
       rivals: cars.filter((c) => c !== followed), level: show.level, pitch: show.pitch, outside: Boolean(show.shot.from), wet,
+      rough: track.surface(followed.s, followed.off) !== 'road',
     });
   } else sound.hush();
   fx.update(show.ran, track, cars);

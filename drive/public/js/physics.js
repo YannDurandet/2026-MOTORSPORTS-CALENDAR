@@ -12,6 +12,8 @@ export const CAR = CARS[DEFAULT_CAR];
 // Rain: `track.wet` is set for it. The tyres hold, brake and put power down this much of what they
 // do in the dry, and a painted kerb takes more from them still.
 export const WET = { grip: 0.76, kerb: 0.16 };
+// Off the road of a circuit with a verge: less to hold on to, and `drag` m/s² more in the way.
+export const SOFT = { grass: { grip: 0.66, drag: 1.5 }, gravel: { grip: 0.55, drag: 4.5 } };
 export const gripOf = (track) => (track.wet ? WET.grip : 1);
 
 // Losing it. Nothing you do on a clear road will: it takes another car or a wall.
@@ -66,14 +68,15 @@ export function stepCar(car, input, track, dt) {
   const load = Math.max(0.3 * G, G * Math.cos(bank) + along * along * (frame.kappa * Math.sin(bank) + frame.crest));
   const jolt = Math.abs(car.ride.vHeave) + 1.2 * Math.abs(car.ride.vRoll);
   const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? (track.wet ? WET.kerb : 0.05) : 0);
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track);
+  const soft = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track) * (soft?.grip ?? 1);
   // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(bank);
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
   const pullX = lean * roadRx + hill * roadFx, pullZ = lean * roadRz + hill * roadFz;
 
   if (car.spin > 0) spinning(car, input, pullX, pullZ, gripOf(track), dt);
-  else rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed }, dt);
+  else rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed, soft }, dt);
 
   car.x += car.vx * dt;
   car.z += car.vz * dt;
@@ -112,7 +115,7 @@ function spinning(car, input, pullX, pullZ, wet, dt) {
 }
 
 // The car on its wheels.
-function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed }, dt) {
+function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed, soft }, dt) {
   const P = specOf(car), wet = gripOf(track);
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
@@ -147,7 +150,7 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
   // tucked in behind another car there is less air to push (js/race.js sets car.draft)
   const air = P.drag * (1 - P.tow * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
-  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0)) * dt;
+  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0) + (soft?.drag ?? 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.

@@ -265,7 +265,7 @@ export function createSound({ on = true, gearAt }) {
      */
     // `level`, `pitch` and `outside` are for a replay: heard from beside the road, the car is
     // fainter, its note bends as it goes past and there is no wind.
-    update(dt, { car, controls, tunnel = false, rivals = [], level = 1, pitch = 1, outside = false, wet = false }) {
+    update(dt, { car, controls, tunnel = false, rivals = [], level = 1, pitch = 1, outside = false, wet = false, rough = false }) {
       if (!enabled || !nodes || ctx.state !== 'running') return;
       if (quiet || level !== heard) {
         quiet = false;
@@ -306,7 +306,7 @@ export function createSound({ on = true, gearAt }) {
 
       const slide = Math.max(car.slide, car.spin > 0 ? 9 : 0);
       toward(nodes.squeal.gain, speed > 6 ? clamp((slide - 2.2) / 7, 0, 1) * 0.55 : 0, 0.05);
-      toward(nodes.rumble.gain, !outside && car.kerb && speed > 5 ? 0.9 : 0, 0.015);
+      toward(nodes.rumble.gain, !outside && (car.kerb || rough) && speed > 5 ? 0.9 : 0, 0.015);
       toward(nodes.stripes.frequency, clamp(speed / 1.6, 4, 60), 0.02);
       toward(nodes.wind.gain, outside ? 0 : (speed / 84) ** 2 * 0.2, 0.1);
       toward(nodes.windBand.frequency, 300 + speed * 7, 0.1);

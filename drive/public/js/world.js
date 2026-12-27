@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE, APRON_BEND } from './track.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { SPONSORS, stamp } from './sponsors.js';
-import { ovalScenery, streetScenery, groundHeight } from './city.js';
+import { ovalScenery, streetScenery, groundHeight, grassTexture } from './city.js';
 import { racingLine } from './line.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
@@ -138,21 +138,32 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     tarmac.ctx.fillStyle = 'rgba(0, 0, 0, .16)';
     tarmac.ctx.fillRect(0, 0, tarmac.w, 3); // a seam every 16 m, so speed shows
   }
-  const road = ribbon(), apron = ribbon(), lines = ribbon(), yellow = ribbon(), level = ribbon();
+  const road = ribbon(), apron = ribbon(), lines = ribbon(), yellow = ribbon(), level = ribbon(), verge = ribbon();
   const inset = (side, by) => (s) => side * (halfAt(s) - by);
   const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
+  // grass takes its stripes from the map, so they line up with the fields beyond
+  const mown = (a, b) => (s, k) => {
+    const [x, , z] = at(s, (k ? b : a)(s));
+    return [x / 16, z / 16];
+  };
+  const country = data?.country;
   band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
   for (const side of [-1, 1]) {
     const edge = (s) => side * faceAt(s, side);
     const flat = track.apron?.side === side; // the banking stops here: more points across the bend
     const across = [inset(side, 0), ...(flat ? APRON_BEND.map((by) => inset(side, -by)) : []), edge];
-    for (let i = 1; i < across.length; i++) band(flat ? level : apron, [across[i - 1], 0], [across[i], 0], { uv: tiled(across[i - 1], across[i]) });
+    for (let i = 1; i < across.length; i++) {
+      const [a, b] = [across[i - 1], across[i]];
+      band(flat ? level : country ? verge : apron, [a, 0], [b, 0], { uv: (country ? mown : tiled)(a, b) });
+    }
     if (flat) { // the double yellow line: below it you are not meant to be
       for (const by of [0.06, 0.34]) band(yellow, [inset(side, -by), 0.012], [inset(side, -by - 0.18), 0.012]);
     } else {
       band(lines, [inset(side, 0.25), 0.012], [inset(side, 0), 0.012]);
     }
   }
+  const grass = country ? grassTexture({ painters, canvasTexture }) : null;
+  if (grass) meshes(verge, new THREE.MeshBasicMaterial({ map: grass, side: THREE.DoubleSide }));
   meshes(road, slick(lambert('asphalt', { map: tarmac.texture })));
   meshes(apron, slick(lambert('apron', { map: tarmac.texture })));
   meshes(level, slick(lambert('flat', { map: tarmac.texture })));
@@ -375,11 +386,13 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       }
       stripes.texture.needsUpdate = true;
     });
-    const paint = ribbon(), stacks = [], caps = [];
+    const paint = ribbon(), trap = ribbon(), stacks = [], caps = [];
     for (const r of track.runoffs) {
       const from = r.from - RUNOFF_EASE, to = from + ((r.to - r.from + length) % length) + 2 * RUNOFF_EASE;
-      const near = (s) => r.side * (halfAt(s) + 1), far = (s) => r.side * Math.max(halfAt(s) + 1, faceAt(s, r.side) - 0.05);
-      band(paint, [near, 0.008], [far, 0.008], { from, to, uv: (s, k) => [(k ? far : near)(s) / 9, s / 9] });
+      const gravel = r.kind === 'gravel'; // it starts past a strip of grass
+      const start = gravel ? 2.5 : 1;
+      const near = (s) => r.side * (halfAt(s) + start), far = (s) => r.side * Math.max(halfAt(s) + start, faceAt(s, r.side) - 0.05);
+      band(gravel ? trap : paint, [near, 0.008], [far, 0.008], { from, to, uv: (s, k) => [(k ? far : near)(s) / 9, s / 9] });
       for (let s = from, i = 0; s <= to; s += 0.78, i++) {
         if (track.run(s, r.side) < 6) continue;
         const off = r.side * (edgeAt(s) + track.run(s, r.side) + 0.4);
@@ -388,6 +401,20 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       }
     }
     meshes(paint, new THREE.MeshLambertMaterial({ map: stripes.texture, side: THREE.DoubleSide }));
+    if (track.runoffs.some((r) => r.kind === 'gravel')) {
+      const stones = canvasTexture(128, 128, true);
+      painters.push((p) => {
+        const rnd = random(19);
+        stones.ctx.fillStyle = p.gravel;
+        stones.ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 1400; i++) {
+          stones.ctx.fillStyle = i % 2 ? 'rgba(255, 255, 255, .16)' : 'rgba(0, 0, 0, .18)';
+          stones.ctx.fillRect(rnd() * 128, rnd() * 128, 2, 2);
+        }
+        stones.texture.needsUpdate = true;
+      });
+      meshes(trap, new THREE.MeshLambertMaterial({ map: stones.texture, side: THREE.DoubleSide }));
+    }
     const tyre = new THREE.CylinderGeometry(0.37, 0.37, 0.27, 12).translate(0, 0.14, 0);
     const rubber = lambert((p) => p.tyres.wall);
     for (const lift of [0, 0.3, 0.6]) stand(tyre.clone().translate(0, lift, 0), rubber, stacks);
@@ -623,7 +650,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     sky.material.uniforms.low.value.set(p.fog);
   });
 
-  const kit = { scene, group, add, painters, canvasTexture, track, random };
+  const kit = { scene, group, add, painters, canvasTexture, track, random, grass };
   if (data) streetScenery(kit, data);
   else ovalScenery(kit);
 
