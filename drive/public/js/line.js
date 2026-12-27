@@ -10,10 +10,11 @@ const TOP = 84; // m/s, about where the air stops the car
  * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
  * doing there, whether that means braking, and the braking points. `grip` and `braking` are the
  * shares of the car's limit it asks for, so a keyboard can manage it; `inset` is how far inside
- * the white line the middle of the car stays.
+ * the white line the middle of the car stays. `side` 1 or -1 keeps it to the right or left of the
+ * road, at least `gap` from the middle: the lines two cars take to go round each other.
  */
-export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } = {}) {
-  const { x, z, off, s, n } = leastTurning(track, inset);
+export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85, side = 0, gap = 1.4 } = {}) {
+  const { x, z, off, s, n } = leastTurning(track, inset, side, gap);
   const step = new Float64Array(n); // metres from each station to the next
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -95,14 +96,16 @@ function zones(brake, speed, step) {
 }
 
 // Slide the points of the line across the road until it bends as little as it can (the least
-// sum of squared second differences), first with points far apart and then ever closer.
-function leastTurning(track, inset) {
+// curvature squared along its own length), first with points far apart and then ever closer.
+// Its own length matters: inside a bend the points bunch up, and counting their spacing as even
+// would let the line cut in far too tight.
+function leastTurning(track, inset, side, gap) {
   const { length, margin } = track;
   let off = null, n = 0, x, z, s;
-  for (const [spacing, rounds] of [[32, 500], [16, 500], [8, 400], [4, 250], [2, 150]]) {
+  for (const [spacing, rounds] of [[32, 600], [16, 500], [8, 400], [4, 300], [2, 200]]) {
     const m = Math.max(8, Math.round(length / spacing));
     const cx = new Float64Array(m), cz = new Float64Array(m), rx = new Float64Array(m), rz = new Float64Array(m);
-    const room = new Float64Array(m), next = new Float64Array(m);
+    const lo = new Float64Array(m), hi = new Float64Array(m), next = new Float64Array(m), h = new Float64Array(m);
     s = new Float64Array(m);
     x = new Float64Array(m);
     z = new Float64Array(m);
@@ -111,20 +114,34 @@ function leastTurning(track, inset) {
       const f = track.frame(s[j]);
       [cx[j], cz[j]] = [f.x, f.z];
       [rx[j], rz[j]] = rightOf(f.psi);
-      room[j] = Math.max(0, f.w - margin - inset);
+      const room = Math.max(0, f.w - margin - inset);
+      lo[j] = side > 0 ? Math.min(room, gap) : -room;
+      hi[j] = side < 0 ? Math.max(-room, -gap) : room;
+      let start = 0;
       if (off) { // start from the last, coarser answer
         const u = (j * n) / m, i = Math.floor(u) % n, t = u - Math.floor(u);
-        next[j] = clamp(off[i] + (off[(i + 1) % n] - off[i]) * t, -room[j], room[j]);
+        start = off[i] + (off[(i + 1) % n] - off[i]) * t;
       }
+      next[j] = clamp(start, lo[j], hi[j]);
       x[j] = cx[j] + rx[j] * next[j];
       z[j] = cz[j] + rz[j] * next[j];
     }
     for (let round = 0; round < rounds; round++) {
+      for (let j = 0; j < m; j++) h[j] = Math.max(0.2, Math.hypot(x[(j + 1) % m] - x[j], z[(j + 1) % m] - z[j]));
       for (let j = 0; j < m; j++) {
-        const a = (j - 2 + m) % m, b = (j - 1 + m) % m, c = (j + 1) % m, d = (j + 2) % m;
-        const wx = (4 * (x[b] + x[c]) - x[a] - x[d]) / 6 - cx[j];
-        const wz = (4 * (z[b] + z[c]) - z[a] - z[d]) / 6 - cz[j];
-        next[j] = clamp(next[j] + 1.7 * (wx * rx[j] + wz * rz[j] - next[j]), -room[j], room[j]);
+        // the point is part of three bends, its own and its neighbours': move it to the place
+        // that makes their weighted squares smallest
+        let pull = 0, weight = 0;
+        for (let d = -1; d <= 1; d++) {
+          const k = (j + d + m) % m, p = (k - 1 + m) % m, q = (k + 1) % m;
+          const span = (h[p] + h[k]) / 2;
+          const ap = 1 / (h[p] * span), aq = 1 / (h[k] * span), ak = -(ap + aq);
+          const bx = ap * x[p] + ak * x[k] + aq * x[q], bz = ap * z[p] + ak * z[k] + aq * z[q];
+          const a = d === 0 ? ak : d < 0 ? aq : ap; // how much this point moves that bend
+          pull += span * a * (bx * rx[j] + bz * rz[j]);
+          weight += span * a * a;
+        }
+        next[j] = clamp(next[j] - (1.5 * pull) / weight, lo[j], hi[j]);
         x[j] = cx[j] + rx[j] * next[j];
         z[j] = cz[j] + rz[j] * next[j];
       }

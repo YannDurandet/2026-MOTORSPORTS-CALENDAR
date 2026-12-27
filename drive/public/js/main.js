@@ -10,6 +10,11 @@ import { createEffects } from './effects.js';
 import { createInput } from './input.js';
 import { PALETTES, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
+import { pilot } from './pilot.js';
+import { LAPS } from './race.js';
+import { createDash } from './dash.js';
+import { createRaceDay } from './raceday.js';
+import { createOverview, numberedCorners } from './overview.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -24,13 +29,15 @@ const MOUNTS = {
 };
 const GHOSTS = ['best', 'last', 'off']; // which lap the ghost car drives
 const TRACKS = {
-  // `rev` goes up when a track's layout changes, so that times set on the old one don't count
-  auckland: { about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2 },
-  domain: { about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
-  rouen: { about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700] },
-  rouen2: { about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
-  oval: { about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
+  // `rev` goes up when a track's layout changes, so that times set on the old one don't count.
+  // A `parked` track is off the menu but still opens at ?track=…
+  auckland: { name: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
+  domain: { name: 'Auckland Domain', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
+  rouen: { name: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
+  rouen2: { name: 'Rouen', about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
+  oval: { name: 'Oval 01', about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
 };
+const HOME = 'domain';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const stored = (key) => {
@@ -78,9 +85,14 @@ phantom.group.visible = false;
 scene.add(model.group, phantom.group);
 
 // everything that changes with the track
-let id, track, world, car, timer, previous, best;
+let id, track, world, overview, car, timer, previous, best;
 let ghosts = { best: null, last: null }, ghostAt; // the laps to replay, and where the ghost last was
-let clock = 0, pending = 0, started = false, shake = 0, toastUntil = 0, light = 1;
+// 'menu', 'intro' (the circuit from the air), 'drive' (on your own), 'race' or 'result'
+let mode = 'menu';
+let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
+let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
+let then = null, introAt = 0;                      // what follows the intro, and when it began
+const seen = new Set(); // tracks already shown from the air this visit
 const maps = new Map(); // track id -> its map data, once downloaded
 const recorder = createRecorder();
 
@@ -95,6 +107,14 @@ function showChoices() {
   $('line').setAttribute('aria-pressed', lineOn);
   $('ghost').textContent = `Ghost: ${ghostMode}`;
 }
+
+const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+const dash = createDash(
+  { delta: $('delta'), cells: $('cells'), sectors: $('sectors') },
+  { read: () => stored(recordKey('splits')), write: (value) => store(recordKey('splits'), value) },
+);
+const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list') } });
+const racing = () => Boolean(raceday.race);
 
 /* ---- telemetry ---- */
 
@@ -132,6 +152,7 @@ function applyTheme(next) {
   world?.setPalette(p);
   model.setPalette(p);
   phantom.setPalette(p);
+  raceday.paint(p);
   const other = next === 'dark' ? 'Light' : 'Dark';
   $('theme').textContent = other;
   $('theme').setAttribute('aria-label', `${other} mode`);
@@ -147,7 +168,7 @@ async function load(next) {
   const spec = TRACKS[next];
   document.querySelectorAll('[data-track]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.track === next));
   $('about').textContent = spec.about;
-  $('go').disabled = true;
+  $('go').disabled = $('race').disabled = true;
   $('go').textContent = 'Loading';
   let data = null;
   if (spec.data) {
@@ -163,7 +184,7 @@ async function load(next) {
       if (turn !== loading) return;
       await load('oval');
       store('dord-drive.track', next); // still what they asked for: try it again next visit
-      $('about').textContent = `Couldn’t download the ${next[0].toUpperCase()}${next.slice(1)} map. Check your connection, or drive the oval.`;
+      $('about').textContent = `Couldn’t download the ${spec.name} map. Check your connection, or drive the oval.`;
       return;
     }
   }
@@ -172,19 +193,22 @@ async function load(next) {
     id = next;
     track = data ? makeStreetTrack(data) : makeOval();
     world?.dispose();
+    overview?.dispose();
     [scene.fog.near, scene.fog.far] = spec.fog;
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data });
     world.setPalette(PALETTES[theme]);
+    overview = createOverview(scene, track, { calm });
     car = createCar(track, track.length - 14);
     best = Number(stored(recordKey('best'))) || null;
     ghosts = { best: unpackLap(stored(recordKey('ghost'))), last: null };
+    dash.load(track, ghosts.best);
     showChoices();
     restart();
     $('credit').hidden = !data;
     $('credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
   }
-  $('go').disabled = false;
+  $('go').disabled = $('race').disabled = false;
   $('go').textContent = 'Drive';
 }
 
@@ -193,19 +217,93 @@ function restart(s = track.length - 14) {
   placeCar(car, track, s);
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
+  dash.reset();
   log?.stop();
   ghostAt = undefined;
   phantom.group.visible = false;
   previous = pose();
-  shake = toastUntil = 0;
+  shake = toastUntil = pending = 0;
   chase = null;
   $('toast').hidden = true;
+}
+
+/* ---- modes ---- */
+
+/** Which parts of the screen belong to the mode we are in. */
+function show() {
+  const inRace = racing();
+  $('start').hidden = mode !== 'menu';
+  $('hud').hidden = mode === 'intro';
+  $('intro').hidden = mode !== 'intro';
+  $('splits').hidden = mode !== 'drive';
+  $('tower').hidden = !inRace || mode === 'result';
+  $('results').hidden = mode !== 'result';
+  $('position').hidden = !inRace;
+  $('ghost').hidden = inRace;
+}
+function setMode(next) {
+  mode = next;
+  show();
+}
+
+/** Shows the circuit from the air, then carries on with `after`. */
+function intro(after) {
+  then = after;
+  introAt = performance.now();
+  // end where the camera will be looking from: behind the car
+  chase = null;
+  place(model.group, car.x, car.z, car.psi, car.i, forward, up);
+  aimCamera(0, 0, car.psi);
+  overview.start({ position: camera.position, target, fov: camera.fov }, camera);
+  const corners = numberedCorners(track).length;
+  $('intro-name').textContent = TRACKS[id].name;
+  $('intro-stats').textContent = [`${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${LAPS} laps`].filter(Boolean).join(' · ');
+  setMode('intro');
+}
+function endIntro() {
+  if (mode !== 'intro') return;
+  overview.stop(camera);
+  chase = null;
+  const next = then;
+  then = null;
+  next();
+}
+
+/** From the menu: out on your own, or into a race. */
+function begin(kind) {
+  if ((mode !== 'menu' && mode !== 'result') || !track || $('go').disabled) return;
+  if (kind === 'race') {
+    restart();
+    log?.stop();
+    const race = raceday.setup(track, world.line, car, best, PALETTES[theme]);
+    timer = race.you.timer;
+    previous = pose();
+    raceTime = null;
+    resultAt = resultNext = 0;
+    intro(() => {
+      raceday.lights();
+      setMode('race');
+    });
+    return;
+  }
+  if (racing()) endRace();
+  if (seen.has(id)) setMode('drive');
+  else {
+    seen.add(id);
+    intro(() => setMode('drive'));
+  }
+}
+function endRace() {
+  raceday.end();
+  raceTime = null;
+  restart();
 }
 
 /* ---- controls ---- */
 
 const actions = {
   reset() {
+    if (mode !== 'drive' && mode !== 'race') return;
     log?.note('reset', car);
     placeCar(car, track, car.s, 0);
     previous = pose();
@@ -232,33 +330,46 @@ const actions = {
     saveTheme(next);
     applyTheme(next);
   },
+  // the circuit again, with everything stopped while you look
+  map() {
+    const back = mode;
+    if (back !== 'intro') intro(() => setMode(back));
+  },
   menu() {
-    started = false;
-    $('start').hidden = false;
+    if (mode === 'intro') endIntro();
+    if (racing()) endRace();
+    setMode('menu');
   },
 };
-function start() {
-  if (started || $('go').disabled) return;
-  started = true;
-  $('start').hidden = true;
-}
 const input = createInput({
   onAction: (name) => track && actions[name](),
-  onDrive: start,
+  onDrive: () => mode === 'menu' && begin('drive'),
   onLayout(layout) {
     keyLayout = layout;
     const keys = layout === 'zqsd' ? ['Z', 'Q', 'S', 'D'] : ['W', 'A', 'S', 'D'];
     document.querySelectorAll('[data-keys]').forEach((el) => { el.textContent = keys.join(' '); });
   },
 });
-$('go').addEventListener('click', () => {
-  start();
-  $('go').blur();
-});
-for (const name of ['camera', 'line', 'ghost', 'theme', 'reset', 'menu']) {
-  $(name).addEventListener('click', () => {
+// any key or tap skips the circuit intro, and does nothing else
+function skip(e) {
+  if (mode !== 'intro' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(F\d+|Tab)$/.test(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (performance.now() - introAt > 400) endIntro();
+}
+addEventListener('keydown', skip, true);
+addEventListener('pointerdown', skip, true);
+
+for (const [button, kind] of [['go', 'drive'], ['race', 'race'], ['again', 'race']]) {
+  $(button).addEventListener('click', () => {
+    begin(kind);
+    $(button).blur();
+  });
+}
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
+  $(button).addEventListener('click', () => {
     if (track) actions[name]();
-    $(name).blur(); // so Space goes back to braking
+    $(button).blur(); // so Space goes back to braking
   });
 }
 for (const button of document.querySelectorAll('[data-track]')) {
@@ -355,7 +466,7 @@ function keepInside() {
 const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
 let ghostWas = null;
 function drawGhost(blend) {
-  const lap = ghostMode === 'off' ? null : ghosts[ghostMode];
+  const lap = ghostMode === 'off' || racing() ? null : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
   const gap = pose ? Math.hypot(pose.x - car.x, pose.z - car.z) : 0;
   const solid = 0.5 * clamp((gap - 2.5) / 10, 0, 1);
@@ -368,52 +479,121 @@ function drawGhost(blend) {
   ghostWas = pose;
 }
 
+// the car goes into the shade of a tunnel, and comes out of it, over a few frames
+function shade(dt) {
+  light += ((track.inTunnel(car.s) ? 0.55 : 1) - light) * (1 - Math.exp(-dt * 10));
+  model.setShade(light);
+}
+
 function draw(dt, blend) {
   const x = previous.x + (car.x - previous.x) * blend;
   const z = previous.z + (car.z - previous.z) * blend;
   const psi = previous.psi + wrapAngle(car.psi - previous.psi) * blend;
   place(model.group, x, z, psi, car.i, forward, up);
   model.setRide(car.ride);
-  // the car goes into the shade of a tunnel, and comes out of it, over a few frames
-  light += ((track.inTunnel(car.s) ? 0.55 : 1) - light) * (1 - Math.exp(-dt * 10));
-  model.setShade(light);
+  shade(dt);
   drawGhost(blend);
+  if (racing()) raceday.draw(blend, dt);
   const speed = Math.hypot(car.vx, car.vz);
   aimCamera(dt, speed, psi);
   world.sky.position.copy(camera.position);
   hud(speed);
-  effects.render(scene, camera, started ? speed : 0, dt);
+  effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
+}
+
+// the circuit from the air, with everyone waiting where they are
+function drawIntro(dt) {
+  place(model.group, car.x, car.z, car.psi, car.i, forward, up);
+  model.setRide(car.ride);
+  phantom.group.visible = false;
+  if (racing()) raceday.draw(1, 0);
+  world.sky.position.copy(camera.position);
+  effects.render(scene, camera, 0, dt);
+}
+
+function jolt(speed) { // only a real hit moves the view
+  if (speed > 4) shake = Math.max(shake, Math.min(0.3, (speed - 4) * 0.02));
+}
+
+// how far into the lap you are
+const lapDistance = () => clamp(timer.progress - (timer.line - track.length), 0, track.length);
+
+function drive(dt) {
+  pending += dt;
+  const controls = input.read();
+  model.setSteer(car.steer);
+  model.setBrake(controls.brake > 0);
+  while (pending >= STEP) {
+    previous = pose();
+    stepCar(car, controls, track, STEP);
+    clock += STEP;
+    const lap = timer.update(car.s, clock, STEP);
+    if (lap) finishLap(lap);
+    else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
+    if (timer.start !== null) dash.step(lapDistance(), clock - timer.start);
+    if (log) {
+      log.step(car, controls);
+      if (lap) log.end(lap);
+      if (!log.active && timer.start !== null) log.begin(car, context());
+    }
+    // kerbs and bumps move the car, never the view
+    jolt(car.hit);
+    shake *= Math.exp(-STEP * 7);
+    pending -= STEP;
+  }
+  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+  log?.frame(dt);
+}
+
+function race(dt) {
+  const { race: running } = raceday;
+  if (raceTime === null) { // the lights: nobody moves
+    if (!raceday.wait(dt)) return;
+    raceTime = 0;
+    pending = 0;
+  }
+  if (raceTime > 1) raceday.hideLights();
+  pending += dt;
+  const held = input.read();
+  while (pending >= STEP) {
+    previous = pose();
+    raceday.remember();
+    // after the flag your car drives itself round
+    const keys = running.you.finished === null ? held : pilot(car, track, world.line, { pace: 0.8 });
+    model.setSteer(car.steer);
+    model.setBrake(keys.brake > 0);
+    stepCar(car, keys, track, STEP);
+    clock += STEP;
+    raceTime += STEP;
+    const lap = timer.update(car.s, raceTime, STEP);
+    if (lap && running.you.finished === null) toast(`Lap ${format(lap)}`);
+    jolt(Math.max(car.hit, running.step(STEP, raceTime) * 1.5));
+    shake *= Math.exp(-STEP * 7);
+    pending -= STEP;
+  }
+  model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+  if (running.you.finished !== null && mode === 'race') {
+    if (!resultAt) {
+      resultAt = raceTime + 2.5;
+      toast('Chequered flag');
+    } else if (raceTime >= resultAt) setMode('result');
+  }
+  if (mode === 'result' && raceTime >= resultNext) {
+    resultNext = raceTime + 1;
+    raceday.result(raceTime);
+  }
 }
 
 /** Advances the game by `dt` seconds and draws it. */
 function tick(dt) {
   if (!track) return;
-  if (started) {
-    pending += dt;
-    const controls = input.read();
-    model.setSteer(car.steer);
-    model.setBrake(controls.brake > 0);
-    while (pending >= STEP) {
-      previous = pose();
-      stepCar(car, controls, track, STEP);
-      clock += STEP;
-      const lap = timer.update(car.s, clock, STEP);
-      if (lap) finishLap(lap);
-      else if (timer.start !== null) recorder.step(clock - timer.start, car.x, car.z, car.psi);
-      if (log) {
-        log.step(car, controls);
-        if (lap) log.end(lap);
-        if (!log.active && timer.start !== null) log.begin(car, context());
-      }
-      // kerbs and bumps move the car, never the view; only a real hit jolts it
-      if (car.hit > 4) shake = Math.max(shake, Math.min(0.3, (car.hit - 4) * 0.02));
-      shake *= Math.exp(-STEP * 7);
-      pending -= STEP;
-    }
-    model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
-    log?.frame(dt);
+  if (mode === 'intro') {
+    if (!overview.update(dt, camera)) return drawIntro(dt);
+    endIntro();
   }
-  draw(dt, started ? pending / STEP : 1);
+  if (mode === 'drive') drive(dt);
+  else if (mode === 'race' || mode === 'result') race(dt);
+  draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
 }
 
 /* ---- HUD ---- */
@@ -423,7 +603,11 @@ const written = {};
 function write(element, text) {
   if (written[element] !== text) $(element).textContent = written[element] = text;
 }
-const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  toastUntil = clock + 3;
+}
 
 function hud(speed) {
   const kmh = Math.round(speed * 3.6);
@@ -434,10 +618,17 @@ function hud(speed) {
   write('speed', String(kmh));
   write('gear', backwards ? 'R' : kmh < 2 ? 'N' : String(gear));
   $('revs').style.width = `${clamp((kmh - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]), 0, 1) * 100}%`;
-  write('lap', String(timer.laps + 1));
-  write('time', format(timer.start === null ? 0 : clock - timer.start));
+  write('lap', racing() ? `${Math.min(LAPS, timer.laps + 1)}/${LAPS}` : String(timer.laps + 1));
+  write('time', format(timer.start === null ? 0 : (racing() ? raceTime ?? 0 : clock) - timer.start));
   write('last', timer.last === null ? '–' : format(timer.last));
   write('best', best === null ? '–' : format(best));
+  if (racing()) {
+    const place = raceday.order(raceTime ?? 0);
+    write('position', `P${place} of ${raceday.race.entries.length}`);
+  } else if (mode === 'drive') {
+    const reference = ghostMode === 'last' ? ghosts.last ?? ghosts.best : ghosts.best;
+    dash.gap(reference, lapDistance(), timer.start === null ? null : clock - timer.start);
+  }
   const street = track.place(car.s);
   $('place').hidden = !street;
   write('place', street);
@@ -451,6 +642,7 @@ function hud(speed) {
 
 function finishLap(lap) {
   const record = best === null || lap < best;
+  dash.finish(lap, record);
   if (record) {
     best = lap;
     store(recordKey('best'), String(lap));
@@ -460,9 +652,7 @@ function finishLap(lap) {
     ghosts.best = ghosts.last;
     store(recordKey('ghost'), packLap(ghosts.best));
   }
-  $('toast').textContent = `${record ? 'Best lap' : 'Lap'} ${format(lap)}`;
-  $('toast').hidden = false;
-  toastUntil = clock + 3;
+  toast(`${record ? 'Best lap' : 'Lap'} ${format(lap)}`);
 }
 
 /* ---- run ---- */
@@ -478,6 +668,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+show();
 
 let last = performance.now();
 const frame = (now) => {
@@ -487,8 +678,8 @@ const frame = (now) => {
 };
 
 renderer.setAnimationLoop(frame); // draws nothing until a track is in
-const asked = new URLSearchParams(location.search).get('track') ?? stored('dord-drive.track');
-load(Object.hasOwn(TRACKS, asked) ? asked : 'auckland').then(() => {
+const asked = new URLSearchParams(location.search).get('track'), kept = stored('dord-drive.track');
+load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && !TRACKS[kept].parked ? kept : HOME).then(() => {
   // for tests and the console
   window.drive = {
     get car() { return car; },
@@ -498,10 +689,15 @@ load(Object.hasOwn(TRACKS, asked) ? asked : 'auckland').then(() => {
     get ghosts() { return ghosts; },
     get model() { return model.group; },
     get ghostCar() { return phantom.group; },
+    get mode() { return mode; },
+    get race() { return raceday.race; },
+    get raceTime() { return raceTime; },
     timer: () => timer,
     tick,
     load,
     restart,
+    begin,
+    skipIntro: endIntro,
     stop: () => renderer.setAnimationLoop(null),
     /** One frame from anywhere, looking at anything: [x, y, z] each. */
     peek(from, to) {

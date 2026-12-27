@@ -27,7 +27,8 @@ export function createInput({ onAction, onLayout, onDrive }) {
     if ((e.code === 'KeyW' && letter === 'w') || (e.code === 'KeyA' && letter === 'a')) setLayout('wasd');
     // Space and Enter still press a focused button
     if (e.code === 'Space' && e.target.closest?.('button')) return;
-    const drive = DRIVE[e.code], action = ACTIONS[e.code];
+    // M is read by its letter: AZERTY keyboards have it somewhere else
+    const drive = DRIVE[e.code], action = letter === 'm' ? 'map' : ACTIONS[e.code];
     if (!drive && !action) return;
     e.preventDefault();
     if (drive) {

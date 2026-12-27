@@ -1,0 +1,21 @@
+// A driver that follows the racing line: it steers at a point of the line a little way ahead and
+// keeps to the line's speed, scaled by its own pace. The rivals in a race drive with it, and
+// drive/test.mjs uses it to check that the line can be driven. No three.js.
+import { clamp, wrapAngle } from './track.js';
+import { CAR } from './physics.js';
+
+/** The keys to hold this step. `shift` moves it off the line, in metres to the right. */
+export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity } = {}) {
+  const speed = Math.hypot(car.vx, car.vz);
+  const s = car.s + 3 + 0.3 * speed; // look further the faster it goes, or it saws at the wheel
+  const room = track.frame(s).w - track.margin - 0.9;
+  const aim = track.point(s, clamp(line.near(s).off + shift, -room, room));
+  // where it is going, not where the nose points, once it is moving
+  const heading = speed > 8 ? Math.atan2(car.vx, car.vz) : car.psi;
+  const turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - heading);
+  const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
+  const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
+  let target = limit;
+  for (let d = 0; d <= speed * 0.1 + 2; d += 3) target = Math.min(target, line.near(car.s + d).speed * pace);
+  return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };
+}

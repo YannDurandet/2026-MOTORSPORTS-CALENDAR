@@ -24,6 +24,9 @@ export const CAR = {
   radius: 1.0,       // half the car's width, for the barriers
   probe: 1.8,        // how far ahead and behind the middle the barriers are felt
   bounce: 0.2,
+  wallBite: 0.025,   // share of the speed a hit takes, for each m/s into the barrier
+  wallMost: 0.5,     // but never more than this much at once
+  scrape: 1.2,       // and this share a second while dragging along it
   spring: 28,        // rad/s, how fast the body follows the ground
   damping: 0.38,     // of 1, how soon it stops bouncing
 };
@@ -163,7 +166,7 @@ function hitWalls(car, track, dt) {
     car.z -= wz * over;
     const into = car.vx * wx + car.vz * wz;
     if (into > 0) {
-      const keep = (1 - Math.min(0.3, into * 0.012)) * (1 - 0.4 * dt); // the hit, then the scrape
+      const keep = (1 - Math.min(CAR.wallMost, into * CAR.wallBite)) * (1 - CAR.scrape * dt); // the hit, then the scrape
       car.vx = (car.vx - (1 + CAR.bounce) * into * wx) * keep;
       car.vz = (car.vz - (1 + CAR.bounce) * into * wz) * keep;
       car.hit = Math.max(car.hit, into);

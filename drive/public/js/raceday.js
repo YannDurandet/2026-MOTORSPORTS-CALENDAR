@@ -1,0 +1,153 @@
+// A race as you see it: the rivals' cars, the start lights, the running order and the result.
+// The race itself is js/race.js.
+import { buildCar } from './car.js';
+import { wrapAngle } from './track.js';
+import { createRace, passingLines } from './race.js';
+
+const LIVERIES = {
+  KAI: { body: '#e0263a', accent: '#ffffff' },
+  MAR: { body: '#ff7a1a', accent: '#12182b' },
+  SOL: { body: '#f4c20d', accent: '#12182b' },
+  REN: { body: '#17a36b', accent: '#ffffff' },
+  ODA: { body: '#1b2033', accent: '#35c8ff' },
+  VIC: { body: '#7b3ff2', accent: '#ffffff' },
+  PIA: { body: '#0fb5c9', accent: '#ffffff' },
+};
+
+/**
+ * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
+ * `elements` are {lights, order, title, result}.
+ */
+export function createRaceDay({ scene, place, format, elements }) {
+  const cars = new Map(); // name -> its model, built once and used in every race
+  const lanes = new WeakMap(); // track -> its passing lines, which take a moment to work out
+  const lamps = [...elements.lights.children];
+  let race = null, start = null, written = 0;
+
+  function model(name) {
+    let car = cars.get(name);
+    if (!car) {
+      car = { model: buildCar(), forward: null, up: null, was: null };
+      car.forward = car.model.group.position.clone();
+      car.up = car.forward.clone();
+      scene.add(car.model.group);
+      cars.set(name, car);
+    }
+    return car;
+  }
+
+  const rivals = () => (race ? race.entries.filter((e) => !e.you) : []);
+  const pose = ({ x, z, psi }) => ({ x, z, psi });
+
+  function paint(palette) {
+    for (const [name, { model: car }] of cars) {
+      const { body, accent } = LIVERIES[name];
+      car.setPalette({ ...palette, car: { ...palette.car, body, accent, hub: accent, helmet: accent } });
+    }
+  }
+
+  function line(entry, place, text) {
+    const item = document.createElement('li');
+    if (entry.you) item.className = 'you';
+    const colour = document.createElement('i');
+    colour.style.background = entry.you ? 'var(--accent)' : LIVERIES[entry.name].body;
+    const parts = [String(place), entry.name, text].map((value) => {
+      const span = document.createElement('span');
+      span.textContent = value;
+      return span;
+    });
+    item.append(parts[0], colour, parts[1], parts[2]);
+    return item;
+  }
+
+  return {
+    get race() { return race; },
+
+    /** Lines everyone up. `player` is your car, `best` your best lap on this track. */
+    setup(track, racingLine, player, best, palette) {
+      if (!lanes.has(track)) lanes.set(track, passingLines(track));
+      race = createRace(track, racingLine, { player, best, lanes: lanes.get(track) });
+      for (const entry of rivals()) {
+        const car = model(entry.name);
+        car.was = pose(entry.car);
+        car.model.group.visible = true;
+      }
+      paint(palette);
+      start = null;
+      written = 0;
+      elements.order.replaceChildren();
+      return race;
+    },
+
+    paint,
+
+    /** Starts the lights: one more every second, then out after a moment of the starter's choosing. */
+    lights() {
+      start = { t: 0, out: 5.4 + Math.random() * 1.2 };
+      lamps.forEach((lamp) => lamp.classList.remove('on'));
+      elements.lights.hidden = false;
+    },
+    /** Moves the lights on. True from the moment they go out. */
+    wait(dt) {
+      if (!start) return false;
+      start.t += dt;
+      const lit = start.t >= start.out ? 0 : Math.min(5, Math.floor(start.t));
+      lamps.forEach((lamp, i) => lamp.classList.toggle('on', i < lit));
+      return start.t >= start.out;
+    },
+    hideLights() {
+      elements.lights.hidden = true;
+    },
+
+    /** Call before a physics step, so that the cars can be drawn between two of them. */
+    remember() {
+      for (const entry of rivals()) model(entry.name).was = pose(entry.car);
+    },
+
+    /** Puts the rivals on screen, `blend` of the way from the last step to this one. */
+    draw(blend, dt) {
+      for (const entry of rivals()) {
+        const { model: car, was, forward, up } = model(entry.name);
+        const now = entry.car;
+        place(car.group, was.x + (now.x - was.x) * blend, was.z + (now.z - was.z) * blend, was.psi + wrapAngle(now.psi - was.psi) * blend, now.i, forward, up);
+        car.setRide(now.ride);
+        car.setSteer(now.steer);
+        car.setBrake((entry.keys?.brake ?? 0) > 0);
+        car.spin((now.vx * Math.sin(now.psi) + now.vz * Math.cos(now.psi)) * dt);
+      }
+    },
+
+    /** Writes the running order, a few times a second. Returns your place. */
+    order(time) {
+      const running = race.standings();
+      const you = running.indexOf(race.you) + 1;
+      if (time < written && elements.order.childElementCount) return you;
+      written = time + 0.3;
+      const leader = running[0];
+      elements.order.replaceChildren(...running.map((entry, i) => {
+        const gap = i ? race.gap(leader, entry) : null;
+        return line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`);
+      }));
+      return you;
+    },
+
+    /** The result so far: those still out are placed where their pace puts them. */
+    result(time) {
+      const final = race.entries
+        .map((entry) => ({ entry, total: race.expected(entry, time) }))
+        .sort((a, b) => a.total - b.total);
+      const place = final.findIndex((r) => r.entry.you) + 1;
+      elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
+      elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
+        const text = i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`;
+        return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
+      }));
+    },
+
+    end() {
+      for (const { model: car } of cars.values()) car.group.visible = false;
+      elements.lights.hidden = true;
+      race = start = null;
+    },
+  };
+}

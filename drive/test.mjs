@@ -6,6 +6,9 @@ import { CAR, createCar, placeCar, stepCar, createLapTimer } from './public/js/p
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
+import { pilot } from './public/js/pilot.js';
+import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
+import { createRace, passingLines, lineTime, LAPS } from './public/js/race.js';
 
 const DT = 1 / 120;
 
@@ -220,18 +223,8 @@ for (let i = 0; i < ideal.n; i++) {
 }
 assert.equal(racingLine(oval).points.length, 0, 'the banked oval is flat out');
 
-// Steers for the bend of the line, brakes and drives to its speed.
-function follow(car, track) {
-  const speed = Math.hypot(car.vx, car.vz);
-  const at = (s) => track.point(s, ideal.near(s).off);
-  const [a, b, c] = [-3, 1, 5].map((d) => at(car.s + d + speed * 0.16));
-  const bend = wrapAngle(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z)) / 4;
-  const aim = at(car.s + 5 + speed * 0.2);
-  const off = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - car.psi);
-  const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
-  const target = ideal.near(car.s + speed * 0.1).speed;
-  return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend + 2.2 * off) / yawMax, -1, 1) };
-}
+// The same driver as the rivals in a race, at the pace of a tidy player.
+const follow = (car, track) => pilot(car, track, ideal, { pace: 0.98 });
 const quick = run(auckland, 260, follow);
 console.log('auckland on the line', { laps: quick.laps.map((l) => +l.toFixed(2)), hits: quick.hits });
 assert.ok(quick.laps.length >= 1 && quick.laps[0] < lap.laps[0] - 10, 'the line should be much quicker than the middle of the road');
@@ -296,6 +289,42 @@ driveAgain(stored, auckland, (car, at) => { drift = Math.max(drift, Math.hypot(c
 assert.equal(drift, 0, `the replay strays ${drift} m`);
 console.log('telemetry', { lapBytes: saved.get('test-001').length, keyChanges: stored.keys.length / 4, hits: stored.events.filter((e) => e === 'hit').length });
 
+/* ---- Rouen, the second lap ---- */
+
+{
+  const map = JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)));
+  const track = makeStreetTrack(map);
+  closes(track);
+  assert.ok(Math.abs(track.length - 4452) < 150, `Rouen 2 is ${Math.round(track.length)} m`);
+  const lap = run(track, 260);
+  console.log('rouen2', summary(lap, track), { corners: track.corners.length, kerbs: track.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Rouen 2 in 260 s');
+  assert.ok(lap.laps.every((l) => l > 60 && l < 170), 'Rouen 2 lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(track, 113);
+  for (let at = 0; at < track.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => track.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    // no sudden pinch: the half width never loses more than 1.1 m in 40 m
+    assert.ok(track.frame(at).w - track.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+  }
+  // the two bridges stand well clear of the Seine
+  const { x0, z0, step, cols, y } = map.ground;
+  const below = ({ x, z }) => y[Math.round((z - z0) / step) * cols + Math.round((x - x0) / step)] / 10;
+  assert.equal(track.decks.length, 2, 'two bridges');
+  for (const span of track.decks) {
+    const middle = track.point((span.from + span.to) / 2);
+    let water = 0;
+    for (let at = span.from; at < span.to; at += 10) if (below(track.point(at)) < map.water) water += 10;
+    assert.ok(middle.y - map.water > 8 && water > 80, `a bridge ${middle.y.toFixed(1)} m up with ${water} m of river under it`);
+  }
+  const line = racingLine(track);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= track.frame(line.s[i]).w - track.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- the Domain ---- */
 
 const domain = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/domain.json', import.meta.url))));
@@ -335,5 +364,102 @@ for (let at = from('Lower Domain Drive') + 100; at < from('Museum Circuit') - 10
 for (let at = from('Anzac Avenue'); at < from('Anzac Avenue') + 550; at += 1) {
   assert.ok(domain.frame(at).w > 9.4, `Anzac Avenue narrows at ${at} m`);
 }
+
+/* ---- sectors and the gap to the ghost ---- */
+
+{
+  // a lap of the oval, recorded
+  const recorder = createRecorder();
+  const car = createCar(oval, oval.length - 14);
+  const timer = createLapTimer(oval.length, car.s);
+  const clock = createSplitClock(oval.length);
+  const parts = [];
+  let done = null;
+  for (let t = 0; !done && t < 120; t += DT) {
+    stepCar(car, flatOut(car, oval), oval, DT);
+    const lap = timer.update(car.s, t, DT);
+    if (lap) {
+      done = recorder.finish(lap, t - timer.start, car.x, car.z, car.psi);
+      parts.push(...clock.finish(lap));
+    } else if (timer.start !== null) {
+      recorder.step(t - timer.start, car.x, car.z, car.psi);
+      parts.push(...clock.step(clamp(timer.progress - (timer.line - oval.length), 0, oval.length), t - timer.start));
+    }
+  }
+  assert.equal(parts.length, SPLITS, `${parts.length} parts timed`);
+  assert.deepEqual(parts.map(([i]) => i), [...Array(SPLITS).keys()]);
+  const total = parts.reduce((sum, [, seconds]) => sum + seconds, 0);
+  assert.ok(Math.abs(total - done.time) < 1e-6, `the parts add up to ${total}, the lap took ${done.time}`);
+  // the recorded lap, asked when it was anywhere, says what the clock saw
+  const profile = profileOf(done, oval);
+  const again = partsOf(profile, oval.length);
+  parts.forEach(([i, seconds]) => assert.ok(Math.abs(again[i] - seconds) < 0.05, `part ${i}: ${again[i]} against ${seconds}`));
+  assert.equal(timeAt(profile, 0), 0);
+  assert.equal(timeAt(profile, oval.length), done.time);
+  for (let d = 10; d < oval.length; d += 10) assert.ok(timeAt(profile, d) > timeAt(profile, d - 10), `time goes backwards at ${d} m`);
+  assert.ok(Math.abs(sectorOf(again, 0) + sectorOf(again, 1) + sectorOf(again, 2) - done.time) < 1e-6);
+  assert.equal(sectorOf([1, 2, 3], 0), null);
+}
+assert.equal(colourOf(10, null, null), 'done');
+assert.equal(colourOf(9.9, 10, 10.2), 'purple');
+assert.equal(colourOf(10.1, 10, 10.2), 'green');
+assert.equal(colourOf(10.3, 10, 10.2), 'yellow');
+
+/* ---- racing ---- */
+
+// A whole race with your car driven by the same driver as the rest: everyone finishes, the
+// rivals lap about as fast as they aim to, and hardly anyone hits anything.
+function raceOn(track, best) {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = racingLine(track);
+  const lanes = passingLines(track);
+  lanes.forEach((lane, side) => {
+    for (let i = 0; i < lane.n; i++) {
+      const f = track.frame(lane.s[i]);
+      assert.ok(Math.abs(lane.off[i]) <= f.w - track.margin, `a passing line leaves the road at ${lane.s[i].toFixed(0)} m`);
+      assert.ok((side ? lane.off[i] : -lane.off[i]) >= Math.min(1.4, f.w - track.margin - 0.8) - 1e-6, `a passing line crosses over at ${lane.s[i].toFixed(0)} m`);
+    }
+  });
+  const player = createCar(track, 0);
+  const race = createRace(track, line, { player, best, random, lanes });
+  assert.equal(race.entries.length, 8);
+  assert.equal(race.entries.map((e) => e.slot).join(), '1,2,3,4,5,6,7,8');
+  if (best === null) assert.equal(race.you.slot, 8, 'with no lap of your own you start at the back');
+  let time = 0, hits = 0, rescues = 0;
+  const lastHit = {}, was = new Map();
+  while (time < 900 && race.entries.some((e) => e.finished === null)) {
+    stepCar(player, pilot(player, track, line, { pace: 0.98 }), track, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    for (const e of race.entries) {
+      assert.ok([e.car.x, e.car.z, e.car.vx, e.car.vz].every(Number.isFinite), `bad number in the race at ${time.toFixed(1)} s`);
+      if (e.car.hit > 2) {
+        if (!(time - lastHit[e.name] < 0.5)) hits++;
+        lastHit[e.name] = time;
+      }
+      const at = was.get(e);
+      if (at && Math.hypot(e.car.x - at[0], e.car.z - at[1]) > 3) rescues++;
+      was.set(e, [e.car.x, e.car.z]);
+    }
+    time += DT;
+  }
+  assert.ok(race.entries.every((e) => e.finished !== null), 'someone never finished');
+  assert.ok(race.entries.every((e) => e.timer.laps === LAPS || e.finished !== null));
+  const order = race.standings();
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i].finished >= order[i - 1].finished, 'the order is not the order they finished in');
+    assert.ok(race.gap(order[0], order[i]) >= 0);
+  }
+  const rivals = race.entries.filter((e) => !e.you);
+  const lost = rivals.reduce((sum, e) => sum + (e.best - e.aim), 0) / rivals.length;
+  console.log('race', { line: +lineTime(track, line).toFixed(1), order: order.map((e) => e.name).join(' '), wallHits: hits, rescues, lostToTraffic: +lost.toFixed(2) });
+  assert.ok(Math.abs(lost) < 3, `rivals lap ${lost.toFixed(1)} s off their aim`);
+  assert.ok(hits < 60, `${hits} times into the walls`);
+  assert.equal(rescues, 0, 'a car had to be put back on the road');
+}
+raceOn(domain, null);
+raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
+raceOn(oval, 20.5);
 
 console.log('ok');

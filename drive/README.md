@@ -1,8 +1,8 @@
 # DORD Drive
 
-A small browser driving game, built for fun: laps of street circuits in Auckland (two of them)
-and Rouen, or of a banked oval. It goes to drive.dord.racing from its own Worker and shares nothing with the calendar
-site's build.
+A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain
+or through Rouen, or of a banked oval, against your own ghost or in a race. It goes to
+drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
 Once:
@@ -11,7 +11,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=auckland`, `domain`, `rouen` or `oval` picks a track):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2` or `oval` picks a track; the first
+Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -32,7 +33,11 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
-| `js/line.js` | The racing line, its speeds and braking points, worked out from any track |
+| `js/line.js` | The racing line, its speeds and braking points, worked out from any track, and the two lines either side of it that cars pass on |
+| `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
+| `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
+| `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
+| `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's made-up blocks. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
@@ -41,15 +46,15 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
 | `js/input.js` | Keys and touch buttons |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
-| `js/main.js` | The loop, the tracks on offer, the chase, TV and cockpit cameras, the HUD |
+| `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
-- `track.js`, `physics.js`, `line.js`, `ghost.js` and `telemetry.js` stay free of three.js, so the
-  test runs in Node.
+- `track.js`, `physics.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`, `race.js` and
+  `timing.js` stay free of three.js, so the test runs in Node.
 - When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
@@ -59,6 +64,12 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
   needs "LINZ data, CC BY 4.0", Rouen names its height tiles (both are `credit` in the JSON).
 - `window.drive` (`stop`, `tick`, `restart`, `load`, `camera`, `ghosts` and so on) lets a browser
   test draw one frame at a time.
+
+## Sectors and racing
+Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
+your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps against
+seven rivals who aim between 0.99 and 1.055 of your best lap (without one they are set from the
+racing line, and you start last). Laps driven in a race don't count as records.
 
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
@@ -141,7 +152,8 @@ the widths ignore parking, bus lanes and central reserves, and the narrowest par
 d'Arc and Lecanuet (about 15 m), where the facades set them.
 
 ## Next
-Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done.
+Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done, and so are the live gap,
+sectors, the circuit intro and racing.
 
-1. Tune the handling and the tracks from Yann's feedback and recorded laps.
+1. Tune the handling, the tracks and the rivals from Yann's feedback and recorded laps.
 2. Only if Yann asks: engine sound, gamepad support.
