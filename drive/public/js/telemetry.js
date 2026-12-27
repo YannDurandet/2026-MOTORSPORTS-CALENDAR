@@ -7,7 +7,7 @@
 // back exactly, with all that the samples leave out.
 import { placeCar, stepCar } from './physics.js';
 
-export const BUILD = '2026-12-27.4'; // raise when physics.js or a track changes: replays need that code
+export const BUILD = '2026-12-27.5'; // raise when physics.js or a track changes: replays need that code
 const EVERY = 12;              // physics steps between samples: ten a second
 const SHORTEST = 120 * 3;      // less than three seconds is not worth keeping
 const AUTOSAVE = 120 * 20;     // keep an unfinished lap this often, in case the tab is closed

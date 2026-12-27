@@ -33,7 +33,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs. The `CAR` numbers at the top decide how it feels |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
-| `js/line.js` | The racing line, its speeds and braking points, worked out from any track, and the two lines either side of it that cars pass on |
+| `js/line.js` | The racing line, its speeds and braking points, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
@@ -44,7 +44,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/car.js` | The formula car, with its own shader, the cockpit's turning wheel and the see-through ghost |
 | `js/effects.js` | Grain, vignette and the blur that comes in at the edges with speed (none of the moving parts with reduced motion) |
-| `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers |
+| `js/drndt.js`, `js/logo.js` | The DRNDT Studio and DORD logos on the barriers and cars |
 | `js/input.js` | Keys and touch buttons |
 | `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
 | `js/main.js` | The loop, the tracks and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
@@ -77,8 +77,11 @@ it is in `makeOval()`.
 ## Sectors and racing
 Each lap is timed in three sectors of five parts: purple is your quickest ever there, green beats
 your best lap, yellow doesn't. The gap is to the lap the ghost drives. A race is 3 laps against
-seven rivals who aim between 0.99 and 1.055 of your best lap (without one they are set from the
-racing line, and you start last). Laps driven in a race don't count as records.
+eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
+lap. `race.js` finds each one's pace by driving the track once at start-up (`calibrate`). They
+slipstream, pass by moving off the racing line, make one defensive move and now and then brake
+late or spin. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
+Laps driven in a race don't count as records.
 
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
@@ -178,9 +181,37 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 `js/paris.js` are simple shapes, not survey drawings, and the mansard roofs go on any building of
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
-## Next
-Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done, and so are the live gap,
-sectors, the circuit intro and racing.
+## Handoff (2026-12-27): where to pick up
+Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
+drive.dord.racing, so it waits for Yann and a review by a fresh session (`REVIEW.md`).
 
-1. Tune the handling, the tracks and the rivals from Yann's feedback and recorded laps.
-2. Only if Yann asks: engine sound, gamepad support.
+Yann's race list, in the order it was given:
+
+| # | Asked | State |
+|---|---|---|
+| 1 | Lap timer keeps running after the chequered flag | **To do.** `hud()` in `main.js` writes `time`; freeze it once `raceday.race.you.finished !== null`, and keep the lap at 3/3 |
+| 2 | Choose your grid slot, or random | **Half.** `createRace` takes `grid: 'quali' \| 'random' \| 1..9`. No menu control yet: add it to `#start`, pass it through `raceday.setup`, store it. Arrows in a `<select>` must not start the car (`input.js`) |
+| 3 | Cars in DRNDT livery | **To do.** `LIVERIES` in `raceday.js`, the decals in `car.js`, paths in `js/drndt.js` |
+| 4 | Vantage sponsors on walls and cars | **To do.** Vantage Automobiles: cream `rgb(236,231,212)` on dark blue `rgb(3,29,47)`, without the small "Consulting Automobile" line. Vector: key `vantage` in `next/shapes.json` of the `yann-durandet-portfolio` repo |
+| 5 | Sponsors fill the full height of the barriers (not the fence), one sponsor for a few hundred metres, then the next | **To do.** `world.js`, the barriers block and the "boards" block after it, which the new runs replace. Text must read left to right from the track on both sides |
+| 6 | Better rivals (24 s behind over 3 laps was too much) | **Mostly written, needs tuning.** Domain simulations now show about 10 to 17 s between first and last rival over 3 laps (was 23 to 28). Most of what is left is lost in the first-lap traffic |
+| 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` in `race.js` |
+| 8 | Choose the number of laps | **Half.** `createRace` takes `laps`. No menu control; `main.js` still uses `LAPS` in `hud()` and `intro()` |
+| 9 | Longer, NASCAR-style oval | **Done** |
+| 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done.** Their colours are placeholders |
+
+Open from the review of the pull request:
+
+- The pull request says a DNS record at `drive.dord.racing` would make the deploy fail. Wrong:
+  wrangler, run by the workflow, **overwrites** it without asking. Yann should check the
+  Cloudflare DNS for a `drive` record before merging, and the description needs correcting.
+- Phones 320 to 375 px wide: the sector strip covers the Reset, theme and Track buttons. In
+  landscape the race order hides under the steering buttons, and the lap message covers the strip.
+- `src/pages/legal/privacy.astro` doesn't say the game loads three.js from jsDelivr and keeps
+  times in `localStorage` (`docs/SECURITY.md` asks for it in the same pull request).
+- The meta description in `public/index.html` leaves out Rouen, Paris and racing.
+
+After the list: a second review of the final code. Only if Yann asks: engine sound, gamepad.
+
+The private playable copy on claude.ai can only be updated from Claude. Test on
+`npx wrangler dev` (above).
