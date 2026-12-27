@@ -28,6 +28,7 @@ const TRACKS = {
   auckland: { about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2 },
   domain: { about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
   rouen: { about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700] },
+  rouen2: { about: 'Rouen streets · 4.5 km · two roundabouts, two bridges over the Seine and the climb up Rue Jeanne d’Arc', data: 'data/rouen2.json', fog: [260, 1700], rev: 1 },
   oval: { about: 'Oval 01 · 1.6 km · 24° banking', fog: [160, 950] },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

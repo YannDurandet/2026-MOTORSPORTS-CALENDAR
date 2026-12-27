@@ -124,6 +124,22 @@ above the Seine, building heights come from OpenStreetMap or else from the kind 
 and which old-town houses are half-timbered is a pick, not a survey. The height data is a 30 m
 radar surface, so hills are about right and small bumps are not there.
 
+## Rouen, the second lap
+`?track=rouen2`, made because the first lap did not feel like the real streets. From Cours
+Clemenceau round Place Carnot, over Pont Corneille, along the north quays, up Rue Jeanne d'Arc,
+Rue Jean Lecanuet and Boulevard des Belges, back over Pont Guillaume-le-Conquérant and round
+Place Joffre. No tunnel: the real one only runs south. To rebuild it after changing
+`tracks/rouen2.geojson` (straights, corner radii, roundabouts, widths, start and run-offs), with
+the same setup as Rouen:
+
+```
+python drive/tools/build-rouen2.py
+```
+
+Chosen by hand: each roundabout is tidied into a right turn in, a circle and a right turn out;
+the widths ignore parking, bus lanes and central reserves, and the narrowest parts are Jeanne
+d'Arc and Lecanuet (about 15 m), where the facades set them.
+
 ## Next
 Yann's order (2026-12-27), the oval, Auckland, then Rouen, is done.
 
