@@ -297,9 +297,8 @@ overwrite it without asking (the pull request says so too).
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, four cars to pick from
-(see "The cars"), a map in the corner, B to look back, lap medals, a season over every track and
-a gamepad (tried with a pretend one only, never a real one). Still to do: a second review of the
-code, before any merge.
+(see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
+gamepad (tried with a pretend one only, never a real one), and the fixes from a second code review.
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on
