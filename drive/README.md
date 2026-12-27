@@ -100,6 +100,9 @@ It borrows the line, hills and buildings from `build-auckland.py`. Made up or ch
 park's real roads, and only a building narrows it; the museum, the cenotaph and the bridge arch
 are simple shapes, not survey drawings; trees stand and reach as high as the LiDAR says, but all
 have the same shape; one park shed is left out to keep a braking zone open (`NOT_THERE`).
+After laps showed where it squeezed, the park climb and Anzac Avenue were widened further
+(`WIDER`), the two slowest hairpins on the climb opened up (`OPENED`), the line moved off two
+facades (`SHIFTED`) and one Anzac Avenue building set back 2 m (`SET_BACK`).
 
 ## Rouen
 To rebuild it after changing `tracks/rouen.geojson` (about 60 MB of downloads, then a minute),

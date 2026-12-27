@@ -26,7 +26,7 @@ import rasterio
 import shapely
 from rasterio.features import rasterize
 from rasterio.windows import from_bounds
-from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter, maximum_filter1d
 from scipy.spatial import cKDTree
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the tools
@@ -43,6 +43,15 @@ START_BEFORE_T1 = 300  # the start line, in metres before the Beach Road / Stanl
 SMOOTH = 12            # heights smoothed over 24 m: the Domain's slopes are steeper than the city's
 OPEN_HALF = 8.5        # centre line to barrier wherever no building needs it narrower, the bridge included
 TAPER = 40             # metres of road for each metre it narrows by, so no corner exit pinches shut
+# Stretches wider than OPEN_HALF where no building is in the way: from a spot, to a spot, and the
+# half-width there.
+WIDER = [((755, 1255), (1300, 2066), 10.5),   # the climb through the park, which felt like a squeeze
+         ((799, 807), (752, 555), 9.5)]       # Anzac Avenue, where a quick bend runs the car wide
+OPENED = [(913, 1302, 18.0), (1108, 1881, 20.0)]  # the climb's two slowest hairpins, rounded out
+# The line moved sideways off a facade, so the road keeps its width: a spot and metres, + right.
+SHIFTED = [(757, 1343, 1.5), (848, 703, 1.1)]
+# A building on the side where a car runs wide on Anzac Avenue, set back: its centre and metres.
+SET_BACK = [(854, 638, 2.0)]
 # Footprints of city.json left out: two slivers that are Grafton Bridge itself, and a park shed at
 # the braking point into Carlton Gore Road.
 NOT_THERE = [(61, 1830), (99, 1872), (899, 2396)]
@@ -100,13 +109,70 @@ def leave_out(walls, spots):
     walls.tree = shapely.STRtree(walls.polys)
 
 
+def set_back(walls, spots, points):
+    """Moves a footprint straight away from the road, so the barrier in front of it can too."""
+    centres = shapely.get_coordinates(shapely.centroid(walls.polys))
+    for x, z, metres in spots:
+        k = int(np.hypot(*(centres - (x, z)).T).argmin())
+        if math.dist(centres[k], (x, z)) > 3:
+            raise SystemExit(f'the building to set back at {x}, {z} has moved')
+        away = centres[k] - points[np.hypot(*(points - centres[k]).T).argmin()]
+        step = metres * away / np.linalg.norm(away)
+        height, min_height, rings, house = walls.items[k]
+        walls.items[k] = (height, min_height, [ring + step for ring in rings], house)
+        walls.polys[k] = shapely.transform(walls.polys[k], lambda xy: xy + step)
+    walls.tree = shapely.STRtree(walls.polys)
+
+
+def opened(points, spots):
+    """Rounds out hairpins: where the road bends tighter than asked, its points are drawn toward
+    their neighbours until it does not. The rest of the lap stays where it was."""
+    out, n = points.copy(), len(points)
+    for x, z, radius in spots:
+        near = np.nonzero(np.hypot(*(points - (x, z)).T) < 25)[0]
+        apex = int(near[ba.radius(points)[near].argmin()])
+        corner = (apex + np.arange(-45, 46)) % n
+        for _ in range(5000):
+            tight = np.zeros(n)
+            tight[corner] = ba.radius(out)[corner] < radius
+            if not tight.any():
+                break
+            pull = gaussian_filter1d(maximum_filter1d(tight, 13, mode='wrap'), 3, mode='wrap')
+            out += 0.4 * pull[:, None] * ((np.roll(out, 1, 0) + np.roll(out, -1, 0)) / 2 - out)
+        else:
+            raise SystemExit(f'the hairpin at {x}, {z} will not open to {radius} m')
+    return out
+
+
+def shifted(points, moves, span=70.0):
+    """Moves the line sideways around a spot, easing in and out over `span` metres each way."""
+    out, n = points.copy(), len(points)
+    _, normal = ba.frame(points)
+    for x, z, metres in moves:
+        i = int(np.hypot(*(points - (x, z)).T).argmin())
+        away = np.abs((np.arange(n) - i + n // 2) % n - n // 2) * ba.STEP
+        ease = np.where(away < span, 0.5 + 0.5 * np.cos(np.pi * away / span), 0)
+        out += normal * (metres * ease)[:, None]
+    return out
+
+
+def open_half(points):
+    """Centre line to barrier where nothing is in the way, at each point of the lap."""
+    half = np.full(len(points), OPEN_HALF)
+    for start, end, wide in WIDER:
+        a, b = (int(np.hypot(*(points - spot).T).argmin()) for spot in (start, end))
+        half[a:b + 1] = wide
+    return half
+
+
 def even_widths(width, walls, points):
     """The Domain is open ground, graded to the road, so a bank need not pinch the lap; where a
     building does, the road narrows gently."""
-    width = np.maximum(width, np.minimum(walls.distance(points)[0] - ba.WALL_GAP, OPEN_HALF))
+    width = np.maximum(width, np.minimum(walls.distance(points)[0] - ba.WALL_GAP, open_half(points)))
     step = ba.STEP / TAPER
     out = width.copy()
-    for k in range(1, math.ceil((ba.HALF_MAX - ba.HALF_MIN) / step) + 1):
+    widest = max(wide for *_, wide in WIDER)
+    for k in range(1, math.ceil((widest - ba.HALF_MIN) / step) + 1):
         for near in (np.roll(width, k), np.roll(width, -k)):
             out = np.minimum(out, near + k * step)
     return out
@@ -243,12 +309,15 @@ def main():
     osm = ba.resample(line, ba.STEP)
     over = np.array([bool(t.get('bridge')) for t in ba.street_at(osm, line, tags)])
     points = ba.elastic_band(ba.nudge_off_walls(osm, walls, terrain, over), walls)
+    points = ba.resample(shifted(opened(points, OPENED), SHIFTED), ba.STEP)
     points = ba.start_at_queen_street(points, drawn)  # START_BEFORE_T1 before the first drawn corner
+    set_back(walls, SET_BACK, points)
     streets = ba.street_at(points, line, tags)
     height = ba.road_heights(points, terrain, streets)
     bridge = np.array([bool(t.get('bridge')) for t in streets])
     width = even_widths(ba.half_widths(points, walls, terrain, height, bridge), walls, points)
-    deck = ba.decks(points, height, terrain, bridge)
+    # A bank the road stands proud of, just past a mapped bridge, is not a second bridge.
+    deck = [[a, b] for a, b in ba.decks(points, height, terrain, bridge) if bridge[a:b + 1].any()]
     runs = ba.run_offs(points)
     grid = ba.ground_grid(points, width, height, terrain, deck, runs)
     reach = width.copy()
