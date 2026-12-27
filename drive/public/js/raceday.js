@@ -158,6 +158,12 @@ export function createRaceDay({ scene, place, format, elements }) {
         const text = i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`;
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
       }));
+      return final.map(({ entry }) => entry.name);
+    },
+
+    /** Writes a season's table (season.js) into `list`, in the result's style. */
+    table(list, rows) {
+      list.replaceChildren(...rows.map(({ name, points }, i) => line({ name, you: name === 'YOU' }, i + 1, `${points} pts`)));
     },
 
     end() {

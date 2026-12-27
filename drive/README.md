@@ -18,7 +18,11 @@ the first Auckland and Rouen laps are off the menu but still open with `?track=a
 npx wrangler dev --config drive/wrangler.toml
 ```
 
-And after any change to the tracks or the physics:
+And after any change to the tracks, the cars or the physics, the medal times again, then the test:
+
+```
+node drive/tools/medals.mjs
+```
 
 ```
 node drive/test.mjs
@@ -38,6 +42,8 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the strip that shows them |
+| `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track and car. The JSON is **generated** by `tools/medals.mjs` |
+| `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
@@ -64,7 +70,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
 - `track.js`, `physics.js`, `cars.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`,
-  `race.js`, `timing.js` and `outline.js` stay free of three.js, so the test runs in Node.
+  `race.js`, `timing.js`, `outline.js`, `medals.js` and `season.js` stay free of three.js, so the test runs in Node.
 - When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
@@ -291,8 +297,8 @@ overwrite it without asking (the pull request says so too).
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
 marks and sparks, the Lisbon, Tokyo and new San Francisco laps, four cars to pick from
-(see "The cars"), a map in the corner and B to look back. Still to do, in this order: lap medals
-and a championship over every track, gamepad. Then a second review of the code, before any merge.
+(see "The cars"), a map in the corner, B to look back, lap medals and a season over every track.
+Still to do: gamepad. Then a second review of the code, before any merge.
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on

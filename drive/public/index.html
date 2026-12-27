@@ -33,6 +33,7 @@
     <p class="now" id="time">0:00.000</p>
     <p class="label">Last <b id="last">–</b></p>
     <p class="label">Best <b id="best">–</b></p>
+    <p class="label" id="target" hidden><i class="medal" id="target-medal"></i><b id="target-text"></b></p>
     <p class="label logging" id="logging" hidden>Laps saved for Claude</p>
   </section>
   <div class="panel tower" id="tower" aria-label="Running order" hidden><ol id="order"></ol></div>
@@ -95,6 +96,8 @@
 <div id="results" class="panel" hidden>
   <h2 id="result-title"></h2>
   <ol id="result-list"></ol>
+  <h2 id="table-title" hidden></h2>
+  <ol id="table-list" hidden></ol>
   <div class="row">
     <button type="button" id="again" class="go">Race again</button>
     <button type="button" id="back">Menu</button>
@@ -105,6 +108,7 @@
   <h1><span data-logo></span><span class="sub">Drive</span></h1>
   <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
   <p id="about"></p>
+  <p class="label targets" id="targets"></p>
   <div class="cars" role="group" aria-label="Car"><div id="cars"></div><p id="car-about"></p></div>
   <p class="label keys-only"><span data-keys>W A S D</span> or arrows to drive · Space brakes · here ← → pick a track, ↓ a car</p>
   <p class="label touch-only">Arrows on the left steer, on the right go and stop</p>
@@ -116,7 +120,9 @@
   <div class="row">
     <button type="button" id="go" class="go" disabled>Loading</button>
     <button type="button" id="race" disabled>Race</button>
+    <button type="button" id="season" disabled>Season</button>
   </div>
+  <p class="label season-line" id="season-line" hidden><span id="season-state"></span> <button type="button" id="season-new">Start over</button></p>
 </div>
 
 <p id="fail" class="panel" hidden>This browser can’t start 3D graphics (WebGL), which the game needs.</p>

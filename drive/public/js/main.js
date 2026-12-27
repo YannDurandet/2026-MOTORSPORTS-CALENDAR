@@ -20,6 +20,8 @@ import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createMinimap } from './minimap.js';
+import { targets, medalFor, nextTarget, nameOf } from './medals.js';
+import { createSeason, nextTrack, standings, restore } from './season.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -143,6 +145,7 @@ function showChoices() {
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+const formatShort = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`; // for targets
 const dash = createDash(
   { delta: $('delta'), cells: $('cells'), sectors: $('sectors') },
   { read: () => stored(recordKey('splits')), write: (value) => store(recordKey('splits'), value) },
@@ -221,6 +224,21 @@ for (const key of onMenu()) {
   $('tracks').append(card);
   cards.set(key, { card, shape, meta, km: null });
 }
+// what the medals are measured against, per track and car (drive/tools/medals.mjs)
+let pars = {};
+fetch('data/medals.json').then((response) => response.json()).then((all) => {
+  pars = all;
+  showRecords();
+}).catch((error) => console.warn('no medal times', error.message));
+const parOf = (track = id) => pars[track]?.[cls];
+
+/** A medal's dot: gold, silver, bronze, or a ring for none yet. */
+function medalDot(medal, dot = document.createElement('i')) {
+  dot.className = medal ? `medal ${medal}` : 'medal';
+  if (medal) dot.title = `${nameOf(medal)} medal`;
+  return dot;
+}
+
 // their shapes are worked out ahead of time (drive/tools/outlines.mjs): the maps are big
 fetch('data/outlines.json').then((response) => response.json()).then((all) => {
   for (const [key, { km, d, start }] of Object.entries(all)) {
@@ -239,8 +257,20 @@ fetch('data/outlines.json').then((response) => response.json()).then((all) => {
 function showRecords() {
   for (const [key, { meta, km }] of cards) {
     const record = Number(stored(recordKey('best', key))) || null;
-    meta.textContent = [km && `${km} km`, record && format(record)].filter(Boolean).join(' · ');
+    const medal = medalFor(record, parOf(key));
+    meta.replaceChildren(km ? `${km} km` : '');
+    if (!record) continue;
+    const time = document.createElement('span'); // on its own line, with its medal
+    time.className = 'record';
+    time.append(...(medal ? [medalDot(medal)] : []), format(record));
+    meta.append(time);
   }
+  showTargets();
+}
+// the times to beat on the track picked, in the car picked
+function showTargets() {
+  const par = parOf(asking);
+  $('targets').replaceChildren(...(par ? targets(par).flatMap(({ name, time }, i) => [i ? ' · ' : '', medalDot(name), `${nameOf(name)} ${formatShort(time)}`]) : []));
 }
 // the next card along, for the arrow keys
 function choose(step) {
@@ -260,7 +290,8 @@ async function load(next) {
   asking = next;
   for (const [key, { card }] of cards) card.setAttribute('aria-pressed', key === next);
   $('about').textContent = spec.about;
-  $('go').disabled = $('race').disabled = true;
+  showTargets();
+  $('go').disabled = $('race').disabled = $('season').disabled = true;
   $('go').textContent = 'Loading';
   let data = null;
   if (spec.data) {
@@ -300,7 +331,7 @@ async function load(next) {
     $('credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
   }
-  $('go').disabled = $('race').disabled = false;
+  $('go').disabled = $('race').disabled = $('season').disabled = false;
   $('go').textContent = 'Drive';
 }
 
@@ -380,6 +411,8 @@ function show() {
   $('splits').hidden = mode !== 'drive';
   $('tower').hidden = !inRace || mode === 'result';
   $('results').hidden = mode !== 'result';
+  $('table-title').hidden = $('table-list').hidden = !inSeason;
+  if (!inSeason) $('again').textContent = 'Race again';
   document.querySelector('.map').hidden = mode === 'menu'; // the menu has the track's picture
   $('position').hidden = !inRace;
   $('ghost').hidden = inRace;
@@ -406,7 +439,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [`${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -418,13 +451,16 @@ function endIntro() {
   next();
 }
 
-/** From the menu: out on your own, or into a race. */
+/** From the menu: out on your own, into a race, or into the season's next one. */
 function begin(kind) {
   if ((mode !== 'menu' && mode !== 'result') || !track || $('go').disabled) return;
-  if (kind === 'race') {
+  if (kind === 'race' || kind === 'season') {
+    inSeason = kind === 'season';
+    roundAt = inSeason ? season.results.length : 0;
     restart();
     log?.stop();
-    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), { laps, grid: Number(grid) || grid, skill });
+    const rules = inSeason ? { laps: season.laps, skill: season.skill } : { laps, skill };
+    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), { ...rules, grid: Number(grid) || grid });
     timer = race.you.timer;
     previous = pose();
     raceTime = null;
@@ -445,8 +481,71 @@ function begin(kind) {
 function endRace() {
   raceday.end();
   raceTime = null;
+  inSeason = false;
   restart();
 }
+
+/* ---- the season ---- */
+
+const SEASON = 'dord-drive.season';
+let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS) });
+let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
+
+function keepSeason() {
+  store(SEASON, season ? JSON.stringify(season) : '');
+  showSeason();
+}
+function showSeason() {
+  const run = season?.results.length ?? 0, next = season && nextTrack(season);
+  $('season').textContent = run && next ? `Season ${run + 1}/${season.tracks.length}` : 'Season';
+  $('season-line').hidden = !run;
+  if (!run) return;
+  const place = standings(season).findIndex((e) => e.name === 'YOU') + 1;
+  $('season-state').textContent = next
+    ? `Season: P${place} after ${run} of ${season.tracks.length}, next ${TRACKS[next].short}`
+    : `Last season: you finished P${place}`;
+}
+showSeason();
+
+/** The season's next race (a new season once the last is over), from the menu or a result. */
+async function seasonRound() {
+  if (mode === 'result') actions.menu();
+  if (mode !== 'menu') return;
+  if (!season || !nextTrack(season)) {
+    season = createSeason({ tracks: onMenu(), car: cls, skill, laps });
+    keepSeason();
+  }
+  const where = nextTrack(season);
+  useCar(season.car);
+  await load(where);
+  // unless something else was picked while the track was on its way
+  if (mode === 'menu' && id === where && asking === where) begin('season');
+}
+
+// after a season race: its order scores (again, as the last cars come in), and the table shows
+function score(order) {
+  season.results[roundAt] = order;
+  keepSeason();
+  const table = standings(season), next = nextTrack(season);
+  const leader = table[0].name;
+  $('table-title').textContent = next ? `Season after ${season.results.length} of ${season.tracks.length}` : leader === 'YOU' ? 'You are champion' : `${leader} is champion`;
+  raceday.table($('table-list'), table);
+  $('again').textContent = next ? `Next: ${TRACKS[next].short}` : 'New season';
+}
+
+let sureUntil = 0; // "Start over" asks twice
+$('season-new').addEventListener('click', () => {
+  if (performance.now() > sureUntil) {
+    sureUntil = performance.now() + 4000;
+    $('season-new').textContent = 'Sure? Start over';
+    setTimeout(() => { $('season-new').textContent = 'Start over'; }, 4000);
+    return;
+  }
+  sureUntil = 0;
+  $('season-new').textContent = 'Start over';
+  season = null;
+  keepSeason();
+});
 
 /* ---- controls ---- */
 
@@ -535,10 +634,16 @@ function swallowClick() {
 addEventListener('keydown', skip, true);
 addEventListener('pointerdown', skip, true);
 
-for (const [button, kind] of [['go', 'drive'], ['race', 'race'], ['again', 'race']]) {
+for (const [button, kind] of [['go', 'drive'], ['race', 'race']]) {
   $(button).addEventListener('click', () => {
     begin(kind);
     $(button).blur();
+  });
+}
+for (const [button, start] of [['season', seasonRound], ['again', () => (inSeason ? seasonRound() : begin('race'))]]) {
+  $(button).addEventListener('click', () => {
+    $(button).blur();
+    start();
   });
 }
 for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['reset', 'reset'], ['map', 'map'], ['menu', 'menu'], ['back', 'menu']]) {
@@ -772,7 +877,8 @@ function race(dt) {
   }
   if (mode === 'result' && raceTime >= resultNext) {
     resultNext = raceTime + 1;
-    raceday.result(raceTime);
+    const order = raceday.result(raceTime);
+    if (inSeason) score(order);
   }
 }
 
@@ -823,7 +929,15 @@ function hud(speed) {
   if (racing()) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
-  } else if (mode === 'drive') {
+  }
+  const par = parOf(), show = mode === 'drive' && par;
+  $('target').hidden = !show;
+  if (show) {
+    const next = nextTarget(best, par), won = next ? medalFor(best, par) : 'gold';
+    medalDot(next ? next.name : won, $('target-medal'));
+    write('target-text', next ? `${nameOf(next.name)} ${formatShort(next.time)}` : 'Gold won');
+  }
+  if (mode === 'drive' && !racing()) {
     const reference = ghostMode === 'last' ? ghosts.last ?? ghosts.best : ghosts.best;
     dash.gap(reference, lapDistance(), timer.start === null ? null : clock - timer.start);
   }
@@ -844,6 +958,7 @@ function hud(speed) {
 
 function finishLap(lap) {
   const record = best === null || lap < best;
+  const before = medalFor(best, parOf());
   dash.finish(lap, record);
   if (record) {
     best = lap;
@@ -854,7 +969,8 @@ function finishLap(lap) {
     ghosts.best = ghosts.last;
     store(recordKey('ghost'), packLap(ghosts.best));
   }
-  toast(`${record ? 'Best lap' : 'Lap'} ${format(lap)}`);
+  const after = medalFor(best, parOf());
+  toast(`${after !== before ? `${nameOf(after)} medal` : record ? 'Best lap' : 'Lap'} ${format(lap)}`);
 }
 
 /* ---- run ---- */

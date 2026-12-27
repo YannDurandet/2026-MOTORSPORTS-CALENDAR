@@ -11,6 +11,9 @@ import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLIT
 import { createRace, calibrate, lineTime, LAPS } from './public/js/race.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
+import { medals } from './tools/medals.mjs';
+import { targets, medalFor, nextTarget } from './public/js/medals.js';
+import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
 
 const DT = 1 / 120;
 
@@ -691,6 +694,35 @@ raceOn(tokyo, null);
   let drift = 0;
   driveAgain(again, domain, (car, at) => { drift = Math.max(drift, Math.hypot(car.x - path[at - 1][0], car.z - path[at - 1][1])); });
   assert.equal(drift, 0, `a GT lap replays ${drift} m astray`);
+}
+
+/* ---- medals and the season ---- */
+
+{
+  const pars = JSON.parse(readFileSync(new URL('./public/data/medals.json', import.meta.url)));
+  assert.deepEqual(pars, medals(), 'medals.json is out of date: run node drive/tools/medals.mjs');
+  const [gold, silver, bronze] = targets(100).map((t) => t.time);
+  assert.ok(gold < silver && silver < bronze, 'gold is the quickest');
+  assert.equal(medalFor(gold, 100), 'gold');
+  assert.equal(medalFor(silver - 0.05, 100), 'silver');
+  assert.equal(medalFor(bronze + 0.05, 100), null);
+  assert.equal(nextTarget(null, 100).name, 'bronze', 'bronze first');
+  assert.equal(nextTarget(silver, 100).name, 'gold');
+  assert.equal(nextTarget(gold, 100), null, 'nothing after gold');
+
+  const season = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 3 });
+  assert.equal(nextTrack(season), 'domain');
+  season.results[0] = ['FAB', 'YOU', 'OPU'];
+  season.results[1] = ['YOU', 'FAB', 'OPU'];
+  assert.equal(nextTrack(season), null, 'two rounds, both run');
+  const table = standings(season);
+  assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 43], ['YOU', 43], ['OPU', 30]], 'level on points and places: by name');
+  season.results[1] = ['YOU', 'OPU', 'FAB'];
+  assert.equal(standings(season)[0].name, 'YOU');
+  const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'] };
+  assert.deepEqual(restore(JSON.stringify(season), where), season, 'a season is kept as it was');
+  assert.equal(restore(JSON.stringify({ ...season, tracks: ['gone'] }), where), null, 'a track has gone');
+  assert.equal(restore('', where), null);
 }
 
 // every track on the menu has a shape for its card, and it is the track's as it is now
