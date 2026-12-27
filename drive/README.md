@@ -174,6 +174,10 @@ best times, ghosts, splits and medals, and a season keeps the weather it was sta
 spray, a road that mirrors the sky (`slick()` in `world.js`), an overcast version of whatever
 palette is on (`rainy()` in `theme.js`) and the light on the back of every car flashing.
 
+"Sunset" beside it (`?weather=sunset`) is the dry at the golden hour: a low sun ahead of the grid,
+warm light and lit windows, the same in either theme (`golden()` in `theme.js`). It drives like
+the dry and shares its records.
+
 ## Laps
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
 it started, each change of the keys by physics step, where it was ten times a second, wall hits,

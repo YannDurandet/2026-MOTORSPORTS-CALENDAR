@@ -63,6 +63,22 @@ export function rainy(p, theme) {
   return wet;
 }
 
+// The golden hour: the light theme's day under a low sun (world.js draws it). Everything is warmed
+// and shaded a little violet, the sky runs from dusk blue to an orange horizon and windows light up.
+const GOLDEN = {
+  sky: '#41509f', fog: '#f5ab7c', hemiSky: '#ffd6ae', hemiGround: '#77537c', lamp: '#ffd58c', lit: '#ffbf66',
+  sea: '#7a5d9e', hill: '#7b5a86', headland: '#6d5a72', sun: '#ffb765', night: 0.65,
+};
+const AS_THEY_ARE = ['car', 'line', 'boardA']; // your paint, the racing line and DORD's boards
+const warm = (colour) => mix(mix('#000000', colour, 1), '#7a4a7c', 0.07).replace(/^#(..)(..)(..)$/, (all, r, g, b) =>
+  `#${[[r, 1], [g, 0.87], [b, 0.8]].map(([v, by]) => Math.round(parseInt(v, 16) * by).toString(16).padStart(2, '0')).join('')}`);
+const graded = (value) => (typeof value === 'string' && value.startsWith('#') ? warm(value)
+  : Array.isArray(value) ? value.map(graded)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, AS_THEY_ARE.includes(key) ? v : graded(v)]))
+      : value);
+/** `p` is the light theme's palette, or a track's laid over it. */
+export const golden = (p) => ({ ...graded(p), ...GOLDEN });
+
 const KEY = 'dord-drive.theme';
 const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 

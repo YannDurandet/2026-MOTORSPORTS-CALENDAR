@@ -9,7 +9,7 @@ import { buildWorld } from './world.js';
 import { buildCar } from './car.js';
 import { createEffects } from './effects.js';
 import { createInput } from './input.js';
-import { PALETTES, rainy, preferredTheme, saveTheme } from './theme.js';
+import { PALETTES, rainy, golden, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
 import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
@@ -56,8 +56,10 @@ const store = (key, value) => {
 // the car you are in (cars.js)
 const wanted = new URLSearchParams(location.search).get('car') ?? stored('dord-drive.car');
 let cls = Object.hasOwn(CARS, wanted) ? wanted : DEFAULT_CAR;
-// dry, or the same circuit in the rain: less grip (physics.js), spray and a darker sky
-let wet = (new URLSearchParams(location.search).get('weather') ?? stored('dord-drive.weather')) === 'wet';
+// dry, the same at sunset, or in the rain: less grip (physics.js), spray and a darker sky
+const forecast = new URLSearchParams(location.search).get('weather') ?? stored('dord-drive.weather');
+let wet = forecast === 'wet', sunset = forecast === 'sunset';
+const weather = () => (wet ? 'wet' : sunset ? 'sunset' : 'dry');
 
 for (const el of document.querySelectorAll('[data-logo]')) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -151,9 +153,9 @@ for (const id of ['laps', 'grid', 'skill']) {
     $(id).blur(); // so the keys go back to driving
   });
 }
-$('weather').value = wet ? 'wet' : 'dry';
+$('weather').value = weather();
 $('weather').addEventListener('change', () => {
-  setWeather($('weather').value === 'wet');
+  setWeather($('weather').value);
   $('weather').blur();
 });
 function showChoices() {
@@ -213,7 +215,7 @@ const photo = createPhoto({
   confine,
   step: (seconds) => replayer.on && replayer.nudge(seconds),
   words() {
-    const line = [TRACKS[id].name, CARS[cls].name, wet && 'Rain', shown.car === 0 && best !== null && `Best ${format(best)}`]
+    const line = [TRACKS[id].name, CARS[cls].name, wet ? 'Rain' : sunset && 'Sunset', shown.car === 0 && best !== null && `Best ${format(best)}`]
       .filter(Boolean).join(' · ').toUpperCase();
     const stamp = new Date().toISOString().slice(0, 19).replace(/\D/g, '');
     return {
@@ -250,8 +252,9 @@ const context = () => ({
 let theme;
 // a track may lay its own colours over the theme's (the Tokyo night)
 const paletteFor = (name) => {
-  const p = { ...PALETTES[name], ...TRACKS[id]?.palette?.[name] };
-  return wet ? rainy(p, name) : p;
+  const by = sunset ? 'light' : name; // the golden hour looks the same in either theme
+  const p = { ...PALETTES[by], ...TRACKS[id]?.palette?.[by] };
+  return wet ? rainy(p, name) : sunset ? golden(p) : p;
 };
 function applyTheme(next) {
   theme = next;
@@ -262,6 +265,11 @@ function applyTheme(next) {
   scene.fog.color.set(p.fog);
   hemi.color.set(p.hemiSky);
   hemi.groundColor.set(p.hemiGround);
+  // the low sun lights from where it is drawn, a little higher so that the road still catches it
+  sun.color.set(p.sun ?? 0xffffff);
+  sun.intensity = p.sun ? 1.6 : 1.15;
+  if (p.sun && world) sun.position.set(world.sunAt.x, 0.35, world.sunAt.z);
+  else sun.position.set(-0.5, 0.8, 0.35);
   world?.setPalette(p);
   paintCar(p);
   paintPhantom(p);
@@ -436,12 +444,15 @@ function lookOf({ fog: [near, far] }) {
   world.setWet(wet);
 }
 
-/** Rain on or off. Only from the menu: it changes the grip, so each has records of its own. */
+/** 'dry', 'sunset' or 'wet' (or true or false for rain or not, as a season has it). Only from the
+ *  menu. Rain changes the grip, so it has records of its own; sunset shares the dry ones. */
 function setWeather(next) {
-  if (mode !== 'menu' || next === wet) return;
-  wet = next;
-  store('dord-drive.weather', wet ? 'wet' : 'dry');
-  $('weather').value = wet ? 'wet' : 'dry';
+  if (typeof next === 'boolean') next = next ? 'wet' : sunset ? 'sunset' : 'dry';
+  if (mode !== 'menu' || next === weather()) return;
+  wet = next === 'wet';
+  sunset = next === 'sunset';
+  store('dord-drive.weather', weather());
+  $('weather').value = weather();
   rain.set(wet);
   showRecords();
   if (!track) return;
@@ -569,7 +580,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, wet && 'Rain'].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, wet ? 'Rain' : sunset && 'Sunset'].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {

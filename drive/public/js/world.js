@@ -640,16 +640,32 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const sky = add(new THREE.SphereGeometry(1400, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { high: { value: new THREE.Color() }, low: { value: new THREE.Color() } },
+    uniforms: { high: { value: new THREE.Color() }, low: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0, 0.1, 1).normalize() }, sunny: { value: 0 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 high, low; varying vec3 v; void main(){ gl_FragColor = vec4(mix(low, high, smoothstep(0., .45, normalize(v).y)), 1.); }',
+    // a gradient from the horizon up, and at the golden hour a low sun with its glow
+    fragmentShader: `uniform vec3 high, low, glow, sunAt; uniform float sunny; varying vec3 v;
+void main() {
+  vec3 d = normalize(v);
+  vec3 c = mix(low, high, smoothstep(0., .45, d.y));
+  if (sunny > 0.) {
+    float near = max(dot(d, sunAt), 0.);
+    c += glow * (.3 * pow(near, 10.) + .45 * pow(near, 90.));
+    c = mix(c, vec3(1., .94, .82), smoothstep(.9991, .9995, near));
+  }
+  gl_FragColor = vec4(c, 1.);
+}`,
   }));
   sky.renderOrder = -1;
   sky.frustumCulled = false;
   painters.push((p) => {
     sky.material.uniforms.high.value.set(p.sky);
     sky.material.uniforms.low.value.set(p.fog);
+    sky.material.uniforms.sunny.value = p.sun ? 1 : 0;
+    if (p.sun) sky.material.uniforms.glow.value.set(p.sun);
   });
+  // ahead and a little left of the grid, not far above the houses
+  const ahead = track.frame(0).psi + 0.45;
+  const sunAt = sky.material.uniforms.sunAt.value.set(Math.sin(ahead), 0.13, Math.cos(ahead)).normalize();
 
   const kit = { scene, group, add, painters, canvasTexture, track, random, grass };
   if (data) streetScenery(kit, data);
@@ -657,6 +673,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
 
   return {
     sky,
+    sunAt, // where the golden hour's sun stands
     get line() { return ideal; },
     /** Draws the line again for another kind of car (cars.js) or another weather, if it is another. */
     setCar(kind) {

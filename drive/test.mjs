@@ -22,6 +22,7 @@ import { ring } from './tools/build-ring.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
+import { PALETTES, golden } from './public/js/theme.js';
 
 const DT = 1 / 120;
 
@@ -1124,6 +1125,16 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   car.spin = 0;
   run(drift, 0.05, 8);
   assert.equal(run(drift, 2, 0), null, 'a wobble is not worth a word');
+}
+
+// the golden hour warms the day's colours and lights a sun, and leaves your paint and DORD's boards
+{
+  const day = PALETTES.light, dusk = golden(day);
+  assert.deepEqual(dusk.car, day.car);
+  assert.deepEqual(dusk.boardA, day.boardA);
+  assert.ok(dusk.sun && dusk.asphalt !== day.asphalt && dusk.paints.length === day.paints.length);
+  const colours = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(colours) : []);
+  for (const colour of colours(dusk)) assert.match(colour, /^#[0-9a-f]{6}$/i, colour);
 }
 
 console.log('ok');
