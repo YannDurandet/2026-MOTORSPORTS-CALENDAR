@@ -68,7 +68,7 @@
     <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
   </section>
 
-  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · B look back · L line · G ghost · M map · P replay · R reset · V sound · T theme</p>
+  <p class="hint label"><span data-keys>W A S D</span> or arrows · C camera · B look back · L line · G ghost · M map · P replay · F photo · R reset · V sound · T theme</p>
   <p class="hint label pad-only">Left stick steers · RT go · LT brake · RB look back · Y camera · X reset · B replay · Back map · Start menu</p>
   <div class="watch" id="replay" hidden>
     <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
@@ -82,10 +82,29 @@
         <button type="button" id="replay-rate" aria-label="Speed of the replay">1×</button>
         <button type="button" id="replay-camera">Camera: TV</button>
         <button type="button" id="replay-follow" hidden>Next car</button>
+        <button type="button" id="replay-photo">Photo</button>
         <button type="button" id="replay-exit">Exit</button>
       </div>
-      <p class="label watch-hint keys-only">Space pause · ← → 5 s · ↑ ↓ speed · C camera · G next car · R from the start · P exit</p>
-      <p class="label watch-hint pad-only">A pause · ◀ ▶ 5 s · ▲ ▼ speed · Y camera · X next car · B exit</p>
+      <p class="label watch-hint keys-only">Space pause · ← → 5 s · ↑ ↓ speed · C camera · G next car · F photo · R from the start · P exit</p>
+      <p class="label watch-hint pad-only">A pause · ◀ ▶ 5 s · ▲ ▼ speed · Y camera · X next car · Back photo · B exit</p>
+    </div>
+  </div>
+  <div class="photo" id="photo" hidden>
+    <div class="photo-frame" id="photo-frame"></div>
+    <div class="panel photo-bar" id="photo-bar">
+      <div class="watch-keys">
+        <button type="button" id="photo-format">Post 4:5</button>
+        <button type="button" id="photo-lens">Lens: as shot</button>
+        <button type="button" id="photo-caption" aria-pressed="true">Caption</button>
+        <button type="button" id="photo-blur" aria-pressed="false">Speed blur</button>
+        <button type="button" id="photo-back" aria-label="Back a moment">‹ Frame</button>
+        <button type="button" id="photo-forward" aria-label="On a moment">Frame ›</button>
+        <button type="button" id="photo-save" class="go">Save photo</button>
+        <button type="button" id="photo-exit">Done</button>
+      </div>
+      <p class="label watch-hint keys-only">Drag or arrows to go round the car · scroll or + − to come closer · Enter saves · Esc done</p>
+      <p class="label watch-hint touch-only">Drag to go round the car · pinch to come closer</p>
+      <p class="label watch-hint pad-only">Stick goes round · Y lens · X shape · A saves · B done</p>
     </div>
   </div>
   <p class="credit" id="credit" hidden></p>

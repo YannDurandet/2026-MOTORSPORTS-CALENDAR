@@ -115,7 +115,7 @@ export function createFx(scene, { calm = false } = {}) {
       },
     };
   }
-  const smoke = createCloud(calm ? 140 : 360, { grow: 3, drag: 1.6, near: [-1, 0] });
+  const smoke = createCloud(calm ? 140 : 360, { grow: 3, drag: 1.6, near: [0.5, 4] });
   const spray = createCloud(calm ? 160 : 520, { grow: 3.2, drag: 3, near: [1.5, 7] });
 
   /* ---- skid marks: a ring of little quads laid on the road ---- */
@@ -235,7 +235,8 @@ export function createFx(scene, { calm = false } = {}) {
         if (gap < 6) mark(from, point, point.strength); // a long one is a car that was put back
         state[w] = point;
       }
-      if (!track.wet && Math.random() < dt * (calm ? 16 : 42) * sliding) addPuff(x, y, z, car.vx, car.vz, 0.55, (calm ? 0.26 : 0.46) * (0.6 + 0.4 * sliding));
+      // in a spin all four smoke, each half as much: enough to see it, not so much as to hide the car
+      if (!track.wet && Math.random() < dt * (calm ? 16 : 42) * sliding * (spinning ? 0.5 : 1)) addPuff(x, y, z, car.vx, car.vz, 0.55, (calm ? 0.26 : 0.46) * (0.6 + 0.4 * sliding));
     }
     // sparks where the car meets a wall, from the side the wall is on
     if (car.struck > 0 && speed > 4) {

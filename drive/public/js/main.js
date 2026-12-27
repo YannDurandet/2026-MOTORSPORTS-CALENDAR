@@ -25,6 +25,7 @@ import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
 import { createReplayer } from './replayer.js';
+import { createPhoto } from './photo.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -173,6 +174,40 @@ const replayer = createReplayer({
 });
 let watched = null; // what to go back to after a replay
 let flagged = 0;    // when you took the flag, on the game's clock
+let shown = { car: 0, rush: true }; // the car the replay's last shot was of, and whether it streaked
+let snapped = false; // photo mode was opened from the driving, so Done goes straight back to it
+const photo = createPhoto({
+  renderer, scene, camera, effects, canvas: $('view'),
+  elements: Object.fromEntries(Object.entries({
+    root: 'photo', frame: 'photo-frame', bar: 'photo-bar', format: 'photo-format', lens: 'photo-lens',
+    caption: 'photo-caption', blur: 'photo-blur', save: 'photo-save',
+  }).map(([key, id]) => [key, $(id)])),
+  resize: () => resize(),
+  // low down, the camera stays this side of the barriers, so no fence gets in the way of the car,
+  // and above the road; high up, it may go where it likes
+  confine(position) {
+    const near = Math.hypot(position.x - car.x, position.z - car.z) < 50;
+    const at = track.locate(position.x, position.z, near ? car.i : undefined);
+    const room = at.frame.w + track.run(at.s, Math.sign(at.off)) - 0.6, off = clamp(at.off, -room, room);
+    const ground = track.height(at.frame, off);
+    if (position.y > ground + 7 || Math.abs(at.off) > room + 40) return;
+    const [rx, rz] = rightOf(at.frame.psi);
+    position.x -= rx * (at.off - off);
+    position.z -= rz * (at.off - off);
+    position.y = Math.max(position.y, ground + 0.35);
+  },
+  step: (seconds) => replayer.on && replayer.nudge(seconds),
+  words() {
+    const line = [TRACKS[id].name, CARS[cls].name, wet && 'Rain', shown.car === 0 && best !== null && `Best ${format(best)}`]
+      .filter(Boolean).join(' · ').toUpperCase();
+    const stamp = new Date().toISOString().slice(0, 19).replace(/\D/g, '');
+    return {
+      line,
+      credit: $('credit').hidden ? '' : $('credit').textContent,
+      filename: `dord-drive-${TRACKS[id].short.toLowerCase().replace(/ /g, '-')}-${stamp}.jpg`,
+    };
+  },
+});
 
 /* ---- telemetry ---- */
 
@@ -551,8 +586,11 @@ function endRace() {
 
 const others = () => (racing() ? raceday.race.entries.filter((e) => !e.you) : []);
 
-/** From a drive or a race's result: the last lap, or the whole race, from beside the road. */
-function watch() {
+/**
+ * From a drive or a race's result: the last lap, or the whole race, from beside the road. `still`
+ * holds the moment you are at instead, for a photo.
+ */
+function watch({ still = false } = {}) {
   if ((mode !== 'drive' && mode !== 'result') || replayer.length < 3) return;
   const rivals = others();
   watched = { mode, keys: rivals.map((e) => e.keys) };
@@ -561,24 +599,51 @@ function watch() {
     colours: ['var(--accent)', ...rivals.map((e) => chipOf(e.name))],
     lap: !racing(),
     to: racing() && flagged ? flagged + 8 : Infinity, // a few seconds past your flag
+    still,
   });
   model.setCockpit(false);
   world.setLine(false); // the line to drive is not part of the picture
-  fx.clear();
+  shown = { car: 0, rush: true };
+  if (!still) fx.clear();
   chase = null;
   shake = toastUntil = 0;
   $('toast').hidden = true;
   setMode('replay');
 }
-function leaveReplay() {
+function leaveReplay({ keep = false } = {}) {
   if (mode !== 'replay') return;
+  shutPhoto();
   replayer.stop();
   others().forEach((e, i) => { e.keys = watched.keys[i]; });
   previous = pose();
-  fx.clear();
+  if (!keep) fx.clear();
   chase = null;
   showChoices(); // the line and the seat as they were
   setMode(watched.mode);
+}
+/** Stops on a moment and lets you walk round the car: from a replay, or straight from a drive. */
+function openPhoto() {
+  if (photo.on || !track) return;
+  const direct = mode !== 'replay';
+  if (direct) watch({ still: true });
+  if (mode !== 'replay') return;
+  snapped = direct;
+  replayer.pause();
+  const shot = shown.car ? others()[shown.car - 1] : null;
+  const followed = shot ? shot.car : car;
+  document.body.classList.add('photographing');
+  photo.enter({ car: (shot ? raceday.group(shot.name) : model.group).position, psi: followed.psi, moving: shown.rush });
+}
+function shutPhoto() {
+  if (!photo.on) return;
+  photo.exit();
+  document.body.classList.remove('photographing');
+  chase = null;
+}
+function closePhoto() {
+  if (!photo.on) return;
+  shutPhoto();
+  if (snapped) leaveReplay({ keep: true });
 }
 $('replay-seek').addEventListener('input', () => replayer.on && replayer.at($('replay-seek').value / 1000));
 $('replay-seek').addEventListener('change', () => $('replay-seek').blur()); // so the arrows go back to seeking
@@ -651,6 +716,7 @@ $('season-new').addEventListener('click', () => {
 
 const actions = {
   reset() {
+    if (photo.on) return;
     if (mode === 'replay') return replayer.restart();
     if (mode !== 'drive' && mode !== 'race') return;
     log?.note('reset', car);
@@ -658,6 +724,7 @@ const actions = {
     previous = pose();
   },
   camera() {
+    if (photo.on) return photo.press.lens();
     if (mode === 'replay') return replayer.camera();
     view = (view + 1) % CAMERAS.length;
     store('dord-drive.camera', CAMERAS[view]);
@@ -672,6 +739,7 @@ const actions = {
     showChoices();
   },
   ghost() {
+    if (photo.on) return;
     if (mode === 'replay') return replayer.follow();
     ghostMode = GHOSTS[(GHOSTS.indexOf(ghostMode) + 1) % GHOSTS.length];
     store('dord-drive.ghost-car', ghostMode);
@@ -693,8 +761,9 @@ const actions = {
     const back = mode;
     if (back !== 'intro') intro(() => setMode(back));
   },
-  replay: () => (mode === 'replay' ? leaveReplay() : watch()),
-  exit: () => leaveReplay(),
+  replay: () => (photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
+  photo: () => (photo.on ? closePhoto() : openPhoto()),
+  exit: () => (photo.on ? closePhoto() : leaveReplay()),
   menu() {
     leaveReplay();
     if (mode === 'intro') endIntro();
@@ -725,9 +794,18 @@ function padPress(name) {
     if (name === 'a') again();
     else if (name === 'x') watch();
     else if (name === 'b' || name === 'start') actions.menu();
+  } else if (photo.on) {
+    const way = name.replace('stick-', '');
+    if (way === 'left' || way === 'right') photo.turn(way === 'left' ? -0.25 : 0.25, 0);
+    else if (way === 'up' || way === 'down') photo.turn(0, way === 'up' ? 0.12 : -0.12);
+    else if (name === 'a') photo.press.save();
+    else if (name === 'y') photo.press.lens();
+    else if (name === 'x') photo.press.format();
+    else if (name === 'b' || name === 'start' || name === 'back') closePhoto();
   } else if (mode === 'replay') {
     const way = name.replace('stick-', '');
     if (name === 'a') replayer.toggle();
+    else if (name === 'back') openPhoto();
     else if (name === 'b' || name === 'start') leaveReplay();
     else if (name === 'y') replayer.camera();
     else if (name === 'x') replayer.follow();
@@ -743,6 +821,12 @@ const input = createInput({
   onAction: (name) => track && actions[name](),
   // in the menu, left and right pick a track and forward drives it
   onDrive(what, repeat, code) {
+    if (photo.on) { // the driving keys walk round the car
+      if (what === 'left' || what === 'right') photo.turn(what === 'left' ? -0.09 : 0.09, 0);
+      else if (what === 'throttle') photo.turn(0, 0.05);
+      else if (what === 'brake' && code !== 'Space') photo.turn(0, -0.05);
+      return;
+    }
     if (mode === 'replay') { // the driving keys work the tape
       if (what === 'left' || what === 'right') replayer.seek(what === 'left' ? -5 : 5);
       else if (repeat) return;
@@ -818,6 +902,8 @@ for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 
 for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-play', () => replayer.toggle()], ['replay-forward', () => replayer.seek(5)], ['replay-rate', () => replayer.faster()]]) {
   onPress($(button), () => replayer.on && act());
 }
+for (const button of ['replay-photo', 'photo-exit']) onPress($(button), () => track && actions.photo());
+for (const name of Object.keys(photo.press)) onPress($(`photo-${name}`), () => photo.on && photo.press[name]());
 // on a phone the map credit sits at the top, and the panels start under it, however long it is
 new ResizeObserver(() => $('hud').style.setProperty('--credit', `${$('credit').offsetHeight}px`)).observe($('credit'));
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -1119,20 +1205,23 @@ function replay(dt) {
   phantom.group.visible = false;
   if (rivals.length) raceday.draw(1, show.ran, flashing());
   const { shot } = show;
-  if (shot.from) {
+  shown = { car: show.car, rush: !shot.from };
+  const group = show.car ? raceday.group(rivals[show.car - 1].name) : model.group;
+  if (photo.on) {
+    photo.aim(group.position, speed);
+  } else if (shot.from) {
     camera.position.fromArray(shot.from);
     camera.up.set(0, 1, 0);
     camera.lookAt(...shot.to);
     lens(shot.fov, 0.5);
     chase = null;
   } else {
-    const group = show.car ? raceday.group(rivals[show.car - 1].name) : model.group;
     aimCamera(show.ran, speed, followed.psi, group, followed, shot.kind === 'onboard' ? 'tv' : 'chase');
   }
   world.sky.position.copy(camera.position);
   rain.update(show.playing ? dt : 0, camera, track.inTunnel(followed.s));
   minimap.update(car, rivals.map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })), null);
-  effects.render(scene, camera, shot.from ? 0 : speed, dt);
+  effects.render(scene, camera, photo.on ? photo.rush() : shot.from ? 0 : speed, dt);
 }
 
 /* ---- HUD ---- */

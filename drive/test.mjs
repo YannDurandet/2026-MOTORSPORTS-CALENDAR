@@ -15,6 +15,7 @@ import { medals } from './tools/medals.mjs';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
 import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
 import { createTape, cameraSpots, spotAt, zoomFor, EVERY, KEEP } from './public/js/replay.js';
+import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
 
 const DT = 1 / 120;
@@ -823,6 +824,33 @@ tokyo.wet = false;
     assert.ok(spots.filter((s) => s.blind).length <= 3, `${key}: too many places no camera can see`);
   }
   assert.ok(zoomFor(200, 1.6) < zoomFor(40, 1.6), 'the lens closes in on a car far off');
+}
+
+// A photo holds a moment of the replay: paused, stepped a little either way, and the car is put
+// back as it was on leaving.
+{
+  const part = () => ({ textContent: '', value: '', hidden: false, style: {} });
+  const names = ['lap', 'chip', 'name', 'place', 'speed', 'seek', 'play', 'rate', 'camera', 'follow'];
+  const replayer = createReplayer({ elements: Object.fromEntries(names.map((name) => [name, part()])), format: String });
+  replayer.load(oval);
+  const car = createCar(oval, oval.length - 14);
+  for (let step = 0, t = 0; step < 600; step++, t += DT) {
+    const keys = autopilot(car, oval);
+    stepCar(car, keys, oval, DT);
+    replayer.record(t, [car], [keys]);
+  }
+  const driven = [car.x, car.z];
+  replayer.start([car], { names: ['YOU'], colours: ['blue'], still: true });
+  const held = replayer.step(0.1, 1.6);
+  assert.ok(!held.playing && !held.jumped && held.ran === 0, 'a still holds the last moment, and leaves the smoke');
+  const end = [car.x, car.z];
+  replayer.nudge(-0.5);
+  assert.equal(replayer.step(0.1, 1.6).ran, 0);
+  assert.ok(Math.hypot(car.x - end[0], car.z - end[1]) > 5, 'a step back moves the car back');
+  replayer.nudge(0.2);
+  assert.ok(Math.abs(replayer.step(0.1, 1.6).ran - 0.2) < 1e-6, 'a step forward runs the smoke on by as much');
+  replayer.stop();
+  assert.deepEqual([car.x, car.z], driven);
 }
 
 // No building stands inside the barriers, run-offs and all: you would drive through it.

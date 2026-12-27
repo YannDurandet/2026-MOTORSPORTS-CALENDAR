@@ -51,19 +51,21 @@ export function createReplayer({ elements, format }) {
 
     /**
      * Starts watching. `cars` are the live ones in the order they were taped, `names` and `colours`
-     * theirs. `lap` starts it from your last whole lap, and `to` ends it early.
+     * theirs. `lap` starts it from your last whole lap, `to` ends it early, and `still` stops it on
+     * the last moment instead of playing, with the smoke and marks left as they are.
      */
-    start(cars, { names, colours, lap = false, to = Infinity } = {}) {
+    start(cars, { names, colours, lap = false, to = Infinity, still = false } = {}) {
       const marks = tape.marks.filter((m) => m < Math.min(to, tape.to) - 8);
       const from = lap ? marks.at(-1) ?? tape.from : tape.from;
+      const end = Math.max(from, Math.min(to, tape.to));
       on = {
         cars, names, colours,
         pedals: cars.map(() => ({ throttle: 0, brake: 0 })),
         laps: cars.map(() => 0),
         was: cars.map((car) => ({ ...car, ride: { ...car.ride, wheels: [...car.ride.wheels] } })),
-        from, to: Math.max(from, Math.min(to, tape.to)), t: from,
-        playing: true, rate: 1, camera: 0, follow: 0,
-        cut: true, jumped: true, key: '', look: null, zoom: 40, swing: 0,
+        from, to: end, t: still ? end : from,
+        playing: !still, rate: 1, camera: 0, follow: 0,
+        cut: true, jumped: !still, stepped: 0, key: '', look: null, zoom: 40, swing: 0,
       };
       if (!stands.has(track)) stands.set(track, cameraSpots(track, { trees }));
       elements.follow.hidden = cars.length < 2;
@@ -88,6 +90,18 @@ export function createReplayer({ elements, format }) {
     },
     seek(seconds) {
       jump(on.t + seconds);
+    },
+    pause() {
+      on.playing = false;
+      labels();
+    },
+    /** A small step either way for a photo: the smoke stays, and goes on with a step forward. */
+    nudge(seconds) {
+      const t = clamp(on.t + seconds, on.from, on.to);
+      on.stepped += Math.max(0, t - on.t);
+      on.t = t;
+      on.playing = false;
+      labels();
     },
     /** `part` of the way through, 0 to 1. */
     at(part) {
@@ -120,8 +134,10 @@ export function createReplayer({ elements, format }) {
      * 'chase' or 'onboard' (the game's own cameras, on that car) or a place to stand and look from.
      */
     step(dt, aspect) {
-      const ran = on.playing ? Math.min(dt * on.rate, on.to - on.t) : 0;
+      let ran = on.playing ? Math.min(dt * on.rate, on.to - on.t) : 0;
       on.t += ran;
+      ran += on.stepped;
+      on.stepped = 0;
       if (on.playing && on.t >= on.to - 1e-6) {
         on.playing = false;
         labels();

@@ -48,6 +48,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/replay.js`, `js/replayer.js` | The replay: every car taped thirty times a second, the cameras at the side of the track (found from the track and its trees), and the panel that works it |
+| `js/photo.js` | Photo mode: the camera you walk round the car, the frame shapes, and the saved picture with its caption |
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
@@ -130,6 +131,13 @@ between cameras at the side of the track, now and then to onboard or the helicop
 choices are chase, onboard and helicopter. The cameras are found once per track (`cameraSpots`):
 each stands at the barrier, over the fence, where it can see the whole of its stretch without a
 building, a rise or a tree in the way. Watching moves the live cars about and puts them back.
+
+"Photo" in the replay (F; F in a drive holds the moment you are at) stops the tape and lets you
+walk the camera round the car (`js/photo.js`): drag, pinch or scroll, change the lens, step a
+moment either way, and save it as a picture for a post (4:5, square, 9:16 or 16:9, 1440 px on
+the short side) with the DORD mark, the circuit and the map credit. The credit stays on: the
+streets come from OpenStreetMap. On the public site the browser saves or shares the file; the
+private copy uses the artifact's `downloads` capability, which has to stay declared.
 
 ## Rain
 "Weather" on the menu (or `?weather=wet`), for every track and mode. The tyres, the brakes and
@@ -321,8 +329,9 @@ marks and sparks, the Lisbon, Tokyo and new San Francisco laps, five cars to pic
 (see "The cars"), a map in the corner, B to look back, lap medals, a season over every track, a
 gamepad (tried with a pretend one only, never a real one), the fixes from a second code review,
 a TV replay, shorter run-offs where buildings stood inside them (three on the Domain, one in
-Paris; `test.mjs` now checks for that on every track) and rain (see "Rain"; its grip and looks
-are a first guess).
+Paris; `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks
+are a first guess), photo mode (see "Replay"; saving is untried on a real phone) and less smoke
+from a spin.
 None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on
