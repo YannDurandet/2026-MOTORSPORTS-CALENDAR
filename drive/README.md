@@ -56,6 +56,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/minimap.js`, `js/outline.js` | The map in the corner (you, rivals, ghost), and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/cabinet.js` | The medal page (every track against every car) and the day's challenge: one track, car and weather a day, the same for everyone on that date |
+| `js/resume.js` | Keeps the drive or race over a reload: the viewer of the shared private copy reloads the page when a new version arrives, and `main.js` puts you back, paused, through `window.claude.hot` |
 | `js/pacelap.js` | The pilot's lap: what the medal times are measured on, and what the medal ghost drives |
 | `js/replay.js`, `js/replayer.js` | The replay: every car taped thirty times a second, the cameras at the side of the track (found from the track and its trees), and the panel that works it |
 | `js/photo.js` | Photo mode: the camera you walk round the car, the frame shapes, and the saved picture with its caption |

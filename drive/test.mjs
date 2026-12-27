@@ -25,6 +25,7 @@ import { createDrift, DRIFT } from './public/js/drift.js';
 import { createRewind, REWIND } from './public/js/rewind.js';
 import { createGovernor } from './public/js/governor.js';
 import { dayOf, challengeFor } from './public/js/cabinet.js';
+import { RESUME, keepField, resumable, restoreField } from './public/js/resume.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
@@ -1404,6 +1405,42 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.equal(seen.size, tracks.length + cars.length + 4, 'every track, car and sky comes round in a year');
   const same = days.slice(1).filter((day, i) => challengeFor(day, tracks, cars).track === challengeFor(days[i], tracks, cars).track).length;
   assert.ok(same < 70, `the same track two days running ${same} times in a year`);
+}
+
+/* ---- over a reload ---- */
+{
+  const now = 1e12, kept = { v: RESUME, at: now - 3000, mode: 'race' };
+  assert.ok(resumable(kept, now) && resumable({ ...kept, mode: 'drive' }, now));
+  for (const stale of [undefined, {}, { ...kept, v: 0 }, { ...kept, mode: 'menu' }, { ...kept, at: now - 3600e3 }]) assert.ok(!resumable(stale, now));
+
+  // half a race, over JSON, into a race set up afresh: every car is back where it was
+  const line = racingLine(oval), pacing = calibrate(oval, line);
+  const set = (seed) => {
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const player = createCar(oval, 0);
+    return { player, race: createRace(oval, line, { player, best: 48.5, random, pacing }) };
+  };
+  const step = ({ player, race }, from, seconds) => {
+    race.you.pace ??= 0.95;
+    for (let t = from; t < from + seconds; t += DT) {
+      stepCar(player, race.auto(race.you, DT, t), oval, DT);
+      race.you.timer.update(player.s, t, DT);
+      race.step(DT, t);
+    }
+  };
+  const before = set(3);
+  step(before, 0, 60);
+  const field = JSON.parse(JSON.stringify(keepField(before.race)));
+  const after = set(11);
+  restoreField(after.race, field);
+  after.race.you.pace = before.race.you.pace;
+  const places = (race) => race.standings().map((e) => `${e.name} ${e.car.x.toFixed(2)} ${e.car.z.toFixed(2)} ${e.timer.laps} ${e.best?.toFixed(3)}`);
+  assert.deepEqual(places(after.race), places(before.race));
+  assert.equal(after.player, after.race.you.car, 'your car is still your car');
+  assert.equal(typeof after.race.you.timer.update, 'function');
+  assert.equal(after.race.gap(after.race.standings()[0], after.race.standings()[8]), before.race.gap(before.race.standings()[0], before.race.standings()[8]));
+  step(after, 60, 120);
+  assert.ok(after.race.entries.every((e) => e.finished !== null && Number.isFinite(e.car.x)), 'and the race runs to the flag');
 }
 
 console.log('ok');

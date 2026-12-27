@@ -23,6 +23,7 @@ import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createGovernor } from './governor.js';
 import { dayOf, challengeFor, fill } from './cabinet.js';
+import { RESUME, keepCar, keepTimer, keepField, resumable, restoreField } from './resume.js';
 import { createRain } from './rain.js';
 import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
@@ -134,10 +135,12 @@ let clock = 0, pending = 0, shake = 0, toastUntil = 0, light = 1;
 // on your own you can take back a mistake; a lap with some of it taken back does not count
 const rewinder = createRewind();
 let rewinding = false, rewound = false;
+let voided = 'Rewound'; // why this lap does not count, while `rewound` says it does not
 const drift = createDrift();
 let drifted = null; // how your last chain of slides ended, while that is up
 // With two players: the second one's entry in the race, their camera and its chase. Else null.
 let duel = null;
+let raceKind = 'race';  // what the race on screen was started as, to start it again after a reload
 let paused = false; // in a drive or a race: everything stands still until you carry on
 const camera2 = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const split = () => duel !== null && (mode === 'race' || mode === 'result');
@@ -860,6 +863,7 @@ function begin(kind) {
   if ((mode !== 'menu' && mode !== 'result') || !track || $('go').disabled) return;
   if (kind === 'race' || kind === 'season' || kind === 'duel') {
     inSeason = kind === 'season';
+    raceKind = kind;
     roundAt = inSeason ? season.results.length : 0;
     restart();
     log?.stop();
@@ -1572,6 +1576,7 @@ function keysNow(who) {
 // the first step of a rewind: what this lap has so far is given up
 function takeBack() {
   rewinding = rewound = true;
+  voided = 'Rewound';
   recorder.reset();
   dash.reset();
   drift.reset();
@@ -1878,6 +1883,7 @@ function hud(speed) {
   }
   $('watch').hidden = !(mode === 'drive' && replayer.length >= 3);
   $('rewound').hidden = !(mode === 'drive' && rewound && timer.start !== null);
+  write('rewound', `${voided}: lap won’t count`);
   const par = parOf(), show = mode === 'drive' && par;
   $('target').hidden = !show;
   if (show) {
@@ -1911,7 +1917,7 @@ function finishLap(lap) {
   if (rewound) { // some of it was taken back: no record, ghost, sector times or medal
     recorder.finish(lap, clock - timer.start, car.x, car.z, car.psi);
     dash.reset();
-    toast(`Lap ${format(lap)}: rewound, not counted`);
+    toast(`Lap ${format(lap)}: ${voided.toLowerCase()}, not counted`);
     return;
   }
   dailyLap(lap);
@@ -1929,6 +1935,49 @@ function finishLap(lap) {
   }
   const after = medalFor(best, parOf());
   toast(`${after !== before ? `${nameOf(after)} medal` : record ? 'Best lap' : 'Lap'} ${format(lap)}`);
+}
+
+/* ---- over a reload ---- */
+
+// The viewer the game is shared in reloads the page when a new version arrives. This is what is
+// kept across it (resume.js): the drive or the race you were in.
+function keep() {
+  if (mode !== 'drive' && mode !== 'race' && mode !== 'intro') return { v: RESUME };
+  const state = { v: RESUME, at: Date.now(), mode: racing() ? 'race' : 'drive', track: id, cls, weather: weather(), clock };
+  if (!racing()) return { ...state, car: keepCar(car), timer: keepTimer(timer) };
+  return { ...state, kind: raceKind, raceTime, resultAt, flagged, laps: duel?.laps, field: keepField(raceday.race) };
+}
+
+// And back to it, paused. Nothing happens if you have got going again before the map is in.
+async function resume(kept) {
+  if (!resumable(kept, Date.now()) || mode !== 'menu') return;
+  setWeather(kept.weather);
+  useCar(kept.cls);
+  if (kept.track !== id) await load(kept.track);
+  if (mode !== 'menu' || id !== kept.track || cls !== kept.cls) return;
+  if (kept.mode === 'race') {
+    begin(kept.kind);
+    if (!racing()) return;
+    endIntro(); // to the lights
+    if (kept.raceTime !== null) { // the race was under way: every car back where it was
+      restoreField(raceday.race, kept.field);
+      raceday.hideLights();
+      raceday.remember();
+      ({ raceTime, resultAt, flagged } = kept);
+      if (duel) duel.laps = kept.laps;
+    }
+  } else {
+    seen.add(id); // no view from the air first
+    begin('drive');
+    Object.assign(car, kept.car);
+    Object.assign(timer, kept.timer);
+    rewound = timer.start !== null; // the first part of this lap did not come across: not counted
+    voided = 'Updated';
+  }
+  clock = kept.clock;
+  previous = pose();
+  pause(true);
+  toast('Updated. You are where you were.');
 }
 
 /* ---- run ---- */
@@ -1969,6 +2018,10 @@ const frame = (now) => {
 renderer.setAnimationLoop(frame); // draws nothing until a track is in
 const asked = new URLSearchParams(location.search).get('track'), kept = stored('dord-drive.track');
 load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && (!TRACKS[kept].parked || kept === 'yours') ? kept : HOME).then(() => {
+  window.claude?.hot?.snapshot?.(keep);
+  const back = (kept) => resume(kept).catch((error) => console.error(error));
+  if (window.claude?.hot?.ready) window.claude.hot.ready(back);
+  else back(window.claude?.hot?.data);
   // for tests and the console
   window.drive = {
     get car() { return car; },
