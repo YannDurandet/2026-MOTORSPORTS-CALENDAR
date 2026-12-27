@@ -270,7 +270,13 @@ Yann's race list, in the order it was given:
 Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
 overwrite it without asking (the pull request says so too).
 
-After the list: a second review of the final code. Only if Yann asks: engine sound, gamepad.
+### The night of 27 December
+
+Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
+marks and sparks, the Lisbon, Tokyo and new San Francisco laps. Still to do, in this order: car
+classes to pick from that drive differently, a minimap with the rivals, lap medals and a
+championship over every track, gamepad. Then a second review of the code, before any merge.
+None of tonight's work has been driven by Yann yet.
 
 The private playable copy on claude.ai can only be updated from Claude. Test on
 `npx wrangler dev` (above).
