@@ -4,8 +4,11 @@
 import { clamp, wrapAngle } from './track.js';
 import { CAR } from './physics.js';
 
-/** The keys to hold this step. `shift` moves it off the line, in metres to the right. */
-export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity } = {}) {
+/**
+ * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
+ * its speed and `tow` (0 to 1) is how much it is being towed along by the car in front.
+ */
+export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity, tow = 0 } = {}) {
   const speed = Math.hypot(car.vx, car.vz);
   const s = car.s + 3 + 0.3 * speed; // look further the faster it goes, or it saws at the wheel
   const room = track.frame(s).w - track.margin - 0.9;
@@ -16,6 +19,9 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity 
   const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
   const yawMax = Math.max(0.05, Math.min(speed / CAR.minRadius, (CAR.mu * (9.81 + CAR.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
-  for (let d = 0; d <= speed * 0.1 + 2; d += 3) target = Math.min(target, line.near(car.s + d).speed * pace);
+  for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
+    const v = line.near(car.s + d).speed;
+    target = Math.min(target, v * pace + (v > 60 ? 6 * tow : 0)); // on a straight the tow is worth having
+  }
   return { throttle: speed < target ? 1 : 0, brake: speed > target + 1 ? 1 : 0, steer: clamp((speed * bend) / yawMax, -1, 1) };
 }

@@ -443,8 +443,13 @@ function aimCamera(dt, speed, psi) {
     // as much as the road does, so that a climb looks like a climb.
     tilt.copy(up).lerp(WORLD_UP, 0.25).normalize();
     const slope = forward.y / Math.hypot(forward.x, forward.z);
-    chase ??= { psi, slope, up: tilt.clone() };
-    chase.psi += wrapAngle(psi - chase.psi) * (1 - Math.exp(-dt * 7));
+    chase ??= { psi, slope, up: tilt.clone(), settle: 0 };
+    // a car that is spinning turns under the camera, which keeps looking where it is sliding, and
+    // swings round behind it gently once it has been caught
+    chase.settle = car.spin > 0 ? 1 : Math.max(0, chase.settle - dt / 1.2);
+    let heading = psi;
+    if (car.spin > 0) heading = speed > 4 ? Math.atan2(car.vx, car.vz) : chase.psi;
+    chase.psi += wrapAngle(heading - chase.psi) * (1 - Math.exp(-dt * (7 - 5 * chase.settle)));
     chase.slope += (slope - chase.slope) * (1 - Math.exp(-dt * 5));
     chase.up.lerp(tilt, 1 - Math.exp(-dt * 5)).normalize();
     const [fx, fz] = forwardOf(chase.psi);
@@ -632,7 +637,7 @@ function toast(text) {
 function hud(speed) {
   const kmh = Math.round(speed * 3.6);
   const [fx, fz] = forwardOf(car.psi);
-  const backwards = car.vx * fx + car.vz * fz < -1;
+  const backwards = !car.spin && car.vx * fx + car.vz * fz < -1;
   let gear = 1;
   while (gear < 8 && kmh >= GEARS[gear]) gear++;
   write('speed', String(kmh));

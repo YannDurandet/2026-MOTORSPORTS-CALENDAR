@@ -10,11 +10,10 @@ const TOP = 84; // m/s, about where the air stops the car
  * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
  * doing there, whether that means braking, and the braking points. `grip` and `braking` are the
  * shares of the car's limit it asks for, so a keyboard can manage it; `inset` is how far inside
- * the white line the middle of the car stays. `side` 1 or -1 keeps it to the right or left of the
- * road, at least `gap` from the middle: the lines two cars take to go round each other.
+ * the white line the middle of the car stays.
  */
-export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85, side = 0, gap = 1.4 } = {}) {
-  const { x, z, off, s, n } = leastTurning(track, inset, side, gap);
+export function racingLine(track, { inset = 0.8, grip = 0.94, braking = 0.85 } = {}) {
+  const { x, z, off, s, n } = leastTurning(track, inset);
   const step = new Float64Array(n); // metres from each station to the next
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -99,7 +98,7 @@ function zones(brake, speed, step) {
 // curvature squared along its own length), first with points far apart and then ever closer.
 // Its own length matters: inside a bend the points bunch up, and counting their spacing as even
 // would let the line cut in far too tight.
-function leastTurning(track, inset, side, gap) {
+function leastTurning(track, inset) {
   const { length, margin } = track;
   let off = null, n = 0, x, z, s;
   for (const [spacing, rounds] of [[32, 600], [16, 500], [8, 400], [4, 300], [2, 200]]) {
@@ -115,8 +114,8 @@ function leastTurning(track, inset, side, gap) {
       [cx[j], cz[j]] = [f.x, f.z];
       [rx[j], rz[j]] = rightOf(f.psi);
       const room = Math.max(0, f.w - margin - inset);
-      lo[j] = side > 0 ? Math.min(room, gap) : -room;
-      hi[j] = side < 0 ? Math.max(-room, -gap) : room;
+      lo[j] = -room;
+      hi[j] = room;
       let start = 0;
       if (off) { // start from the last, coarser answer
         const u = (j * n) / m, i = Math.floor(u) % n, t = u - Math.floor(u);
