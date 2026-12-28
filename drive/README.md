@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris, Lisbon, San Francisco or Wellington, through Tokyo at night, round DORD Ring in the
+through Rouen, Paris, Lisbon, San Francisco, Wellington or London, through Tokyo at night, round DORD Ring in the
 hills or of a banked tri-oval, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
@@ -12,7 +12,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `ring` or `oval` picks a track,
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring` or `oval` picks a track,
 `?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -65,6 +65,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
 | `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
 | `js/wellington.js` | The Wellington lap's landmarks: the Carter Fountain, yachts, Norfolk pines, the Embassy's sign, the lookout and the Byrd memorial |
+| `js/london.js` | The London lap's landmarks: the clock, the Eye, the palace and the Victoria Memorial, Admiralty Arch, Nelson's Column, the IMAX, the river bridges, St Paul's and the Shard |
 | `js/ring.js` | What stands round DORD Ring: grandstands, the pits and their tower, the footbridge |
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
 | `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
@@ -84,7 +85,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
-| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
+| `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json`, `data/london.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
 | `js/draw.js`, `js/editor.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, and the ground and trees it shares with the Ring's builder |
 | `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
@@ -433,6 +434,22 @@ It borrows from `build-sanfrancisco.py`. Chosen by hand: widths wider than the s
 buildings that stood in the way taken out; the road heights eased (steepest 21%); which houses are
 painted; the yachts and pines; and the landmarks in `js/wellington.js`, which are simple shapes,
 not survey drawings.
+
+## London
+`?track=london`, 5.2 km. Down the Mall to the palace, round the Victoria Memorial, Birdcage Walk,
+Parliament Square under the Elizabeth Tower, over Westminster Bridge, York Road, round the IMAX,
+back over Waterloo Bridge and along the Strand through Admiralty Arch. A made-up lap on real
+streets: some are driven against their real direction. To rebuild it after changing
+`tracks/london.geojson` (straights that meet at corners, with widths, road heights, the start line
+and run-offs as points beside them), with the same setup as Rouen:
+
+```
+python drive/tools/build-london.py
+```
+
+Chosen by hand: the line through the two roundabouts, the widths, the road heights and the
+landmarks in `js/london.js`, which are simple shapes, not survey drawings. The Palace of
+Westminster, the Abbey and the towers are OpenStreetMap's own 3D shapes.
 
 ## DORD Ring
 `?track=ring`, 4.6 km, a made-up permanent circuit in the hills: a figure of eight that goes over

@@ -13,6 +13,7 @@ import { LISBON_LANDMARKS } from './lisbon.js';
 import { TOKYO_LANDMARKS } from './tokyo.js';
 import { RING_LANDMARKS } from './ring.js';
 import { WELLINGTON_LANDMARKS } from './wellington.js';
+import { LONDON_LANDMARKS } from './london.js';
 import { proudWalls } from './walls.js';
 
 // Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
@@ -372,10 +373,11 @@ export function streetScenery(kit, data) {
   const arcades = new Set(data.arcades);
   const wooden = new Set(data.victorian); // San Francisco's houses
   const proud = proudWalls(data.buildings);
+  const glazed = new Set(data.glazed); // London's towers among the stone
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
-    const [seed, look] = data.haussmann ? [base, HAUSSMANN]
+    const [seed, look] = data.haussmann && !glazed.has(i) ? [base, HAUSSMANN]
       : data.lisbon ? [base, arcades.has(i) ? ARCADE : PAINTED + ((i * 7) % 6) / 10]
         : [rnd(), wooden.has(i) ? VICTORIAN : timber.has(i) ? TIMBER : MODERN];
     batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3, proud[i]);
@@ -391,7 +393,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }

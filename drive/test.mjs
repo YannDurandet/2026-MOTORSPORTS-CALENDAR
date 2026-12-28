@@ -575,6 +575,37 @@ const wellington = makeStreetTrack(wellingtonMap);
   }
 }
 
+/* ---- London ---- */
+
+const londonMap = JSON.parse(readFileSync(new URL('./public/data/london.json', import.meta.url)));
+const london = makeStreetTrack(londonMap);
+{
+  closes(london);
+  assert.ok(Math.abs(london.length - 5235) < 150, `London is ${Math.round(london.length)} m`);
+  const lap = run(london, 380);
+  console.log('london', summary(lap, london), { corners: london.corners.length, kerbs: london.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of London in 380 s');
+  assert.ok(lap.laps.every((l) => l > 90 && l < 190), 'London lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(london, 131);
+  for (let at = 0; at < london.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => london.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(london.frame(at).grade) < 0.09, `too steep at ${at} m`);
+    assert.ok(london.frame(at).w - london.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(london.frame(at).y > (londonMap.water ?? 0) + 3, `the road is in the Thames at ${at} m`);
+  }
+  assert.ok(londonMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
+  for (const name of ['The Mall', 'Parliament Square', 'Westminster Bridge', 'Waterloo Bridge', 'Strand']) {
+    assert.ok(london.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  const line = racingLine(london);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= london.frame(line.s[i]).w - london.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- DORD Ring ---- */
 
 const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
@@ -857,6 +888,7 @@ raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.jso
 raceOn(tokyo, null);
 raceOn(dordRing, null);
 raceOn(wellington, null);
+raceOn(london, null);
 // two on one keyboard: the second takes a rival's place beside you, neither is steered by the race,
 // and the rivals' rubber band follows whichever of you is ahead
 {

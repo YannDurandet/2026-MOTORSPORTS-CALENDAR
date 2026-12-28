@@ -25,7 +25,7 @@ function paint({ painters }, material, key, haze = 0) {
 }
 
 // Everything of one colour in one mesh, lit like the rest of the track.
-function seen(kit, { fog = true, haze = 0 } = {}) {
+export function seen(kit, { fog = true, haze = 0 } = {}) {
   const sets = {};
   const into = (key, geometry) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -47,7 +47,7 @@ function seen(kit, { fog = true, haze = 0 } = {}) {
 }
 
 // Thin lines, for lattice work and ribs.
-function lines(kit, key, points, { fog = true, opacity = 1 } = {}) {
+export function lines(kit, key, points, { fog = true, opacity = 1 } = {}) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   const material = new THREE.LineBasicMaterial({ fog, transparent: opacity < 1, opacity });
@@ -56,7 +56,7 @@ function lines(kit, key, points, { fog = true, opacity = 1 } = {}) {
 }
 
 // A frame at (x, y, z) facing `yaw`: local x is to the side, z forward, y up.
-function frameAt(x, y, z, yaw) {
+export function frameAt(x, y, z, yaw) {
   const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
   return {
     point: (px, py, pz) => new THREE.Vector3(px, py, pz).applyMatrix4(m),
@@ -67,14 +67,14 @@ function frameAt(x, y, z, yaw) {
 }
 
 // A beam from a to b, square in section.
-function beam(a, b, thick) {
+export function beam(a, b, thick) {
   const d = b.clone().sub(a);
   const mid = a.clone().add(b).multiplyScalar(0.5);
   return new THREE.BoxGeometry(thick, thick, d.length()).lookAt(d).translate(mid.x, mid.y, mid.z);
 }
 
 // The outline [x, z, x, z, ...] as points.
-const pointsOf = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => new THREE.Vector2(flat[2 * i], flat[2 * i + 1]));
+export const pointsOf = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => new THREE.Vector2(flat[2 * i], flat[2 * i + 1]));
 
 // The long axis of an outline: its middle, direction and half-lengths, from its longest wall.
 function axisOf(flat) {
@@ -97,7 +97,7 @@ function axisOf(flat) {
 }
 
 // Walls with a cornice and pilasters, round an outline, `tall` above y.
-function facade(made, flat, y, tall, { bay = 5.5, deep = 0.7 } = {}) {
+export function facade(made, flat, y, tall, { bay = 5.5, deep = 0.7 } = {}) {
   made.into('portland', block(flat, y - 2, y + tall));
   const corners = pointsOf(flat);
   const winding = Math.sign(THREE.ShapeUtils.area(corners));
