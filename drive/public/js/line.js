@@ -70,15 +70,15 @@ const heat = { h: 0, lift: 0 };
  * The car's own numbers (cars.js), the road's slope and the rain all come in here; the line's
  * speed at `s` already has its grip, banking and hills worked in (speeds, above).
  */
-export function brakeAt(ideal, track, P, fromS, v0, s) {
+export function brakeAt(ideal, track, P, fromS, v0, s, grip = 1) {
   let d = s - fromS;
   if (d > track.length / 2) d -= track.length;
   else if (d < -track.length / 2) d += track.length;
-  const v = ideal.near(s).speed;
+  const v = ideal.near(s).speed * Math.sqrt(grip); // worn tyres take the bend slower
   const f = track.frame((((s % track.length) + track.length) % track.length));
   const slope = (G * f.grade) / Math.hypot(1, f.grade); // climbing slows, descending hurries
   const drag = P.drag * v0 * v0 + P.rolling + slope;
-  const full = (P.brake + P.brakeAero * v0 * v0) * gripOf(track) + drag; // full brakes, as in physics.js
+  const full = (P.brake + P.brakeAero * v0 * v0) * gripOf(track) * grip + drag; // full brakes, as in physics.js
   const lift = P.engineBrake + drag; // foot off
   const need = d > 0 ? (v0 * v0 - v * v) / (2 * Math.max(d, 2)) : -1; // m/s² to reach v in d
   heat.h = clamp(need / full, 0, 1.25);

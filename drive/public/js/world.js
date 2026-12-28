@@ -7,6 +7,7 @@ import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { SPONSORS, stamp } from './sponsors.js';
 import { ovalScenery, streetScenery, groundHeight, grassTexture } from './city.js';
 import { racingLine, brakeAt } from './line.js';
+import { tyreGrip } from './physics.js';
 import { specOf } from './cars.js';
 import { streetLamps } from './night.js';
 
@@ -624,7 +625,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     return rampTo.lerpColors(tone.warn, tone.stop, (h - y) / (0.85 - y));
   }
   // one span of stations: painted if it is in the window, cleared if the window has passed it
-  function paintSpan(i0, count, s0, look, v0, P) {
+  function paintSpan(i0, count, s0, look, v0, P, grip) {
     const ds = length / ideal.n;
     for (let k = 0; k < count; k++) {
       const i = (i0 + k) % ideal.n;
@@ -635,7 +636,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const col = part.col;
       let r = 0, g = 0, b = 0, a = 0;
       if (d >= -BEHIND && d <= look) {
-        const heat = brakeAt(ideal, track, P, s0, v0, i * ds);
+        const heat = brakeAt(ideal, track, P, s0, v0, i * ds, grip);
         const c = ramp(heat.h, heat.lift);
         let fade = d <= look * 0.3 ? 1 : clamp(1 - (d - look * 0.3) / (look * 0.7), 0, 1); // out in the distance
         if (lineMode === 'braking') { // just the yellow and red: the blue is not shown
@@ -660,10 +661,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     const v0 = Math.hypot(car.vx, car.vz);
     const s0 = car.s;
     const look = clamp(BEHIND + v0 * 4.5, LOOK_MIN, LOOK_TOP);
+    const grip = tyreGrip(car.wear); // worn tyres brake earlier: the line shows it
     const i0 = Math.floor(((((s0 - BEHIND) % length) + length) % length) / (length / ideal.n));
     const count = Math.min(Math.ceil((look + BEHIND) / (length / ideal.n)) + 1, ideal.n);
-    if (paintedCount) paintSpan(paintedI0, paintedCount, s0, look, v0, lineSpec); // clear what has passed
-    paintSpan(i0, count, s0, look, v0, lineSpec);
+    if (paintedCount) paintSpan(paintedI0, paintedCount, s0, look, v0, lineSpec, grip); // clear what has passed
+    paintSpan(i0, count, s0, look, v0, lineSpec, grip);
     paintedI0 = i0;
     paintedCount = count;
   }

@@ -16,6 +16,17 @@ export const WET = { grip: 0.76, kerb: 0.16 };
 export const SOFT = { grass: { grip: 0.66, drag: 1.5 }, gravel: { grip: 0.55, drag: 4.5 } };
 export const gripOf = (track) => (track.wet ? WET.grip : 1);
 
+// Tyres in a long race (race.js sets `wearOn` on the cars when the race is ten laps or more):
+// they wear with use and hold this much less grip when fully worn (`grip`), and scrub this much
+// extra speed in a bend (`scrub`, per v²·curvature) — a banked oval holds a car on its own, so the
+// wear has to cost something there too. `perM` is the wear per metre driven, `kick` how much the
+// wear already there quickens it, `perV4` the extra per metre at speed⁴ (the aero load on the
+// tyres: a fast oval lap wears them far more than a slow street one) and `corner` per metre of
+// v³·curvature in a bend. The racing line's colours use the same `grip` (js/line.js).
+export const TYRES = { grip: 0.12, scrub: 0.26, perM: 1e-7, perV4: 8.5e-14, kick: 10, corner: 2.5e-9 };
+/** Grip a car with tyres worn `wear` (0 fresh, 1 gone) still has. */
+export const tyreGrip = (wear) => 1 - TYRES.grip * (wear ?? 0);
+
 // Losing it. Nothing you do on a clear road will: it takes another car or a wall.
 export const SPIN = {
   time: 2.6,     // s, the longest a car stays out of control
@@ -32,7 +43,7 @@ export const INERTIA = 2.6; // m², how hard a car is to turn, per kilogram
 
 /** A car of kind `cls` (cars.js) on the road at `s`. */
 export function createCar(track, s = 0, off = 0, cls = DEFAULT_CAR) {
-  const car = { cls, x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, struck: 0, spin: 0, draft: 0, air: 1, ride: null };
+  const car = { cls, x: 0, y: 0, z: 0, psi: 0, vx: 0, vz: 0, yawRate: 0, steer: 0, s: 0, off: 0, i: 0, kerb: false, slide: 0, hit: 0, struck: 0, spin: 0, draft: 0, air: 1, wear: 0, wearOn: false, ride: null };
   placeCar(car, track, s, off);
   return car;
 }
@@ -71,7 +82,13 @@ export function stepCar(car, input, track, dt) {
   const ground = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
   // rally tyres lose less to it (cars.js `loose`)
   const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose } : ground;
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track) * (soft?.grip ?? 1);
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track) * (soft?.grip ?? 1) * tyreGrip(car.wear);
+  // worn tyres (a long race only, race.js): cornering scrubs them most, and the wear there is
+  // quickens the rest, so the back of a no-stop race really is slower
+  if (car.wearOn) {
+    const ds = speed * dt; // metres this step
+    car.wear = Math.min(1, car.wear + ds * (TYRES.perM * (1 + TYRES.kick * car.wear) + TYRES.perV4 * speed ** 4 + TYRES.corner * speed ** 3 * Math.abs(frame.kappa)));
+  }
   // The bank leans the car toward the low side, a hill pulls it back down the road.
   const lean = -load * Math.sin(bank);
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
@@ -118,7 +135,7 @@ function spinning(car, input, pullX, pullZ, wet, dt) {
 
 // The car on its wheels.
 function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed, soft }, dt) {
-  const P = specOf(car), wet = gripOf(track);
+  const P = specOf(car), wet = gripOf(track), tyres = tyreGrip(car.wear);
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
   let [rx, rz] = rightOf(car.psi);
@@ -144,9 +161,9 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   const was = ahead;
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
   // (a truck's governor cuts the drive at its limit; the others have none)
-  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet, P.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet * tyres, P.power / Math.max(ahead, 1)) * input.throttle;
   if (input.brake > 0) {
-    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * input.brake;
+    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * tyres * input.brake;
     else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
   }
   ahead += push * dt;
@@ -158,7 +175,9 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   const wide = Math.abs(car.off) > frame.w - track.margin + 0.5 && track.run(car.s, Math.sign(car.off)) > 1;
   // tucked in behind another car there is less air to push (js/race.js sets car.draft)
   const air = P.drag * (1 - P.tow * car.draft) * car.air; // (a rival's car is a touch more or less slippery)
-  const drag = (air * ahead * ahead + P.rolling + idle + (wide ? P.runoffDrag : 0) + (soft?.drag ?? 0) + (hand?.drag ?? 0)) * dt;
+  // worn tyres scrub speed in a bend (a long race only): the more they corner, the more they lose
+  const scrub = TYRES.scrub * (car.wear ?? 0) * Math.abs(frame.kappa) * ahead * ahead;
+  const drag = (air * ahead * ahead + P.rolling + idle + scrub + (wide ? P.runoffDrag : 0) + (soft?.drag ?? 0) + (hand?.drag ?? 0)) * dt;
   ahead = Math.abs(ahead) <= drag ? 0 : ahead - Math.sign(ahead) * drag;
 
   // Tyres kill sideways motion up to their grip; beyond that the car slides.

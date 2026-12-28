@@ -55,6 +55,13 @@ const COVER_REST = 3; // s before another move
 // A rival's pace is steady all race, with a small lap-to-lap variation either way.
 const VARY = 0.004; // of its pace
 const VARY_AIR = 0.015; // and of its car's air
+// Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). There is no pit
+// lane: a car that boxes pulls to the side of the start straight, stops a few seconds and leaves
+// on fresh tyres. A car in the pits cannot be hit, and the others drive round it.
+const PIT_LAPS = 10; // laps: races this long or longer have stops
+const PIT_TIME = 6.5; // s from the line to leaving the pits
+const PIT_SPEED = 26; // m/s pulling in to the slot
+const PIT_PACE = 0.12; // how much worn tyres take off a rival's pace, at full wear
 
 /** Seconds the racing line takes. */
 export function lineTime(track, line) {
@@ -150,6 +157,19 @@ export function createRace(track, line, {
     const pace = paceFor(aim);
     return { ...r, you: false, aim, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
+  // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
+  // bit a little way past the line, and how far over to stand
+  const pits = laps >= PIT_LAPS;
+  let pitS = 150, pitOff = 4;
+  if (pits) {
+    let bestScore = -Infinity;
+    for (let s = 90; s <= 420; s += 15) {
+      const f = track.frame(s);
+      const score = f.w - Math.abs(f.kappa) * 600;
+      if (score > bestScore) [bestScore, pitS] = [score, s];
+    }
+    pitOff = clamp(track.frame(pitS).w - track.margin - 2.2, 2, 9);
+  }
   const me = { name: two ? 'P1' : 'YOU', you: true, aim: best ?? Infinity, pace: null, basePace: null, baseAir: 1 };
   const mate = two ? { name: 'P2', you: false, human: true, aim: me.aim, pace: null, basePace: null, baseAir: 1 } : null;
   const humans = mate ? [me, mate] : [me];
@@ -178,11 +198,17 @@ export function createRace(track, line, {
       entry.baseAir = entry.human ? 1 : 1 + (entry.share - 1) * AIR;
       entry.car.air = entry.baseAir;
     }
+    // fresh tyres at the start of a race that stops for them; no wear at all in a shorter one
+    entry.car.wear = 0;
+    entry.car.wearOn = pits;
     const timer = createLapTimer(track.length, entry.car.s);
     Object.assign(entry, {
       timer, finished: null, best: null, marks: [],
       shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, attack: null, rest: 0, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
       turning: false, stuck: 0, steady: 0, place: order.length + 1, pressure: 0,
+      // the pits: `box` asks to stop at the next line, `pitting` is the stop itself, and a rival
+      // stops of its own accord on its `stopLap`
+      box: false, pitting: null, stopLap: pits && !entry.you && !entry.human ? 4 + Math.floor(random() * Math.max(1, laps - 5)) : null,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
@@ -377,6 +403,7 @@ export function createRace(track, line, {
   function turnRound(entry, dt) {
     const car = entry.car;
     if (car.spin > 0) return false;
+    if (entry.pitting) return false; // the crew points it at the slot, not the road
     const error = wrapAngle(track.frame(car.s).psi - car.psi);
     entry.turning = entry.turning ? Math.abs(error) > 0.25 : Math.abs(error) > 1.6 && speedOf(entry) < 14;
     if (!entry.turning) return false;
@@ -389,6 +416,7 @@ export function createRace(track, line, {
 
   // lost for good: back onto the line, rolling, or beside a car that is standing there
   function rescue(entry, dt, time) {
+    if (entry.pitting) { entry.stuck = 0; return; } // standing in the pits is not being stuck
     const wrong = Math.abs(wrapAngle(entry.car.psi - track.frame(entry.car.s).psi)) > 1.9;
     entry.stuck = time > 5 && entry.car.spin <= 0 && (speedOf(entry) < 3 || wrong) ? entry.stuck + dt : 0;
     if (entry.stuck < 4) return;
@@ -405,9 +433,37 @@ export function createRace(track, line, {
     Object.assign(entry, { shift: 0, pass: null, attack: null, stuck: 0 });
   }
 
+  // A car in the pits: swing to the slot by the start straight, stand on the brakes until its
+  // time is up, then leave on fresh tyres. Driven like any other lap, just slower and further over.
+  function pitKeys(entry, time) {
+    const car = entry.car, speed = speedOf(entry);
+    if (time >= entry.pitting.until && speed < 1) {
+      entry.pitting = null;
+      car.wear = 0; // fresh tyres
+      return pilot(car, track, line, { pace: 0.95, limit: COOL * 0.9, shift: clamp(line.near(car.s).off - pitOff, -6, 6) });
+    }
+    const toSlot = Math.max(0, pitS - car.s);
+    const home = car.s >= pitS || time >= entry.pitting.until; // at the slot, or time's up: stop
+    // slow for the slot from whatever speed it crossed the line at, and swing over only once slow
+    const limit = home ? 0 : Math.min(PIT_SPEED, Math.sqrt(2 * 14 * toSlot) + 4);
+    const blend = (home ? 1 : clamp(toSlot / 120, 0, 1)) * clamp((36 - speed) / 12, 0, 1);
+    const look = car.s + 3 + 0.3 * speed;
+    return pilot(car, track, line, { pace: 0.5, limit, shift: blend * (pitOff - line.near(look).off) });
+  }
+
+  // at the line: a car that asked to box pulls in, and a rival whose stop lap it is does the same
+  function crossed(entry, time) {
+    if (!pits || entry.pitting || entry.finished !== null) return;
+    if (entry.box || (!driven(entry) && entry.stopLap !== null && entry.timer.laps >= entry.stopLap)) {
+      entry.box = false;
+      entry.pitting = { until: time + PIT_TIME };
+    }
+  }
+
   // the keys a driver holds this step, given where everyone is
   function think(entry, dt, time) {
     const car = entry.car, speed = speedOf(entry), done = entry.finished !== null;
+    if (entry.pitting) return pitKeys(entry, time); // in the pits: the crew has the wheel
     const { to, lo, hi, limit } = mind(entry, time);
     // It drives the racing line, moved across as far as it needs to be, at a couple of metres a
     // second: quicker and it would miss its corner.
@@ -423,7 +479,8 @@ export function createRace(track, line, {
     entry.aimOff = there + entry.shift;
     if (time < entry.react) return { throttle: 0, brake: 0, steer: 0 };
     const late = entry.late && time < entry.late.until ? 1.045 : 1;
-    const pace = done ? 0.7 : (entry.pace ?? 0.9) * late;
+    // worn tyres make a rival brake a touch earlier (only a race with stops wears them down)
+    const pace = done ? 0.7 : (entry.pace ?? 0.9) * late * (1 - PIT_PACE * (car.wear ?? 0));
     // home, it tours back: no faster than that
     const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? DIVE : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
@@ -473,6 +530,7 @@ export function createRace(track, line, {
   const driven = (entry) => entry.you || entry.human; // by a person
   function bump(a, b, time) {
     const p = a.car, q = b.car;
+    if (a.pitting || b.pitting) return 0; // a car in the pits, stopped or pulling out, cannot be hit
     if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7 || Math.abs(p.y - q.y) > 3) return 0; // over and under
     // three circles along each car, as long and wide as it is
     const P = specOf(p), Q = specOf(q);
@@ -536,8 +594,15 @@ export function createRace(track, line, {
     entries: order,
     you,
     laps,
+    pits, // whether this race stops for tyres
     /** Keys that drive `entry` by the rivals' rules: your own car once it has taken the flag. */
     auto: (entry, dt, time) => think(entry, dt, time),
+    /** "Box this lap": `entry` pulls in at the next line. */
+    box(entry) {
+      if (pits && entry && entry.finished === null && !entry.pitting) entry.box = true;
+    },
+    /** At the line: start a stop for anyone who asked for one (your own car is crossed by the caller). */
+    crossed,
     /** One physics step, `time` seconds after the lights. Your own car is stepped by the caller. */
     step(dt, time) {
       // where everyone is running, for the front few's defending
@@ -582,12 +647,13 @@ export function createRace(track, line, {
               entry.pace = entry.basePace * (1 + (random() - 0.5) * 2 * VARY);
               entry.car.air = entry.baseAir * (1 + (random() - 0.5) * 2 * VARY_AIR);
             }
+            crossed(entry, time);
           }
         }
         if (entry.finished === null) clockSectors(entry, time, dt);
         const mark = Math.floor(entry.timer.progress / MARK);
         if (mark >= 0 && entry.marks[mark] === undefined) entry.marks[mark] = time;
-        if (entry.finished === null && entry.timer.laps >= laps) entry.finished = entry.timer.start;
+        if (entry.finished === null && entry.timer.laps >= laps) { entry.finished = entry.timer.start; entry.pitting = null; entry.box = false; } // home, even if mid-stop
       }
       return hit;
     },

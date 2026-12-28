@@ -14,7 +14,7 @@ const DRIVE = {
 // With two on one keyboard, the letters and Space are the first player's; the arrows, the keys
 // round them and a gamepad are the second's.
 const OF = { one: (id) => !id.startsWith('Arrow') && !['ShiftRight', 'Enter', 'NumpadEnter', 'Slash'].includes(id), two: (id) => !id.startsWith('Key') && id !== 'Space' && !id.startsWith('touch') };
-const ACTIONS = { Backspace: 'reset2', KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', KeyF: 'photo', Escape: 'exit' };
+const ACTIONS = { Backspace: 'reset2', KeyR: 'reset', KeyC: 'camera', KeyL: 'line', KeyG: 'ghost', KeyT: 'theme', KeyV: 'sound', KeyP: 'replay', KeyF: 'photo', KeyX: 'box', Period: 'box2', Escape: 'exit' };
 
 /** `pad` is what a gamepad is pressing (gamepad.js) and `tilt` how a phone is tipped (tilt.js),
  *  read along with the keys and touch. */

@@ -763,6 +763,7 @@ function useCar(next) {
 /** Puts the car back behind the line (or at `s`) and starts the timing again. */
 function restart(s = track.length - 14) {
   placeCar(car, track, s);
+  car.wear = 0; car.wearOn = false; // a fresh start: no tyres worn outside a race that stops
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
   replayer.clear();
@@ -810,6 +811,7 @@ function show() {
   $('intro').hidden = mode !== 'intro';
   $('notes').hidden = true; // the next frame driven brings it back
   $('tower').hidden = !inRace || mode === 'result';
+  $('box').hidden = !(inRace && raceday.race?.pits); // the box button, only in a race with stops
   for (const el of document.querySelectorAll('[data-solo]')) el.hidden = inRace;
   $('wrong').hidden = true;
   document.body.classList.toggle('garaging', mode === 'garage');
@@ -1222,6 +1224,19 @@ const actions = {
     showChoices();
     notify(`Racing line: ${LINE_MODES[lineMode]}`);
   },
+  // "box this lap": pull in at the line (X; the second player on Period)
+  box() {
+    const race = raceday.race;
+    if (mode !== 'race' || paused || !race?.pits) return;
+    race.box(race.you);
+    notify('Box this lap');
+  },
+  box2() {
+    const race = raceday.race;
+    if (mode !== 'race' || paused || !duel || !race?.pits) return;
+    race.box(duel.entry);
+    notify('P2: box this lap');
+  },
   ghost() {
     if (photo.on) return;
     if (mode === 'replay') return replayer.follow();
@@ -1439,6 +1454,7 @@ for (const [button, name] of [['reset', 'reset'], ['aerial', 'aerial'], ['watch'
   });
 }
 onPress($('pause'), () => pause(true));
+onPress($('box'), () => track && actions.box()); // the touch button for "box this lap"
 $('map-panel').addEventListener('click', () => !touch && actions.map());
 for (const [button, act] of [['replay-back', () => replayer.seek(-5)], ['replay-play', () => replayer.toggle()], ['replay-forward', () => replayer.seek(5)], ['replay-rate', () => replayer.faster()]]) {
   onPress($(button), () => replayer.on && act());
@@ -1841,21 +1857,22 @@ function race(dt) {
   while (pending >= STEP) {
     previous = pose();
     raceday.remember();
-    const mine = running.you.finished === null; // your laps are kept until your flag
-    const keys = mine ? held : cruise(car);
+    const mine = running.you.finished === null && !running.you.pitting; // your laps are kept until your flag; in the pits the crew drives
+    const keys = mine ? held : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0 || flashing());
     stepCar(car, keys, track, STEP);
     if (duel) {
       const two = duel.entry;
-      two.keys = two.finished === null ? theirs : cruise(two.car);
+      two.keys = two.finished === null && !two.pitting ? theirs : two.pitting ? running.auto(two, STEP, raceTime) : cruise(two.car);
       stepCar(two.car, two.keys, track, STEP);
     }
     clock += STEP;
     raceTime += STEP;
     const began = timer.start;
     const lap = timer.update(car.s, raceTime, STEP);
+    if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
     if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
     if (log && mine) {
@@ -2076,6 +2093,14 @@ function hud(speed) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
     showGaps();
+  }
+  // tyre condition, in a race long enough to stop for them, and the box button
+  $('tyres').hidden = !(racing() && race?.pits);
+  if (racing() && race?.pits) {
+    const wear = car.wear ?? 0;
+    write('tyre-wear', `${Math.round(100 * (1 - wear))}%`);
+    $('tyre-wear').className = wear > 0.66 ? 'bad' : wear > 0.33 ? 'yellow' : '';
+    $('box').classList.toggle('armed', Boolean(race.you.box || race.you.pitting));
   }
   $('watch').hidden = !(mode === 'drive' && replayer.length >= 3);
   $('rewound').hidden = !(mode === 'drive' && rewound && timer.start !== null);

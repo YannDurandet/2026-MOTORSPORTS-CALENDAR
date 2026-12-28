@@ -514,7 +514,15 @@ stragglers back removed), steady all race with a small lap-to-lap variation, the
 still moving the whole field, and the front few covering the inside once when you are about to
 pass. Box 2 is done too: a rival with a car about a second behind for a few corners brakes
 late or runs wide noticeably more often (spins stay rare; it never touches the attacking), and
-the front few crack less than the backmarkers. Box 3, pit stops in races of 10+ laps, is next.
+the front few crack less than the backmarkers. Box 3 is done too: in races of 10+ laps the tyres
+wear with use (`TYRES` in `physics.js`, grip and a cornering scrub, the racing line's colours use
+the same worn grip), a stop on fresh ones is worth it in a 20-lap race (oval, simulated solo:
+970.0 s with one stop at lap 10 against 975.1 s without; Paris: 2555.1 s against 2570.8 s), and
+there is no pit lane — X (Period for the second player) or the Box button says "box this lap", the
+car pulls to the side of the start straight at the line, stops a few seconds and leaves on fresh
+tyres, a car in the pits cannot be hit, rivals stop on different laps and brake earlier as their
+tyres wear, and the dash shows tyre condition. `BUILD` was raised and `medals.json` regenerated.
+Box 3b, a drawn kart track at kart size, is next.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

@@ -284,6 +284,8 @@ body.in-menu #hud .credit { display: none; }
 
 /* the lap in sectors, at the foot of the dash */
 .mini { display: grid; gap: 3px; }
+.mini .tyres { display: flex; justify-content: space-between; gap: 8px; }
+#tyre-wear.bad { color: var(--brake); }
 .cells, .sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cells div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .cells i { height: 4px; border-radius: 1px; background: var(--line); }
@@ -458,6 +460,8 @@ body.touch .pads:not([hidden]) { display: block; position: absolute; inset: 0; }
 .pads .presses { display: none; position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); gap: 10px; }
 .pads .presses button { width: 64px; height: 64px; font-size: 1.2rem; }
 .pads .presses button.held { background: var(--accent); color: var(--on-accent); }
+.pads #box { position: absolute; top: calc(var(--gap) + 48px); right: var(--gap); min-width: 64px; min-height: 44px; padding: 8px 12px; font-family: var(--font-title); font-weight: 900; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.pads #box.armed { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .pads .arrows { left: var(--gap); }
 .pads .pedals { right: var(--gap); }
 body.no-tilt .pads .half { display: none; }

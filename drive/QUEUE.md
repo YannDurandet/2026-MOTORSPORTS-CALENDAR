@@ -49,7 +49,7 @@ Don't change their pace, attacking or defending.
 
 Check: in simulated races with a fixed seed, count mistakes with and without pressure and put both figures in the commit message. Wall hits and spins stay within the existing test limits.
 
-### [ ] 3. Pit stops in long races
+### [x] 3. Pit stops in long races
 
 Only in races of 10 laps or more. Shorter races, time trial, medals, the ghost and the daily challenge behave exactly as they do now.
 
@@ -62,6 +62,19 @@ Only in races of 10 laps or more. Shorter races, time trial, medals, the ghost a
 This changes physics: follow the `BUILD` and medals rule. Check that a replay of a recorded lap still comes out the same.
 
 Check: a 20-lap race on the oval and on Paris, simulated, one stop against none, with the two times in the commit message. Nobody gets stuck stopping or leaving, with 40 cars too.
+
+### [ ] 3b. A drawn kart track at kart size
+
+Yann traced their local track (Circuit de l'Europe, Sotteville-sous-le-Val) and raced 40 karts on it. It feels far too big: top speed 145 km/h and a 1:25 lap. In real life the karts reach about 70 and lap in 1:08.
+
+Why, from the code: "Trace a map" can't be told a picture covers less than 400 m (`rescale` in `editor.js`), and this track's photo covers roughly 150 to 200 m. The road is also 13 or 14 m wide (`HALF`), bends tighter than 12 or 18 m are opened up (`TIGHT`, in `draw.js`), and the Kart tops out at 144 km/h.
+
+- On the drawing board, show the lap length and let Yann set it. The whole drawing scales to it. This works on the track already saved in their browser, so they don't redraw.
+- A traced picture can be set down to 50 m across.
+- A "Kart track" choice next to countryside and city: road about 8 m wide, bends down to about 6 m radius, small verges, scenery sized to match. Check the smoothing doesn't round the hairpins off. Countryside and city tracks, and the ones in the menu, stay exactly as they are.
+- A new car, "Rental kart", that tops out at 70 km/h and feels like the Kart otherwise. Keep the current Kart as it is. The racing line, rivals and medals work with it (`BUILD` and medals rule).
+
+Check: in a test, a traced kart layout keeps its tight bends, 40 karts finish a race on it without piling up, and a rental kart reaches about 70 km/h and laps a 1.1 km version in about 1:08 (1.1 km is a guess at the real length: say in the commit message what length gives 1:08).
 
 ### [ ] 4. Qualifying before a race
 

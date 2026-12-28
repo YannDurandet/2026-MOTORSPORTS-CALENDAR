@@ -36,6 +36,7 @@
       <button type="button" data-hold="brake" aria-label="Brake and reverse">▼</button>
       <button type="button" data-hold="throttle" aria-label="Accelerate">▲</button>
     </div>
+    <button type="button" id="box" hidden aria-label="Box this lap, in a race with pit stops">Box</button>
   </div>
   <div class="left">
   <section class="panel timing" aria-label="Lap times">
@@ -75,6 +76,7 @@
     <div class="mini">
       <div class="cells" id="cells"></div>
       <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
+      <p class="label tyres" id="tyres" hidden>Tyres <b id="tyre-wear">100%</b></p>
     </div>
   </section>
 
