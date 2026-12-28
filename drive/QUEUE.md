@@ -100,7 +100,7 @@ Cars must behave exactly as before: a race with the same seed gives the same ord
 
 Check: before and after figures in the commit message.
 
-### [ ] 6. Bug hunt on every track and car
+### [x] 6. Bug hunt on every track and car
 
 Write `drive/tools/sweep.mjs`: for every track and every car, dry and wet, a simulated one-lap race with 9 cars. Report cars that never finish, cars put back on the road, wall hits, spins, and any `NaN` or error.
 

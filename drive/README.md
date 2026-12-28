@@ -541,8 +541,15 @@ bumping pair (race.js) — a race with the same seed gives the same order and
 times, bit for bit. A `?fps` in the address shows a small frame-rate
 readout, and cars more than 500 m from the camera no longer get their
 per-frame detail worked out (raceday). Draw calls per frame were not
-measured: no browser was opened here — that is for Yann's Mac. Box 6, the
-bug hunt on every track and car, is next.
+measured: no browser was opened here — that is for Yann's Mac. Box 6 is done too: `drive/tools/sweep.mjs` runs every menu track × every
+car × dry/wet as a seeded one-lap nine-car race and reports non-finishers,
+cars put back on the road, wall hits, spins and any `NaN`. Its run came back
+clean — all 200 combinations finished, nothing went not-a-number, nobody was
+put back on the road (40-car one-lap races on wellington, paris and london
+too) — so nothing was fixed and nothing was retuned; the wall-hit hotspots
+(wellington's walled hairpin at s ≈ 1300, the truck on city streets) and the
+things only a person can check are written down in `drive/BUGS.md`. That was
+the last box on the list.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
