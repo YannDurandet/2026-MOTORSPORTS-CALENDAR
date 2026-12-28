@@ -6,11 +6,12 @@
 import { DEG, hypot, clamp, smooth, mod, round, blur, noise, profile, land, woods, nearby } from './circuit.js';
 import { cornersOf, wrapAngle } from './track.js';
 
-export const LIMITS = { short: 700, long: 40000 }; // m of lap
+export const LIMITS = { short: 700, long: 40000 }; // m of lap (a kart track may be as short as 300)
 const STEP = 2; // m between points of the road
-const HALF = { country: 7, city: 6.5 }; // half the road's width
-const VERGE = { country: 8, city: 1.2 }; // from the white line to the barrier
-const TIGHT = { country: 18, city: 12 }; // the radius of the tightest bend
+const HALF = { country: 7, city: 6.5, kart: 4 }; // half the road's width
+const VERGE = { country: 8, city: 1.2, kart: 2.5 }; // from the white line to the barrier
+const TIGHT = { country: 18, city: 12, kart: 6 }; // the radius of the tightest bend
+const SMOOTH = { country: 3, city: 3, kart: 1 }; // the shake taken out, in points 4 m apart: a kart track's hairpins are kept
 const CELL = 8; // m between points of the ground
 const RISE = 6.5; // m of one road over the other where they cross
 const RAMP = 130; // m each side of a crossing to climb and come down
@@ -73,8 +74,8 @@ function radius(a, b, c) {
 }
 
 /** The shake taken out of a hand-drawn line, and the bends too tight to drive opened up. */
-function ease(raw, tight) {
-  let line = smoothed(resample(raw, 4), 3);
+function ease(raw, tight, sigma) {
+  let line = smoothed(resample(raw, 4), sigma);
   for (let pass = 0; pass < 600; pass++) {
     line = resample(line, 4);
     const n = line.length;
@@ -127,9 +128,10 @@ function random(seed) {
 }
 
 /** A number for a line, to tell one drawing's records from another's. */
-export function stamp(raw, { city = false, hills = false } = {}) {
+export function stamp(raw, { city = false, hills = false, kart = false } = {}) {
   let h = 2166136261;
-  const text = `${city}${hills}${raw.map(([x, z]) => `${Math.round(x)},${Math.round(z)}`).join(';')}`;
+  // `kart` only ever adds a letter: a drawing saved before there were kart tracks keeps its stamp
+  const text = `${city}${hills}${kart ? 'k' : ''}${raw.map(([x, z]) => `${Math.round(x)},${Math.round(z)}`).join(';')}`;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
 }
@@ -139,15 +141,16 @@ export function stamp(raw, { city = false, hills = false } = {}) {
  * `data` shaped like a track file, or `{ error }`. Without `scenery` it stops at the road: no
  * ground, woods or buildings (`data.ground` is null), which is most of the work and enough to look at.
  */
-export function trace(raw, { city = false, hills = false, scenery = true } = {}) {
-  const kind = city ? 'city' : 'country';
+export function trace(raw, { city = false, hills = false, kart = false, scenery = true } = {}) {
+  const kind = kart ? 'kart' : city ? 'city' : 'country';
   const half = HALF[kind], margin = VERGE[kind], w = half + margin;
+  const short = kind === 'kart' ? 300 : LIMITS.short; // a kart track may be little more than a loop of garages
 
   const points = cutTail(raw.map(([x, z]) => ({ x, z })).filter((p, i, all) => !i || hypot(p.x - all[i - 1].x, p.z - all[i - 1].z) > 0.5));
-  if (points.length < 3 || lengthOf(points) < LIMITS.short) return { error: `Too short. Draw at least ${LIMITS.short} m.` };
+  if (points.length < 3 || lengthOf(points) < short) return { error: `Too short. Draw at least ${short} m.` };
   if (lengthOf(points) > LIMITS.long) return { error: `Too long. ${LIMITS.long / 1000} km is the most.` };
-  let line = ease(points, TIGHT[kind]);
-  if (lengthOf(line) < LIMITS.short * 0.8) return { error: 'Too thin or too small to drive. Give the loop more room.' };
+  let line = ease(points, TIGHT[kind], SMOOTH[kind]);
+  if (lengthOf(line) < short * 0.8) return { error: 'Too thin or too small to drive. Give the loop more room.' };
 
   /* ---- where it crosses itself, and too close to itself ---- */
 
@@ -213,7 +216,7 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
 
   /* ---- heights, banking, widths ---- */
 
-  const seed = stamp(raw, { city, hills });
+  const seed = stamp(raw, { city, hills, kart });
   let heights = new Array(n).fill(0);
   if (hills) {
     const count = Math.max(4, Math.round(length / 230));
@@ -236,7 +239,7 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     heights = heights.map((y, i) => y + lift * (1 - smooth(20, RAMP, apart(i, up, n) * STEP)));
     cross = { over: up, under: below };
   }
-  const lean = city ? new Array(n).fill(0) : blur(pts.map((p) => clamp(p.kappa * 2.4, -3 * DEG, 3 * DEG)), 8);
+  const lean = kind === 'country' ? blur(pts.map((p) => clamp(p.kappa * 2.4, -3 * DEG, 3 * DEG)), 8) : new Array(n).fill(0); // a kart track is flat
   pts.forEach((p, i) => {
     p.y = heights[i];
     p.bank = lean[i];
@@ -264,7 +267,7 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     const straight = mod(corner.from - before.to, length);
     if (corner.angle < 0.9 || straight < 130) return;
     const i0 = indexAt(corner.from - 16), i1 = indexAt(corner.to + 26);
-    const extra = city ? 6 : 14;
+    const extra = kind === 'country' ? 14 : 6; // small verges on a kart track
     for (let i = i0; i !== i1; i = (i + 1) % n) if (onDeck(i) || !free(i, corner.way, w + extra)) return;
     runoffs.push(city ? [i0, i1, corner.way, extra] : [i0, i1, corner.way, extra, 'gravel']);
   });
@@ -300,7 +303,9 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     return true;
   };
   const taken = new Set();
-  for (const [kindOf, from, to, deep, more] of [['grandstand', -110, 130, 30, { gap: 6, tiers: 12 }], ['pits', -90, 150, 40, {}]]) {
+  // a kart track's grandstand and pits stand close in, and low
+  const scale = kind === 'kart' ? 0.4 : 1;
+  for (const [kindOf, from, to, deep, more] of [['grandstand', -110, 130, 30 * scale, { gap: 6 * scale, tiers: Math.max(3, Math.round(12 * scale)) }], ['pits', -90, 150, 40 * scale, {}]]) {
     const side = [1, -1].find((s) => !taken.has(s) && fits(kindOf, s, from, to, deep));
     if (!side || (city && kindOf === 'pits')) continue;
     taken.add(side);
@@ -317,9 +322,11 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     break;
   }
 
-  const ground = scenery ? land(pts, { run: runAt, onDeck, cell: CELL, margin: city ? 240 : 330, hills: city ? 0 : hills ? 1 : 0.6, every: 8 }) : null;
-  const buildings = ground && city ? blocksAlong(pts, { ground, run: runAt, onDeck, length, indexAt, keep, seed, w }) : [];
-  const trees = ground && !city ? woods(pts, { ground, run: runAt, keep }) : [];
+  const cell = kind === 'kart' ? 4 : CELL; // the ground is looked at more closely on a small track
+  const ground = scenery ? land(pts, { run: runAt, onDeck, cell, margin: kind === 'kart' ? 140 : city ? 240 : 330, hills: city || kind === 'kart' ? 0 : hills ? 1 : 0.6, every: 8 }) : null;
+  const buildings = ground && kind === 'city' ? blocksAlong(pts, { ground, run: runAt, onDeck, length, indexAt, keep, seed, w }) : [];
+  // trees half the size on a kart track: the road is 8 m wide
+  const trees = ground && kind !== 'city' ? woods(pts, { ground, run: runAt, keep }).map(([x, y, z, r, h]) => kind === 'kart' ? [x, y, z, round(r * 0.45, 1), round(h * 0.45, 1)] : [x, y, z, r, h]) : [];
 
   const data = {
     id: 'yours',
@@ -327,9 +334,9 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     credit: 'Your own line: no map data',
     country: !city,
     plain: city && ground ? round(ground.y.reduce((a, b) => Math.min(a, b)) - 0.1, 1) : undefined, // flat land all round a drawn city
-    verge: city ? null : 'grass',
+    verge: kind === 'city' ? null : 'grass',
     margin,
-    kerbRadius: city ? 70 : 100,
+    kerbRadius: kind === 'kart' ? 40 : kind === 'city' ? 70 : 100,
     water: -60,
     track: { points: pts.map((p) => [round(p.x, 2), round(p.y, 3), round(p.z, 2), round(p.w, 2), round(p.bank, 4)]) },
     places,
@@ -341,7 +348,7 @@ export function trace(raw, { city = false, hills = false, scenery = true } = {})
     timber: [],
     trees,
     landmarks,
-    ground: ground && { x0: ground.x0, z0: ground.z0, step: CELL, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
+    ground: ground && { x0: ground.x0, z0: ground.z0, step: cell, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
     ...(cross ? { crossing: cross } : {}),
   };
   return { data, length, corners: corners.length, bridge: Boolean(cross) };

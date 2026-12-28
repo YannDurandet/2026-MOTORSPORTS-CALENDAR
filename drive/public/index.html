@@ -175,7 +175,14 @@
   <div class="panel sketch-bar">
     <div class="sketch-choice" role="group" aria-label="Where it is">
       <button type="button" id="sketch-country" aria-pressed="true">Countryside</button>
+      <button type="button" id="sketch-kart" aria-pressed="false">Kart track</button>
       <button type="button" id="sketch-city" aria-pressed="false">City</button>
+    </div>
+    <div class="sketch-choice" role="group" aria-label="Lap length">
+      <span id="sketch-lap-label">Lap</span>
+      <input type="number" id="sketch-km" min="0.3" max="40" step="0.05" aria-label="Lap length in kilometres">
+      <span>km</span>
+      <button type="button" id="sketch-lap-set">Set</button>
     </div>
     <div class="sketch-choice">
       <button type="button" id="sketch-hills" aria-pressed="false">Hills</button>

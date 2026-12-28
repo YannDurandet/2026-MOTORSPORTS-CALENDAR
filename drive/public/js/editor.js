@@ -8,7 +8,7 @@ const WIDE = [2300, 1500], TALL = [1300, 2100]; // m, the least the board holds 
 const CLOSEST = 5, FURTHEST = 0.02; // px a metre: as far in and out as it zooms
 const HELP = 'Draw a loop with your mouse or finger. It closes by itself. Scroll or pinch out for a long one.';
 const MAP_HELP = 'Set how far across the picture is, then draw over the streets you want.';
-const ACROSS = 2000; // m, what a picture is taken to cover until you say
+const ACROSS = 2000; // m, what a picture is taken to cover until you say (down to 50: a kart track's photo)
 const SCENERY = 9000; // m of lap: past this the board leaves out the woods and buildings, which are slow to make
 const GRAB = { mouse: 10, pen: 14, touch: 22 }; // px: how near counts as on it
 const STUB = 28; // px: the least a handle is drawn at, so a short one can be told from its point
@@ -16,7 +16,7 @@ const STUB = 28; // px: the least a handle is drawn at, so a short one can be to
 export function createEditor({ onDrive, onClose }) {
   const $ = (id) => document.getElementById(id);
   const root = $('editor'), canvas = $('sketch'), ctx = canvas.getContext('2d'), say = $('sketch-say'), go = $('sketch-drive');
-  const options = { city: false, hills: false };
+  const options = { city: false, hills: false, kart: false };
   let points = []; // the curve (curve.js): empty until something is drawn
   let line = []; // what the track is built from: the curve laid out, or a saved line not shaped yet
   let own = false; // whether `line` is the curve laid out
@@ -153,6 +153,7 @@ export function createEditor({ onDrive, onClose }) {
       made = trace(line, { ...options, scenery: false });
       if (made.error) tell(made.error, true);
       else tell(`${km(made.length)} · ${made.corners ? `${made.corners} ${made.corners === 1 ? 'corner' : 'corners'}` : 'all sweepers'}${made.bridge ? ' · a bridge' : ''}. Drag a point or its handles; click the line to add one.`);
+      if (!made.error) $('sketch-km').value = (made.length / 1000).toFixed(2); // the lap, to set it
       go.disabled = Boolean(made.error);
       render();
       if (!made.error && made.length < SCENERY) {
@@ -331,7 +332,7 @@ export function createEditor({ onDrive, onClose }) {
   function showMap() {
     $('sketch-picture').textContent = map ? 'Remove map' : 'Trace a map';
     $('sketch-size').hidden = !map;
-    if (map) $('sketch-across').textContent = `${(map.across / 1000).toFixed(1)} km across`;
+    if (map) $('sketch-across').textContent = `${map.across < 1000 ? `${Math.round(map.across)} m` : `${(map.across / 1000).toFixed(1)} km`} across`;
     moved = false;
     resize();
     update();
@@ -353,13 +354,27 @@ export function createEditor({ onDrive, onClose }) {
   }
   // the picture covers `k` times as much ground: the line on it grows with it
   function rescale(k) {
-    const across = Math.min(40000, Math.max(400, map.across * k)), by = across / map.across;
+    const across = Math.min(40000, Math.max(50, map.across * k)), by = across / map.across;
     map.across = across;
+    scaleBy(by);
+    past = [];
+    showMap();
+  }
+  // the drawing, handles included, `by` times as big
+  function scaleBy(by) {
     const grown = (v) => Math.round(v * by * 10) / 10;
     points = points.map((p) => ({ ...p, x: grown(p.x), z: grown(p.z), ax: grown(p.ax), az: grown(p.az), bx: grown(p.bx), bz: grown(p.bz) }));
     line = line.map(([x, z]) => [grown(x), grown(z)]);
+  }
+  // the lap set to `km` kilometres: the whole drawing scales to it, the saved track included
+  function setLap(km) {
+    const now = lengthOf(line.length > 2 ? line : lay(points), true);
+    if (!(now > 10) || !Number.isFinite(km)) return;
+    const target = Math.min(40000, Math.max(options.kart ? 300 : 700, km * 1000));
+    scaleBy(target / now);
+    own = true;
     past = [];
-    showMap();
+    update();
   }
   addEventListener('resize', resize);
 
@@ -530,17 +545,21 @@ export function createEditor({ onDrive, onClose }) {
 
   /* ---- the buttons ---- */
 
-  const choose = (city) => {
-    options.city = city;
-    $('sketch-country').setAttribute('aria-pressed', !city);
-    $('sketch-city').setAttribute('aria-pressed', city);
+  const choose = (kind) => { // 'country', 'kart' or 'city'
+    options.city = kind === 'city';
+    options.kart = kind === 'kart';
+    $('sketch-country').setAttribute('aria-pressed', String(kind === 'country'));
+    $('sketch-kart').setAttribute('aria-pressed', String(kind === 'kart'));
+    $('sketch-city').setAttribute('aria-pressed', String(kind === 'city'));
   };
   const press = (name, act) => $(name).addEventListener('click', () => {
     $(name).blur();
     act();
   });
-  press('sketch-country', () => { choose(false); update(); });
-  press('sketch-city', () => { choose(true); update(); });
+  press('sketch-country', () => { choose('country'); update(); });
+  press('sketch-kart', () => { choose('kart'); update(); });
+  press('sketch-city', () => { choose('city'); update(); });
+  press('sketch-lap-set', () => setLap(parseFloat($('sketch-km').value)));
   press('sketch-hills', () => {
     options.hills = !options.hills;
     $('sketch-hills').setAttribute('aria-pressed', options.hills);
@@ -585,7 +604,7 @@ export function createEditor({ onDrive, onClose }) {
   press('sketch-back', () => onClose());
   const drive = () => {
     if (!made || made.error || go.disabled) return;
-    const drawn = { line, ...options, ...(own && { curve: points }) };
+    const drawn = { line, city: options.city, hills: options.hills, kart: options.kart, ...(own && { curve: points }) };
     if (made.data.ground) return onDrive(drawn, made);
     // only the road so far: now all of it, which takes a moment on a long one
     clearTimeout(later);
@@ -611,7 +630,7 @@ export function createEditor({ onDrive, onClose }) {
         // one saved before there were curves keeps its own line, and so its records, until shaped
         own = Boolean(saved.curve);
         points = saved.curve ?? fit(saved.line, 8);
-        choose(saved.city);
+        choose(saved.kart ? 'kart' : saved.city ? 'city' : 'country');
         options.hills = saved.hills;
         $('sketch-hills').setAttribute('aria-pressed', saved.hills);
       }

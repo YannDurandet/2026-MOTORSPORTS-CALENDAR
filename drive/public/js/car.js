@@ -555,7 +555,7 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   const sticker = decals();
   const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
     : cls === 'classic' ? classicKit({ material, sticker })
-      : cls === 'kart' ? kartKit({ material, sticker })
+      : cls === 'kart' || cls === 'rental' ? kartKit({ material, sticker })
         : cls === 'truck' ? truckKit({ material, sticker })
           : cls === 'bike' ? bikeKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);

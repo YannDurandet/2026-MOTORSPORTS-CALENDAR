@@ -323,7 +323,7 @@ const context = () => ({
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
   // a drawn track is nowhere else to be found: its curve (curve.js lays it out as the line), or
   // for one with no curve the line itself, x z x z …, goes with the lap
-  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills } }),
+  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills, kart: drawing.kart } }),
 });
 
 /* ---- theme ---- */
@@ -420,11 +420,11 @@ let drawing = (() => {
   }
 })();
 /** Puts the drawn track on the list, with a card of its own under the others. */
-function enrol({ line, city, hills, km, d, start }) {
+function enrol({ line, city, hills, kart, km, d, start }) {
   TRACKS.yours = {
     name: 'Your track', short: 'Your track', data: 'yours', parked: true, // not in a season
-    about: `Your track · ${km} km · ${city ? 'city streets' : 'countryside'}${hills ? ' over hills' : ''}`,
-    fog: city ? [260, 1700] : [320, 2000], rev: stamp(line, { city, hills }), // another line, other records
+    about: `Your track · ${km} km · ${city ? 'city streets' : kart ? 'kart track' : 'countryside'}${hills ? ' over hills' : ''}`,
+    fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, { city, hills, kart }), // another line, other records
   };
   cards.get('yours')?.card.remove();
   const card = makeCard('yours');
@@ -619,10 +619,10 @@ function parYours() {
 
 const editor = createEditor({
   onClose: closeEditor,
-  onDrive({ line, city, hills, curve }, { data, length }) {
+  onDrive({ line, city, hills, kart, curve }, { data, length }) {
     const { d, start } = shape(makeStreetTrack(data));
     const old = TRACKS.yours?.rev;
-    drawing = { line, city, hills, ...(curve && { curve }), km: (length / 1000).toFixed(1), d, start };
+    drawing = { line, city, hills, kart, ...(curve && { curve }), km: (length / 1000).toFixed(1), d, start };
     store(DRAWING, JSON.stringify(drawing));
     enrol(drawing);
     if (old !== undefined && old !== TRACKS.yours.rev) forget(old);

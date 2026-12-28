@@ -974,7 +974,8 @@ tokyo.wet = false;
   const flying = (track, cls) => {
     const line = racingLine(track, { cls }), car = createCar(track, track.length - 14, 0, cls), timer = createLapTimer(track.length, car.s);
     let laps = 0, hits = 0, spins = 0, top = 0, hit = false, spun = false;
-    for (let t = 0; t < 600; t += DT) {
+    // 900 s, not 600: two laps of Auckland take the rental kart (70 km/h) longer than that
+    for (let t = 0; t < 900; t += DT) {
       stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
       top = Math.max(top, Math.hypot(car.vx, car.vz));
       if (car.hit > 1 && !hit) hits++;
@@ -1118,8 +1119,9 @@ tokyo.wet = false;
   for (const [id, { wet, ...dry }] of Object.entries(pars)) {
     for (const [cls, time] of Object.entries(dry)) {
       // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some
-      // cars, the kart is flat out for much of a long lap, and the truck spends much of it on its governor
-      assert.ok(wet[cls] > time * (id === 'oval' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+      // cars, the kart is flat out for much of a long lap, the truck spends much of it on its governor,
+      // and the rental kart is held to 70 km/h, where the rain has little to take from it
+      assert.ok(wet[cls] > time * (id === 'oval' || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
   }
 
@@ -1500,6 +1502,73 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.deepEqual(bare.data.track, trace(square, { city: true }).data.track);
   assert.equal(bare.data.ground, null);
   assert.equal(bare.data.buildings.length + bare.data.trees.length, 0);
+
+  // a kart track: the road is 8 m wide, the hairpins are kept, forty karts race it without piling
+  // up, and the rental kart runs at about 70 km/h and about 1:08 round a 1.3 km one
+  {
+    const kart = trace(hairpins, { kart: true });
+    assert.equal(kart.error, undefined, kart.error);
+    const track = makeStreetTrack(kart.data);
+    const road = (track.frame(0).w - track.margin) * 2;
+    assert.ok(Math.abs(road - 8) < 0.01, `a kart track's road is 8 m wide, not ${road.toFixed(1)}`);
+    let tightest = Infinity;
+    for (let at = 0; at < track.length; at += 2) if (track.frame(at).kappa) tightest = Math.min(tightest, 1 / Math.abs(track.frame(at).kappa));
+    assert.ok(tightest < 10, `the hairpins are kept: the tightest bend is ${tightest.toFixed(1)} m, opened up`);
+    assert.ok(tightest > 4.5, `but still drivable: ${tightest.toFixed(1)} m`);
+    const country = makeStreetTrack(trace(hairpins).data); // the same line as countryside opens out
+    let opened = 0;
+    for (let at = 0; at < country.length; at += 2) if (country.frame(at).kappa) opened = Math.max(opened, 1 / Math.abs(country.frame(at).kappa));
+    assert.ok(opened > 15, `countryside opens the same bends to ${opened.toFixed(1)} m`);
+
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const line = racingLine(track, { cls: 'kart' }), player = createCar(track, 0, 0, 'kart');
+    const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), cars: 40, laps: 1 });
+    race.you.pace = 0.95;
+    const was = new Map(), lastHit = {};
+    let time = 0, back = 0, hits = 0;
+    while (time < 900 && race.entries.some((e) => e.finished === null)) {
+      stepCar(player, race.auto(race.you, DT, time), track, DT);
+      race.you.timer.update(player.s, time, DT);
+      race.step(DT, time);
+      for (const e of race.entries) {
+        const at = was.get(e);
+        if (at && Math.hypot(e.car.x - at[0], e.car.z - at[1]) > 3) back++;
+        was.set(e, [e.car.x, e.car.z]);
+        if (e.car.hit > 2 && !(time - (lastHit[e.name] ?? -9) < 0.5)) { hits++; lastHit[e.name] = time; }
+      }
+      time += DT;
+    }
+    assert.ok(race.entries.every((e) => e.finished !== null), 'someone in forty karts never finished');
+    assert.equal(back, 0, 'a kart was put back on the road');
+    assert.ok(hits < 20, `${hits} wall hits: the karts pile up`);
+
+    const rental = racingLine(oval, { cls: 'rental' }), car = createCar(oval, oval.length - 14, 0, 'rental');
+    let top = 0;
+    for (let t = 0; t < 90; t += DT) {
+      stepCar(car, pilot(car, oval, rental, { pace: 1 }), oval, DT);
+      top = Math.max(top, Math.hypot(car.vx, car.vz));
+    }
+    const kmh = top * 3.6;
+    assert.ok(kmh > 62 && kmh < 80, `the rental kart tops out at ${kmh.toFixed(0)} km/h, not about 70`);
+    const rect = corners([[-250, -150], [250, -150], [250, 150], [-250, 150]]);
+    const around1 = rect.reduce((sum, q, i) => { const p = rect[(i + 1) % rect.length]; return sum + Math.hypot(p[0] - q[0], p[1] - q[1]); }, 0);
+    const small = trace(rect.map(([x, z]) => [x * (1290 / around1), z * (1290 / around1)]), { kart: true });
+    assert.equal(small.error, undefined, small.error);
+    const kartTrack = makeStreetTrack(small.data);
+    assert.ok(Math.abs(kartTrack.length - 1290) < 40, `the kart track is ${Math.round(kartTrack.length)} m`);
+    const rline = racingLine(kartTrack, { cls: 'rental' }), rcar = createCar(kartTrack, kartTrack.length - 14, 0, 'rental');
+    const timer = createLapTimer(kartTrack.length, rcar.s);
+    let t = 0, done = null, laps = 0;
+    while (t < 300 && done === null) {
+      stepCar(rcar, pilot(rcar, kartTrack, rline, { pace: 1 }), kartTrack, DT);
+      const l = timer.update(rcar.s, t, DT);
+      if (l) { laps++; if (laps >= 2) done = l; }
+      t += DT;
+    }
+    console.log('kart track', { kmh: +kmh.toFixed(1), length: Math.round(kartTrack.length), lap: +done?.toFixed(1) });
+    assert.ok(done > 60 && done < 78, `a ${Math.round(kartTrack.length)} m kart track laps in ${done?.toFixed(1)} s, not about 1:08`);
+  }
 
   // the line drawn, as points and handles (curve.js): the same circuit, and edits that do what they say
   const streets = corners([[-900, -500], [-300, -520], [-280, -200], [200, -210], [220, -560], [900, -480], [850, 420], [350, 440], [330, 120], [-500, 130], [-520, 480], [-880, 460]]);

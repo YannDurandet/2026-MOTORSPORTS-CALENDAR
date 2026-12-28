@@ -63,7 +63,7 @@ This changes physics: follow the `BUILD` and medals rule. Check that a replay of
 
 Check: a 20-lap race on the oval and on Paris, simulated, one stop against none, with the two times in the commit message. Nobody gets stuck stopping or leaving, with 40 cars too.
 
-### [ ] 3b. A drawn kart track at kart size
+### [x] 3b. A drawn kart track at kart size
 
 Yann traced their local track (Circuit de l'Europe, Sotteville-sous-le-Val) and raced 40 karts on it. It feels far too big: top speed 145 km/h and a 1:25 lap. In real life the karts reach about 70 and lap in 1:08.
 

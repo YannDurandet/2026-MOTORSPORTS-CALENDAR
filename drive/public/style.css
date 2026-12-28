@@ -264,6 +264,8 @@ body.in-menu #hud .credit { display: none; }
 .sketch-choice button { padding: 8px 12px; }
 .sketch-choice button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 #sketch-size { align-items: center; }
+#sketch-lap-label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+#sketch-km { width: 5em; min-height: 34px; padding: 4px 8px; font: inherit; font-variant-numeric: tabular-nums; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 #sketch-across { min-width: 11ch; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
 .sketch-bar .row .go { padding-inline: 26px; }
 @media (max-height: 520px) {

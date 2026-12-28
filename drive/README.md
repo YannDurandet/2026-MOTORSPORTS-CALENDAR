@@ -522,7 +522,13 @@ there is no pit lane — X (Period for the second player) or the Box button says
 car pulls to the side of the start straight at the line, stops a few seconds and leaves on fresh
 tyres, a car in the pits cannot be hit, rivals stop on different laps and brake earlier as their
 tyres wear, and the dash shows tyre condition. `BUILD` was raised and `medals.json` regenerated.
-Box 3b, a drawn kart track at kart size, is next.
+Box 3b is done too: the drawing board shows the lap length and Yann can set it (the whole
+drawing, the saved one included, scales to it), a traced picture can be set down to 50 m across,
+there is a "Kart track" choice next to countryside and city (8 m road, bends down to 6 m, small
+verges, trees and grandstand scaled down, hairpins kept — the smoothing is gentler there), and a
+"Rental kart" car tops out at about 70 km/h with the kart's manners (the Kart itself is unchanged;
+racing line, rivals and medals work with the new car — `BUILD` 2026-12-29.2, medals regenerated).
+A 1.28 km kart track laps in 68.3 s with the rental kart. Box 4, qualifying, is next.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
