@@ -1,6 +1,6 @@
-// A race: a grid behind the line, rivals driven by js/pilot.js who slipstream, attack from
-// behind, defend and now and then get it wrong, cars that bump and can be spun round, and the running
-// order with its gaps. No three.js (drive/test.mjs).
+// A race: a grid behind the line, rivals driven by js/pilot.js, each at their own steady pace,
+// who slipstream, attack from behind, defend and now and then get it wrong, cars that bump and can
+// be spun round, and the running order with its gaps. No three.js (drive/test.mjs).
 import { clamp, wrapAngle, forwardOf } from './track.js';
 import { createCar, placeCar, stepCar, loseIt, createLapTimer, INERTIA, SPIN } from './physics.js';
 import { specOf } from './cars.js';
@@ -13,19 +13,19 @@ export const LAPS = 3; // unless you choose otherwise
 export const SKILLS = { rookie: 1.03, pro: 1, legend: 0.985 };
 export const FIELDS = [9, 12, 16, 20, 30, 40]; // the grids you can ask for, you included
 export const FIELD = FIELDS[0]; // and the one you get unless you do
-// The first eight make up the field of nine; a bigger one fills from further down, each a little
-// slower than the one before.
+// The first eight make up the field of nine; a bigger one fills from further down, each slower
+// than the one before, so the field spreads from quick front-runners to slow backmarkers.
 const EXTRAS = 'KEA TUI MOA WEK RUA ARD BEL CAS DUM ELL FON GIR HOL IVA JAR KOV LIM MOR NAV OKA PAT QUI ROY SIL TAM UBE VAL YOS ZED BRU DAS'.split(' ');
 export const RIVALS = [
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3 },
-  { name: 'OPU', lap: 0.996, edge: 0.6, slips: 0.3 },
-  { name: 'SON', lap: 0.999, edge: 0.7, slips: 0.5 },
-  { name: 'HAI', lap: 1.001, edge: 1.0, slips: 1.0 },
-  { name: 'AST', lap: 1.003, edge: 0.8, slips: 0.6 },
-  { name: 'SOL', lap: 1.006, edge: 0.5, slips: 0.4 },
-  { name: 'TER', lap: 1.009, edge: 0.4, slips: 0.5 },
-  { name: 'LUN', lap: 1.012, edge: 0.6, slips: 1.2 },
-  ...EXTRAS.map((name, i) => ({ name, lap: (10130 + i * 7) / 10000, edge: 0.4 + ((i * 7) % 6) / 10, slips: 0.3 + ((i * 5) % 8) / 10 })),
+  { name: 'OPU', lap: 0.997, edge: 0.6, slips: 0.3 },
+  { name: 'SON', lap: 1.001, edge: 0.7, slips: 0.5 },
+  { name: 'HAI', lap: 1.005, edge: 1.0, slips: 1.0 },
+  { name: 'AST', lap: 1.009, edge: 0.8, slips: 0.6 },
+  { name: 'SOL', lap: 1.013, edge: 0.5, slips: 0.4 },
+  { name: 'TER', lap: 1.017, edge: 0.4, slips: 0.5 },
+  { name: 'LUN', lap: 1.021, edge: 0.6, slips: 1.2 },
+  ...EXTRAS.map((name, i) => ({ name, lap: 1.025 + i * 0.002, edge: 0.4 + ((i * 7) % 6) / 10, slips: 0.3 + ((i * 5) % 8) / 10 })),
 ];
 const MARK = 100; // m between timing points, for the gaps
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
@@ -44,6 +44,17 @@ const PUSH = 0.6; // of a full tow
 const DIVE = 0.05; // later on the brakes, as a share of the speed it would brake to
 const TRY = 5; // s it keeps at one
 const REST = 1.5; // s between tries, twice that after one that did not come off
+// Defending: the front few cover the inside once when your car is close behind and closing, then
+// hold that line. One move per approach (no weaving), the road alongside is left to you (no
+// swerving into you), and the pace is never touched (no braking to block).
+const DEFENDERS = 3; // places at the front whose rivals defend
+const COVER_OVER = 2; // m off the line toward the inside
+const COVER_DROP = 25; // m behind: they have dropped back, the move is over
+const COVER_BY = 2; // m ahead: they are by, the move is over
+const COVER_REST = 3; // s before another move
+// A rival's pace is steady all race, with a small lap-to-lap variation either way.
+const VARY = 0.004; // of its pace
+const VARY_AIR = 0.015; // and of its car's air
 
 /** Seconds the racing line takes. */
 export function lineTime(track, line) {
@@ -126,16 +137,21 @@ export function calibrate(track, line) {
 export function createRace(track, line, {
   player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false,
 }) {
-  // on a track that is flat out all the way round, pace makes no difference: their cars' air does
-  const paceFor = (seconds) => (pacing.b < 2 ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
+  // where pace can barely show (a lap that is flat out but for a bend or two), the share shows in
+  // the car's air instead: a slower driver's car has that much more drag, and its top speed falls
+  const flat = pacing.b < 4;
+  const paceFor = (seconds) => (flat ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
+  // where pace does bite, the air stays a touch, as before
+  const AIR = flat ? 4 : 1.5;
   const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
   const field = rivals.slice(0, cars - (two ? 2 : 1)).map((r) => {
     const share = r.lap * (SKILLS[skill] ?? 1);
     const aim = share * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
-    return { ...r, you: false, aim, share, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };
+    const pace = paceFor(aim);
+    return { ...r, you: false, aim, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
-  const me = { name: two ? 'P1' : 'YOU', you: true, aim: best ?? Infinity, pace: null };
-  const mate = two ? { name: 'P2', you: false, human: true, aim: me.aim, pace: null } : null;
+  const me = { name: two ? 'P1' : 'YOU', you: true, aim: best ?? Infinity, pace: null, basePace: null, baseAir: 1 };
+  const mate = two ? { name: 'P2', you: false, human: true, aim: me.aim, pace: null, basePace: null, baseAir: 1 } : null;
   const humans = mate ? [me, mate] : [me];
   const order = [...field].sort((a, b) => a.aim - b.aim);
   if (grid === 'random') {
@@ -158,14 +174,15 @@ export function createRace(track, line, {
       placeCar(player, track, s, off);
     } else {
       entry.car = createCar(track, s, off, player.cls);
-      // where it is flat out there is no pace to speak of: a slower driver's car has a touch more drag
-      if (!entry.human) entry.car.air = 1 + (entry.share - 1) * 1.5;
+      // where it is flat out there is no pace to speak of: a slower driver's car has more drag
+      entry.baseAir = entry.human ? 1 : 1 + (entry.share - 1) * AIR;
+      entry.car.air = entry.baseAir;
     }
     const timer = createLapTimer(track.length, entry.car.s);
     Object.assign(entry, {
       timer, finished: null, best: null, marks: [],
       shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, attack: null, rest: 0, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
-      turning: false, stuck: 0, band: 0, steady: 0,
+      turning: false, stuck: 0, steady: 0, place: order.length + 1,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
@@ -259,7 +276,8 @@ export function createRace(track, line, {
         else lo = Math.max(lo, other.car.off + room);
         if (ahead > 0 || governed) beside = Math.min(beside, v); // whoever has their nose ahead has the road
       }
-      if (ahead < -6 && v > speed + 1.5) chaser = other;
+      // your car close behind and closing: the one a defender would cover against
+      if (ahead < -6 && v > speed + 1.5 && driven(other) && (!chaser || ahead > chaser.ahead)) chaser = { other, ahead };
     }
 
     // a pass, once begun, is seen through on the same side
@@ -311,15 +329,22 @@ export function createRace(track, line, {
     }
     entry.pass = pass;
 
-    // one move to cover the inside, before whoever is coming gets alongside
-    if (!pass && chaser && time > OFF_THE_LINE && time > entry.covered) {
+    // Defending: one of the front few, with your car close behind and closing, makes one move to
+    // cover the inside and then holds that line while you are there. One move per approach, so no
+    // weaving; alongside, lo/hi above leave you your road, so no swerving into you; and the pace
+    // is never touched, so no braking to block. Everyone else races as they do now.
+    if (entry.cover && (driven(entry) || entry.place > DEFENDERS || entry.finished !== null || pass || attack)) entry.cover = null;
+    if (entry.cover) {
+      const d = gapAlong(entry, entry.cover.who);
+      if (d < -COVER_DROP || d > COVER_BY) { entry.cover = null; entry.covered = time + COVER_REST; }
+    } else if (chaser && !driven(entry) && entry.place <= DEFENDERS && !pass && !attack && entry.finished === null && time > OFF_THE_LINE && time > entry.covered) {
       const inside = insideOf(car.s + 20);
-      if (inside && random() < entry.edge) entry.cover = { side: inside, until: time + 2.5 };
-      entry.covered = time + 9;
+      if (inside) entry.cover = { who: chaser.other, side: inside };
+      entry.covered = time + COVER_REST;
     }
 
     let to = null;
-    if (!pass && entry.cover && time < entry.cover.until) to = line.near(car.s + 20).off + entry.cover.side * 2;
+    if (entry.cover) to = line.near(car.s + 20).off + entry.cover.side * COVER_OVER;
     if (time < OFF_THE_LINE) to = entry.side * 3; // hold your side off the line
     if (entry.finished !== null) to = half * 0.7; // out of the way once home
     if (lo > hi) { // squeezed from both sides: hold the middle of the gap and drop out of it
@@ -394,7 +419,7 @@ export function createRace(track, line, {
     entry.aimOff = there + entry.shift;
     if (time < entry.react) return { throttle: 0, brake: 0, steer: 0 };
     const late = entry.late && time < entry.late.until ? 1.045 : 1;
-    const pace = done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late;
+    const pace = done ? 0.7 : (entry.pace ?? 0.9) * late;
     // home, it tours back: no faster than that
     const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? DIVE : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
@@ -477,22 +502,6 @@ export function createRace(track, line, {
     return closing;
   }
 
-  // To keep a race on: any rival cut adrift from the front pushes harder and gets a tow of its own
-  // on the straights. A leader only eases after a big gap, and by at most 0.3%: leading must pay.
-  function pull() {
-    const front = Math.max(...order.map((e) => e.timer.progress));
-    const racing = humans.filter((h) => h.finished === null);
-    const chasing = racing.length ? Math.max(...racing.map((h) => h.timer.progress)) : null; // the leading person
-    for (const entry of order) {
-      if (driven(entry)) continue;
-      const seconds = (metres) => (metres * base) / track.length;
-      const adrift = seconds(front - entry.timer.progress);
-      const ahead = chasing === null ? 0 : seconds(entry.timer.progress - chasing);
-      entry.band = adrift > 3 ? Math.min(0.02, (adrift - 3) * 0.003) : -clamp((ahead - 4) * 0.001, 0, 0.003);
-      if (adrift > 4) entry.car.draft = Math.max(entry.car.draft, Math.min(1, (adrift - 4) / 8));
-    }
-  }
-
   // the lap in thirds, from the line: timed as the lap itself is, to the moment each is crossed
   const third = track.length / 3;
   function clockSectors(entry, time, dt) {
@@ -511,6 +520,14 @@ export function createRace(track, line, {
     }
   }
 
+  /** The running order, leader first. */
+  function runningOrder() {
+    return [...order].sort((a, b) => {
+      if (a.finished !== null || b.finished !== null) return (a.finished ?? Infinity) - (b.finished ?? Infinity);
+      return b.timer.progress - a.timer.progress;
+    });
+  }
+
   return {
     entries: order,
     you,
@@ -519,6 +536,8 @@ export function createRace(track, line, {
     auto: (entry, dt, time) => think(entry, dt, time),
     /** One physics step, `time` seconds after the lights. Your own car is stepped by the caller. */
     step(dt, time) {
+      // where everyone is running, for the front few's defending
+      runningOrder().forEach((entry, i) => { entry.place = i + 1; });
       for (const entry of order) {
         if (entry.car.spin > 0) entry.steady = time + 2;
         const v = speedOf(entry);
@@ -526,7 +545,6 @@ export function createRace(track, line, {
         entry.was = v;
       }
       slipstream();
-      pull();
       for (const entry of order) if (!driven(entry)) steer(entry, dt, time);
       let hit = 0;
       if (mate) mate.bumped = 0; // how hard the second player was hit, for their sound and rumble
@@ -540,7 +558,14 @@ export function createRace(track, line, {
       for (const entry of order) {
         if (!entry.you) {
           const lap = entry.timer.update(entry.car.s, time, dt);
-          if (lap && (entry.best === null || lap < entry.best)) entry.best = lap;
+          if (lap) {
+            if (entry.best === null || lap < entry.best) entry.best = lap;
+            // a steady pace with a small lap-to-lap variation, re-rolled as each lap begins
+            if (!driven(entry)) {
+              entry.pace = entry.basePace * (1 + (random() - 0.5) * 2 * VARY);
+              entry.car.air = entry.baseAir * (1 + (random() - 0.5) * 2 * VARY_AIR);
+            }
+          }
         }
         if (entry.finished === null) clockSectors(entry, time, dt);
         const mark = Math.floor(entry.timer.progress / MARK);
@@ -551,10 +576,7 @@ export function createRace(track, line, {
     },
     /** The running order, leader first. */
     standings() {
-      return [...order].sort((a, b) => {
-        if (a.finished !== null || b.finished !== null) return (a.finished ?? Infinity) - (b.finished ?? Infinity);
-        return b.timer.progress - a.timer.progress;
-      });
+      return runningOrder();
     },
     /** Seconds `behind` is behind `ahead`, at the last timing point it passed (null if too early). */
     gap(ahead, behind) {

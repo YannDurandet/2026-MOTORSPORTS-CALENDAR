@@ -2,12 +2,12 @@
 // version arrives, and main.js puts the drive or the race back from this. No three.js
 // (drive/test.mjs).
 
-export const RESUME = 1; // bump when the shape changes: an older one is then left alone
+export const RESUME = 2; // bump when the shape changes: an older one is then left alone
 const FRESH = 10 * 60e3; // ms: older than this, it is not a reload any more
 
 const CAR = ['x', 'y', 'z', 'psi', 'vx', 'vz', 'yawRate', 'steer', 's', 'off', 'i', 'kerb', 'slide', 'hit', 'struck', 'spin', 'draft', 'air', 'ride'];
 const TIMER = ['at', 'progress', 'line', 'start', 'laps', 'last'];
-const ENTRY = ['slot', 'side', 'pace', 'aim', 'share', 'react', 'finished', 'best', 'marks', 'shift', 'aimOff', 'covered', 'braking', 'slipped', 'stuck', 'band', 'steady', 'splits'];
+const ENTRY = ['slot', 'side', 'pace', 'basePace', 'baseAir', 'aim', 'share', 'react', 'finished', 'best', 'marks', 'shift', 'aimOff', 'covered', 'braking', 'slipped', 'stuck', 'steady', 'splits'];
 
 const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key]]));
 export const keepCar = (car) => pick(car, CAR);

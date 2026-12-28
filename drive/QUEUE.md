@@ -22,7 +22,7 @@ For Mistral Vibe. Planned by Claude, 28 December 2026.
 
 The live racing line and the regenerated `drive/public/data/medals.json` are uncommitted. Run `git status`, then `node drive/test.mjs`, then commit what is under `drive/` (this file included) and `AGENTS.md` if it changed. Leave any other changed file alone. If the test fails, fix the racing line first.
 
-### [ ] 1. Finish the rivals' mixed pace and defending
+### [x] 1. Finish the rivals' mixed pace and defending
 
 It is unfinished, in the stash named "rivals pace+defending WIP" (find it with `git stash list`, bring it back with `git stash pop` and its number). It failed `quickOvalStart`. The racing line was written after it was stashed, so resolve any conflict keeping both.
 

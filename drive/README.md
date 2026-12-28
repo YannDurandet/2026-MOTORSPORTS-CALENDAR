@@ -505,11 +505,14 @@ fresh session (`REVIEW.md`).
 **Where it stands.** Claude's last code is `aa41703`: the curve editor, drawn tracks up to 40 km and
 grids of up to 40 cars. `node drive/test.mjs` passed on it. Nothing is half done.
 
-Mistral is working through `drive/QUEUE.md` on top of `41b5f83`. Box 0, this commit: the live
-racing line (a row in the notes below) and `drive/public/data/medals.json` regenerated on this
-Mac with `node drive/tools/medals.mjs` — the committed file was made on another machine and
-`node drive/test.mjs` failed on its check here before any change (worst diff 0.09 s,
-`wellington.rally`). Box 1, the rivals' mixed paces and defending, is next.
+Mistral is working through `drive/QUEUE.md` on top of `41b5f83`. Boxes 0 and 1 are done: the live
+racing line (a row in the notes below, and `drive/public/data/medals.json` regenerated on this
+Mac — the committed file was made on another machine and `node drive/test.mjs` failed on its
+check here before any change, worst diff 0.09 s, `wellington.rally`), and the rivals' own paces:
+quick front-runners to slow backmarkers (`RIVALS`/`EXTRAS` widened, the rubber band that pulled
+stragglers back removed), steady all race with a small lap-to-lap variation, the Rivals setting
+still moving the whole field, and the front few covering the inside once when you are about to
+pass. Box 2, mistakes under pressure, is next.
 
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
