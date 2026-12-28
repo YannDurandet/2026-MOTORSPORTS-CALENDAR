@@ -306,6 +306,7 @@ window.claude?.use?.('db').then((db) => {
 
 // what else to know about a lap
 const context = () => ({
+  mode: !racing() ? 'drive' : inSeason ? 'season' : duel ? 'duel' : 'race', // of two players, the first
   track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
@@ -1811,7 +1812,8 @@ function race(dt) {
   while (pending >= STEP) {
     previous = pose();
     raceday.remember();
-    const keys = running.you.finished === null ? held : cruise(car);
+    const mine = running.you.finished === null; // your laps are kept until your flag
+    const keys = mine ? held : cruise(car);
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0 || flashing());
@@ -1823,9 +1825,16 @@ function race(dt) {
     }
     clock += STEP;
     raceTime += STEP;
+    const began = timer.start;
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
+    if (log && mine) {
+      log.step(car, keys, bumped);
+      if (lap) log.end(lap);
+      // whole laps only: from the line, so one resumed half way round is not passed off as one
+      if (timer.start !== began && running.you.finished === null) log.begin(car, context());
+    }
     if (duel && duel.entry.timer.laps > duel.laps) { // their timer is the race's to run
       duel.laps = duel.entry.timer.laps;
       if (duel.laps <= running.laps) toast(`P2 lap ${format(duel.entry.timer.last)}`);
@@ -1841,6 +1850,7 @@ function race(dt) {
     pending -= STEP;
   }
   if (!podium.on) model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * dt);
+  log?.frame(dt);
   // the result comes a moment after you finish; with two, after both, or a while after the first
   const home = [running.you, ...(duel ? [duel.entry] : [])].map((e) => e.finished !== null);
   if (home.includes(true) && mode === 'race') {

@@ -102,7 +102,7 @@ again.
 | `js/sound.js` | Sound, all made with the Web Audio API: engine, tyres, kerbs, walls, wind, tunnels, rivals, lights, flag and the truck's horn |
 | `js/fx.js` | Tyre smoke, skid marks, sparks (wall scrapes, and the floor touching down flat out) and spray, out of fixed pools |
 | `js/rain.js` | The rain itself: streaks in a box that goes about with the camera, moved in the shader |
-| `js/telemetry.js` | Recording laps in the private playable copy, and `replay()` to drive one again |
+| `js/telemetry.js` | Recording laps in the private playable copy, on your own and in races (of two players, the first), each with its `mode`, and `replay()` to drive one again. A race lap only replays up to its first `bump` |
 | `js/main.js` | The loop, the menu and modes (menu, intro, drive, race, result), the chase, TV and cockpit cameras, the HUD |
 | `js/tracks.js`, `data/outlines.json` | The tracks on the menu (add one here), and each one's shape for its card, **generated** by `tools/outlines.mjs` |
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |

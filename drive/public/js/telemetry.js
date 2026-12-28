@@ -4,7 +4,8 @@
 //
 // A lap is the car's whole state as it started, every change of the keys by physics step, and
 // where the car was ten times a second. Putting the keys through physics.js again gives the lap
-// back exactly, with all that the samples leave out.
+// back exactly, with all that the samples leave out. A lap in a race is the same, but contact with
+// another car moves yours in a way the keys don't: from a 'bump' on, go by the samples.
 import { placeCar, stepCar } from './physics.js';
 
 export const BUILD = '2026-12-27.15'; // raise when physics.js or a track changes: replays need that code
@@ -45,12 +46,12 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
         id: `${session}-${String(count).padStart(3, '0')}`,
         head: { build: BUILD, session, lap: count, at: new Date().toISOString(), ...head },
         step: 0, start: structuredClone(car), keys: [], hand: [], samples: [], events: [],
-        frames: 0, ms: 0, worst: 0, slow: 0, hitAt: -Infinity,
+        frames: 0, ms: 0, worst: 0, slow: 0, hitAt: -Infinity, bumpAt: -Infinity,
       };
       sample(car);
     },
-    /** After every physics step, with the keys that step was driven with. */
-    step(car, { throttle, brake, steer, handbrake = 0 }) {
+    /** After every physics step, with the keys that step was driven with, and how hard it was hit by a car. */
+    step(car, { throttle, brake, steer, handbrake = 0 }, bumped = 0) {
       if (!lap) return;
       lap.step++;
       const k = lap.keys;
@@ -59,6 +60,10 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
       if (car.hit > 2 && lap.step - lap.hitAt > 60) {
         event(car, 'hit', car.hit);
         lap.hitAt = lap.step;
+      }
+      if (bumped > 0 && lap.step - lap.bumpAt > 60) {
+        event(car, 'bump', bumped);
+        lap.bumpAt = lap.step;
       }
       if (lap.step % EVERY === 0) sample(car);
       if (lap.step % AUTOSAVE === 0) write(false);

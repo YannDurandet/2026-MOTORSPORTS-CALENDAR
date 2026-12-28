@@ -344,6 +344,21 @@ driveAgain(stored, auckland, (car, at) => { drift = Math.max(drift, Math.hypot(c
 assert.equal(drift, 0, `the replay strays ${drift} m`);
 console.log('telemetry', { lapBytes: saved.get('test-001').length, keyChanges: stored.keys.length / 4, hits: stored.events.filter((e) => e === 'hit').length });
 
+// A lap in a race says so, and notes the contact with other cars once, not at every step of it.
+{
+  const kept = new Map(), lapsOf = createTelemetry((name, lapData) => kept.set(name, lapData), 'race');
+  const car = createCar(oval, 0), keys = { throttle: 1, brake: 0, steer: 0 };
+  lapsOf.begin(car, { mode: 'race' });
+  for (let i = 1; i <= 600; i++) {
+    stepCar(car, keys, oval, DT);
+    lapsOf.step(car, keys, i === 100 || i === 110 || i === 400 ? 5 : 0);
+  }
+  lapsOf.stop();
+  const { mode, events } = kept.get('race-001');
+  assert.equal(mode, 'race');
+  assert.equal(events.filter((e) => e === 'bump').length, 2);
+}
+
 /* ---- Rouen, the second lap ---- */
 
 {
