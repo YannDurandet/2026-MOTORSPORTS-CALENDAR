@@ -774,7 +774,80 @@ function quickOvalStart() {
   console.log('oval start', { quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(kmh) });
 }
 
+// The rivals attack from behind: start on pole, a shade slower than they are, never move for
+// anyone, and they come alongside and get by, without knocking you off each time they try.
+function attacked(track) {
+  const line = racingLine(track), pacing = calibrate(track, line);
+  const pace = clamp(pacing.b / Math.max(1, lineTime(track, line) * 1.025 - pacing.a), 0.6, 1.04);
+  let passed = 0, alongside = 0, knocks = 0;
+  for (const first of [7, 23]) {
+    let seed = first;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const player = createCar(track, 0);
+    const race = createRace(track, line, { player, best: null, random, pacing, grid: 1 });
+    const you = race.you, gaps = new Map(), level = new Set();
+    let time = 0, touched = -9;
+    while (time < 600 && you.finished === null) {
+      let limit = Infinity; // it does not run into the back of anyone, as you would not
+      for (const e of race.entries) {
+        const d = e.timer.progress - you.timer.progress;
+        if (!e.you && d > 0 && d < 12 && Math.abs(e.car.off - player.off) < 2.2) limit = Math.min(limit, Math.hypot(e.car.vx, e.car.vz) + d * 0.5);
+      }
+      stepCar(player, pilot(player, track, line, { pace, limit }), track, DT);
+      you.timer.update(player.s, time, DT);
+      if (race.step(DT, time) > 1.5) {
+        if (time - touched > 1.5) knocks++;
+        touched = time;
+      }
+      for (const e of race.entries) {
+        if (e.you || time < 8) continue;
+        const d = e.timer.progress - you.timer.progress;
+        if (Math.abs(d) < 5 && Math.abs(e.car.off - player.off) > 1.5 && !level.has(e)) {
+          level.add(e);
+          alongside++;
+        }
+        if (Math.abs(d) > 9) level.delete(e);
+        if (d > 3 && gaps.get(e) === -1) passed++;
+        if (Math.abs(d) > 3) gaps.set(e, Math.sign(d));
+      }
+      time += DT;
+    }
+  }
+  console.log('attacked', { passed, alongside, knocks });
+  assert.ok(passed >= 6 && alongside >= 8, `only ${passed} passes and ${alongside} alongside in two races`);
+  assert.ok(knocks < 30, `${knocks} knocks`);
+}
+
+// Stop dead, off to one side of the road, and the whole field still finds its way round: nobody
+// sits nose to tail behind you for good.
+function parked(track) {
+  const line = racingLine(track), pacing = calibrate(track, line);
+  let seed = 91;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const player = createCar(track, 0);
+  const race = createRace(track, line, { player, best: null, random, pacing, grid: 1 });
+  for (let time = 0; time < 20; time += DT) {
+    stepCar(player, pilot(player, track, line, { pace: 0.9 }), track, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+  }
+  placeCar(player, track, player.s, -0.7 * (track.frame(player.s).w - 1.2));
+  const past = (e) => ((e.car.s - player.s + 1.5 * track.length) % track.length) - track.length / 2;
+  const waiting = new Set(race.entries.filter((e) => !e.you && past(e) < 0));
+  assert.equal(waiting.size, 8);
+  let time = 20;
+  for (; time < 60 && waiting.size; time += DT) {
+    player.vx = player.vz = 0;
+    race.step(DT, time);
+    for (const e of waiting) if (past(e) > 15) waiting.delete(e);
+  }
+  console.log('parked', { stuck: waiting.size, seconds: +(time - 20).toFixed(1) });
+  assert.equal(waiting.size, 0, `${waiting.size} cars never got round a parked one`);
+}
+
 quickOvalStart();
+parked(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))));
+attacked(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))));
 raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);

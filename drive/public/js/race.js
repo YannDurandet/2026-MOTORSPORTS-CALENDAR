@@ -1,5 +1,5 @@
-// A race: a grid behind the line, eight rivals driven by js/pilot.js who slipstream, overtake,
-// defend and now and then get it wrong, cars that bump and can be spun round, and the running
+// A race: a grid behind the line, eight rivals driven by js/pilot.js who slipstream, attack from
+// behind, defend and now and then get it wrong, cars that bump and can be spun round, and the running
 // order with its gaps. No three.js (drive/test.mjs).
 import { clamp, wrapAngle, forwardOf } from './track.js';
 import { createCar, placeCar, stepCar, loseIt, createLapTimer, INERTIA, SPIN } from './physics.js';
@@ -28,6 +28,16 @@ const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their co
 const APART = 2.3; // m between the middles of two cars side by side (a wider one says its own, `apart`)
 const BOUNCE = 0.2;
 const STEP = 1 / 120;
+// An attack: a car close behind on a straight moves a width over and goes for it, with a push like
+// a tow and later brakes. If it is not alongside by the turn it tucks back in.
+const REACH = 8; // m of gap, and 0.3 s of road on top, within which one is on
+const ALONG = 7; // m behind: any further at the braking point and it is given up
+const PASSING = 4; // m/s across the road while going for it: SIDEWAYS is too slow to get by
+const WIDEST = 4.5; // m it will leave the racing line by
+const PUSH = 0.6; // of a full tow
+const DIVE = 0.05; // later on the brakes, as a share of the speed it would brake to
+const TRY = 5; // s it keeps at one
+const REST = 1.5; // s between tries, twice that after one that did not come off
 
 /** Seconds the racing line takes. */
 export function lineTime(track, line) {
@@ -138,7 +148,7 @@ export function createRace(track, line, {
     const timer = createLapTimer(track.length, entry.car.s);
     Object.assign(entry, {
       timer, finished: null, best: null, marks: [],
-      shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
+      shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, attack: null, rest: 0, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
       turning: false, stuck: 0, band: 0, steady: 0,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
@@ -161,15 +171,28 @@ export function createRace(track, line, {
     return Math.abs(turn) < 0.35 ? 0 : -Math.sign(turn);
   }
 
+  // somewhere to go for it: the racing line stays put for the next 80 m, with no braking yet
+  const steady = new Map();
+  function calm(s) {
+    const i = Math.floor((((s % track.length) + track.length) % track.length) / 6);
+    if (!steady.has(i)) {
+      const at = line.near(i * 6).off;
+      let ok = true;
+      for (let d = 0; ok && d <= 80; d += 8) ok = Math.abs(line.near(i * 6 + d).off - at) <= 3 && !(d < 30 && line.near(i * 6 + d).brake);
+      steady.set(i, ok);
+    }
+    return steady.get(i);
+  }
+
   // which side to go by `other`: the one with more room, better still the inside of the next bend
-  // and the side already on
-  function sideFor(entry, other) {
+  // and the side already on. 0 if neither has `need` metres
+  function sideFor(entry, other, need = apart - 0.3) {
     const half = track.frame(other.car.s).w - track.margin - 0.9;
     const inside = insideOf(entry.car.s + 30);
     let chosen = 0, most = -Infinity;
     for (const side of [-1, 1]) {
       const room = half - side * other.car.off; // between them and that edge of the road
-      if (room < apart - 0.3) continue;
+      if (room < need) continue;
       let worth = Math.min(room, 5) + (side === inside ? 1.5 : 0) + (side * (entry.car.off - other.car.off) > 1 ? 2 : 0);
       for (const third of order) {
         if (third !== entry && third !== other && Math.abs(gapAlong(entry, third)) < 14 && side * (third.car.off - other.car.off) > 1) worth -= 3;
@@ -185,7 +208,9 @@ export function createRace(track, line, {
   function mind(entry, time) {
     const car = entry.car, speed = speedOf(entry);
     const half = track.frame(car.s).w - track.margin - 0.9;
-    let limit = Infinity, lo = -half, hi = half, blocker = null, chaser = null, beside = Infinity;
+    // a car on a governor (the truck) has nothing to attack with: it goes round the slower one
+    const governed = specOf(car).limit !== undefined;
+    let limit = Infinity, lo = -half, hi = half, blocker = null, prey = null, chaser = null, beside = Infinity;
     for (const other of order) {
       if (other === entry) continue;
       const ahead = gapAlong(entry, other), across = other.car.off - car.off;
@@ -196,14 +221,27 @@ export function createRace(track, line, {
       // is going, and a car that is slow or sideways takes up far more road
       const askew = other.car.spin > 0 || v < 8 || Math.abs(wrapAngle(other.car.psi - track.frame(other.car.s).psi)) > 0.6;
       const wide = askew ? 2 : 0;
-      if (ahead > 0 && (Math.abs(across) < apart - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide)) {
-        limit = Math.min(limit, Math.sqrt(v * v + 26 * Math.max(0, ahead - 6.5 - 0.05 * speed)));
+      // (side by side it is their road that is left to them, below, not their speed that is taken)
+      const inLine = Math.abs(across) < apart - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide;
+      if (ahead > 0 && inLine && (governed || askew || ahead > 4 || Math.abs(across) < 1.9)) {
+        // The speed to close on it at. Behind a person, who may do anything, or a car that has
+        // lost it: no faster than can be shed in the gap. Behind a rival, or going for a pass,
+        // count on it still moving, less so while it brakes.
+        const gap = Math.max(0, ahead - 6.5 - 0.05 * speed - (driven(other) && !governed ? 1 : 0));
+        const careful = askew || governed || (driven(other) && entry.attack?.who !== other);
+        let cap = careful ? Math.sqrt(v * v + 26 * gap) : v + Math.sqrt((other.slowing ? 8 : 20) * gap);
+        // a car at a standstill is driven round at a crawl: stopped on its tail, nobody could turn out
+        if (askew && v < 3 && (ahead > 8 || Math.abs(across) > 2.1)) cap = Math.max(cap, 6);
+        limit = Math.min(limit, cap);
       }
-      if (ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 + (apart - APART) && v < speed + 2 && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
-      if (Math.abs(ahead) <= 6.5) { // alongside: leave them their road
-        if (across > 0) hi = Math.min(hi, other.car.off - apart);
-        else lo = Math.max(lo, other.car.off + apart);
-        beside = Math.min(beside, v);
+      // a car that has lost it, or all but stopped, is driven round; any other is attacked
+      if ((askew || (governed && v < speed + 2)) && ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 + (apart - APART) && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
+      if (!governed && !askew && ahead > 2 && ahead < REACH + speed * 0.3 && v < speed + 4 && (!prey || ahead < prey.ahead)) prey = { other, ahead };
+      if (Math.abs(ahead) <= 6.5) { // alongside: leave them their road, and a person a bit more
+        const room = apart + (driven(other) && !governed ? 0.4 : 0);
+        if (across > 0) hi = Math.min(hi, other.car.off - room);
+        else lo = Math.max(lo, other.car.off + room);
+        if (ahead > 0 || governed) beside = Math.min(beside, v); // whoever has their nose ahead has the road
       }
       if (ahead < -6 && v > speed + 1.5) chaser = other;
     }
@@ -212,12 +250,36 @@ export function createRace(track, line, {
     let pass = entry.pass;
     if (pass) {
       const ahead = gapAlong(entry, pass.who);
-      if (ahead < -7 || ahead > 45 || time > pass.until) pass = null;
+      if (ahead < -7 || ahead > 45 || time > pass.until) {
+        pass = null;
+        entry.rest = time + REST; // a breather before it goes for anyone
+      }
     }
     if (!pass && blocker && time > OFF_THE_LINE && entry.finished === null) {
       const side = sideFor(entry, blocker.other);
       if (side) pass = { who: blocker.other, side, until: time + 7 };
     }
+    // Going for it: close behind on a straight, with road to one side. Over once it is by, or has
+    // had its go, or is not alongside when the braking starts.
+    let attack = entry.attack;
+    if (attack) {
+      const ahead = gapAlong(entry, attack.who);
+      const shut = ahead > -2 && attack.side * attack.who.car.off + apart - 0.2 > track.frame(car.s).w - track.margin - 0.9;
+      const braking = line.near(car.s).brake;
+      const late = braking && (ahead > ALONG || (ahead > 4 && Math.abs(attack.who.car.off - car.off) < apart - 0.3));
+      const lost = shut || late || (entry.wide && ahead > 0) || (ahead > ALONG && !braking && !calm(car.s));
+      if (pass || lost || ahead < -6 || ahead > attack.from + 9 || time > attack.until) {
+        attack = null;
+        entry.rest = time + REST * 2;
+      }
+    } else if (!pass && prey && time > OFF_THE_LINE && time > entry.rest && entry.finished === null && calm(car.s)) {
+      entry.rest = time + REST * (0.5 + random());
+      if (random() < 0.4 + 0.6 * entry.edge) {
+        const side = sideFor(entry, prey.other, apart + 0.1);
+        if (side) attack = { who: prey.other, side, until: time + TRY, from: prey.ahead };
+      }
+    }
+    entry.attack = attack;
     if (pass) {
       const ahead = gapAlong(entry, pass.who), them = pass.who.car;
       const over = pass.side * (car.off - them.off); // how far over to that side already
@@ -280,15 +342,22 @@ export function createRace(track, line, {
     return true;
   }
 
-  // lost for good: back onto the line, rolling
+  // lost for good: back onto the line, rolling, or beside a car that is standing there
   function rescue(entry, dt, time) {
     const wrong = Math.abs(wrapAngle(entry.car.psi - track.frame(entry.car.s).psi)) > 1.9;
     entry.stuck = time > 5 && entry.car.spin <= 0 && (speedOf(entry) < 3 || wrong) ? entry.stuck + dt : 0;
     if (entry.stuck < 4) return;
-    placeCar(entry.car, track, entry.car.s, line.near(entry.car.s).off);
+    let off = line.near(entry.car.s).off;
+    for (const other of order) {
+      if (other === entry || speedOf(other) > 3 || Math.abs(gapAlong(entry, other)) > 12 || Math.abs(other.car.off - off) > apart + 0.3) continue;
+      const side = sideFor(entry, other, apart);
+      const half = track.frame(entry.car.s).w - track.margin - 0.9;
+      if (side) off = clamp(other.car.off + side * (apart + 0.6), -half, half);
+    }
+    placeCar(entry.car, track, entry.car.s, off);
     const [fx, fz] = forwardOf(entry.car.psi);
     [entry.car.vx, entry.car.vz] = [fx * 15, fz * 15];
-    Object.assign(entry, { shift: 0, pass: null, stuck: 0 });
+    Object.assign(entry, { shift: 0, pass: null, attack: null, stuck: 0 });
   }
 
   // the keys a driver holds this step, given where everyone is
@@ -298,16 +367,23 @@ export function createRace(track, line, {
     // It drives the racing line, moved across as far as it needs to be, at a couple of metres a
     // second: quicker and it would miss its corner.
     const there = line.near(car.s + 3 + 0.3 * speed).off; // the line, as far ahead as the driver looks
-    const wanted = clamp(clamp(to ?? there, lo, hi) - there, -6, 6);
-    entry.shift += clamp(wanted - entry.shift, -SIDEWAYS * dt, SIDEWAYS * dt);
+    let wanted = clamp(clamp(to ?? there, lo, hi) - there, -6, 6);
+    const { attack } = entry;
+    if (attack) { // a car's width off the one in front, without straying far from the line
+      const over = attack.side * Math.max(attack.side * there + apart + 0.3, attack.side * attack.who.car.off + apart + 0.1);
+      wanted = clamp(clamp(over - there, -WIDEST, WIDEST), lo - there, hi - there);
+    }
+    const across = attack || (entry.pass && specOf(car).limit === undefined) ? PASSING : SIDEWAYS;
+    entry.shift += clamp(wanted - entry.shift, -across * dt, across * dt);
     entry.aimOff = there + entry.shift;
     if (time < entry.react) return { throttle: 0, brake: 0, steer: 0 };
     const late = entry.late && time < entry.late.until ? 1.045 : 1;
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * (1 + entry.band) * late;
     // home, it tours back: no faster than that
-    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft });
+    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? DIVE : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
-    if (speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - line.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2) keys.throttle = 0;
+    entry.wide = speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - line.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2;
+    if (entry.wide) keys.throttle = 0;
     return keys;
   }
 
@@ -329,7 +405,7 @@ export function createRace(track, line, {
           if (ahead > 4 && ahead < 35 && Math.abs(other.car.off - entry.car.off) < 2) draft = Math.max(draft, Math.min(1, (35 - ahead) / 25));
         }
       }
-      entry.car.draft = draft;
+      entry.car.draft = entry.attack && entry.finished === null ? Math.max(draft, PUSH) : draft; // going for it
     }
   }
 
@@ -378,7 +454,8 @@ export function createRace(track, line, {
     q.vz += nz * push;
     // Your mistake spins at less than a rival's: one running into the back of you has to hit hard.
     const rammed = (driven(a) && gapAlong(a, b) < -2) || (driven(b) && gapAlong(b, a) < -2);
-    const hard = rammed ? 13 : driven(a) || driven(b) ? 7 : 10; // and the rivals are used to each other
+    const dived = (a.attack && driven(b)) || (b.attack && driven(a)); // theirs to answer for
+    const hard = rammed || dived ? 13 : driven(a) || driven(b) ? 7 : 10; // and the rivals are used to each other
     twist(a, x, z, -nx * push, -nz * push, closing, time, hard);
     twist(b, x, z, nx * push, nz * push, closing, time, hard);
     return closing;
@@ -426,7 +503,12 @@ export function createRace(track, line, {
     auto: (entry, dt, time) => think(entry, dt, time),
     /** One physics step, `time` seconds after the lights. Your own car is stepped by the caller. */
     step(dt, time) {
-      for (const entry of order) if (entry.car.spin > 0) entry.steady = time + 2;
+      for (const entry of order) {
+        if (entry.car.spin > 0) entry.steady = time + 2;
+        const v = speedOf(entry);
+        entry.slowing = (entry.was ?? v) - v > 8 * dt; // on the brakes
+        entry.was = v;
+      }
       slipstream();
       pull();
       for (const entry of order) if (!driven(entry)) steer(entry, dt, time);

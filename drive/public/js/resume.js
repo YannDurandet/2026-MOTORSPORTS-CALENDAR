@@ -25,7 +25,7 @@ export function restoreField(race, field) {
     if (!entry) continue;
     Object.assign(entry.car, kept.car);
     Object.assign(entry.timer, kept.timer);
-    Object.assign(entry, pick(kept, ENTRY), { pass: null, cover: null, late: null });
+    Object.assign(entry, pick(kept, ENTRY), { pass: null, attack: null, cover: null, late: null });
     // JSON has no infinity: these two come back as null
     entry.slipped ??= -Infinity;
     entry.aim ??= Infinity;

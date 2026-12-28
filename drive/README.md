@@ -174,8 +174,14 @@ A race is 3 laps (or what you choose) against
 eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
 lap, or of the racing line's time when you have none. `race.js` finds each one's pace by driving
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
-slipstream, pass by moving off the racing line, make one defensive move and now and then brake
-late or spin. One that is at full lock and still running wide comes off the power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in `physics.js`).
+slipstream and attack: a rival close behind on a straight moves a width over, gets a push like a
+tow and brakes a little later, and tucks back in if it isn't alongside by the turn (the figures are
+at the top of `race.js`; the truck, on its governor, only goes round slower cars). They leave a car
+alongside its road, give you a bit more, are careful behind you, and crawl round a car that has
+stopped. They make one defensive move
+and now and then brake late or spin. One that is at full lock and still running wide comes off the
+power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in
+`physics.js`); an attacking rival has to hit you very hard to do it.
 A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
 a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales all of it
 (`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
@@ -463,6 +469,16 @@ Yann's race list, in the order it was given:
 
 Before merging: check the Cloudflare DNS for a `drive` record, because the deploy would
 overwrite it without asking (the pull request says so too).
+
+### Yann's notes from driving it (28 December)
+
+| Asked | State |
+|---|---|
+| Rivals never attack from behind | **Done in simulation, not yet driven by Yann.** See the race paragraph above |
+| Escape for the menu, with shortcuts and map credit; only Pause on the driving screen | **Done** |
+| Gear, speed and gaps bottom middle; map bottom left, full or close up; smaller mini sectors | **Done** (M switches the map) |
+| Rivals' last three sectors on the tower, in colours | **Done** |
+| Phone: smaller screen furniture, landscape, halves for brake and throttle, tilt to steer | **Done in emulation, not tried on a real phone.** Tilt needs the phone's browser, not the Claude app |
 
 ### The night of 27 December
 
