@@ -104,22 +104,23 @@ export function createOverview(scene, track, { calm = false } = {}) {
   const seen = spots.map((spot) => spot.clone().sub(middle));
   for (let s = 0; s < L; s += 25) seen.push(new THREE.Vector3(...point(s, 0, 2)).sub(middle));
 
-  let t = 0, end = null, saved = null;
+  let t = 0, end = null, saved = null, hovered = 0; // hovered: s a menu has had it going round
   const spot = new THREE.Vector3(), aim = new THREE.Vector3();
-  // where the camera circles: `u` 0 to 1 of the way round, just far enough off to see it all
+  // where the camera circles: at `angle`, `tilt` radians down from level, just far enough off to
+  // see it all in a view `wide` and `tall` (tangents of half of it). Returns how far that is.
   const out = new THREE.Vector3(), side = new THREE.Vector3(), top = new THREE.Vector3();
-  function orbit(u, aspect, position, target) {
-    const angle = 0.6 + u * Math.PI * 1.1;
-    const tilt = 0.9 - 0.25 * ease(u); // radians down from level
+  function orbit(angle, tilt, wide, tall, position, target) {
     out.set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt)); // towards the camera
     side.set(Math.cos(angle), 0, -Math.sin(angle));
     top.crossVectors(out, side);
-    const tall = Math.tan((LENS * Math.PI) / 360), wide = tall * aspect;
     let back = radius;
     for (const p of seen) back = Math.max(back, p.dot(out) + Math.max(Math.abs(p.dot(side)) / (wide * 0.9), Math.abs(p.dot(top)) / (tall * 0.8)));
     position.copy(middle).addScaledVector(out, back);
     target.copy(middle);
+    return back;
   }
+  const remember = (camera) => (saved ??= { near: scene.fog.near, far: scene.fog.far, camNear: camera.near, camFar: camera.far });
+  const tall = Math.tan((LENS * Math.PI) / 360);
 
   return {
     group,
@@ -128,18 +129,40 @@ export function createOverview(scene, track, { calm = false } = {}) {
     start(to, camera) {
       end = { position: to.position.clone(), target: to.target.clone(), fov: to.fov };
       t = 0;
-      saved ??= { near: scene.fog.near, far: scene.fog.far, camNear: camera.near, camFar: camera.far };
+      remember(camera);
       group.visible = true;
+      for (const sprite of numbers) sprite.visible = true;
+    },
+    /**
+     * A frame behind a menu: the lap from the air, going slowly round, in `room` (a rectangle of a
+     * screen `width` by `height`). `stop` puts things back.
+     */
+    hover(dt, camera, room, width, height) {
+      remember(camera);
+      hovered += dt;
+      group.visible = true;
+      for (const sprite of numbers) sprite.visible = false; // no corner numbers behind a menu
+      const away = orbit(0.6 + (calm ? 0 : hovered * 0.07), 0.85, tall * camera.aspect * (room.width / width), tall * (room.height / height), spot, aim);
+      camera.position.copy(spot);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(aim);
+      camera.fov = LENS;
+      camera.near = 8;
+      camera.far = Math.max(saved.camFar, away + radius * 4);
+      // the middle of the picture goes to the middle of the room (this updates the lens too)
+      camera.setViewOffset(width, height, width / 2 - room.left - room.width / 2, height / 2 - room.top - room.height / 2, width, height);
+      scene.fog.near = away + radius;
+      scene.fog.far = away * 2 + radius * 4;
     },
     /** Moves the camera on by `dt` seconds. True once it has arrived. */
     update(dt, camera) {
       t += dt;
       const total = calm ? 3.5 : ROUND + DROP;
       const down = calm ? 0 : clamp((t - ROUND) / DROP, 0, 1);
-      orbit(calm ? 0.4 : Math.min(1, t / ROUND), camera.aspect, spot, aim);
+      const u = calm ? 0.4 : Math.min(1, t / ROUND);
+      orbit(0.6 + u * Math.PI * 1.1, 0.9 - 0.25 * ease(u), tall * camera.aspect, tall, spot, aim);
       if (down > 0) {
-        const u = ease(down);
-        spot.lerp(end.position, u);
+        spot.lerp(end.position, ease(down));
         // the eyes get there first, so the car is in view on the way down
         aim.lerp(end.target, ease(Math.min(1, down * 1.6)));
       }
@@ -166,8 +189,10 @@ export function createOverview(scene, track, { calm = false } = {}) {
       scene.fog.far = saved.far;
       camera.near = saved.camNear;
       camera.far = saved.camFar;
+      if (hovered) camera.clearViewOffset();
       camera.updateProjectionMatrix();
       saved = end = null;
+      hovered = 0;
       group.visible = false;
     },
     dispose() {

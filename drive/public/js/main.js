@@ -42,6 +42,7 @@ import { shape } from './outline.js';
 import { headlights } from './night.js';
 import { createPodium } from './podium.js';
 import { createTilt } from './tilt.js';
+import { createMenu, createChoice } from './menu.js';
 
 THREE.ColorManagement.enabled = false; // the colours on screen are the ones written in theme.js
 
@@ -218,12 +219,15 @@ function showChoices() {
   write('camera', `Camera: ${CAMERA_NAMES[CAMERAS[view]]}`);
   write('ghost', `Ghost: ${ghostName()}`);
   write('map-zoom', `Map: ${mapNear ? 'close up' : 'whole lap'}`);
+  repaint();
 }
 function showSound() {
-  for (const id of ['sound', 'menu-sound']) {
-    $(id).setAttribute('aria-pressed', sound.on);
-    write(id, `Sound: ${sound.on ? 'on' : 'off'}`);
-  }
+  $('sound').setAttribute('aria-pressed', sound.on);
+  write('sound', `Sound: ${sound.on ? 'on' : 'off'}`);
+}
+// the menu's rows of choices say what is so, however it was changed
+function repaint() {
+  for (const row of $('start').querySelectorAll('.choice')) row.show();
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -341,7 +345,6 @@ function applyTheme(next) {
   if (mode === 'draw') editor.render();
   raceday.paint(p);
   write('theme', `Theme: ${next}`);
-  write('menu-theme', `Theme: ${next}`);
 }
 let ghostCoat = ''; // what the ghost car was last painted as: it wears the colour of its medal
 /** The ghost car in the theme's colours; drawGhost tints a medal ghost again. */
@@ -372,15 +375,11 @@ function makeCard(key) {
   const picture = document.createElementNS(SVG, 'svg');
   picture.setAttribute('viewBox', '0 0 100 100');
   picture.setAttribute('aria-hidden', 'true');
-  const name = document.createElement('b'), meta = document.createElement('span');
+  const name = document.createElement('b');
   name.textContent = TRACKS[key].short;
-  meta.className = 'meta';
-  card.append(picture, name, meta);
-  card.addEventListener('click', () => {
-    load(key);
-    card.blur();
-  });
-  cards.set(key, { card, shape: picture, meta, km: null });
+  card.append(picture, name);
+  card.addEventListener('click', () => (key === asking ? menu.next() : load(key))); // a second press goes on
+  cards.set(key, { card, shape: picture, name, km: null });
   return card;
 }
 // the track's outline and where it starts, on its card (js/outline.js)
@@ -392,7 +391,7 @@ function picture({ shape: svg }, d, start) {
   dot.setAttribute('r', 5);
   svg.append(path, dot);
 }
-for (const key of onMenu()) $('tracks').append(makeCard(key));
+for (const key of onMenu()) $('draw').before(makeCard(key));
 
 /* ---- the track you draw ---- */
 
@@ -419,7 +418,7 @@ function enrol({ line, city, hills, km, d, start }) {
   picture(cards.get('yours'), d, start);
   cards.get('yours').km = km;
   $('draw').before(card);
-  $('draw').textContent = 'Draw another';
+  $('draw-name').textContent = 'Draw another';
 }
 if (drawing) enrol(drawing);
 const listed = () => [...onMenu(), ...(TRACKS.yours ? ['yours'] : [])];
@@ -448,29 +447,31 @@ fetch('data/outlines.json').then((response) => response.json()).then((all) => {
   }
   showRecords();
 }).catch((error) => console.warn('no track outlines', error.message));
+const recordOf = (track) => Number(stored(recordKey('best', track))) || null;
 function showRecords() {
-  for (const [key, { meta, km }] of cards) {
-    const record = Number(stored(recordKey('best', key))) || null;
-    const medal = medalFor(record, parOf(key));
-    meta.replaceChildren(km ? `${km} km` : '');
-    if (!record) continue;
-    const time = document.createElement('span'); // on its own line, with its medal
-    time.className = 'record';
-    time.append(...(medal ? [medalDot(medal)] : []), format(record));
-    meta.append(time);
+  for (const [key, { name }] of cards) {
+    const medal = medalFor(recordOf(key), parOf(key));
+    name.replaceChildren(TRACKS[key].short, ...(medal ? [medalDot(medal)] : []));
   }
+  showTrack();
   showTargets();
   $('medals-open').toggleAttribute('data-new', !dailyBest(today().day));
 }
-// the times to beat on the track picked, in the car picked
+// the track picked: its name, what it is like, and your best lap of it in the car you are in
+function showTrack() {
+  const { name, about } = TRACKS[asking], record = recordOf(asking), medal = medalFor(record, parOf(asking));
+  $('track-name').textContent = name;
+  $('about').textContent = about.split(' · ').slice(1).join(' · '); // the name is above it
+  $('track-best').replaceChildren(...(record ? [`Your best ${format(record)} `, ...(medal ? [medalDot(medal)] : [])] : []));
+}
+// the next medal to go for, on a lap of your own
 function showTargets() {
-  const par = parOf(asking);
-  const list = par ? targets(par).flatMap(({ name, time }, i) => {
-    const one = document.createElement('span'); // its dot stays with it when the line wraps
-    one.append(medalDot(name), `${nameOf(name)} ${formatShort(time)}`);
-    return [i ? ' · ' : '', one];
-  }) : [];
-  $('targets').replaceChildren(...(wet && par ? ['In the rain: '] : []), ...list);
+  const par = menu.mode === 'drive' ? parOf(asking) : null, record = recordOf(asking);
+  if (!par) return $('targets').replaceChildren();
+  const next = nextTarget(record, par);
+  $('targets').replaceChildren(
+    ...(record ? [`Best ${format(record)} · `] : []), medalDot(next ? next.name : 'gold'),
+    next ? `${nameOf(next.name)} ${formatShort(next.time)}${wet ? ' in the rain' : ''}` : 'Gold won');
 }
 // the next card along, for the arrow keys
 function choose(step) {
@@ -478,7 +479,8 @@ function choose(step) {
   const at = list.indexOf(asking);
   const next = list[(at + step + list.length) % list.length];
   load(next);
-  cards.get(next).card.scrollIntoView({ block: 'nearest' });
+  cards.get(next).card.focus({ preventScroll: true });
+  cards.get(next).card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /* ---- tracks ---- */
@@ -489,9 +491,9 @@ async function load(next) {
   const spec = TRACKS[next];
   asking = next;
   for (const [key, { card }] of cards) card.setAttribute('aria-pressed', key === next);
-  $('about').textContent = spec.about;
+  showTrack();
   showTargets();
-  $('go').disabled = $('race').disabled = $('duel').disabled = $('season').disabled = true;
+  $('go').disabled = $('season-go').disabled = true;
   $('go').textContent = 'Loading';
   let data = null;
   if (spec.data) {
@@ -523,6 +525,7 @@ async function load(next) {
     id = next;
     track = data ? makeStreetTrack(data) : makeOval();
     world?.dispose();
+    overview?.stop(camera);
     overview?.dispose();
     track.wet = wet; // before the world: the line to drive brakes earlier in the rain
     world = buildWorld(scene, track, { anisotropy: renderer.capabilities.getMaxAnisotropy(), data, cls });
@@ -538,12 +541,13 @@ async function load(next) {
     showChoices();
     restart();
     $('credit').hidden = !data;
-    $('credit').textContent = $('paused-credit').textContent = data?.credit ?? '';
+    $('credit').textContent = $('paused-credit').textContent = $('menu-credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
   }
-  $('go').disabled = $('race').disabled = $('duel').disabled = $('season').disabled = false;
-  $('go').textContent = 'Drive';
+  $('go').disabled = $('season-go').disabled = false;
+  $('go').textContent = goName();
 }
+const goName = () => ({ drive: 'Drive', race: 'Start race', duel: 'Start race', season: 'Start season' })[menu.mode];
 
 // how far you see, and whether the road shines: rain closes it in
 function lookOf({ fog: [near, far] }) {
@@ -672,6 +676,7 @@ function openCabinet() {
       closeCabinet();
       useCar(car);
       load(track);
+      menu.open('setup', 'drive');
     },
   });
   $('cabinet-count').textContent = `${count.gold} gold · ${count.silver} silver · ${count.bronze} bronze of ${tracks.length * cars.length}, in the dry`;
@@ -684,7 +689,7 @@ function closeCabinet() {
   if (!cabinetOpen()) return;
   $('cabinet').hidden = true;
   $('start').hidden = false;
-  document.activeElement?.blur();
+  menu.focus();
 }
 $('medals-open').addEventListener('click', openCabinet);
 $('cabinet-close').addEventListener('click', closeCabinet);
@@ -705,20 +710,17 @@ for (const [kind, spec] of Object.entries(CARS)) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = spec.name;
-  button.addEventListener('click', () => {
-    useCar(kind);
-    button.blur();
-  });
+  button.addEventListener('click', () => (kind === cls ? menu.next() : useCar(kind))); // a second press goes on
   $('cars').append(button);
   garage.set(kind, button);
 }
 function showCar() {
   for (const [kind, button] of garage) button.setAttribute('aria-pressed', kind === cls);
+  $('car-name').textContent = CARS[cls].name;
   $('car-about').textContent = CARS[cls].about;
   const hand = Boolean(CARS[cls].handbrake);
   for (const el of document.querySelectorAll('[data-handbrake]')) el.hidden = !hand;
   for (const el of document.querySelectorAll('[data-horn]')) el.hidden = !CARS[cls].engine.horn;
-  document.querySelector('[data-space]').textContent = hand ? 'Space handbrake' : 'Space brakes';
 }
 showCar();
 
@@ -775,6 +777,8 @@ function restart(s = track.length - 14) {
 function show() {
   const inRace = racing();
   $('start').hidden = mode !== 'menu';
+  document.body.classList.toggle('in-menu', mode === 'menu');
+  if (mode !== 'menu' && $('start').contains(document.activeElement)) document.activeElement.blur(); // Space brakes
   $('editor').hidden = mode !== 'draw';
   $('hud').hidden = mode === 'intro' || mode === 'draw';
   const driving = mode === 'drive' || mode === 'race';
@@ -788,7 +792,7 @@ function show() {
   document.body.classList.toggle('split', split());
   $('duel-hud').hidden = !split();
   frameCameras();
-  if (mode !== 'drive') $('watch').hidden = true; // in a drive, once there is something to watch (hud)
+  if (mode !== 'drive') $('watch').hidden = $('drift').hidden = true; // the frames of a drive bring them back (hud)
   $('intro').hidden = mode !== 'intro';
   $('notes').hidden = true; // the next frame driven brings it back
   $('tower').hidden = !inRace || mode === 'result';
@@ -818,8 +822,13 @@ function setMode(next) {
     $('toast').hidden = true;
     toastUntil = 0;
     showRecords();
+  } else {
+    camera.clearViewOffset(); // the menu had the car, or the lap, to one side
+    if (mode !== 'intro') overview?.stop(camera);
+    if (mode !== 'replay' && mode !== 'garage') model.setCockpit(CAMERAS[view] === 'cockpit');
   }
   show();
+  if (mode === 'menu') menu.open(menu.screen);
 }
 
 function pause(on = !paused) {
@@ -851,6 +860,8 @@ function intro(after) {
   then = after;
   introAt = performance.now();
   // end where the camera will be looking from: behind the car
+  overview.stop(camera); // the menu may have had it going round, with the camera to one side
+  camera.clearViewOffset();
   chase = null;
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   aimCamera(0, 0, car.psi);
@@ -874,7 +885,7 @@ function openGarage() {
   if (mode !== 'menu' || !track) return;
   chase = null;
   model.setCockpit(false);
-  garageRoom.enter(car.psi);
+  garageRoom.enter();
   setMode('garage');
 }
 function closeGarage() {
@@ -888,6 +899,7 @@ function closeGarage() {
 /** From the menu: out on your own, into a race, or into the season's next one. */
 function begin(kind) {
   if ((mode !== 'menu' && mode !== 'result') || !track || $('go').disabled) return;
+  menu.left(kind);
   if (kind === 'race' || kind === 'season' || kind === 'duel') {
     inSeason = kind === 'season';
     raceKind = kind;
@@ -1004,15 +1016,17 @@ function keepSeason() {
   store(SEASON, season ? JSON.stringify(season) : '');
   showSeason();
 }
+const underway = () => Boolean(season?.results.length && nextTrack(season));
 function showSeason() {
   const run = season?.results.length ?? 0, next = season && nextTrack(season);
-  $('season').textContent = run && next ? `Season ${run + 1}/${season.tracks.length}` : 'Season';
+  const table = run ? standings(season) : [];
+  const place = table.findIndex((e) => e.name === 'YOU') + 1;
   $('season-line').hidden = !run;
-  if (!run) return;
-  const place = standings(season).findIndex((e) => e.name === 'YOU') + 1;
-  $('season-state').textContent = next
-    ? `Season: P${place} after ${run} of ${season.tracks.length}, next ${TRACKS[next].short}${season.wet ? ' in the rain' : ''}`
-    : `Last season: you finished P${place}`;
+  $('season-line').textContent = next ? `Round ${run + 1} of ${season.tracks.length}` : `Last one: P${place}`;
+  $('season-state').textContent = next ? `Round ${run + 1} of ${season.tracks.length} · ${TRACKS[next].short}${season.wet ? ' in the rain' : ''}` : run ? `You finished P${place}` : '';
+  raceday.table($('season-table'), table);
+  $('season-go').textContent = next ? 'Race' : 'New season';
+  $('season-new').hidden = !next;
 }
 showSeason();
 
@@ -1057,6 +1071,88 @@ $('season-new').addEventListener('click', () => {
   $('season-new').textContent = 'Start over';
   season = null;
   keepSeason();
+  menu.open('car', 'season');
+});
+
+/* ---- the start menu: what each screen holds ---- */
+
+// a select's choices as a row that steps through them
+const fromSelect = (id, name) => ({
+  name,
+  values: () => [...$(id).options].map((option) => [option.value, option.text]),
+  get: () => $(id).value,
+  set: (value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new Event('change'));
+  },
+});
+const onOff = () => [[true, 'On'], [false, 'Off']];
+const CHOICES = {
+  weather: fromSelect('weather', 'Weather'),
+  laps: fromSelect('laps', 'Laps'),
+  skill: fromSelect('skill', 'Rivals'),
+  grid: fromSelect('grid', 'Start'),
+  codriver: fromSelect('codriver', 'Co-driver'),
+  ghost: {
+    name: 'Ghost',
+    values: () => [['best', 'Best lap'], ['last', 'Last lap'], ['medal', 'Medal pace'], ['off', 'Off']],
+    get: () => ghostMode,
+    set: (value) => {
+      ghostMode = value;
+      store('dord-drive.ghost-car', value);
+      showChoices();
+    },
+  },
+  sound: { name: 'Sound', values: onOff, get: () => sound.on, set: () => actions.sound() },
+  theme: { name: 'Theme', values: () => [['dark', 'Dark'], ['light', 'Light']], get: () => theme, set: () => actions.theme() },
+  camera: {
+    name: 'Camera',
+    values: () => CAMERAS.map((name) => [name, name === 'tv' ? 'TV pod' : `${name[0].toUpperCase()}${name.slice(1)}`]),
+    get: () => CAMERAS[view],
+    set: (value) => {
+      view = CAMERAS.indexOf(value);
+      store('dord-drive.camera', value);
+      showChoices();
+    },
+  },
+  line: { name: 'Racing line', values: onOff, get: () => lineOn, set: () => actions.line() },
+};
+// what there is to set before the off depends on what you are doing
+const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'grid'], duel: ['weather', 'laps', 'skill', 'grid'], season: ['weather', 'laps', 'skill'] };
+const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
+const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
+// the keys that matter on each screen
+function hint(screen) {
+  const keys = keyLayout === 'zqsd' ? 'Z Q S D' : 'W A S D';
+  return {
+    home: '↑ ↓ choose · Enter',
+    track: '← → track · Enter next · Esc back',
+    car: '← → car · Enter next · Esc back',
+    setup: `Drive with ${keys} or arrows · Space ${CARS[cls].handbrake ? 'handbrake' : 'brakes'} · Esc pauses`,
+    season: `Enter ${underway() ? 'race' : 'new season'} · Esc back`,
+    settings: '↑ ↓ row · ← → change · Esc back',
+  }[screen];
+}
+const menu = createMenu({
+  root: $('start'),
+  trail: $('trail'),
+  underway,
+  label: (step, picked) => (step === 'track' ? (picked ? TRACKS[asking].short : 'Track')
+    : step === 'car' ? (picked ? CARS[cls].name : 'Car') : step === 'setup' ? 'Setup' : 'Standings'),
+  entered(screen, what) {
+    if (screen === 'setup') {
+      rows('setup-choices', SETUP[what]);
+      if (!$('go').disabled) $('go').textContent = goName();
+      showTargets();
+    }
+    if (screen === 'season') showSeason();
+    if (screen === 'settings') {
+      rows('settings-choices', SETTINGS);
+      $('settings-choices').firstElementChild.dataset.focus = '';
+    }
+    $('menu-keys').textContent = hint(screen);
+    $('menu-touch').hidden = screen !== 'setup';
+  },
 });
 
 /* ---- controls ---- */
@@ -1109,12 +1205,14 @@ const actions = {
     if (!sound.on) speech?.cancel();
     store('dord-drive.sound', sound.on ? 'on' : 'off');
     showSound();
+    repaint();
     notify(`Sound ${sound.on ? 'on' : 'off'}`);
   },
   theme() {
     const next = theme === 'dark' ? 'light' : 'dark';
     saveTheme(next);
     applyTheme(next);
+    repaint();
   },
   /** The map in the corner: the whole lap, or close up round your car. */
   map() {
@@ -1131,7 +1229,7 @@ const actions = {
   },
   replay: () => (paused ? null : photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (paused ? null : photo.on ? closePhoto() : openPhoto()),
-  exit: () => (cabinetOpen() ? closeCabinet() : mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : pause()),
+  exit: () => (cabinetOpen() ? closeCabinet() : mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : mode === 'menu' ? menu.back() : pause()),
   menu() {
     closeGarage();
     leaveReplay();
@@ -1144,7 +1242,14 @@ const gamepad = createGamepad(padPress);
 const nextCar = (step) => {
   const kinds = Object.keys(CARS);
   useCar(kinds[(kinds.indexOf(cls) + step + kinds.length) % kinds.length]);
+  menu.focus();
 };
+// left and right in the menu: the next track, the next car, or the next choice on a row
+function sideways(by) {
+  if (menu.screen === 'track') choose(by);
+  else if (menu.screen === 'car') nextCar(by);
+  else menu.turn(by);
+}
 // after a race: the season's next one, or the same again
 const again = () => (inSeason ? seasonRound() : begin(duel ? 'duel' : 'race'));
 // what a gamepad's buttons do depends on where you are
@@ -1163,11 +1268,10 @@ function padPress(name) {
     else if (name === 'a' || name === 'b' || name === 'start') closeGarage();
   } else if (mode === 'menu') {
     const way = name.replace('stick-', '');
-    if (way === 'left' || way === 'right') choose(way === 'left' ? -1 : 1);
-    else if (way === 'up' || way === 'down') nextCar(way === 'up' ? -1 : 1);
-    else if (name === 'a' || name === 'start') begin('drive');
-    else if (name === 'x') begin('race');
-    else if (name === 'y') seasonRound();
+    if (way === 'left' || way === 'right') sideways(way === 'left' ? -1 : 1);
+    else if (way === 'up' || way === 'down') menu.move(way === 'up' ? -1 : 1);
+    else if (name === 'a' || name === 'start') menu.confirm();
+    else if (name === 'b' || name === 'back') menu.back();
   } else if (mode === 'result') {
     // the second player's A and B are their pedals: they do nothing else until they are home
     if (duel && (duel.entry.finished === null || raceTime - duel.entry.finished < 2)) {
@@ -1232,10 +1336,10 @@ const input = createInput({
       if (code.endsWith('Enter') && !repeat) editor.drive();
       return;
     }
-    if (mode !== 'menu') return;
-    if (what === 'throttle' && !repeat) begin('drive'); // a key still held from the race is no start
-    else if ((what === 'left' || what === 'right') && !repeat) choose(what === 'left' ? -1 : 1);
-    else if (what === 'brake' && code !== 'Space' && !repeat) nextCar(1);
+    if (mode !== 'menu' || repeat) return; // a key still held from the race does nothing
+    if (code === 'Space' || code.endsWith('Enter')) menu.confirm();
+    else if (what === 'left' || what === 'right') sideways(what === 'left' ? -1 : 1);
+    else menu.move(what === 'throttle' ? -1 : 1);
   },
   onLayout(layout) {
     keyLayout = layout;
@@ -1266,16 +1370,11 @@ addEventListener('pointerdown', skip, true);
 
 // on a phone, the tap that starts you also asks for the sensors that tilting steers by
 const withTilt = (start) => (touch ? tipping.enable().then(start) : start());
-for (const [button, kind] of [['go', 'drive'], ['race', 'race'], ['duel', 'duel']]) {
-  $(button).addEventListener('click', () => {
-    withTilt(() => begin(kind));
-    $(button).blur();
-  });
-}
-$('season').addEventListener('click', () => {
-  $('season').blur();
-  withTilt(seasonRound);
-});
+$('go').addEventListener('click', () => withTilt(() => (menu.mode === 'season' ? seasonRound() : begin(menu.mode))));
+$('season-go').addEventListener('click', () => (underway() ? withTilt(seasonRound) : menu.open('car', 'season')));
+for (const button of $('start').querySelectorAll('[data-next]')) button.addEventListener('click', () => menu.next());
+$('menu-back').addEventListener('click', () => menu.back());
+$('settings-open').addEventListener('click', () => menu.open('settings'));
 // The buttons on screen while you drive. A second finger (one already on a pad) gets no click
 // from the browser, so it acts as it lifts, if it is still on the button.
 function onPress(button, act) {
@@ -1298,7 +1397,7 @@ onPress($('again'), again);
 onPress($('resume'), () => pause(false));
 onPress($('paused-restart'), startOver);
 onPress($('paused-quit'), () => actions.menu());
-for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['menu-sound', 'sound'], ['theme', 'theme'], ['menu-theme', 'theme'], ['map-zoom', 'map'], ['back', 'menu'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
+for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['map-zoom', 'map'], ['back', 'menu'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
   onPress($(button), () => track && actions[name]());
 }
 // from the pause menu, the ones that need the game running again
@@ -1514,7 +1613,7 @@ function draw(dt, blend) {
   world.sky.position.copy(camera.position);
   rain.update(dt, camera, track.inTunnel(car.s));
   hud(speed);
-  effects.render(scene, camera, mode === 'menu' ? 0 : speed, dt);
+  effects.render(scene, camera, speed, dt);
 }
 
 // a race on your own ends on the podium (two players keep their two views)
@@ -1582,14 +1681,21 @@ function drawSplit(dt, speed, psi) {
   effects.split(scene, [{ camera, speed, ready: ready(camera, car) }, { camera: camera2, speed: theirs, ready: ready(camera2, two) }], dt);
 }
 
-// your car, parked, with the camera going round it
-function drawGarage(dt) {
+// your car, parked, with the camera going round it: in the paint shop, and behind the menu (in
+// `room`, the part of the screen it leaves clear). While you pick a track, the lap from the air.
+function drawGarage(dt, room) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
   model.setLean(car.psi, 0, dt);
   shade(dt);
+  shine();
   phantom.group.visible = false;
-  garageRoom.aim(model.group.position, dt, calm, CARS[cls].size, CARS[cls].high);
+  if (mode === 'menu' && menu.screen === 'track') overview.hover(dt, camera, room, innerWidth, innerHeight);
+  else {
+    overview.stop(camera);
+    model.setCockpit(false); // seen from outside
+    garageRoom.aim(model.group.position, car.psi, dt, calm, CARS[cls].size, CARS[cls].high, room);
+  }
   world.sky.position.copy(camera.position);
   rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);
@@ -1782,23 +1888,23 @@ function tick(dt) {
     sound.hush();
     return draw(0, clamp(pending / STEP, 0, 1));
   }
-  if (mode === 'drive') drive(dt);
-  else if (mode === 'race' || mode === 'result') race(dt);
   if (mode === 'menu') {
     sound.hush();
     fx.update(dt, track, []); // what is in the air settles
-  } else {
-    const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
-    if (podium.on) { // your engine idles on the step, and the smoke settles
-      sound.update(dt, { car: { ...car, vx: 0, vz: 0, slide: 0, spin: 0 }, controls: { throttle: 0, brake: 0 }, wet });
-      fx.update(dt, track, []);
-    } else {
-      const controls = duel?.entry.keys?.horn ? { ...pedals, horn: 1 } : pedals; // either player's horn
-      sound.update(dt, { car, controls, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
-      fx.update(dt, track, [car, ...rivals]);
-    }
+    return drawGarage(dt, menu.stage());
   }
-  draw(dt, mode === 'menu' || (racing() && raceTime === null) ? 1 : clamp(pending / STEP, 0, 1));
+  if (mode === 'drive') drive(dt);
+  else if (mode === 'race' || mode === 'result') race(dt);
+  const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
+  if (podium.on) { // your engine idles on the step, and the smoke settles
+    sound.update(dt, { car: { ...car, vx: 0, vz: 0, slide: 0, spin: 0 }, controls: { throttle: 0, brake: 0 }, wet });
+    fx.update(dt, track, []);
+  } else {
+    const controls = duel?.entry.keys?.horn ? { ...pedals, horn: 1 } : pedals; // either player's horn
+    sound.update(dt, { car, controls, tunnel: track.inTunnel(car.s), rivals, wet, rough: track.surface(car.s, car.off) !== 'road' });
+    fx.update(dt, track, [car, ...rivals]);
+  }
+  draw(dt, racing() && raceTime === null ? 1 : clamp(pending / STEP, 0, 1));
 }
 
 // A frame of the replay: the tape puts the cars back, and they are drawn as ever.
@@ -2083,6 +2189,7 @@ function frameCameras() {
 addEventListener('resize', resize);
 resize();
 show();
+menu.open('home');
 
 let last = performance.now();
 const frame = (now) => {

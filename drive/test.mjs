@@ -30,6 +30,7 @@ import { RESUME, keepField, resumable, restoreField } from './public/js/resume.j
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
+import { MODES, flowOf, screenBefore, screenAfter } from './public/js/menu.js';
 
 const DT = 1 / 120;
 
@@ -1614,6 +1615,25 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.equal(after.race.gap(after.race.standings()[0], after.race.standings()[8]), before.race.gap(before.race.standings()[0], before.race.standings()[8]));
   step(after, 60, 120);
   assert.ok(after.race.entries.every((e) => e.finished !== null && Number.isFinite(e.car.x)), 'and the race runs to the flag');
+}
+
+// The start menu asks only what the thing you picked needs, and Back retraces it.
+{
+  const way = (mode, underway) => {
+    const seen = [flowOf(mode, underway)[0]];
+    while (screenAfter(seen.at(-1), mode, underway)) seen.push(screenAfter(seen.at(-1), mode, underway));
+    return seen.join(' ');
+  };
+  for (const mode of ['drive', 'race', 'duel']) assert.equal(way(mode), 'track car setup');
+  assert.equal(way('season'), 'car setup', 'a season has its own tracks');
+  assert.equal(way('season', true), 'season', 'and under way it has its car too');
+  for (const mode of Object.keys(MODES)) {
+    for (const underway of [false, true]) {
+      const flow = flowOf(mode, underway);
+      assert.equal(screenBefore(flow[0], mode, underway), 'home');
+      flow.slice(1).forEach((screen, i) => assert.equal(screenBefore(screen, mode, underway), flow[i]));
+    }
+  }
 }
 
 console.log('ok');

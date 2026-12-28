@@ -262,38 +262,95 @@
   </div>
 </div>
 
-<div id="start" class="panel">
-  <h1><span data-logo></span><span class="sub">Drive</span></h1>
-  <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
-  <div class="draw-row">
-    <button type="button" id="draw">Draw your own track</button>
-    <button type="button" id="medals-open">Medals</button>
-  </div>
-  <p id="about"></p>
-  <p class="label targets" id="targets"></p>
-  <div class="cars" role="group" aria-label="Car">
-    <div id="cars"></div>
-    <div class="car-line"><p id="car-about"></p><button type="button" id="paint-open" class="paint-open" aria-label="Paint your car"><i></i>Paint</button></div>
-  </div>
-  <p class="label keys-only"><span data-keys>W A S D</span> or arrows to drive · <span data-space>Space brakes</span> · here ← → pick a track, ↓ a car</p>
-  <p class="label pad-only">Gamepad: ◀ ▶ track · ▲ ▼ car · A drive · X race · Y season</p>
-  <p class="label touch-only">Tip your phone to steer · left half brakes, right half goes</p>
-  <div class="options" role="group" aria-label="Settings">
-    <label class="label">Weather <select id="weather"><option value="dry">Dry</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="wet">Rain</option></select></label>
-    <label class="label">Laps <select id="laps"></select></label>
-    <label class="label">Start <select id="grid"></select></label>
-    <label class="label">Rivals <select id="skill"></select></label>
-    <label class="label">Co-driver <select id="codriver"><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select></label>
-    <button type="button" id="menu-sound" aria-pressed="true">Sound</button>
-    <button type="button" id="menu-theme">Theme</button>
-  </div>
-  <div class="row start-row">
-    <button type="button" id="go" class="go" disabled>Loading</button>
-    <button type="button" id="race" disabled>Race</button>
-    <button type="button" id="duel" disabled>2 players</button>
-    <button type="button" id="season" disabled>Season</button>
-  </div>
-  <p class="label season-line" id="season-line" hidden><span id="season-state"></span> <button type="button" id="season-new">Start over</button></p>
+<!-- the start menu: one screen at a time (js/menu.js). `.stage` is left clear for the car or the lap -->
+<div id="start" data-screen="home">
+  <nav class="trail" id="trail" aria-label="Where you are" hidden>
+    <button type="button" id="menu-back" aria-label="Back">‹</button>
+    <ol></ol>
+  </nav>
+
+  <section data-screen="home">
+    <div class="column">
+      <h1><span data-logo></span><span class="sub">Drive</span></h1>
+      <div class="modes" role="group" aria-label="What to do">
+        <button type="button" data-mode="drive" data-nav>Time trial</button>
+        <button type="button" data-mode="race" data-nav>Race</button>
+        <button type="button" data-mode="season" data-nav>Season<small id="season-line" hidden></small></button>
+        <button type="button" data-mode="duel" data-nav id="duel">2 players</button>
+      </div>
+      <div class="more">
+        <button type="button" id="medals-open" data-nav>Medals</button>
+        <button type="button" id="settings-open" data-nav>Settings</button>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="track" hidden>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="about">
+      <h2 id="track-name"></h2>
+      <p id="about"></p>
+      <p class="record" id="track-best"></p>
+    </div>
+    <div class="onward"><button type="button" class="go" data-go data-next>Choose car</button></div>
+    <div class="strip" id="tracks" role="group" aria-label="Track">
+      <button type="button" class="track draw" id="draw"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 22v56M22 50h56"/></svg><b id="draw-name">Draw your own</b></button>
+    </div>
+  </section>
+
+  <section data-screen="car" hidden>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="about">
+      <h2 id="car-name"></h2>
+      <p id="car-about"></p>
+    </div>
+    <div class="onward">
+      <button type="button" id="paint-open" class="paint-open" aria-label="Paint your car"><i></i>Paint</button>
+      <button type="button" class="go" data-go data-next>Next</button>
+    </div>
+    <div class="strip" id="cars" role="group" aria-label="Car"></div>
+  </section>
+
+  <section data-screen="setup" hidden>
+    <div class="column">
+      <div class="choices" id="setup-choices"></div>
+      <p class="label targets" id="targets"></p>
+      <button type="button" id="go" class="go" data-nav data-go data-focus disabled>Loading</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="season" hidden>
+    <div class="column">
+      <p class="label" id="season-state"></p>
+      <ol id="season-table"></ol>
+      <button type="button" id="season-go" class="go" data-nav data-go data-focus disabled>Race</button>
+      <button type="button" id="season-new" data-nav>Start over</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="settings" hidden>
+    <div class="column">
+      <div class="choices" id="settings-choices"></div>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <footer class="foot">
+    <p class="hint keys-only" id="menu-keys"></p>
+    <p class="hint touch-only" id="menu-touch" hidden>Tip your phone to steer · left half brakes, right half goes</p>
+    <p class="hint pad-only">D-pad to choose · A select · B back</p>
+    <p class="menu-credit" id="menu-credit"></p>
+  </footer>
+
+  <!-- what the rows of choices read and set -->
+  <select id="weather" hidden><option value="dry">Dry</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="wet">Rain</option></select>
+  <select id="laps" hidden></select>
+  <select id="grid" hidden></select>
+  <select id="skill" hidden></select>
+  <select id="codriver" hidden><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select>
 </div>
 
 <div id="cabinet" class="panel" hidden role="dialog" aria-labelledby="cabinet-title">

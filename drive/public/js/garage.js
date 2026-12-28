@@ -16,7 +16,7 @@ export function createGarage({ camera, canvas, elements, change, confine }) {
   const { root, bar, swatches, body, accent, number, team, button } = elements;
   const target = new THREE.Vector3();
   let paint = readPaint(stored()), shown; // `shown`: the car's colours as they are now
-  let on = false, yaw = 0, spinning = true, drag = null;
+  let on = false, yaw = 0.7, spinning = true, drag = null; // yaw: round from the way the car faces
 
   function keep(next) {
     paint = cleanPaint(next);
@@ -66,6 +66,12 @@ export function createGarage({ camera, canvas, elements, change, confine }) {
   });
   for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { drag = null; });
 
+  // the room the car has beside the garage's panel, or above it
+  function beside() {
+    const panel = bar.getBoundingClientRect(), side = panel.left > innerWidth / 2;
+    return { left: 0, top: 0, width: side ? panel.left : innerWidth, height: side ? innerHeight : panel.top };
+  }
+
   return {
     get on() { return on; },
     get paint() { return paint; },
@@ -81,10 +87,9 @@ export function createGarage({ camera, canvas, elements, change, confine }) {
       button.style.setProperty('--body', car.body);
       button.style.setProperty('--trim', car.accent);
     },
-    /** `psi` is the way the car faces: the camera starts off its front corner. */
-    enter(psi) {
+    /** The camera carries on round from where the menu had it. */
+    enter() {
       on = true;
-      yaw = psi + 0.7;
       spinning = true;
       root.hidden = false;
       if (shown) this.show(shown);
@@ -99,24 +104,24 @@ export function createGarage({ camera, canvas, elements, change, confine }) {
       yaw += by;
       spinning = false;
     },
-    /** Each frame: the camera round `car`, with the car in the room the panel leaves. */
-    aim(car, dt, calm, size = 1, high = 0.45 * Math.sqrt(size)) { // `size`: the car's length against the others', `high` the height to look at
+    /**
+     * Each frame: the camera round `car`, which faces `psi`, with the car in `room`: the part of
+     * the screen nothing covers, `{ left, top, width, height }`, the garage's own if not said.
+     */
+    aim(car, psi, dt, calm, size = 1, high = 0.45 * Math.sqrt(size), room = beside()) { // `size`: the car's length against the others', `high` the height to look at
       if (spinning && !calm) yaw += TURN * dt;
-      const panel = bar.getBoundingClientRect(), side = panel.left > innerWidth / 2;
-      const width = side ? panel.left : innerWidth; // what the car has beside the panel
-      const away = (width < innerHeight ? 10.5 : 7.4) * size; // a phone held upright stands further back
+      const away = (room.width < innerHeight ? 10.5 : 7.4) * size; // a phone held upright stands further back
       target.copy(car).y += high;
-      camera.position.set(target.x + away * Math.sin(yaw), target.y + away * 0.24, target.z + away * Math.cos(yaw));
+      camera.position.set(target.x + away * Math.sin(psi + yaw), target.y + away * 0.24, target.z + away * Math.cos(psi + yaw));
       confine(camera.position);
       camera.up.set(0, 1, 0);
       camera.lookAt(target);
       // wide enough for the whole car (6.4 m end to end) however near the fences have it
-      const need = (Math.atan(((3.2 * size) / camera.position.distanceTo(target)) * (innerHeight / width)) * 360) / Math.PI;
+      const need = (Math.atan(((3.2 * size) / camera.position.distanceTo(target)) * (innerHeight / room.width)) * 360) / Math.PI;
       camera.fov = Math.min(72, Math.max(38, need));
       camera.near = 0.5;
-      // the middle of what is left: beside the panel on a phone held sideways, else above it
-      const dx = side ? (innerWidth - panel.left) / 2 : 0, dy = side ? 0 : (innerHeight - panel.top) / 2;
-      camera.setViewOffset(innerWidth, innerHeight, dx, dy, innerWidth, innerHeight);
+      // the middle of the picture goes to the middle of the room (this updates the lens too)
+      camera.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - room.left - room.width / 2, innerHeight / 2 - room.top - room.height / 2, innerWidth, innerHeight);
     },
   };
 }

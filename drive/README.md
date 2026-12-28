@@ -32,9 +32,30 @@ node drive/test.mjs
 No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import map in
 `public/index.html`). A push to `main` that touches `drive/` deploys it.
 
+## The menu
+A screen at a time, as a game has it (`js/menu.js`). The title offers Time trial, Race, Season, 2
+players, Medals and Settings, and what you pick decides the screens after it:
+
+| Picked | Then |
+|---|---|
+| Time trial, Race, 2 players | Track, car, setup |
+| Season, not started | Car, setup (its tracks are all of them) |
+| Season, under way | The standings, with Race and Start over |
+
+The track screen shows the lap from the air, with every track and "Draw your own" along the foot.
+The car screen has the car in the middle and Paint. Setup has only the rows that mode needs
+(weather, ghost, laps, rivals, start) and one big button. Settings holds sound, theme, camera,
+racing line and co-driver.
+
+The keys, a gamepad and a mouse all work it: ← → pick a track, a car or a row's value, ↑ ↓ move
+between rows, Enter (A) goes on, Esc (B) goes back. A press on the tile already picked goes on
+too. Coming back from a drive lands on setup (a season on its standings), one press from going
+again.
+
 ## Files, in `public/`
 | File | What it holds |
 |---|---|
+| `js/menu.js` | The start menu: which screens follow which mode, the trail, the rows of choices and the keys on them |
 | `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
@@ -115,7 +136,7 @@ that holding a key drifts down the track no faster than it did on the first, sma
 it is in `makeOval()`.
 
 ## The cars
-Pick one on the menu (or with ↓ there, or `?car=gt`). The rivals drive the same car as you, and
+Pick one on the menu's car screen (or with `?car=gt`). The rivals drive the same car as you, and
 best laps and ghosts are kept per car. All nine are original shapes.
 
 | Car | Top | Feel |
@@ -150,7 +171,7 @@ the way you came, up to 20 s, at twice the speed; let go and drive on (`js/rewin
 the lap clock, the ghost and the replay all go back with you. A lap with some of it rewound is
 not counted: no record, ghost, sector times or medal. There is none in a race.
 
-"Paint" beside the car on the menu opens the garage (`js/garage.js`): body and trim colours (or one
+"Paint" on the menu's car screen opens the garage (`js/garage.js`): body and trim colours (or one
 of ten ready-made pairs), a number from 0 to 99 and whose name is on the side (DORD, DRNDT Studio or
 Vantage). It goes on all the cars and is kept between visits; the ghost and the rivals keep
 their own colours. Only what differs from the theme is stored (`js/livery.js`), so an unpainted car
@@ -162,7 +183,7 @@ long. Straight driving banks the chain after a moment; a wall, a spin or the gra
 best chain is kept per track, car and weather. It is mostly the rally car's handbrake that earns
 them; in the rain the formula car finds some too.
 
-"Medals" on the menu shows every track against every car, and the day's challenge (the dot on the
+"Medals" on the title screen shows every track against every car, and the day's challenge (the dot on the
 button says it is still to be driven).
 
 ## Sectors and racing
@@ -184,7 +205,7 @@ and now and then brake late or spin. One that is at full lock and still running 
 power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in
 `physics.js`); an attacking rival has to hit you very hard to do it.
 A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
-a touch more drag (`car.air`). "Rivals" on the menu (Rookie, Pro, Legend) scales all of it
+a touch more drag (`car.air`). "Rivals" on the setup screen (Rookie, Pro, Legend) scales all of it
 (`SKILLS`). To keep the race together, a rival cut adrift from the front gets a little more pace
 and a tow on the straights; one well ahead of you eases only after a 4 s gap, by at most 0.3%.
 Laps driven in a race don't count as records.
@@ -218,7 +239,7 @@ The two take a rival's place on the grid, side by side; the rivals' catch-up fol
 you leads. The result comes when both are home, or 30 s after the first. Hidden on touch screens.
 
 ## Your own track
-"Draw your own track" on the menu opens a drawing board: draw a loop with the mouse or a finger,
+"Draw your own", the last tile on the track screen, opens a drawing board: draw a loop with the mouse or a finger,
 choose countryside or city, flat or hills, and drive it (`js/editor.js`, `js/draw.js`). The line
 closes by itself; bends tighter than 18 m (12 m in town) are opened up; crossing it once makes a
 bridge. It starts near the end of the longest straight. "Trace a map" (or pasting or dropping a
@@ -228,7 +249,7 @@ with its own records, medals (the pilot's lap, driven when you pick it) and riva
 of a season. A lap recorded on one carries the line (`drawn`), to rebuild it with `trace()`.
 
 ## The co-driver
-"Co-driver" on the menu (Off, Notes or Voice) calls the corners like a rally co-driver: an arrow,
+"Co-driver" in Settings (Off, Notes or Voice) calls the corners like a rally co-driver: an arrow,
 "Left 3 tightens", how far off, and the one after. 1 is the tightest, 6 nearly flat; "Hairpin" and
 "Square" are named; "long", "tightens", "opens", "over crest" are added. The notes are read off
 the road itself (`js/notes.js`), so every track has them, drawn ones too. Voice uses the browser's
@@ -250,7 +271,7 @@ streets come from OpenStreetMap. On the public site the browser saves or shares 
 private copy uses the artifact's `downloads` capability, which has to stay declared.
 
 ## Rain
-"Weather" on the menu (or `?weather=wet`), for every track and mode. The tyres, the brakes and
+"Weather" on the setup screen (or `?weather=wet`), for every track and mode. The tyres, the brakes and
 the drive are worth 76 % of what they are in the dry and a painted kerb takes more still (`WET`
 in `physics.js`); the drawn line and the rivals brake earlier to suit. Wet laps have their own
 best times, ghosts, splits and medals, and a season keeps the weather it was started in. You see
@@ -472,13 +493,13 @@ Yann's race list, in the order it was given:
 | # | Asked | State |
 |---|---|---|
 | 1 | Lap timer keeps running after the chequered flag | **Done**: it stops on your race time |
-| 2 | Choose your grid slot, or random | **Done**: "Start" on the menu (On pace, Random, P1 to P9), kept between visits |
+| 2 | Choose your grid slot, or random | **Done**: "Start" on a race's setup screen (On pace, Random, P1 to P9), kept between visits |
 | 3 | Cars in DRNDT livery | **Done**: FAB and OPU (`LIVERIES` in `raceday.js`) |
 | 4 | Vantage sponsors on walls and cars | **Done**: SON and HAI run Vantage, every rear wing carries its plate, and it has barrier runs |
 | 5 | Sponsors fill the full height of the barriers, one sponsor for a few hundred metres, then the next | **Done**: `RUN` and `UNIT` in `world.js` |
 | 6 | Better rivals (24 s behind over 3 laps was too much; then P9 to P1 in a quarter oval) | **Done in simulation, not yet driven by Yann.** Rivals are flat out on straights like you (their pace shows in the bends), with a difficulty choice (Rookie, Pro, Legend). A simulated driver starting P9 on the oval is about P3 after a quarter lap and finishes P1 to P3 on Pro |
 | 7 | Arcade collisions that can spin you | **Written, not yet driven by Yann.** `SPIN` in `physics.js`, `twist()` and `bump()` in `race.js`: your own mistakes spin at 7 m/s of closing speed, a rival running into your back needs 13 |
-| 8 | Choose the number of laps | **Done**: "Laps" on the menu, 1 to 20 |
+| 8 | Choose the number of laps | **Done**: "Laps" on the setup screen, 1 to 20 |
 | 9 | Longer, NASCAR-style oval | **Done** |
 | 10 | Rivals named FAB, OPU, SON, HAI, AST, SOL, TER, LUN | **Done** |
 | 11 | Front wheels show less lock at speed | **Done in Chrome, not yet driven by Yann.** `setSteer()` in `car.js` shows full lock at rest, half at 72 km/h and about a fifth at 300 km/h; physics untouched |
@@ -496,6 +517,7 @@ overwrite it without asking (the pull request says so too).
 | Gear, speed and gaps bottom middle; map bottom left, full or close up; smaller mini sectors | **Done** (M switches the map) |
 | Rivals' last three sectors on the tower, in colours | **Done** |
 | Phone: smaller screen furniture, landscape, halves for brake and throttle, tilt to steer | **Done in emulation, not tried on a real phone.** Tilt needs the phone's browser, not the Claude app |
+| A less cluttered start menu, like a video game's: less on each screen, more steps | **Done**, see "The menu" above. Checked in Chromium with keys, mouse and a stand-in gamepad, at desktop and phone sizes; not yet tried by Yann |
 
 Added since: the London lap (see "London"). A fresh session has not reviewed it, or the changes in
 the table. Next: Yann drives them, then the review, then Yann merges.
