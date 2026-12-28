@@ -37,7 +37,7 @@ Two tests set the limits: `quickOvalStart` (a flat-out driver from P9 must not b
 
 Check: 9 and 40 cars, oval and Paris, formula and kart. Write before and after figures in the commit message: first-to-last gap, crashes, wall hits. Crashes must not go up noticeably.
 
-### [ ] 2. Rivals make mistakes under pressure
+### [x] 2. Rivals make mistakes under pressure
 
 Rivals already brake late or spin now and then (`slip()` in `race.js`, `slips` per driver).
 

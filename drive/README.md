@@ -512,8 +512,9 @@ check here before any change, worst diff 0.09 s, `wellington.rally`), and the ri
 quick front-runners to slow backmarkers (`RIVALS`/`EXTRAS` widened, the rubber band that pulled
 stragglers back removed), steady all race with a small lap-to-lap variation, the Rivals setting
 still moving the whole field, and the front few covering the inside once when you are about to
-pass. Box 2, mistakes under pressure, is next.
-
+pass. Box 2 is done too: a rival with a car about a second behind for a few corners brakes
+late or runs wide noticeably more often (spins stay rare; it never touches the attacking), and
+the front few crack less than the backmarkers. Box 3, pit stops in races of 10+ laps, is next.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

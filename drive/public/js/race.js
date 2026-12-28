@@ -182,7 +182,7 @@ export function createRace(track, line, {
     Object.assign(entry, {
       timer, finished: null, best: null, marks: [],
       shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, attack: null, rest: 0, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
-      turning: false, stuck: 0, steady: 0, place: order.length + 1,
+      turning: false, stuck: 0, steady: 0, place: order.length + 1, pressure: 0,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
@@ -354,14 +354,18 @@ export function createRace(track, line, {
     return { to, lo: clamp(lo, -half, half), hi: clamp(hi, -half, half), limit };
   }
 
-  // now and then somebody brakes too late, and once in a long while throws it away
+  // now and then somebody brakes too late, and once in a long while throws it away — more so under
+  // pressure (slip below): the front few crack less than the backmarkers
   function slip(entry, time) {
     const braking = line.near(entry.car.s).brake;
     const since = entry.timer.progress - entry.slipped; // m, so that one bend is one chance
+    // a mistake while going for a pass would change the attacking, so the pressure only bites
+    // elsewhere; spins stay at their base rate, rare
+    const crack = entry.attack ? 1 : 1 + Math.min(entry.pressure, 8) * (entry.place <= DEFENDERS ? 0.08 : 0.25);
     if (braking !== entry.braking && since > 60 && time > 14 && entry.finished === null) {
       entry.slipped = entry.timer.progress;
       if (braking) {
-        if (random() < entry.slips * 0.03) entry.late = { until: time + 1.6 };
+        if (random() < entry.slips * 0.03 * crack) entry.late = { until: time + 1.6 };
       } else if (entry.car.spin <= 0 && speedOf(entry) > 18 && random() < entry.slips * 0.001) {
         loseIt(entry.car, random() < 0.5 ? -3.2 : 3.2);
       }
@@ -543,6 +547,19 @@ export function createRace(track, line, {
         const v = speedOf(entry);
         entry.slowing = (entry.was ?? v) - v > 8 * dt; // on the brakes
         entry.was = v;
+      }
+      // pressure: a car about a second behind (ahead in [-(v+8), -6] m), for a few corners,
+      // gets on a driver's nerves — whoever is chasing, you or another rival
+      for (const entry of order) {
+        if (driven(entry)) continue;
+        const v = speedOf(entry);
+        let chased = false;
+        for (const other of order) {
+          if (other === entry) continue;
+          const ahead = gapAlong(entry, other);
+          if (ahead < -6 && ahead > -(v + 8) && speedOf(other) > v - 2) { chased = true; break; }
+        }
+        entry.pressure = chased ? Math.min(entry.pressure + dt, 8) : Math.max(0, entry.pressure - 2 * dt);
       }
       slipstream();
       for (const entry of order) if (!driven(entry)) steer(entry, dt, time);
