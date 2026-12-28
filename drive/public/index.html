@@ -208,11 +208,20 @@
   </div>
 </div>
 
+<div id="quali" class="panel" hidden role="dialog" aria-labelledby="quali-title">
+  <h2 id="quali-title">Qualifying</h2>
+  <ol id="quali-list"></ol>
+  <p class="label keys-only">Any key: lights, then the race</p>
+  <p class="label pad-only">Any button: lights, then the race</p>
+  <p class="label touch-only">Tap: lights, then the race</p>
+</div>
+
 <div id="paused" class="panel" hidden role="dialog" aria-labelledby="paused-title">
   <h2 id="paused-title">Paused</h2>
   <div class="row">
     <button type="button" id="resume" class="go">Resume</button>
     <button type="button" id="paused-restart">Restart</button>
+    <button type="button" id="paused-skip" hidden>Skip qualifying</button>
     <button type="button" id="paused-quit">Menu</button>
   </div>
   <div class="settings" role="group" aria-label="Settings">

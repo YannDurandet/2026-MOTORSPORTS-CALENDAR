@@ -63,6 +63,14 @@ const PIT_TIME = 6.5; // s from the line to leaving the pits
 const PIT_SPEED = 26; // m/s pulling in to the slot
 const PIT_PACE = 0.12; // how much worn tyres take off a rival's pace, at full wear
 
+/** One qualifying lap's timesheet, fastest first: you with `yourLap` (null if you skipped — you
+ * start last), each rival with one time from the pace it aims for, and a little luck. */
+export function qualifyingTimes(entries, yourLap, random = Math.random) {
+  return entries
+    .map((entry) => ({ entry, time: entry.you || entry.human ? yourLap : entry.aim * (1 + (random() - 0.5) * 0.03) }))
+    .sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
+}
+
 /** Seconds the racing line takes. */
 export function lineTime(track, line) {
   let t = 0;
@@ -183,21 +191,15 @@ export function createRace(track, line, {
   } else {
     order.splice(grid === 'quali' ? order.filter((r) => r.aim <= me.aim).length : clamp(grid - 1, 0, order.length), 0, ...humans);
   }
-  order.forEach((entry, i) => {
+  // puts `entry` on grid slot `i`: its car on the place, its timer fresh, its state reset — the
+  // same for the grid a race is given and for the one qualifying gives it
+  function gridSlot(entry, i) {
     const s = track.length - 10 - i * 7 - (i % 2) * 2;
     const room = track.frame(s).w - track.margin - 1.2;
     entry.slot = i + 1;
     entry.side = i % 2 ? 1 : -1;
     const off = clamp(entry.side * 3, -room, room);
-    if (entry.you) {
-      entry.car = player;
-      placeCar(player, track, s, off);
-    } else {
-      entry.car = createCar(track, s, off, player.cls);
-      // where it is flat out there is no pace to speak of: a slower driver's car has more drag
-      entry.baseAir = entry.human ? 1 : 1 + (entry.share - 1) * AIR;
-      entry.car.air = entry.baseAir;
-    }
+    placeCar(entry.car, track, s, off);
     // fresh tyres at the start of a race that stops for them; no wear at all in a shorter one
     entry.car.wear = 0;
     entry.car.wearOn = pits;
@@ -205,13 +207,23 @@ export function createRace(track, line, {
     Object.assign(entry, {
       timer, finished: null, best: null, marks: [],
       shift: entry.car.off - line.near(entry.car.s).off, aimOff: entry.car.off, pass: null, attack: null, rest: 0, cover: null, covered: 0, late: null, braking: 0, slipped: -Infinity,
-      turning: false, stuck: 0, steady: 0, place: order.length + 1, pressure: 0,
+      turning: false, stuck: 0, steady: 0, place: i + 1, pressure: 0,
       // the pits: `box` asks to stop at the next line, `pitting` is the stop itself, and a rival
       // stops of its own accord on its `stopLap`
       box: false, pitting: null, stopLap: pits && !entry.you && !entry.human ? 4 + Math.floor(random() * Math.max(1, laps - 5)) : null,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
+  }
+  order.forEach((entry, i) => {
+    if (entry.you) entry.car = player;
+    else {
+      entry.car = createCar(track, 0, 0, player.cls); // gridSlot puts it on its place
+      // where it is flat out there is no pace to speak of: a slower driver's car has more drag
+      entry.baseAir = entry.human ? 1 : 1 + (entry.share - 1) * AIR;
+      entry.car.air = entry.baseAir;
+    }
+    gridSlot(entry, i);
   });
   const you = order.find((e) => e.you);
   const apart = specOf(player).apart ?? APART; // everyone has the same car
@@ -660,6 +672,10 @@ export function createRace(track, line, {
     /** The running order, leader first. */
     standings() {
       return runningOrder();
+    },
+    /** Puts the field on the grid in the order `times` gives (from qualifyingTimes), fastest first. */
+    grid(times) {
+      times.forEach(({ entry }, i) => gridSlot(entry, i));
     },
     /** Seconds `behind` is behind `ahead`, at the last timing point it passed (null if too early). */
     gap(ahead, behind) {

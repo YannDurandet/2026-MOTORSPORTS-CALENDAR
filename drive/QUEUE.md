@@ -76,7 +76,7 @@ Why, from the code: "Trace a map" can't be told a picture covers less than 400 m
 
 Check: in a test, a traced kart layout keeps its tight bends, 40 karts finish a race on it without piling up, and a rental kart reaches about 70 km/h and laps a 1.1 km version in about 1:08 (1.1 km is a guess at the real length: say in the commit message what length gives 1:08).
 
-### [ ] 4. Qualifying before a race
+### [x] 4. Qualifying before a race
 
 Add "Qualifying" to the "Start" choices on the race and season setup screen ("On pace" is what the code calls `quali`: that is not this, leave it as it is).
 

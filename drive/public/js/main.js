@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, FIELD, FIELDS, SKILLS, COOL } from './race.js';
+import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -152,6 +152,7 @@ let drifted = null; // how your last chain of slides ended, while that is up
 // With two players: the second one's entry in the race, their camera and its chase. Else null.
 let duel = null;
 let raceKind = 'race';  // what the race on screen was started as, to start it again after a reload
+let quali = null;       // a qualifying lap on: {lap, sheet} — the timesheet waits for a key until it is gone
 let paused = false; // in a drive or a race: everything stands still until you carry on
 const camera2 = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const split = () => duel !== null && (mode === 'race' || mode === 'result');
@@ -182,8 +183,8 @@ for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
 // the places to start from: the first ten, every fifth after them and the back of the grid
 function fillGrid() {
   const places = Array.from({ length: field }, (_, i) => i + 1).filter((n) => n <= 10 || n % 5 === 0 || n === field).map(String);
-  if (!['quali', 'random', ...places].includes(grid)) grid = 'quali';
-  $('grid').replaceChildren(...[['quali', 'On pace'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])].map(([value, text]) => new Option(text, value, false, value === grid)));
+  if (!['quali', 'qualifying', 'random', ...places].includes(grid)) grid = 'quali';
+  $('grid').replaceChildren(...[['quali', 'On pace'], ['qualifying', 'Qualifying'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])].map(([value, text]) => new Option(text, value, false, value === grid)));
 }
 fillGrid();
 let skill = stored('dord-drive.skill') ?? 'pro';
@@ -810,7 +811,7 @@ function show() {
   if (mode !== 'drive') $('watch').hidden = $('drift').hidden = true; // the frames of a drive bring them back (hud)
   $('intro').hidden = mode !== 'intro';
   $('notes').hidden = true; // the next frame driven brings it back
-  $('tower').hidden = !inRace || mode === 'result';
+  $('tower').hidden = !inRace || mode === 'result' || Boolean(quali); // alone while qualifying
   $('box').hidden = !(inRace && raceday.race?.pits); // the box button, only in a race with stops
   for (const el of document.querySelectorAll('[data-solo]')) el.hidden = inRace;
   $('wrong').hidden = true;
@@ -852,6 +853,7 @@ function pause(on = !paused) {
   paused = on;
   $('paused').hidden = !on;
   $('paused-restart').hidden = inSeason; // a season's race is run once
+  $('paused-skip').hidden = !(quali && !quali.sheet); // skip the qualifying lap: start last
   if (on) {
     sound.hush();
     speech?.cancel();
@@ -922,9 +924,10 @@ function begin(kind) {
     roundAt = inSeason ? season.results.length : 0;
     restart();
     log?.stop();
-    // a season round is run by the season's rules, gridded by pace: no picking pole
-    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: 'quali' } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
-    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), rules);
+    // a season round is run by the season's rules, gridded by pace unless qualifying was picked
+    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
+    const wantQuali = rules.grid === 'qualifying' && !rules.two;
+    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true } : rules);
     const mate = race.entries.find((e) => e.human);
     duel = mate ? { entry: mate, chase: null, laps: 0 } : null;
     timer = race.you.timer;
@@ -933,6 +936,15 @@ function begin(kind) {
     resultAt = resultNext = flagged = 0;
     winners = [];
     cheered = false;
+    if (wantQuali) {
+      // one timed lap alone, from a short run-up to the line; the grid comes off the timesheet
+      placeCar(car, track, track.length - 600, 0);
+      race.you.timer = timer = createLapTimer(track.length, car.s);
+      quali = { lap: null, sheet: false };
+      raceTime = 0;
+      intro(() => setMode('race'));
+      return;
+    }
     intro(() => {
       raceday.lights();
       setMode('race');
@@ -949,6 +961,7 @@ function begin(kind) {
 function endRace() {
   raceday.end();
   duel = null;
+  quali = null;
   showChoices(); // two players leave the cockpit as the second one's view had it
   raceTime = null;
   inSeason = false;
@@ -1144,7 +1157,7 @@ const CHOICES = {
   },
 };
 // what there is to set before the off depends on what you are doing
-const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid'], duel: ['weather', 'laps', 'skill', 'field', 'grid'], season: ['weather', 'laps', 'skill', 'field'] };
+const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid'], duel: ['weather', 'laps', 'skill', 'field', 'grid'], season: ['weather', 'laps', 'skill', 'field', 'grid'] };
 const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
 const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
 // the keys that matter on each screen
@@ -1168,6 +1181,10 @@ const menu = createMenu({
   entered(screen, what) {
     if (screen === 'setup') {
       rows('setup-choices', SETUP[what]);
+      // qualifying is not offered with two players
+      const option = [...$('grid').options].find((o) => o.value === 'qualifying');
+      if (option) option.disabled = what === 'duel';
+      if (what === 'duel' && grid === 'qualifying') { grid = 'quali'; store('dord-drive.grid', grid); $('grid').value = grid; }
       if (!$('go').disabled) $('go').textContent = goName();
       showTargets();
     }
@@ -1300,6 +1317,7 @@ const again = () => (inSeason ? seasonRound() : begin(duel ? 'duel' : 'race'));
 // what a gamepad's buttons do depends on where you are
 function padPress(name) {
   if (!track) return;
+  if (quali?.sheet) return dismissQuali();
   if (cabinetOpen()) {
     if (name === 'b' || name === 'start') closeCabinet();
   } else if (mode === 'intro') {
@@ -1442,6 +1460,8 @@ onPress($('again'), again);
 onPress($('resume'), () => pause(false));
 onPress($('paused-restart'), startOver);
 onPress($('paused-quit'), () => actions.menu());
+onPress($('paused-skip'), () => { if (quali && !quali.sheet) { pause(false); endQualifying(null); } });
+$('quali').addEventListener('pointerdown', (e) => { e.preventDefault(); dismissQuali(); });
 for (const [button, name] of [['camera', 'camera'], ['line', 'line'], ['ghost', 'ghost'], ['sound', 'sound'], ['theme', 'theme'], ['map-zoom', 'map'], ['back', 'menu'], ['watch-race', 'replay'], ['replay-camera', 'camera'], ['replay-follow', 'ghost'], ['replay-exit', 'exit']]) {
   onPress($(button), () => track && actions[name]());
 }
@@ -1837,8 +1857,54 @@ function drive(dt) {
   log?.frame(dt);
 }
 
+// one qualifying lap, alone: no lights, no rivals moving, and no record (finishLap is drive mode's)
+function qualiDrive(dt) {
+  pending += dt;
+  const held = keysNow();
+  pedals = held;
+  model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
+  model.setBrake(held.brake > 0 || flashing());
+  while (pending >= STEP) {
+    previous = pose();
+    stepCar(car, held, track, STEP);
+    clock += STEP;
+    if (timer.update(car.s, clock, STEP)) { endQualifying(timer.last); break; }
+    pending -= STEP;
+  }
+}
+
+// the lap is in (null if skipped from the pause menu): the timesheet, and the grid it gives
+function endQualifying(lap) {
+  const race = raceday.race;
+  const times = qualifyingTimes(race.entries, lap, Math.random);
+  race.grid(times);
+  raceday.reveal();
+  timer = race.you.timer;
+  raceTime = 0;
+  quali = { lap, sheet: true };
+  $('quali-list').replaceChildren(...times.map(({ entry, time }, i) => {
+    const li = document.createElement('li');
+    if (entry.you) li.className = 'you';
+    const chip = Object.assign(document.createElement('i'), { style: `background:${entry.you ? 'var(--accent)' : chipOf(entry.name)}` });
+    li.append(String(i + 1), chip, entry.name, time == null ? '–' : format(time));
+    return li;
+  }));
+  $('quali').hidden = false;
+}
+
+// any key, tap or gamepad button: the lights, and the race
+function dismissQuali() {
+  if (!quali?.sheet) return;
+  quali.sheet = false;
+  $('quali').hidden = true;
+  raceday.lights();
+  raceTime = null;
+}
+addEventListener('keydown', (e) => { if (quali?.sheet) { e.preventDefault(); dismissQuali(); } }, true);
+
 function race(dt) {
   const { race: running } = raceday;
+  if (quali) return qualiDrive(dt);
   if (raceTime === null) { // the lights: nobody moves, though you may rev
     pedals = input.read(duel ? 'one' : undefined);
     const lit = raceday.lit, go = raceday.wait(dt);

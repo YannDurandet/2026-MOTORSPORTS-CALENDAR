@@ -109,7 +109,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
@@ -118,7 +118,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
-        car.model.group.visible = true;
+        car.model.group.visible = !alone; // alone: qualifying, until the timesheet has given the grid
       }
       paint(palette);
       start = null;
@@ -131,6 +131,10 @@ export function createRaceDay({ scene, place, format, elements }) {
     },
 
     paint,
+    /** The rivals' cars back on screen, after a qualifying lap alone. */
+    reveal() {
+      for (const entry of rivals()) model(entry.name).model.group.visible = true;
+    },
     /** Shows or hides what a driver's eye would not see of their own car. */
     cockpit: (name, on) => model(name).model.setCockpit(on),
     /** A rival's car on screen. */

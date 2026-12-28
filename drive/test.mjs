@@ -8,7 +8,7 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
@@ -935,6 +935,36 @@ function fullGrid(track) {
 }
 fullGrid(oval);
 fullGrid(domain);
+
+// qualifying (queue box 4): a quick lap puts you on pole and a slow one last, at 9 and 40 cars
+{
+  for (const cars of [9, 40]) {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const line = racingLine(oval), pacing = calibrate(oval, line);
+    const race = createRace(oval, line, { player: createCar(oval, 0), best: null, random, pacing, cars, grid: 'quali', laps: 1 });
+    const ref = lineTime(oval, line);
+    assert.equal(race.entries.length, cars);
+    race.grid(qualifyingTimes(race.entries, ref * 0.97, random)); // a quick lap
+    assert.equal(race.entries.find((e) => e.you).slot, 1, `a quick lap is pole at ${cars} cars`);
+    assert.equal(new Set(race.entries.map((e) => e.slot)).size, cars, 'the slots are all different');
+    assert.ok(race.entries.every((e) => Math.abs(e.car.s - (oval.length - 10 - (e.slot - 1) * 7 - ((e.slot - 1) % 2) * 2)) < 2), 'everyone stands on its slot');
+    race.grid(qualifyingTimes(race.entries, ref * 1.2, random)); // a slow lap
+    assert.equal(race.entries.find((e) => e.you).slot, cars, `a slow lap starts last at ${cars} cars`);
+    race.grid(qualifyingTimes(race.entries, null, random)); // skipped from the pause menu
+    assert.equal(race.entries.find((e) => e.you).slot, cars, 'skipping starts you last');
+    // the race runs from the grid it was given
+    race.you.pace = 0.95;
+    let time = 0;
+    while (time < 300 && race.entries.some((e) => e.finished === null)) {
+      stepCar(race.you.car, race.auto(race.you, DT, time), oval, DT);
+      race.you.timer.update(race.you.car.s, time, DT);
+      race.step(DT, time);
+      time += DT;
+    }
+    assert.ok(race.entries.every((e) => e.finished !== null), 'the race runs from the qualifying grid');
+  }
+}
 
 // two on one keyboard: the second takes a rival's place beside you, neither is steered by the race,
 // and the rivals' rubber band follows whichever of you is ahead

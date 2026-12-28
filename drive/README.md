@@ -528,7 +528,13 @@ there is a "Kart track" choice next to countryside and city (8 m road, bends dow
 verges, trees and grandstand scaled down, hairpins kept — the smoothing is gentler there), and a
 "Rental kart" car tops out at about 70 km/h with the kart's manners (the Kart itself is unchanged;
 racing line, rivals and medals work with the new car — `BUILD` 2026-12-29.2, medals regenerated).
-A 1.28 km kart track laps in 68.3 s with the rental kart. Box 4, qualifying, is next.
+A 1.28 km kart track laps in 68.3 s with the rental kart. Box 4 is done too: "Qualifying" is a
+Start choice on the race and season setup screens (not with two players) — one timed lap alone
+from a short run-up to the line, no rewind and no record, rivals given a time each from their pace
+with a little luck (`qualifyingTimes` in race.js), a timesheet, then the race from the grid it
+gives (`race.grid`); skipping from the pause menu starts you last, and in a season every round
+qualifies first. In a test a quick lap is pole and a slow one last, at 9 and 40 cars. Box 5, staying
+smooth with 40 cars, is next.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

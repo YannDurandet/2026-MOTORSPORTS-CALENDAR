@@ -69,6 +69,13 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .now { font-size: 1.6rem; font-weight: 600; color: var(--strong); font-variant-numeric: tabular-nums; }
 .timing b { font-variant-numeric: tabular-nums; }
 .logging::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--brake); }
+#quali { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; min-width: 240px; max-width: min(420px, calc(100% - 32px)); max-height: 78vh; overflow: auto; padding: 14px 18px; display: grid; gap: 8px; justify-items: center; }
+#quali h2 { font-family: var(--font-title); font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
+#quali-list { display: grid; gap: 3px; width: 100%; list-style: none; counter-reset: none; }
+#quali-list li { display: grid; grid-template-columns: 2ch 14px 1fr auto; gap: 8px; align-items: center; padding: 1px 6px; border-radius: var(--radius); font-variant-numeric: tabular-nums; }
+#quali-list li.you { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+#quali-list i { width: 10px; height: 10px; border-radius: 50%; }
+#quali .label { color: var(--muted); }
 .pause { position: absolute; top: var(--gap); right: var(--gap); z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; font-family: var(--font-title); font-weight: 900; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .pause i { width: 10px; height: 12px; border-inline: 3px solid currentColor; }
 
