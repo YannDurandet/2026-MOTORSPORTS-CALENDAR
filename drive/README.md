@@ -505,6 +505,12 @@ fresh session (`REVIEW.md`).
 **Where it stands.** Claude's last code is `aa41703`: the curve editor, drawn tracks up to 40 km and
 grids of up to 40 cars. `node drive/test.mjs` passed on it. Nothing is half done.
 
+Mistral is working through `drive/QUEUE.md` on top of `41b5f83`. Box 0, this commit: the live
+racing line (a row in the notes below) and `drive/public/data/medals.json` regenerated on this
+Mac with `node drive/tools/medals.mjs` — the committed file was made on another machine and
+`node drive/test.mjs` failed on its check here before any change (worst diff 0.09 s,
+`wellington.rally`). Box 1, the rivals' mixed paces and defending, is next.
+
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
@@ -551,6 +557,7 @@ overwrite it without asking (the pull request says so too).
 | No 9 km limit on a drawn track | **Done**: 40 km |
 | A grid of 40 cars, if the computer can take it | **Done**: "Cars" on the setup screen. About twice the script time a frame on a small machine with drawing skipped; not yet measured on Yann's computer |
 | Are all my laps still tracked? | **Done**: race, season and 2-player laps are recorded too, each with its `mode` (the private copy only) |
+| A racing line that reacts live to how fast I'm going, blue to red like the F1 games', not fixed braking zones | **Done in simulation, not yet driven by Yann.** The path is still the ideal line for the car; only the colours change, repainted each frame for the stretch ahead of the car (`brakeAt` in `line.js`, `paintLine` in `world.js`): blue flat out, yellow lift, red brake hard, fading out in the distance. Full / Braking only / Off on the pause button, L or the settings row, default Full. Checked in simulation on the oval, Paris and San Francisco in formula, kart and truck, dry and wet: a car braking when the line turns red makes the tightest bend without running wide (one that never brakes spins), and the same bend shows no red at corner speed |
 
 Added since: the London lap (see "London").
 

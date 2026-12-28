@@ -6,7 +6,8 @@ import { rightOf, forwardOf, KERB, kerbProfile, clamp, RUNOFF_EASE, APRON_BEND }
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { SPONSORS, stamp } from './sponsors.js';
 import { ovalScenery, streetScenery, groundHeight, grassTexture } from './city.js';
-import { racingLine } from './line.js';
+import { racingLine, brakeAt } from './line.js';
+import { specOf } from './cars.js';
 import { streetLamps } from './night.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
@@ -565,36 +566,107 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     }
   }
 
-  /* ---- the racing line: light blue where the foot is down, red where it brakes ---- */
+  /* ---- the racing line: the path is the ideal line for the car, the colours are painted live
+         ahead of it — blue where the foot stays down, yellow where it lifts, red where the
+         brakes must work (brakeAt in js/line.js) ---- */
 
   const drawn = new THREE.Group();
   group.add(drawn);
-  const lineMaterials = ['go', 'stop'].map((key) => {
-    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-    painters.push((p) => material.color.set(p.line[key]));
-    return material;
+  const lineMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const tone = { go: new THREE.Color(), warn: new THREE.Color(), stop: new THREE.Color() };
+  painters.push((p) => { // only the window ahead is ever on show, and it is repainted each frame
+    tone.go.set(p.line.go);
+    tone.warn.set(p.yellow);
+    tone.stop.set(p.line.stop);
   });
-  let ideal;
-  // where the line runs hangs on the road; how fast it goes, and where it brakes, on the car
+  let ideal, stationAt = null, lineSpec = null;
+  // how far round the lap the line is painted: far enough to brake from top speed, and no further
+  const BEHIND = 90, LOOK_MIN = 260, LOOK_TOP = 900;
+  let lineMode = 'full', paintedI0 = 0, paintedCount = 0;
+  // where the line runs hangs on the road; how fast it goes, and so its colours, on the car
   function drawLine(kind) {
     for (const mesh of [...drawn.children]) {
       mesh.geometry.dispose();
       drawn.remove(mesh);
     }
     ideal = racingLine(track, { cls: kind });
-    const go = ribbon(), stop = ribbon();
+    lineSpec = specOf({ cls: kind });
+    const part = ribbon();
     const ds = length / ideal.n;
-    const beside = (by) => [(s) => ideal.near(s).off + by, 0.035];
+    const edge = (by) => [(s) => ideal.near(s).off + by, 0.035];
+    const corner = (e, s) => at(s, e[0], e[1]);
+    const a = edge(-0.15), b = edge(0.15);
+    stationAt = new Array(ideal.n);
     for (let i = 0; i < ideal.n; i++) {
-      band(ideal.brake[i] ? stop : go, beside(-0.15), beside(0.15), { from: i * ds, to: (i + 1) * ds, step: ds });
+      const from = i * ds, to = (i + 1) * ds;
+      const home = chunk(part, from);
+      stationAt[i] = { part: home, at: home.pos.length / 3 };
+      quad(part, from, [corner(a, from), corner(b, from), corner(b, to), corner(a, to)]);
     }
-    // a bar across at each braking point
-    for (const { i } of ideal.points) band(stop, beside(-1.6), beside(1.6), { from: i * ds - 0.5, to: i * ds + 0.5, step: 1 });
-    [go, stop].forEach((part, k) => {
-      for (const mesh of meshes(part, lineMaterials[k])) drawn.add(mesh);
-    });
+    for (const home of Object.values(part)) {
+      home.col = new Float32Array((home.pos.length / 3) * 4); // rgba: invisible until painted
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(home.pos, 3));
+      g.setAttribute('color', (home.attr = new THREE.Float32BufferAttribute(home.col, 4)));
+      drawn.add(add(g, lineMaterial));
+    }
+    paintedCount = 0;
   }
   drawLine(cls);
+
+  const rampTo = new THREE.Color();
+  /** The line's colour at `h`: blue at 0, yellow where lifting is enough, red from 85% of full brakes. */
+  function ramp(h, lift) {
+    const y = Math.min(lift, 0.85);
+    if (h <= 0) return rampTo.copy(tone.go);
+    if (h >= 0.85) return rampTo.copy(tone.stop);
+    if (h <= y) return rampTo.lerpColors(tone.go, tone.warn, y > 0 ? h / y : 1);
+    return rampTo.lerpColors(tone.warn, tone.stop, (h - y) / (0.85 - y));
+  }
+  // one span of stations: painted if it is in the window, cleared if the window has passed it
+  function paintSpan(i0, count, s0, look, v0, P) {
+    const ds = length / ideal.n;
+    for (let k = 0; k < count; k++) {
+      const i = (i0 + k) % ideal.n;
+      let d = i * ds - s0;
+      if (d > length / 2) d -= length;
+      else if (d < -length / 2) d += length;
+      const { part, at } = stationAt[i];
+      const col = part.col;
+      let r = 0, g = 0, b = 0, a = 0;
+      if (d >= -BEHIND && d <= look) {
+        const heat = brakeAt(ideal, track, P, s0, v0, i * ds);
+        const c = ramp(heat.h, heat.lift);
+        let fade = d <= look * 0.3 ? 1 : clamp(1 - (d - look * 0.3) / (look * 0.7), 0, 1); // out in the distance
+        if (lineMode === 'braking') { // just the yellow and red: the blue is not shown
+          const share = heat.lift > 0.02 ? clamp((heat.h - 0.02) / heat.lift, 0, 1) : heat.h > 0.02 ? 1 : 0;
+          fade *= share;
+        }
+        r = c.r * fade; g = c.g * fade; b = c.b * fade; a = fade;
+      }
+      for (let v = 0; v < 6; v++) {
+        const k4 = (at + v) * 4;
+        col[k4] = r; col[k4 + 1] = g; col[k4 + 2] = b; col[k4 + 3] = a;
+      }
+      part.attr.needsUpdate = true;
+    }
+  }
+  /**
+   * Repaints the line in the window ahead of `car`, and clears where the window has passed:
+   * only that stretch is worked out again, into buffers that were made when the line was drawn.
+   */
+  function paintLine(car) {
+    if (!ideal || !stationAt) return;
+    const v0 = Math.hypot(car.vx, car.vz);
+    const s0 = car.s;
+    const look = clamp(BEHIND + v0 * 4.5, LOOK_MIN, LOOK_TOP);
+    const i0 = Math.floor(((((s0 - BEHIND) % length) + length) % length) / (length / ideal.n));
+    const count = Math.min(Math.ceil((look + BEHIND) / (length / ideal.n)) + 1, ideal.n);
+    if (paintedCount) paintSpan(paintedI0, paintedCount, s0, look, v0, lineSpec); // clear what has passed
+    paintSpan(i0, count, s0, look, v0, lineSpec);
+    paintedI0 = i0;
+    paintedCount = count;
+  }
 
   /* ---- start line and gantry ---- */
 
@@ -691,9 +763,13 @@ void main() {
     setWet(on) {
       wetness.value = on ? 1 : 0;
     },
-    setLine(on) {
-      drawn.visible = on;
+    /** 'full', 'braking' (just the yellow and red) or 'off'. */
+    setLine(mode) {
+      lineMode = mode;
+      drawn.visible = mode !== 'off';
     },
+    /** Repaints the line's colours in the window ahead of `car`: call it each frame while driving. */
+    paintLine,
     setPalette(palette) {
       for (const paint of painters) paint(palette);
     },

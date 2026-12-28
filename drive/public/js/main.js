@@ -164,7 +164,10 @@ const recorder = createRecorder();
 
 // how you like it, kept between visits
 let view = Math.max(0, CAMERAS.indexOf(stored('dord-drive.camera')));
-let lineOn = stored('dord-drive.line') !== 'off';
+let lineMode = stored('dord-drive.line');
+if (lineMode === 'on') lineMode = 'full'; // it used to be just on or off
+if (!['full', 'braking', 'off'].includes(lineMode)) lineMode = 'full';
+const LINE_MODES = { full: 'Full', braking: 'Braking only', off: 'Off' };
 let mapNear = stored('dord-drive.map') === 'near'; // the map close up round your car, or the whole lap
 minimap.setNear(mapNear);
 let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-drive.ghost-car') : 'best';
@@ -221,9 +224,9 @@ $('weather').addEventListener('change', () => {
 function showChoices() {
   showSound();
   model.setCockpit(CAMERAS[view] === 'cockpit');
-  world?.setLine(lineOn);
-  $('line').setAttribute('aria-pressed', lineOn);
-  write('line', `Racing line: ${lineOn ? 'on' : 'off'}`);
+  world?.setLine(lineMode);
+  $('line').setAttribute('aria-pressed', lineMode !== 'off');
+  write('line', `Racing line: ${LINE_MODES[lineMode]}`);
   write('camera', `Camera: ${CAMERA_NAMES[CAMERAS[view]]}`);
   write('ghost', `Ghost: ${ghostName()}`);
   write('map-zoom', `Map: ${mapNear ? 'close up' : 'whole lap'}`);
@@ -315,7 +318,7 @@ window.claude?.use?.('db').then((db) => {
 // what else to know about a lap
 const context = () => ({
   mode: !racing() ? 'drive' : inSeason ? 'season' : duel ? 'duel' : 'race', // of two players, the first
-  track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
+  track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineMode !== 'off', ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
   // a drawn track is nowhere else to be found: its curve (curve.js lays it out as the line), or
@@ -971,7 +974,7 @@ function watch({ still = false } = {}) {
   });
   model.setCockpit(false);
   if (duel) raceday.cockpit('P2', false);
-  world.setLine(false); // the line to drive is not part of the picture
+  world.setLine('off'); // the line to drive is not part of the picture
   shown = { car: 0, rush: true };
   if (!still) fx.clear();
   chase = null;
@@ -1127,7 +1130,16 @@ const CHOICES = {
       showChoices();
     },
   },
-  line: { name: 'Racing line', values: onOff, get: () => lineOn, set: () => actions.line() },
+  line: {
+    name: 'Racing line',
+    values: () => [['full', 'Full'], ['braking', 'Braking only'], ['off', 'Off']],
+    get: () => lineMode,
+    set: (value) => {
+      lineMode = value;
+      store('dord-drive.line', value);
+      showChoices();
+    },
+  },
 };
 // what there is to set before the off depends on what you are doing
 const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid'], duel: ['weather', 'laps', 'skill', 'field', 'grid'], season: ['weather', 'laps', 'skill', 'field'] };
@@ -1204,10 +1216,11 @@ const actions = {
   },
   line() {
     if (mode === 'replay') return;
-    lineOn = !lineOn;
-    store('dord-drive.line', lineOn ? 'on' : 'off');
+    const modes = Object.keys(LINE_MODES);
+    lineMode = modes[(modes.indexOf(lineMode) + 1) % modes.length];
+    store('dord-drive.line', lineMode);
     showChoices();
-    notify(`Racing line ${lineOn ? 'on' : 'off'}`);
+    notify(`Racing line: ${LINE_MODES[lineMode]}`);
   },
   ghost() {
     if (photo.on) return;
@@ -1898,6 +1911,7 @@ function tick(dt) {
   document.body.classList.toggle('pad', gamepad.connected);
   if (mode === 'draw') return sound.hush(); // the board covers the lot
   if (!track) return;
+  if (world && lineMode !== 'off' && mode !== 'replay') world.paintLine(car); // the line ahead is repainted from how fast you are now
   if (ghostMode === 'medal' && (mode === 'intro' || mode === 'drive') && !racing()) medalGhost(1500);
   if (mode === 'intro') {
     sound.hush();

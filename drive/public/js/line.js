@@ -61,6 +61,31 @@ export function racingLine(track, { cls = DEFAULT_CAR, inset, grip, braking } = 
   return { n, s, x, z, off, speed, brake, points, near, paced, cls, wet: Boolean(track.wet), top: car.top };
 }
 
+// The same object every call, so painting the line ahead of the car makes no garbage.
+const heat = { h: 0, lift: 0 };
+/**
+ * How hard the brakes must work at `s` for a car doing `v0` at `fromS` to be down to the line's
+ * speed there, `d` metres on: `h` is 0 when the foot stays down and 1 at the car's full brakes,
+ * beyond 1 when even they are not enough; `lift` is the share of `h` that lifting off covers.
+ * The car's own numbers (cars.js), the road's slope and the rain all come in here; the line's
+ * speed at `s` already has its grip, banking and hills worked in (speeds, above).
+ */
+export function brakeAt(ideal, track, P, fromS, v0, s) {
+  let d = s - fromS;
+  if (d > track.length / 2) d -= track.length;
+  else if (d < -track.length / 2) d += track.length;
+  const v = ideal.near(s).speed;
+  const f = track.frame((((s % track.length) + track.length) % track.length));
+  const slope = (G * f.grade) / Math.hypot(1, f.grade); // climbing slows, descending hurries
+  const drag = P.drag * v0 * v0 + P.rolling + slope;
+  const full = (P.brake + P.brakeAero * v0 * v0) * gripOf(track) + drag; // full brakes, as in physics.js
+  const lift = P.engineBrake + drag; // foot off
+  const need = d > 0 ? (v0 * v0 - v * v) / (2 * Math.max(d, 2)) : -1; // m/s² to reach v in d
+  heat.h = clamp(need / full, 0, 1.25);
+  heat.lift = clamp(lift / full, 0, 0.85);
+  return heat;
+}
+
 // The shape of the line depends on the road and how close to its edge it goes, not on the car:
 // worked out once, as it takes a moment.
 const shapes = new WeakMap();
