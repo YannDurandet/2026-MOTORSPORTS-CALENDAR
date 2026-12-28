@@ -497,9 +497,25 @@ are lists at the top of it), and needs nothing but Node:
 node drive/tools/build-ring.mjs
 ```
 
-## Handoff (2026-12-27): where to pick up
-Branch `claude/project-thread-r8847t`, pull request 74, not merged. Merging deploys
-drive.dord.racing, so it waits for Yann and a review by a fresh session (`REVIEW.md`).
+## Handoff (2026-12-28): where to pick up
+Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
+request 74, not merged. Merging deploys drive.dord.racing, so it waits for Yann and a review by a
+fresh session (`REVIEW.md`).
+
+**Where it stands.** Claude's last code is `aa41703`: the curve editor, drawn tracks up to 40 km and
+grids of up to 40 cars. `node drive/test.mjs` passed on it. Nothing is half done.
+
+**Next**, only as Yann asks:
+1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
+   frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
+2. A fresh review of what none has seen: the rewind, truck, night, podium, motorbike, London, the
+   menu, the driving screen, the rivals, the curve editor and the big grids.
+3. Yann merges.
+
+**To work on it.** Yann plays your changes with `npx wrangler dev --config drive/wrangler.toml`: the
+private copy on claude.ai stays on `aa41703`, and only Claude can update it or read its lap log. Run
+`node drive/test.mjs` (some minutes, ends `ok`). After a physics, car or track change, raise `BUILD`
+in `telemetry.js` and run `node drive/tools/medals.mjs` first.
 
 Yann's race list, in the order it was given:
 
@@ -534,9 +550,9 @@ overwrite it without asking (the pull request says so too).
 | Bezier curves in the track editor, to edit a drawing better | **Done**, see "Your own track". Checked in Chromium with a mouse and emulated touch; not yet tried by Yann |
 | No 9 km limit on a drawn track | **Done**: 40 km |
 | A grid of 40 cars, if the computer can take it | **Done**: "Cars" on the setup screen. About twice the script time a frame on a small machine with drawing skipped; not yet measured on Yann's computer |
+| Are all my laps still tracked? | **Done**: race, season and 2-player laps are recorded too, each with its `mode` (the private copy only) |
 
-Added since: the London lap (see "London"). A fresh session has not reviewed it, or the changes in
-the table. Next: Yann drives them, then the review, then Yann merges.
+Added since: the London lap (see "London").
 
 ### The night of 27 December
 
@@ -550,7 +566,4 @@ car, shorter run-offs where buildings stood inside them (three on the Domain, on
 `test.mjs` now checks for that on every track), rain (see "Rain"; its grip and looks are a first
 guess), photo mode (see "Replay"; saving is untried on a real phone), less smoke from a spin and
 the fixes from a second code review.
-None of tonight's work has been driven by Yann yet.
-
-The private playable copy on claude.ai can only be updated from Claude. Test on
-`npx wrangler dev` (above).
+Yann has since played it and won a season; most of this has had no notes back yet.
