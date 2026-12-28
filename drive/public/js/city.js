@@ -331,15 +331,18 @@ export function streetScenery(kit, data) {
   }
   underStreets(kit, data.under ?? [], groundHeight(data.ground));
 
-  const flat = (from, to, y, key) => {
+  const flat = (from, to, y, key, wide = 9000) => {
     const material = new THREE.MeshBasicMaterial();
     painters.push((p) => material.color.set(p[key]));
-    add(new THREE.PlaneGeometry(9000, to - from).rotateX(-Math.PI / 2).translate(0, y, (from + to) / 2), material);
+    add(new THREE.PlaneGeometry(wide, to - from).rotateX(-Math.PI / 2).translate(0, y, (from + to) / 2), material);
   };
+  // as far as that land reaches: a track you drew can be a very long way across
+  const { x0, z0, step, cols, rows } = data.ground;
+  const reach = Math.max(4500, ...[x0, z0, x0 + cols * step, z0 + rows * step].map((v) => Math.abs(v) + 1500));
   if (data.country) { // the land runs on under it all, out of sight below the lowest of it
-    flat(-4500, 4500, data.ground.y.reduce((a, b) => Math.min(a, b)) / 10 - 8, 'lawn'); // too many to spread
+    flat(-reach, reach, data.ground.y.reduce((a, b) => Math.min(a, b)) / 10 - 8, 'lawn', 2 * reach); // too many to spread
   } else if (data.plain !== undefined) { // a city you drew: flat land all round
-    flat(-4500, 4500, data.plain, 'ground');
+    flat(-reach, reach, data.plain, 'ground', 2 * reach);
   } else if (data.river) { // a river town: the water, and the hills that hold it
     river(kit, data.river, data.water, data.quay);
     hills(kit, data);

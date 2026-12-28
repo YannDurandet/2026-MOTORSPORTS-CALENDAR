@@ -168,29 +168,65 @@ export function repaint(faces, f, paint) {
   return out;
 }
 
+// Smoothing a part is most of the work of building a car, and a grid of forty is forty of the
+// same one: each part is worked out once and kept, under a fingerprint of its triangles.
+const worked = new Map();
+const float = new Float32Array(1), bits = new Uint32Array(float.buffer);
+function fingerprint(tris, livery) {
+  let a = 2166136261, b = 5381;
+  const take = (v) => {
+    float[0] = v;
+    a = Math.imul(a ^ bits[0], 16777619);
+    b = (Math.imul(b, 33) + bits[0]) | 0;
+  };
+  for (const tri of tris) {
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) take(tri[i][k]);
+    take(tri[3]);
+  }
+  return `${tris.length} ${a} ${b}${livery.map(([f, paint]) => ` ${paint} ${f}`).join('')}`;
+}
+function faced(tris, livery) {
+  const key = fingerprint(tris, livery);
+  let part = worked.get(key);
+  if (part) return part;
+  let faces = smooth(tris);
+  for (const [f, paint] of livery) faces = repaint(faces, f, paint);
+  const corners = faces.length * 3;
+  part = { position: new Float32Array(corners * 3), normal: new Float32Array(corners * 3), paint: new Float32Array(corners) };
+  faces.forEach(([three, paint], i) => three.forEach(({ p, n }, j) => {
+    part.position.set(p, (i * 3 + j) * 3);
+    part.normal.set(n, (i * 3 + j) * 3);
+    part.paint[i * 3 + j] = paint;
+  }));
+  worked.set(key, part);
+  return part;
+}
+
 // Collects parts into one geometry, each smoothed on its own. `livery` is [f, paint] pairs.
 export function sculpt() {
-  const position = [], normal = [], paints = [];
+  const parts = [];
+  let count = 0;
   return {
+    /** Corners so far. */
     get count() {
-      return paints.length;
+      return count;
     },
     add(tris, ...livery) {
-      let faces = smooth(tris);
-      for (const [f, paint] of livery) faces = repaint(faces, f, paint);
-      for (const [corners, paint] of faces) {
-        for (const { p, n } of corners) {
-          position.push(...p);
-          normal.push(...n);
-          paints.push(paint);
-        }
-      }
+      const part = faced(tris, livery);
+      parts.push(part);
+      count += part.paint.length;
     },
     geometry() {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-      g.setAttribute('paint', new THREE.Float32BufferAttribute(paints, 1));
+      for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]]) {
+        const all = new Float32Array(count * size); // its own copy: some are bent out of shape later
+        let at = 0;
+        for (const part of parts) {
+          all.set(part[name], at);
+          at += part[name].length;
+        }
+        g.setAttribute(name, new THREE.BufferAttribute(all, size));
+      }
       return g;
     },
   };

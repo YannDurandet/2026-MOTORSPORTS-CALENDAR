@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, RIVALS, SKILLS, COOL } from './race.js';
+import { LAPS, FIELD, FIELDS, SKILLS, COOL } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -173,19 +173,27 @@ const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kin
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
-const places = RIVALS.map((r, i) => String(i + 1)).concat(String(RIVALS.length + 1));
-if (!['quali', 'random', ...places].includes(grid)) grid = 'quali';
+let field = FIELDS.includes(Number(stored('dord-drive.field'))) ? Number(stored('dord-drive.field')) : FIELD;
 for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps));
-for (const [value, text] of [['quali', 'On pace'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])]) {
-  $('grid').add(new Option(text, value, false, value === grid));
+for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
+// the places to start from: the first ten, every fifth after them and the back of the grid
+function fillGrid() {
+  const places = Array.from({ length: field }, (_, i) => i + 1).filter((n) => n <= 10 || n % 5 === 0 || n === field).map(String);
+  if (!['quali', 'random', ...places].includes(grid)) grid = 'quali';
+  $('grid').replaceChildren(...[['quali', 'On pace'], ['random', 'Random'], ...places.map((n) => [n, `P${n}`])].map(([value, text]) => new Option(text, value, false, value === grid)));
 }
+fillGrid();
 let skill = stored('dord-drive.skill') ?? 'pro';
 if (!Object.hasOwn(SKILLS, skill)) skill = 'pro';
 for (const value of Object.keys(SKILLS)) $('skill').add(new Option(value[0].toUpperCase() + value.slice(1), value, false, value === skill));
-for (const id of ['laps', 'grid', 'skill']) {
+for (const id of ['laps', 'field', 'grid', 'skill']) {
   $(id).addEventListener('change', () => {
     if (id === 'laps') laps = Number($(id).value);
-    else if (id === 'grid') grid = $(id).value;
+    else if (id === 'field') {
+      field = Number($(id).value);
+      fillGrid();
+      for (const row of $('setup-choices').children) row.show(); // the start may have moved
+    } else if (id === 'grid') grid = $(id).value;
     else skill = $(id).value;
     store(`dord-drive.${id}`, $(id).value);
     $(id).blur(); // so the keys go back to driving
@@ -236,7 +244,7 @@ const dash = createDash(
   { delta: $('delta'), cells: $('cells'), sectors: $('sectors') },
   { read: () => stored(recordKey('splits')), write: (value) => store(recordKey('splits'), value) },
 );
-const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list') } });
+const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel') } });
 const racing = () => Boolean(raceday.race);
 const replayer = createReplayer({
   format: formatShort,
@@ -310,8 +318,9 @@ const context = () => ({
   track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineOn, ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
-  // a drawn track is nowhere else to be found: its line goes with the lap, x z x z …
-  ...(id === 'yours' && { drawn: { line: drawing.line.flat(), city: drawing.city, hills: drawing.hills } }),
+  // a drawn track is nowhere else to be found: its curve (curve.js lays it out as the line), or
+  // for one with no curve the line itself, x z x z …, goes with the lap
+  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills } }),
 });
 
 /* ---- theme ---- */
@@ -397,7 +406,8 @@ for (const key of onMenu()) $('draw').before(makeCard(key));
 /* ---- the track you draw ---- */
 
 const DRAWING = 'dord-drive.drawing';
-// what is on the drawing board: {line, city, hills, km, d, start}
+// what is on the drawing board: {line, city, hills, km, d, start} and the curve the line was laid
+// from (curve.js), unless it was drawn before there were curves
 let drawing = (() => {
   try {
     const saved = JSON.parse(stored(DRAWING));
@@ -606,10 +616,10 @@ function parYours() {
 
 const editor = createEditor({
   onClose: closeEditor,
-  onDrive({ line, city, hills }, { data, length }) {
+  onDrive({ line, city, hills, curve }, { data, length }) {
     const { d, start } = shape(makeStreetTrack(data));
     const old = TRACKS.yours?.rev;
-    drawing = { line, city, hills, km: (length / 1000).toFixed(1), d, start };
+    drawing = { line, city, hills, ...(curve && { curve }), km: (length / 1000).toFixed(1), d, start };
     store(DRAWING, JSON.stringify(drawing));
     enrol(drawing);
     if (old !== undefined && old !== TRACKS.yours.rev) forget(old);
@@ -908,7 +918,7 @@ function begin(kind) {
     restart();
     log?.stop();
     // a season round is run by the season's rules, gridded by pace: no picking pole
-    const rules = inSeason ? { laps: season.laps, skill: season.skill, grid: 'quali' } : { laps, skill, grid: Number(grid) || grid, two: kind === 'duel' };
+    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: 'quali' } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), rules);
     const mate = race.entries.find((e) => e.human);
     duel = mate ? { entry: mate, chase: null, laps: 0 } : null;
@@ -1010,7 +1020,7 @@ $('replay-seek').addEventListener('change', () => $('replay-seek').blur()); // s
 /* ---- the season ---- */
 
 const SEASON = 'dord-drive.season';
-let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS) });
+let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
 
 function keepSeason() {
@@ -1037,7 +1047,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
-    season = createSeason({ tracks: onMenu(), car: cls, skill, laps, wet });
+    season = createSeason({ tracks: onMenu(), car: cls, skill, laps, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -1092,6 +1102,7 @@ const CHOICES = {
   weather: fromSelect('weather', 'Weather'),
   laps: fromSelect('laps', 'Laps'),
   skill: fromSelect('skill', 'Rivals'),
+  field: fromSelect('field', 'Cars'),
   grid: fromSelect('grid', 'Start'),
   codriver: fromSelect('codriver', 'Co-driver'),
   ghost: {
@@ -1119,7 +1130,7 @@ const CHOICES = {
   line: { name: 'Racing line', values: onOff, get: () => lineOn, set: () => actions.line() },
 };
 // what there is to set before the off depends on what you are doing
-const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'grid'], duel: ['weather', 'laps', 'skill', 'grid'], season: ['weather', 'laps', 'skill'] };
+const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid'], duel: ['weather', 'laps', 'skill', 'field', 'grid'], season: ['weather', 'laps', 'skill', 'field'] };
 const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
 const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
 // the keys that matter on each screen
@@ -1146,7 +1157,12 @@ const menu = createMenu({
       if (!$('go').disabled) $('go').textContent = goName();
       showTargets();
     }
-    if (screen === 'season') showSeason();
+    if (screen === 'season') {
+      showSeason();
+      // in a big field your row can be well down the table: bring it into the middle
+      const table = $('season-table'), you = table.querySelector('.you');
+      if (you) table.scrollTop = you.offsetTop - table.clientHeight / 2;
+    }
     if (screen === 'settings') {
       rows('settings-choices', SETTINGS);
       $('settings-choices').firstElementChild.dataset.focus = '';

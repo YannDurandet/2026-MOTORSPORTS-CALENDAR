@@ -6,7 +6,7 @@
 import { DEG, hypot, clamp, smooth, mod, round, blur, noise, profile, land, woods, nearby } from './circuit.js';
 import { cornersOf, wrapAngle } from './track.js';
 
-export const LIMITS = { short: 700, long: 9000 }; // m of lap
+export const LIMITS = { short: 700, long: 40000 }; // m of lap
 const STEP = 2; // m between points of the road
 const HALF = { country: 7, city: 6.5 }; // half the road's width
 const VERGE = { country: 8, city: 1.2 }; // from the white line to the barrier
@@ -45,7 +45,7 @@ const smoothed = (line, sigma) => {
  * A loop closed by running on past where it began would leave a kink there: the tail is cut off
  * where it comes nearest the start again, going the same way.
  */
-function cutTail(points) {
+export function cutTail(points) {
   if (points.length < 8) return points;
   // the way the line goes, over some 30 m at `i`
   const way = (i, on) => {
@@ -99,10 +99,11 @@ function crossings(line) {
     return [(b.x - a.x) / d, (b.z - a.z) / d];
   };
   const side = (a, b, c) => Math.sign((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+  const around = nearby(line); // only segments anywhere near each other can meet
   for (let i = 0; i < n; i++) {
     const a = line[i], b = line[(i + 1) % n];
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue;
+    for (const j of around(a.x, a.z, 12).sort((p, q) => p - q)) {
+      if (j < i + 2 || (i === 0 && j === n - 1)) continue;
       const c = line[j], d = line[(j + 1) % n];
       if (Math.abs(a.x - c.x) > 12 || Math.abs(a.z - c.z) > 12) continue;
       if (side(a, b, c) === side(a, b, d) || side(c, d, a) === side(c, d, b)) continue;
@@ -135,9 +136,10 @@ export function stamp(raw, { city = false, hills = false } = {}) {
 
 /**
  * `raw` is the line as drawn, [[x, z], ...] in metres. Gives `{ data, length, corners, bridge }`,
- * `data` shaped like a track file, or `{ error }`.
+ * `data` shaped like a track file, or `{ error }`. Without `scenery` it stops at the road: no
+ * ground, woods or buildings (`data.ground` is null), which is most of the work and enough to look at.
  */
-export function trace(raw, { city = false, hills = false } = {}) {
+export function trace(raw, { city = false, hills = false, scenery = true } = {}) {
   const kind = city ? 'city' : 'country';
   const half = HALF[kind], margin = VERGE[kind], w = half + margin;
 
@@ -266,7 +268,7 @@ export function trace(raw, { city = false, hills = false } = {}) {
     for (let i = i0; i !== i1; i = (i + 1) % n) if (onDeck(i) || !free(i, corner.way, w + extra)) return;
     runoffs.push(city ? [i0, i1, corner.way, extra] : [i0, i1, corner.way, extra, 'gravel']);
   });
-  const runAt = (i, side) => {
+  const extraOn = (i, side) => {
     let extra = 0;
     for (const [a, b, s, more] of runoffs) {
       if (s !== side) continue;
@@ -275,6 +277,9 @@ export function trace(raw, { city = false, hills = false } = {}) {
     }
     return extra;
   };
+  // asked a great many times over by the ground: worked out once for each point and side
+  const extras = [-1, 1].map((side) => Float64Array.from({ length: n }, (_, i) => extraOn(i, side)));
+  const runAt = (i, side) => (side ? extras[side > 0 ? 1 : 0][i] : 0);
   const places = [['Start straight', 0], ...corners.map((corner, k) => [`Turn ${k + 1}`, indexAt(corner.from - 8)])];
   if (run * STEP >= 40) places.push(['Start straight', mod(from - start, n)]); // the grid is on it too
   if (cross) places.push(['DORD Bridge', deck[0]], ['Under the Bridge', mod(cross.under - 30, n)]);
@@ -312,16 +317,16 @@ export function trace(raw, { city = false, hills = false } = {}) {
     break;
   }
 
-  const ground = land(pts, { run: runAt, onDeck, cell: CELL, margin: city ? 240 : 330, hills: city ? 0 : hills ? 1 : 0.6, every: 8 });
-  const buildings = city ? blocksAlong(pts, { ground, run: runAt, onDeck, length, indexAt, keep, seed, w }) : [];
-  const trees = city ? [] : woods(pts, { ground, run: runAt, keep });
+  const ground = scenery ? land(pts, { run: runAt, onDeck, cell: CELL, margin: city ? 240 : 330, hills: city ? 0 : hills ? 1 : 0.6, every: 8 }) : null;
+  const buildings = ground && city ? blocksAlong(pts, { ground, run: runAt, onDeck, length, indexAt, keep, seed, w }) : [];
+  const trees = ground && !city ? woods(pts, { ground, run: runAt, keep }) : [];
 
   const data = {
     id: 'yours',
     name: 'Your track',
     credit: 'Your own line: no map data',
     country: !city,
-    plain: city ? round(ground.y.reduce((a, b) => Math.min(a, b)) - 0.1, 1) : undefined, // flat land all round a drawn city
+    plain: city && ground ? round(ground.y.reduce((a, b) => Math.min(a, b)) - 0.1, 1) : undefined, // flat land all round a drawn city
     verge: city ? null : 'grass',
     margin,
     kerbRadius: city ? 70 : 100,
@@ -336,7 +341,7 @@ export function trace(raw, { city = false, hills = false } = {}) {
     timber: [],
     trees,
     landmarks,
-    ground: { x0: ground.x0, z0: ground.z0, step: CELL, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
+    ground: ground && { x0: ground.x0, z0: ground.z0, step: CELL, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
     ...(cross ? { crossing: cross } : {}),
   };
   return { data, length, corners: corners.length, bridge: Boolean(cross) };

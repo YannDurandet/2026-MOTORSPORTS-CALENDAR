@@ -12,7 +12,7 @@ export const BUILD = '2026-12-27.15'; // raise when physics.js or a track change
 const EVERY = 12;              // physics steps between samples: ten a second
 const SHORTEST = 120 * 3;      // less than three seconds is not worth keeping
 const AUTOSAVE = 120 * 20;     // keep an unfinished lap this often, in case the tab is closed
-const LONGEST = 120 * 300;     // and give up on it after five minutes
+const LONGEST = 120 * 1200;    // and give up on it after twenty minutes: drawn tracks can be long
 
 const round = (value, places) => +value.toFixed(places);
 

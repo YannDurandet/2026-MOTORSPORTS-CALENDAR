@@ -44,7 +44,7 @@ players, Medals and Settings, and what you pick decides the screens after it:
 
 The track screen shows the lap from the air, with every track and "Draw your own" along the foot.
 The car screen has the car in the middle and Paint. Setup has only the rows that mode needs
-(weather, ghost, laps, rivals, start) and one big button. Settings holds sound, theme, camera,
+(weather, ghost, laps, rivals, cars, start) and one big button. Settings holds sound, theme, camera,
 racing line and co-driver.
 
 The keys, a gamepad and a mouse all work it: ← → pick a track, a car or a row's value, ↑ ↓ move
@@ -108,14 +108,15 @@ again.
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json`, `data/london.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
-| `js/draw.js`, `js/editor.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, and the ground and trees it shares with the Ring's builder |
+| `js/draw.js`, `js/editor.js`, `js/curve.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, the curve you shape the line by, and the ground and trees it shares with the Ring's builder |
 | `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
 
 ## Keep
 - Keys are read by position (`KeyW`, not "w"), so ZQSD works on AZERTY by itself.
 - Every change works in both themes and on a phone.
 - `track.js`, `physics.js`, `cars.js`, `line.js`, `ghost.js`, `telemetry.js`, `pilot.js`,
-  `race.js`, `timing.js`, `outline.js`, `medals.js`, `season.js` and `notes.js` stay free of three.js, so the test runs in Node.
+  `race.js`, `timing.js`, `outline.js`, `medals.js`, `season.js`, `notes.js`, `draw.js`, `circuit.js`
+  and `curve.js` stay free of three.js, so the test runs in Node.
 - When the physics or a track changes, raise `BUILD` in `telemetry.js`: a stored lap only replays
   with the code it was driven on.
 - Nothing in the road may shake the view: heights stay smooth (the test looks for steps), the
@@ -192,9 +193,11 @@ your best lap, yellow doesn't. The gap is to the lap the ghost drives: your best
 ("Ghost: bronze", then silver and gold) a car tinted like the next medal you have not won, driving
 the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own lap, 1 % quicker.
 
-A race is 3 laps (or what you choose) against
-eight rivals (FAB, OPU, SON, HAI, AST, SOL, TER, LUN) who aim between 0.993 and 1.012 of your best
-lap, or of the racing line's time when you have none. `race.js` finds each one's pace by driving
+A race is 3 laps (or what you choose) on a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
+setup screen, also for a season). A grid of nine is you and eight rivals (FAB, OPU, SON, HAI, AST,
+SOL, TER, LUN), who aim between 0.993 and 1.012 of your best lap, or of the racing line's time when
+you have none. A bigger one adds up to 31 more, each a little slower than the last, in paints from
+`raceday.js`. The running order then shows the first three and the cars round you. `race.js` finds each one's pace by driving
 the track once at start-up (`calibrate`). They hold their grid sides for four seconds, then
 slipstream and attack: a rival close behind on a straight moves a width over, gets a push like a
 tow and brakes a little later, and tucks back in if it isn't alongside by the turn (the figures are
@@ -242,11 +245,21 @@ you leads. The result comes when both are home, or 30 s after the first. Hidden 
 "Draw your own", the last tile on the track screen, opens a drawing board: draw a loop with the mouse or a finger,
 choose countryside or city, flat or hills, and drive it (`js/editor.js`, `js/draw.js`). The line
 closes by itself; bends tighter than 18 m (12 m in town) are opened up; crossing it once makes a
-bridge. It starts near the end of the longest straight. "Trace a map" (or pasting or dropping a
-screenshot) puts a picture under the board to draw over: set how far across it is with − and +.
-The picture stays in the browser and is not kept. The last one drawn is kept in the browser,
-with its own records, medals (the pilot's lap, driven when you pick it) and rivals. It is not part
-of a season. A lap recorded on one carries the line (`drawn`), to rebuild it with `trace()`.
+bridge. It starts near the end of the longest straight. A lap is 700 m to 40 km.
+
+The drawing becomes a curve of points with handles (`js/curve.js`), which is what you then shape:
+drag a point or one of its handles (Alt-drag a handle for a sharp corner), click the line to add a
+point, Delete to take one out, Ctrl/Cmd+Z or "Undo" to go back. Drag an empty part of the board to
+slide it, scroll or pinch to zoom, and "Clear" to draw afresh.
+
+"Trace a map" (or pasting or dropping a screenshot) puts a picture under the board to draw over: set
+how far across it is with − and +. The picture stays in the browser and is not kept. The last track
+drawn is kept in the browser, with its own records, medals (the pilot's lap, driven when you pick
+it) and rivals. It is not part of a season. A lap recorded on one carries the curve (`drawn.curve`),
+or the line of an older one (`drawn.line`): `trace(lay(curve))` or `trace(line)` builds it again.
+
+A long one takes a few seconds to build (about 7 s for 30 km on a small cloud machine), and past
+9 km the board leaves the woods and buildings out until you drive it.
 
 ## The co-driver
 "Co-driver" in Settings (Off, Notes or Voice) calls the corners like a rally co-driver: an arrow,
@@ -518,6 +531,9 @@ overwrite it without asking (the pull request says so too).
 | Rivals' last three sectors on the tower, in colours | **Done** |
 | Phone: smaller screen furniture, landscape, halves for brake and throttle, tilt to steer | **Done in emulation, not tried on a real phone.** Tilt needs the phone's browser, not the Claude app |
 | A less cluttered start menu, like a video game's: less on each screen, more steps | **Done**, see "The menu" above. Checked in Chromium with keys, mouse and a stand-in gamepad, at desktop and phone sizes; not yet tried by Yann |
+| Bezier curves in the track editor, to edit a drawing better | **Done**, see "Your own track". Checked in Chromium with a mouse and emulated touch; not yet tried by Yann |
+| No 9 km limit on a drawn track | **Done**: 40 km |
+| A grid of 40 cars, if the computer can take it | **Done**: "Cars" on the setup screen. About twice the script time a frame on a small machine with drawing skipped; not yet measured on Yann's computer |
 
 Added since: the London lap (see "London"). A fresh session has not reviewed it, or the changes in
 the table. Next: Yann drives them, then the review, then Yann merges.

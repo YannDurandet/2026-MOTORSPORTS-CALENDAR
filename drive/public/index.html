@@ -165,7 +165,7 @@
 </div>
 
 <div id="editor" hidden>
-  <canvas id="sketch" aria-label="Drawing board: draw a loop to make a track"></canvas>
+  <canvas id="sketch" aria-label="Drawing board: draw a loop to make a track, then drag its points to shape it"></canvas>
   <div class="panel sketch-head">
     <h2>Draw your track</h2>
     <p id="sketch-say" aria-live="polite"></p>
@@ -177,6 +177,10 @@
     </div>
     <div class="sketch-choice">
       <button type="button" id="sketch-hills" aria-pressed="false">Hills</button>
+    </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-undo" disabled>Undo</button>
+      <button type="button" id="sketch-erase" hidden>Delete point</button>
       <button type="button" id="sketch-clear">Clear</button>
     </div>
     <div class="sketch-choice">
@@ -348,6 +352,7 @@
   <!-- what the rows of choices read and set -->
   <select id="weather" hidden><option value="dry">Dry</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="wet">Rain</option></select>
   <select id="laps" hidden></select>
+  <select id="field" hidden></select>
   <select id="grid" hidden></select>
   <select id="skill" hidden></select>
   <select id="codriver" hidden><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select>

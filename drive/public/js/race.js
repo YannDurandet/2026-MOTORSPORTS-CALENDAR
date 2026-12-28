@@ -1,4 +1,4 @@
-// A race: a grid behind the line, eight rivals driven by js/pilot.js who slipstream, attack from
+// A race: a grid behind the line, rivals driven by js/pilot.js who slipstream, attack from
 // behind, defend and now and then get it wrong, cars that bump and can be spun round, and the running
 // order with its gaps. No three.js (drive/test.mjs).
 import { clamp, wrapAngle, forwardOf } from './track.js';
@@ -11,6 +11,11 @@ export const LAPS = 3; // unless you choose otherwise
 // `edge` how readily they fight for a place (0 to 1) and `slips` how often they get something wrong.
 // how quick they are: a share of the lap each aims for
 export const SKILLS = { rookie: 1.03, pro: 1, legend: 0.985 };
+export const FIELDS = [9, 12, 16, 20, 30, 40]; // the grids you can ask for, you included
+export const FIELD = FIELDS[0]; // and the one you get unless you do
+// The first eight make up the field of nine; a bigger one fills from further down, each a little
+// slower than the one before.
+const EXTRAS = 'KEA TUI MOA WEK RUA ARD BEL CAS DUM ELL FON GIR HOL IVA JAR KOV LIM MOR NAV OKA PAT QUI ROY SIL TAM UBE VAL YOS ZED BRU DAS'.split(' ');
 export const RIVALS = [
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3 },
   { name: 'OPU', lap: 0.996, edge: 0.6, slips: 0.3 },
@@ -20,6 +25,7 @@ export const RIVALS = [
   { name: 'SOL', lap: 1.006, edge: 0.5, slips: 0.4 },
   { name: 'TER', lap: 1.009, edge: 0.4, slips: 0.5 },
   { name: 'LUN', lap: 1.012, edge: 0.6, slips: 1.2 },
+  ...EXTRAS.map((name, i) => ({ name, lap: (10130 + i * 7) / 10000, edge: 0.4 + ((i * 7) % 6) / 10, slips: 0.3 + ((i * 5) % 8) / 10 })),
 ];
 const MARK = 100; // m between timing points, for the gaps
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
@@ -79,6 +85,16 @@ export function neighbours(race, was = {}) {
 }
 
 /**
+ * Which of `count` rows of the running order to show when only `room` fit: all of them, or the
+ * first three and as many as fit round row `at`, yours. Indexes, in order.
+ */
+export function rowsShown(count, at, room) {
+  if (count <= room) return Array.from({ length: count }, (_, i) => i);
+  const block = Math.max(3, room - 3), from = Math.min(count - block, Math.max(3, at - Math.floor(block / 2)));
+  return [0, 1, 2, ...Array.from({ length: block }, (_, i) => from + i)];
+}
+
+/**
  * How the pilot's pace turns into lap time on this track, found by driving it: close enough to
  * `seconds = a + b / pace`. The rivals' pace is worked back from the laps they aim for.
  */
@@ -89,7 +105,7 @@ export function calibrate(track, line) {
     const [fx, fz] = forwardOf(car.psi), speed = line.near(car.s).speed * pace;
     [car.vx, car.vz] = [fx * speed, fz * speed];
     const timer = createLapTimer(track.length, car.s);
-    for (let t = 0; t < 600; t += STEP) {
+    for (let t = 0; t < Math.max(600, track.length / 12); t += STEP) { // a long lap takes its time
       stepCar(car, pilot(car, track, line, { pace }), track, STEP);
       const time = timer.update(car.s, t, STEP);
       if (time) return time;
@@ -108,12 +124,12 @@ export function calibrate(track, line) {
  * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false,
+  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false,
 }) {
   // on a track that is flat out all the way round, pace makes no difference: their cars' air does
   const paceFor = (seconds) => (pacing.b < 2 ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
   const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
-  const field = rivals.slice(0, two ? -1 : rivals.length).map((r) => {
+  const field = rivals.slice(0, cars - (two ? 2 : 1)).map((r) => {
     const share = r.lap * (SKILLS[skill] ?? 1);
     const aim = share * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
     return { ...r, you: false, aim, share, pace: paceFor(aim), react: 0.14 + random() * 0.26 - 0.08 * r.edge };

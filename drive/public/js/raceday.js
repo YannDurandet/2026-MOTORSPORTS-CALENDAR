@@ -2,7 +2,7 @@
 // The race itself is js/race.js.
 import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
-import { createRace, calibrate, sectorColours, neighbours } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -17,13 +17,26 @@ const LIVERIES = {
   LUN: { number: '8', body: '#7b3ff2', accent: '#ffffff' },
   P2: { number: '2', body: '#ffd23f', accent: '#12182b' }, // the second player on your keyboard
 };
+// The rest of a big grid: a paint each, first as the body and then as the trim on a dark or a white
+// car, now and then with another team's name. Numbers from 9 up, leaving 27 to you.
+const PAINTS = ['#d7263d', '#1b998b', '#f46036', '#3d5a80', '#e2c044', '#9bc53d', '#e55381', '#5bc0eb', '#8d99ae', '#6a4c93', '#ff9f1c', '#0f7173', '#b5651d', '#f7b2bd', '#7bdff2', '#c2f970'];
+const DARK = new Set(['#3d5a80', '#6a4c93', '#0f7173']); // these take white trim, the rest dark
+RIVALS.slice(8).forEach(({ name }, i) => {
+  const paint = PAINTS[i % PAINTS.length];
+  const [body, accent] = i < PAINTS.length ? [paint, DARK.has(paint) ? '#ffffff' : '#12182b'] : [i % 2 ? '#ffffff' : '#12182b', paint];
+  LIVERIES[name] = {
+    number: String(i < 18 ? i + 9 : i + 10), body, accent, team: [undefined, 'drndt', undefined, 'vantage'][i % 4],
+    chip: body === '#12182b' ? accent : undefined,
+  };
+});
 
 /** A rival's colour where their car is a mark: the running order and the map. */
 export const chipOf = (name) => LIVERIES[name].chip ?? LIVERIES[name].body;
 
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
- * `elements` are {lights, order, title, result}.
+ * `elements` are {lights, order, title, result, below}, `below` being what the running order has to
+ * stop short of.
  */
 export function createRaceDay({ scene, place, format, elements }) {
   const cars = new Map(); // kind and name -> its model, built once and used in every race
@@ -32,7 +45,16 @@ export function createRaceDay({ scene, place, format, elements }) {
   const lamps = [...elements.lights.children];
   let race = null, start = null, written = 0, lit = 0;
   let gaps = { ahead: null, behind: null };
+  let found = false; // whether the result has been scrolled to your line
   const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
+
+  // rows of the running order there is room for, above the map
+  function room() {
+    const list = elements.order, row = list.firstElementChild?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const floor = elements.below?.getBoundingClientRect().top || innerHeight;
+    const space = floor - list.getBoundingClientRect().top - 20; // the panel's padding and a margin
+    return Math.max(6, Math.floor((space + gap) / (row + gap)));
+  }
 
   function model(name) {
     let car = cars.get(`${kind} ${name}`);
@@ -87,12 +109,12 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
       if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, pacing: known.get(weather) });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather) });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -100,6 +122,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       }
       paint(palette);
       start = null;
+      found = false;
       written = 0;
       gaps = { ahead: null, behind: null };
       sectors.clear();
@@ -159,15 +182,21 @@ export function createRaceDay({ scene, place, format, elements }) {
       const running = race.standings();
       const you = running.indexOf(race.you) + 1;
       if (time < written && elements.order.childElementCount) return you;
-      written = time + 0.3;
+      // the first draw is before the rest of the dash is in place: once more straight after it
+      written = elements.order.childElementCount ? time + 0.3 : -1;
       const leader = running[0];
       gaps = neighbours(race, gaps);
       for (const entry of running) sectors.set(entry.name, sectorColours(entry, race.entries));
-      elements.order.replaceChildren(...running.map((entry, i) => {
+      elements.order.classList.toggle('crowd', running.length > 16);
+      // with a big grid not everyone fits: the front, and those round you
+      const shown = rowsShown(running.length, you - 1, room());
+      elements.order.replaceChildren(...shown.map((i, k) => {
+        const entry = running[i];
         const gap = i ? race.gap(leader, entry) : null;
         const item = line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`, sectors.get(entry.name));
         // the leader and those round you: all a small screen has room for
         if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
+        if (k && i > shown[k - 1] + 1) item.classList.add('cut'); // some left out above
         return item;
       }));
       return you;
@@ -188,6 +217,14 @@ export function createRaceDay({ scene, place, format, elements }) {
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
       }));
+      // a long result opens at your line, between the headline and the buttons, both of which stay put
+      const you = !found && elements.result.querySelector('.you');
+      if (you) {
+        const panel = elements.result.parentElement, head = elements.title.offsetHeight;
+        const room = panel.clientHeight - head - panel.querySelector('.row').offsetHeight;
+        panel.scrollTop = you.offsetTop + you.offsetHeight > head + room ? you.offsetTop - head - room / 2 : 0;
+      }
+      found = true;
       return final.map(({ entry }) => entry.name);
     },
 

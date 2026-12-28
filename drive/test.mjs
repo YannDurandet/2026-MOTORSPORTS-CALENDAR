@@ -8,7 +8,7 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, LAPS } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
@@ -29,6 +29,7 @@ import { dayOf, challengeFor } from './public/js/cabinet.js';
 import { RESUME, keepField, resumable, restoreField } from './public/js/resume.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
+import { fit, lay, nearest, split, remove, move, pull } from './public/js/curve.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 import { MODES, flowOf, screenBefore, screenAfter } from './public/js/menu.js';
 
@@ -905,6 +906,36 @@ raceOn(tokyo, null);
 raceOn(dordRing, null);
 raceOn(wellington, null);
 raceOn(london, null);
+// A grid of forty: everyone has a name of their own, gets round, and nobody is put back on the road.
+function fullGrid(track) {
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = racingLine(track), player = createCar(track, 0);
+  const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), cars: 40, laps: 1 });
+  assert.equal(race.entries.length, 40);
+  assert.equal(new Set(race.entries.map((e) => e.name)).size, 40, 'two cars share a name');
+  race.you.pace = 0.95;
+  const was = new Map();
+  let time = 0, back = 0;
+  while (time < 300 && race.entries.some((e) => e.finished === null)) {
+    stepCar(player, race.auto(race.you, DT, time), track, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    for (const e of race.entries) {
+      const at = was.get(e);
+      if (at && Math.hypot(e.car.x - at[0], e.car.z - at[1]) > 3) back++; // further than a step goes
+      was.set(e, [e.car.x, e.car.z]);
+    }
+    time += DT;
+  }
+  assert.ok(race.entries.every((e) => e.finished !== null), 'someone in a full grid never finished');
+  assert.equal(back, 0, 'a car of a full grid was put back on the road');
+  const order = race.standings();
+  console.log('full grid', { spread: +(order.at(-1).finished - order[0].finished).toFixed(1), seconds: Math.round(time) });
+}
+fullGrid(oval);
+fullGrid(domain);
+
 // two on one keyboard: the second takes a rival's place beside you, neither is steered by the race,
 // and the rivals' rubber band follows whichever of you is ahead
 {
@@ -1101,13 +1132,23 @@ tokyo.wet = false;
   assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 43], ['YOU', 43], ['OPU', 30]], 'level on points and places: by name');
   season.results[1] = ['YOU', 'OPU', 'FAB'];
   assert.equal(standings(season)[0].name, 'YOU');
-  const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'] };
+  const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'], fields: FIELDS };
   assert.deepEqual(restore(JSON.stringify(season), where), season, 'a season is kept as it was');
   assert.equal(restore(JSON.stringify({ ...season, tracks: ['gone'] }), where), null, 'a track has gone');
   const { wet, ...before } = season; // a season started before there was weather
   assert.ok(restore(JSON.stringify(before), where) && !wet, 'an old season is dry');
   assert.equal(createSeason({ ...season, wet: true }).wet, true);
   assert.equal(restore('', where), null);
+  // a season against a big field: every car counted, one from before there was a choice kept, and
+  // a size that is not on offer is not taken back
+  const big = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 1, field: 40 });
+  big.results[0] = ['YOU', ...RIVALS.map((r) => r.name)];
+  assert.equal(standings(big).length, 40);
+  assert.equal(standings(big)[0].name, 'YOU');
+  assert.ok(restore(JSON.stringify(big), where));
+  assert.equal(restore(JSON.stringify({ ...big, field: 37 }), where), null);
+  const { field, ...nine } = season;
+  assert.ok(field === 9 && restore(JSON.stringify(nine), where), 'a season of nine from before');
 }
 
 // Rewind: the car and the lap clock go back exactly as they were, driven the same way again they end
@@ -1405,7 +1446,7 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
 
   assert.match(trace(around(100, (t) => [80 * Math.cos(t), 60 * Math.sin(t)])).error, /Too short/);
   assert.match(trace(corners([[-500, 0], [500, 0], [500, 300], [200, -200], [-200, 300], [-500, -200]])).error, /once/);
-  assert.match(trace(around(400, (t) => [3000 * Math.cos(t), 2000 * Math.sin(t)])).error, /Too long/);
+  assert.match(trace(around(400, (t) => [8000 * Math.cos(t), 5000 * Math.sin(t)])).error, /Too long\. 40 km/);
   assert.ok(trace(corners([[-500, 0], [500, 0], [500, 12], [-500, 12]])).error, 'a loop with no room in it is refused');
 
   for (const [name, raw, options] of [['square', square, { city: true }], ['eight', eight, { hills: true }], ['hairpins', hairpins, {}], ['hairpins in town', hairpins, { city: true, hills: true }]]) {
@@ -1444,6 +1485,50 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   // on a circuit with grass, a rival standing beside its line still moves off
   const ground = makeStreetTrack(trace(square).data), way = racingLine(ground), stood = createCar(ground, 0, 4);
   assert.equal(pilot(stood, ground, way, { pace: 1 }).throttle, 1, 'stuck on the grid');
+
+  // well past what the board once took: the ground far off is worked out more roughly, the road is not
+  const long = trace(around(900, (t) => [2900 * Math.cos(t), 1700 * Math.sin(t)]), { hills: true });
+  assert.equal(long.error, undefined);
+  assert.ok(long.length > 14000);
+  const far = makeStreetTrack(long.data);
+  closes(far);
+  barriersHold(far, 700);
+  clearOfBuildings('long', long.data);
+  assert.ok(createPaceLap(far, 'formula').run().time > 150, 'the pilot gets round a long one');
+  // without the scenery: the same road, which is what the board shows while you shape it
+  const bare = trace(square, { city: true, scenery: false });
+  assert.deepEqual(bare.data.track, trace(square, { city: true }).data.track);
+  assert.equal(bare.data.ground, null);
+  assert.equal(bare.data.buildings.length + bare.data.trees.length, 0);
+
+  // the line drawn, as points and handles (curve.js): the same circuit, and edits that do what they say
+  const streets = corners([[-900, -500], [-300, -520], [-280, -200], [200, -210], [220, -560], [900, -480], [850, 420], [350, 440], [330, 120], [-500, 130], [-520, 480], [-880, 460]]);
+  const points = fit(streets, 8), laid = lay(points);
+  assert.ok(points.length > 6 && points.length < 40, `${points.length} points for twelve corners`);
+  const off = (line, [x, z]) => Math.min(...line.map(([a, b]) => Math.hypot(a - x, b - z)));
+  assert.ok(Math.max(...streets.map((p) => off(laid, p))) < 10, 'the curve keeps to the drawing');
+  const [shaped, freehand] = [trace(laid), trace(streets)];
+  assert.equal(shaped.corners, freehand.corners);
+  assert.ok(Math.abs(shaped.length - freehand.length) < 40);
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length];
+    assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > 15, 'two points so close that dragging one folds the road');
+  });
+  const furthest = (a, b) => Math.max(...lay(a, 2).map((p) => off(lay(b, 2), p)));
+  const added = split(points, 3, 0.4);
+  assert.equal(added.length, points.length + 1);
+  assert.ok(furthest(added, points) < 1.5, 'a new point leaves the shape as it was');
+  assert.ok(furthest(remove(added, 4), points) < 8, 'and taking it out again, about as it was');
+  assert.equal(remove(points, 0).length, points.length - 1);
+  assert.ok(nearest(points, ...laid[50]).d < 0.5);
+  const kept = JSON.stringify(points), p = points[2];
+  assert.deepEqual([move(points, 2, p.x + 50, p.z)[2].x, move(points, 2, p.x + 50, p.z)[2].ax], [p.x + 50, p.ax], 'its handles go with it');
+  const bent = pull(points, 2, 'b', p.x + 30, p.z + 40)[2], long2 = Math.hypot(p.ax, p.az);
+  assert.ok(Math.abs(bent.ax * bent.bz - bent.az * bent.bx) < 1e-6 && bent.ax * bent.bx + bent.az * bent.bz < 0, 'the other handle swings to stay in line');
+  assert.ok(Math.abs(Math.hypot(bent.ax, bent.az) - long2) < 1e-6, 'and keeps its length');
+  const corner = pull(points, 2, 'b', p.x + 30, p.z + 40, true)[2];
+  assert.ok(corner.corner && corner.ax === p.ax && corner.az === p.az, 'pulled alone, it is a corner');
+  assert.equal(JSON.stringify(points), kept, 'no edit changes what it was given: that is what undo keeps');
 }
 
 // the co-driver: every corner worth calling, once a lap, and not again for a car thrown back
@@ -1536,6 +1621,11 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
 
 /* ---- the race tower and the dash ---- */
 {
+  // the running order of a big field, in the room there is: the front, then the cars round you
+  assert.deepEqual(rowsShown(9, 8, 12), [0, 1, 2, 3, 4, 5, 6, 7, 8], 'all of them when they fit');
+  assert.deepEqual(rowsShown(40, 20, 9), [0, 1, 2, 17, 18, 19, 20, 21, 22]);
+  assert.deepEqual(rowsShown(40, 39, 9), [0, 1, 2, 34, 35, 36, 37, 38, 39]);
+  assert.deepEqual(rowsShown(40, 1, 9), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   // purple: the best anyone has done; green: your own best; yellow: neither
   const car = (last, best) => ({ splits: { last, best } });
   const a = car([10, 20, 30], [10, 19.5, 30]), b = car([11, 19.5, null], [9.5, 19.5, null]);

@@ -8,7 +8,7 @@ import { createRecorder } from './ghost.js';
 
 const DT = 1 / 120;
 const LAPS = 2;
-const LONGEST = 900; // seconds of driving before giving up on it
+const LONGEST = 900; // seconds of driving before giving up on it, more on a very long lap
 
 /**
  * Drives the lap a few steps at a time, so a browser can do it between frames. `line` is the
@@ -18,10 +18,11 @@ export function createPaceLap(track, cls, line = racingLine(track, { cls })) {
   const car = createCar(track, track.length - 14, 0, cls);
   const timer = createLapTimer(track.length, car.s), recorder = createRecorder();
   let t = 0, laps = 0, best = null;
+  const longest = Math.max(LONGEST, (LAPS * track.length) / 12);
   return {
     /** Up to `steps` more: the lap ({time, samples}) once both are driven, else null. */
     run(steps = Infinity) {
-      for (let i = 0; i < steps && laps < LAPS && t < LONGEST; i++, t += DT) {
+      for (let i = 0; i < steps && laps < LAPS && t < longest; i++, t += DT) {
         stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
         const lap = timer.update(car.s, t, DT);
         if (lap) {
@@ -30,7 +31,7 @@ export function createPaceLap(track, cls, line = racingLine(track, { cls })) {
           laps++;
         } else if (timer.start !== null) recorder.step(t - timer.start, car.x, car.z, car.psi);
       }
-      if (laps < LAPS && t < LONGEST) return null;
+      if (laps < LAPS && t < longest) return null;
       if (!best) throw new Error(`the pilot cannot get a ${cls} round`);
       return best;
     },

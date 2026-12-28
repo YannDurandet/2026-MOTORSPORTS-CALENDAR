@@ -81,6 +81,65 @@ export function nearby(points) {
   };
 }
 
+// Past this many cell-and-point pairs (a lap of more than 9 km or so) the lie of the land is worked
+// out from runs of road rather than point by point, and away from the road only every few cells
+// and filled in between, or the longest tracks would take minutes.
+const EXACT = 120e6, RUN = 16;
+
+/**
+ * `lie(x, z)`: how far the nearest of `points` is, and the height the land takes from all of them,
+ * the nearer ones counting far more. A run of `run` points well away counts as one at its middle.
+ */
+function lieOf(points, run) {
+  const runs = [];
+  for (let i = 0; i < points.length; i += run) {
+    const part = run === Infinity ? points : points.slice(i, i + run);
+    const mean = (key) => part.reduce((sum, p) => sum + p[key], 0) / part.length;
+    const x = mean('x'), z = mean('z');
+    runs.push({ part, x, z, y: mean('y'), far: run === Infinity ? Infinity : 4 * part.reduce((most, p) => Math.max(most, hypot(p.x - x, p.z - z)), 1) });
+    if (run === Infinity) break;
+  }
+  return (x, z) => {
+    let near = Infinity, sum = 0, weights = 0;
+    for (const { part, x: cx, z: cz, y, far } of runs) {
+      const mid = (x - cx) ** 2 + (z - cz) ** 2;
+      // all of it too far to be the nearest, and far enough to take as one
+      if (mid > far * far && (Math.sqrt(mid) - far / 4) ** 2 > near) {
+        const k = part.length / (mid * mid + 1);
+        sum += y * k;
+        weights += k;
+        continue;
+      }
+      for (const p of part) {
+        const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
+        near = Math.min(near, d2);
+        const k = 1 / (d2 * d2 + 1);
+        sum += p.y * k;
+        weights += k;
+      }
+    }
+    return [Math.sqrt(near), sum / weights];
+  };
+}
+
+/** `lie` asked only every `step` metres and filled in between, except near the road. */
+function coarsely(lie, x0, z0, step) {
+  const known = new Map();
+  const corner = (i, j) => {
+    const key = i * 100003 + j;
+    let value = known.get(key);
+    if (!value) known.set(key, value = lie(x0 + i * step, z0 + j * step));
+    return value;
+  };
+  return (x, z) => {
+    const u = (x - x0) / step, v = (z - z0) / step, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j;
+    const [a, b, c, d] = [corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1)];
+    const near = (a[0] * (1 - s) + b[0] * s) * (1 - t) + (c[0] * (1 - s) + d[0] * s) * t;
+    if (near < 130) return lie(x, z); // beside the road it has to be right
+    return [near, (a[1] * (1 - s) + b[1] * s) * (1 - t) + (c[1] * (1 - s) + d[1] * s) * t];
+  };
+}
+
 /**
  * The ground: a grid of heights that follows the road beside it, stays under it, and rolls into
  * hills further out. `run(i, side)` is how far a run-off takes the barrier back at point `i`,
@@ -95,21 +154,15 @@ export function land(points, { run, onDeck = () => false, cell = 6, margin = 430
   const cols = Math.ceil((Math.max(...xs) + margin - x0) / cell) + 1, rows = Math.ceil((Math.max(...zs) + margin - z0) / cell) + 1;
   const around = nearby(points);
   const sparse = points.map((_, i) => i).filter((i) => i % every === 0 && !onDeck(i)).map((i) => points[i]);
+  const big = cols * rows * sparse.length > EXACT;
+  const lie = big ? coarsely(lieOf(sparse, RUN), x0, z0, cell * 4) : lieOf(sparse, Infinity);
   const ground = [], open = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const x = x0 + c * cell, z = z0 + r * cell;
       // how far the road is, and the lie of the land it sets: smooth over the whole map
-      let near = Infinity, sum = 0, weights = 0;
-      for (const p of sparse) {
-        const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
-        near = Math.min(near, d2);
-        const k = 1 / (d2 * d2 + 1);
-        sum += p.y * k;
-        weights += k;
-      }
-      near = Math.sqrt(near);
-      let height = sum / weights - 0.5;
+      const [near, level] = lie(x, z);
+      let height = level - 0.5;
       // beside the road it follows the surface; under it, it stays below the lowest road there
       let under = Infinity, beside = 0, share = 0;
       if (near < 100) {
@@ -136,18 +189,17 @@ export function land(points, { run, onDeck = () => false, cell = 6, margin = 430
     }
   }
   // round off the creases out in the open, where the land turns from one stretch to another
-  let was = [...ground];
+  let was = Float64Array.from(ground), now = Float64Array.from(ground);
   for (let pass = 0; pass < 24; pass++) {
-    const now = [...was];
     for (let r = 1; r < rows - 1; r++) {
       for (let c = 1; c < cols - 1; c++) {
         const k = r * cols + c;
         if (open[k]) now[k] = (4 * was[k] + was[k - 1] + was[k + 1] + was[k - cols] + was[k + cols]) / 8;
       }
     }
-    was = now;
+    [was, now] = [now, was];
   }
-  const grid = was;
+  const grid = Array.from(was);
   /** The ground's height anywhere on the grid. */
   const heightAt = (x, z) => {
     const c = clamp((x - x0) / cell, 0, cols - 1.001), r = clamp((z - z0) / cell, 0, rows - 1.001);

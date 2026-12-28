@@ -265,13 +265,14 @@ body.in-menu #hud .credit { display: none; }
 .sketch-choice button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 #sketch-size { align-items: center; }
 #sketch-across { min-width: 11ch; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+.sketch-bar .row .go { padding-inline: 26px; }
 @media (max-height: 520px) {
   .sketch-head { padding-block: 6px; }
   .sketch-head h2 { display: none; }
-  .sketch-bar { padding-block: 6px; gap: 6px 12px; }
-  .sketch-bar .row button, .sketch-bar .row .go { padding-block: 8px; }
+  .sketch-bar { padding: 6px 8px; gap: 6px 8px; }
+  .sketch-bar .sketch-choice button { padding-inline: 8px; }
+  .sketch-bar .row button, .sketch-bar .row .go { padding: 8px 12px; }
 }
-.sketch-bar .row .go { padding-inline: 26px; }
 .sketch-bar button:disabled { opacity: 0.45; cursor: default; }
 /* lap medals */
 .medal { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border: 1px solid var(--muted); border-radius: 50%; vertical-align: baseline; }
@@ -308,6 +309,10 @@ body.in-menu #hud .credit { display: none; }
 .tower li { grid-template-columns: 1.2em 4px 3em auto minmax(3em, 1fr); }
 .marks { display: flex; gap: 2px; }
 .marks b { width: 8px; height: 10px; border-radius: 1px; background: var(--line); }
+/* a big grid: closer lines, and a rule where some are left out */
+.tower ol.crowd { gap: 1px; font-size: 0.72rem; line-height: 1.25; }
+.tower ol.crowd .marks b { width: 6px; height: 8px; }
+.tower li.cut { border-top: 1px solid var(--line); }
 .marks b.purple { background: var(--purple); }
 .marks b.green { background: var(--green); }
 .marks b.yellow { background: var(--yellow); }
@@ -337,9 +342,12 @@ body.in-menu #hud .credit { display: none; }
 .attribution { font-size: 0.6rem; text-align: center; text-transform: none; letter-spacing: 0; }
 #results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px 24px; display: grid; gap: 14px; }
 #results h2 + ol { margin-bottom: 2px; }
+/* a season's table gives way to the buttons under it */
+#season-table { position: relative; flex: 0 1 auto; min-height: 6em; overflow-y: auto; }
 /* on a short screen the buttons stay in view while the tables scroll */
 #results .row { position: sticky; bottom: -20px; margin: -6px -24px -20px; padding: 10px 24px 20px; background: var(--bg); border-radius: 0 0 var(--radius) var(--radius); }
 #results h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); text-align: center; text-transform: uppercase; }
+#results #result-title { position: sticky; top: -20px; z-index: 1; margin: -20px -24px -6px; padding: 20px 24px 6px; background: var(--bg); border-radius: var(--radius) var(--radius) 0 0; }
 
 /* watching it back */
 .watch-tag { position: absolute; top: var(--gap); left: var(--gap); display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-family: var(--font-title); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--strong); }
