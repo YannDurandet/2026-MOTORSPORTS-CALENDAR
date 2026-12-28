@@ -497,6 +497,9 @@ overwrite it without asking (the pull request says so too).
 | Rivals' last three sectors on the tower, in colours | **Done** |
 | Phone: smaller screen furniture, landscape, halves for brake and throttle, tilt to steer | **Done in emulation, not tried on a real phone.** Tilt needs the phone's browser, not the Claude app |
 
+Added since: the London lap (see "London"). A fresh session has not reviewed it, or the changes in
+the table. Next: Yann drives them, then the review, then Yann merges.
+
 ### The night of 27 December
 
 Yann asked for anything that makes the game better, overnight. Done: sound, tyre smoke, skid
