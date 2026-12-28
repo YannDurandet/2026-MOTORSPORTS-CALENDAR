@@ -101,7 +101,8 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     const to = hint === undefined ? count - 1 : hint + reach;
     let best = 0, bestD = Infinity;
     for (let k = from; k <= to; k++) {
-      const i = mod(k, count);
+      // as mod(k, count), one step at most out of range either way, without two %
+      const i = k < 0 ? k + count : k >= count ? k - count : k;
       const d = (x - points[i].x) ** 2 + (z - points[i].z) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     }
@@ -109,7 +110,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     // abreast of the track, and finding that place between two samples moves smoothly, where
     // projecting onto a single sample's heading would jump in the bends.
     const ahead = (i) => {
-      const a = points[mod(i, count)];
+      const a = points[i < 0 ? i + count : i >= count ? i - count : i]; // as mod(i, count)
       const [fx, fz] = forwardOf(a.psi);
       return (x - a.x) * fx + (z - a.z) * fz;
     };

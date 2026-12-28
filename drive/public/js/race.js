@@ -549,8 +549,8 @@ export function createRace(track, line, {
     let deepest = 0, nx = 0, nz = 0, x = 0, z = 0;
     for (const i of [-P.probe, 0, P.probe]) {
       for (const j of [-Q.probe, 0, Q.probe]) {
-        const px = p.x + Math.sin(p.psi) * i, pz = p.z + Math.cos(p.psi) * i;
-        const qx = q.x + Math.sin(q.psi) * j, qz = q.z + Math.cos(q.psi) * j;
+        const px = p.x + a.sin * i, pz = p.z + a.cos * i; // sin/cos worked out once a step, in step()
+        const qx = q.x + b.sin * j, qz = q.z + b.cos * j;
         const d = Math.hypot(qx - px, qz - pz), over = P.radius + Q.radius - d;
         if (over > deepest && d > 0.01) [deepest, nx, nz, x, z] = [over, (qx - px) / d, (qz - pz) / d, (px + qx) / 2, (pz + qz) / 2];
       }
@@ -640,6 +640,11 @@ export function createRace(track, line, {
       }
       slipstream();
       for (const entry of order) if (!driven(entry)) steer(entry, dt, time);
+      for (const entry of order) { // the bump circles use these: once a step, not once a pair
+        const c = entry.car;
+        entry.sin = Math.sin(c.psi);
+        entry.cos = Math.cos(c.psi);
+      }
       let hit = 0;
       if (mate) mate.bumped = 0; // how hard the second player was hit, for their sound and rumble
       for (let i = 0; i < order.length; i++) {

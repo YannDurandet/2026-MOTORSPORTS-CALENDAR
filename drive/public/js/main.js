@@ -1670,7 +1670,7 @@ function draw(dt, blend) {
   model.setLean(psi, Math.hypot(car.vx, car.vz), dt);
   shade(dt);
   drawGhost(blend, dt);
-  if (racing()) raceday.draw(blend, podium.on ? 0 : dt, flashing());
+  if (racing()) raceday.draw(blend, podium.on ? 0 : dt, flashing(), camera.position);
   if (podium.on && winners.length) return drawPodium(dt);
   shine();
   const speed = Math.hypot(car.vx, car.vz);
@@ -1772,7 +1772,7 @@ function drawIntro(dt) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
   phantom.group.visible = false;
-  if (racing()) raceday.draw(1, 0, flashing());
+  if (racing()) raceday.draw(1, 0, flashing(), camera.position);
   world.sky.position.copy(camera.position);
   rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);
@@ -2057,7 +2057,7 @@ function replay(dt) {
   model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * show.ran);
   shade(dt);
   phantom.group.visible = false;
-  if (rivals.length) raceday.draw(1, show.ran, flashing());
+  if (rivals.length) raceday.draw(1, show.ran, flashing(), camera.position);
   const { shot } = show;
   shown = { car: show.car, rush: !shot.from };
   const group = show.car ? raceday.group(rivals[show.car - 1].name) : model.group;
@@ -2323,8 +2323,16 @@ show();
 menu.open('home');
 
 let last = performance.now();
+const showFps = new URLSearchParams(location.search).has('fps'); // ...?fps shows the frame rate
+let fpsFrames = 0, fpsAt = performance.now();
+if (showFps) $('fps').hidden = false;
 const frame = (now) => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a hidden tab doesn't jump ahead
+  if (showFps && ++fpsFrames >= 30 && now - fpsAt >= 500) { // read twice a second
+    $('fps').textContent = `${Math.round((fpsFrames * 1000) / (now - fpsAt))} fps`;
+    fpsFrames = 0;
+    fpsAt = now;
+  }
   // only driving and watching are what to go by: not a menu, the view from the air or the garage
   if (mode === 'drive' || mode === 'race' || mode === 'replay') {
     if (governor.frame((now - last) / 1000)) resize();

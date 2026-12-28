@@ -533,8 +533,16 @@ Start choice on the race and season setup screens (not with two players) — one
 from a short run-up to the line, no rewind and no record, rivals given a time each from their pace
 with a little luck (`qualifyingTimes` in race.js), a timesheet, then the race from the grid it
 gives (`race.grid`); skipping from the pause menu starts you last, and in a season every round
-qualifies first. In a test a quick lap is pole and a slow one last, at 9 and 40 cars. Box 5, staying
-smooth with 40 cars, is next.
+qualifies first. In a test a quick lap is pole and a slow one last, at 9 and 40 cars. Box 5 is done too: measured in Node, `race.step` with 40 cars went from
+484-527 µs to 331-376 µs per step (9 cars: 80-86 to 62-68 µs) by taking the
+two `%` out of `locate`'s search loop (track.js, exact for its integer
+range) and working out each car's sin/cos once a step instead of per
+bumping pair (race.js) — a race with the same seed gives the same order and
+times, bit for bit. A `?fps` in the address shows a small frame-rate
+readout, and cars more than 500 m from the camera no longer get their
+per-frame detail worked out (raceday). Draw calls per frame were not
+measured: no browser was opened here — that is for Yann's Mac. Box 6, the
+bug hunt on every track and car, is next.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

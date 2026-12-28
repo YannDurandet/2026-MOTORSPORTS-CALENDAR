@@ -167,14 +167,18 @@ export function createRaceDay({ scene, place, format, elements }) {
     },
 
     /** Puts the rivals on screen, `blend` of the way from the last step to this one. `flash`
-     *  lights their rain lights. */
-    draw(blend, dt, flash = false) {
+     *  lights their rain lights. `at` is the camera: a car far off gets its body placed but no
+     *  detail worked out — at that distance none of it can be seen. */
+    draw(blend, dt, flash = false, at = null) {
       for (const entry of rivals()) {
         const { model: car, was, forward, up } = model(entry.name);
         const now = entry.car;
-        place(car.group, was.x + (now.x - was.x) * blend, was.z + (now.z - was.z) * blend, was.psi + wrapAngle(now.psi - was.psi) * blend, now.i, forward, up);
+        const x = was.x + (now.x - was.x) * blend, z = was.z + (now.z - was.z) * blend;
+        const psi = was.psi + wrapAngle(now.psi - was.psi) * blend;
+        place(car.group, x, z, psi, now.i, forward, up);
+        if (at && (x - at.x) ** 2 + (z - at.z) ** 2 > 500 * 500) continue; // too far off to see any detail
         car.setRide(now.ride);
-        car.setLean(was.psi + wrapAngle(now.psi - was.psi) * blend, Math.hypot(now.vx, now.vz), dt);
+        car.setLean(psi, Math.hypot(now.vx, now.vz), dt);
         car.setSteer(now.steer, Math.hypot(now.vx, now.vz));
         car.setBrake(flash || (entry.keys?.brake ?? 0) > 0);
         car.spin((now.vx * Math.sin(now.psi) + now.vz * Math.cos(now.psi)) * dt);

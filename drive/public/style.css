@@ -76,6 +76,7 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 #quali-list li.you { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 #quali-list i { width: 10px; height: 10px; border-radius: 50%; }
 #quali .label { color: var(--muted); }
+.fps { position: fixed; top: var(--gap); left: var(--gap); z-index: 2; margin: 0; padding: 4px 8px; font-family: var(--font-mono, monospace); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--text); background: color-mix(in srgb, var(--bg) 72%, transparent); border: 1px solid var(--line); border-radius: var(--radius); pointer-events: none; }
 .pause { position: absolute; top: var(--gap); right: var(--gap); z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; font-family: var(--font-title); font-weight: 900; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .pause i { width: 10px; height: 12px; border-inline: 3px solid currentColor; }
 
