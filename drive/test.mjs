@@ -603,7 +603,7 @@ const londonMap = JSON.parse(readFileSync(new URL('./public/data/london.json', i
 const london = makeStreetTrack(londonMap);
 {
   closes(london);
-  assert.ok(Math.abs(london.length - 5235) < 150, `London is ${Math.round(london.length)} m`);
+  assert.ok(Math.abs(london.length - 3482) < 150, `London is ${Math.round(london.length)} m`);
   const lap = run(london, 380);
   console.log('london', summary(lap, london), { corners: london.corners.length, kerbs: london.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of London in 380 s');
@@ -619,7 +619,7 @@ const london = makeStreetTrack(londonMap);
     assert.ok(london.frame(at).y > (londonMap.water ?? 0) + 3, `the road is in the Thames at ${at} m`);
   }
   assert.ok(londonMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
-  for (const name of ['The Mall', 'Parliament Square', 'Westminster Bridge', 'Waterloo Bridge', 'Strand']) {
+  for (const name of ['Pudding Lane', 'Lombard Street', 'King William Street', 'Fenchurch Street', 'Mansell Street']) {
     assert.ok(london.places.some((p) => p.name === name), `no ${name} on the lap`);
   }
   const line = racingLine(london);

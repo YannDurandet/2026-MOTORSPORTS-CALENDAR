@@ -145,13 +145,19 @@ def main():
     all_prints = br.footprints(nodes, ways, rels)
 
     def rings_of(key):
-        return paris.footprint_of(key, all_prints)
+        try:
+            return paris.footprint_of(key, all_prints)
+        except SystemExit:
+            return []  # a landmark off the lap's tiles is simply not drawn
 
     hand = [rings_of(k) for k in (EYE, IMAX, COLUMN, MEMORIAL, PALACE, ARCH)]
-    special = unary_union([Polygon(r[0]).buffer(1.5) for found in hand for r in found])
+    # a landmark far from the lap is off the ground grid: leave it out
+    hand = [found if found and outline.distance(Polygon(found[0][0])) < PARTS_WITHIN else [] for found in hand]
+    special = unary_union([Polygon(r[0]).buffer(1.5) for found in hand for r in found]) if any(hand) else Polygon()
     shapely.prepare(special)
     eye, imax, column, memorial, palace, arch = hand
-    elizabeth = Polygon(rings_of(ELIZABETH)[0][0]).representative_point()
+    eliz = rings_of(ELIZABETH)
+    elizabeth = Polygon(eliz[0][0]).representative_point() if eliz and outline.distance(Polygon(eliz[0][0])) < PARTS_WITHIN else None
 
     # OpenStreetMap's 3D shapes: the Palace of Westminster is all there, clock tower and all
     parts, stood_in = br.landmarks(nodes, ways, rels, outline, terrain)
@@ -225,46 +231,49 @@ def main():
         c = Polygon(big[0]).centroid
         return np.array([c.x, c.y])
 
-    # the wheel stands in the plane of its long side, its legs on the bank
-    ring = np.asarray(eye[0][0])
-    spread = ring - ring.mean(0)
-    axis = np.linalg.svd(spread, full_matrices=False)[2][0]
-    wheel = middle(eye)
-    bank = np.array([-axis[1], axis[0]])
-    if bank[0] < 0:  # the river is to the west of it
-        bank = -bank
-
-    # the Mall crosses the arch square on: face it along the road
-    arch_at = middle(arch)
-    k = int(cKDTree(points).query(arch_at)[1])
-    along_road = points[(k + 3) % len(points)] - points[k - 3]
-    arch_yaw = math.atan2(along_road[0], along_road[1])
-
-    # the clock's faces go on the stage of the tower that holds them, about 55 m up
-    big_ben = (elizabeth.x, elizabeth.y)
-    base = float(terrain(*big_ben))
-    stage = max((Polygon(p['r']) for p in parts if Polygon(p['r']).centroid.distance(elizabeth) < 4
-                 and p['y0'] < base + 55 < p['y1']), key=lambda s: s.area)
-    square = np.array(stage.minimum_rotated_rectangle.exterior.coords)[:4]
-    sides = square[1] - square[0], square[2] - square[1]
-    at_memorial = middle(memorial)
-    marks = [
-        {'kind': 'clock', **at(stage.centroid.x, stage.centroid.y), 'y': paris.number(base + 54.5),
-         'yaw': paris.number(math.atan2(*sides[0]), 3),
-         'half': paris.number(min(np.linalg.norm(s) for s in sides) / 2, 2)},
-        {'kind': 'eye', **at(*wheel), 'yaw': paris.number(math.atan2(bank[0], bank[1]), 3)},
-        {'kind': 'palace', **at(*middle(palace)), 'rings': [ring_of(palace)],
-         'face': [paris.number(v) for v in at_memorial]},
-        {'kind': 'memorial', **at(*at_memorial), 'yaw': paris.number(heading(at_memorial, middle(palace)), 3)},
-        {'kind': 'admiralty', **at(*arch_at), 'y': paris.number(height[k]), 'yaw': paris.number(arch_yaw, 3),
-         'half': paris.number(width[k])},
-        {'kind': 'column', **at(*middle(column))},
-        {'kind': 'imax', **at(*middle(imax)), 'r': 16.5},
-        {'kind': 'stpauls', **at(*xz(-0.09834, 51.51382))},
-        {'kind': 'shard', **at(*xz(-0.08660, 51.50450))},
-    ]
+    marks = []
+    if eye:
+        # the wheel stands in the plane of its long side, its legs on the bank
+        ring = np.asarray(eye[0][0])
+        spread = ring - ring.mean(0)
+        axis = np.linalg.svd(spread, full_matrices=False)[2][0]
+        wheel = middle(eye)
+        bank = np.array([-axis[1], axis[0]])
+        if bank[0] < 0:  # the river is to the west of it
+            bank = -bank
+        marks.append({'kind': 'eye', **at(*wheel), 'yaw': paris.number(math.atan2(bank[0], bank[1]), 3)})
+    if palace and memorial:
+        at_memorial = middle(memorial)
+        marks.append({'kind': 'palace', **at(*middle(palace)), 'rings': [ring_of(palace)],
+                      'face': [paris.number(v) for v in at_memorial]})
+        marks.append({'kind': 'memorial', **at(*at_memorial), 'yaw': paris.number(heading(at_memorial, middle(palace)), 3)})
+    if arch:
+        # the Mall crosses the arch square on: face it along the road
+        arch_at = middle(arch)
+        k = int(cKDTree(points).query(arch_at)[1])
+        along_road = points[(k + 3) % len(points)] - points[k - 3]
+        arch_yaw = math.atan2(along_road[0], along_road[1])
+        marks.append({'kind': 'admiralty', **at(*arch_at), 'y': paris.number(height[k]), 'yaw': paris.number(arch_yaw, 3),
+                      'half': paris.number(width[k])})
+    if elizabeth is not None:
+        # the clock's faces go on the stage of the tower that holds them, about 55 m up
+        big_ben = (elizabeth.x, elizabeth.y)
+        base = float(terrain(*big_ben))
+        stage = max((Polygon(p['r']) for p in parts if Polygon(p['r']).centroid.distance(elizabeth) < 4
+                     and p['y0'] < base + 55 < p['y1']), key=lambda s: s.area)
+        square = np.array(stage.minimum_rotated_rectangle.exterior.coords)[:4]
+        sides = square[1] - square[0], square[2] - square[1]
+        marks.append({'kind': 'clock', **at(stage.centroid.x, stage.centroid.y), 'y': paris.number(base + 54.5),
+                      'yaw': paris.number(math.atan2(*sides[0]), 3),
+                      'half': paris.number(min(np.linalg.norm(s) for s in sides) / 2, 2)})
+    if column:
+        marks.append({'kind': 'column', **at(*middle(column))})
+    if imax:
+        marks.append({'kind': 'imax', **at(*middle(imax)), 'r': 16.5})
+    marks.append({'kind': 'stpauls', **at(*xz(-0.09834, 51.51382))})
     for lon, lat in ((-0.12872, 51.50818), (-0.12731, 51.50818)):  # Trafalgar Square's two fountains
-        marks.append({'kind': 'fountain', **at(*xz(lon, lat)), 'r': 7.0})
+        if outline.distance(Point(*xz(lon, lat))) < PARTS_WITHIN:
+            marks.append({'kind': 'fountain', **at(*xz(lon, lat)), 'r': 7.0})
     lake = [rings for key, t, rings in ((k, t, [br.ring_xz(refs, nodes)]) for k, (refs, t) in ways.items()
                                         if t.get('natural') == 'water' and refs[0] == refs[-1] and all(r in nodes for r in refs))
             if t.get('name') == LAKE]
@@ -284,22 +293,8 @@ def main():
         marks.append({'kind': 'thames', 'name': name, 'x': paris.number(points[mid, 0]), 'y': paris.number(height[mid]),
                       'z': paris.number(points[mid, 1]), 'a': [paris.number(v) for v in ends[0]],
                       'b': [paris.number(v) for v in ends[1]], 'half': paris.number(width[mid])})
-    if sorted(spans) != ['Waterloo Bridge', 'Westminster Bridge']:
+    if spans and sorted(spans) != ['Waterloo Bridge', 'Westminster Bridge']:
         raise SystemExit(f'expected the two bridges, found {spans}')
-
-    # grandstands on the Mall, both sides, behind the barriers
-    for side, offset in ((-1, 40.0), (1, 40.0), (-1, -90.0), (1, -90.0)):
-        k = int(offset // ba.STEP) % len(points)
-        t = points[(k + 3) % len(points)] - points[k - 3]
-        t /= np.linalg.norm(t)
-        right = np.array([-t[1], t[0]])
-        spot = points[k] + right * side * (width[k] + 8.0)
-        face = heading(spot, points[k])
-        marks.append({'kind': 'stand', **at(*spot), 'yaw': paris.number(face, 3), 'long': 48})
-        ahead = np.array([math.sin(face), math.cos(face)])
-        planted = [tree for tree in planted
-                   if not (abs((np.array([tree[0], tree[2]]) - spot) @ [ahead[1], -ahead[0]]) < 27
-                           and -6 - tree[4] < (np.array([tree[0], tree[2]]) - spot) @ ahead < 4 + tree[4])]
 
     hx = np.arange(-HILLS, HILLS + HILL_STEP, HILL_STEP)
     mx, mz = np.meshgrid(hx, hx)

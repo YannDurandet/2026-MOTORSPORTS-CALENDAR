@@ -574,6 +574,19 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-30): queue round 3, job 12, London (new City-lanes lap)
+Job 12 of round 3 starts with London (`drive/checks/job12.mjs london`, top-down picture
+`drive/checks/london-lap.png`, `node drive/test.mjs` ok). The Westminster lap is replaced by a
+3482 m loop through the lanes of the City — Gracechurch, Lombard, Cornhill, Lime, Fenchurch,
+Leadenhall, Mansell, Pudding Lane and back — 22 corners (21 real, angle ≥ 0.5 rad), longest
+straight 770 m. `build-london.py` now treats the Westminster landmarks as optional (they sit
+outside the new lap) and tolerates missing bridges. The lanes are built at half-width 8.5 m:
+at 7 m the race check counted 39 wall hits (`raceOn` threshold is 20), at 8.5 it is 16. In
+`test.mjs` the London block's hard-coded fixtures move with the new lap (3482 m, and the place
+names are now Pudding Lane, Lombard Street, King William Street, Fenchurch Street, Mansell
+Street). `BUILD` raised to `2026-12-30.8`, london's `rev` to 2, `node drive/tools/medals.mjs` and
+`node drive/tools/outlines.mjs` re-run. Lisbon and Nice untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 11 (Formula car, right side)
 Job 11 of round 3 is done (`drive/checks/job11.mjs`, `node drive/test.mjs` ok). Cause, measured:
 parts built mirrored (`side * x` with side -1) kept their triangle winding, so after smoothing
