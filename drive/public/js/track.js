@@ -44,9 +44,10 @@ export const APRON_BEND = [-1, -0.5, 0, 0.5, 1].map((u) => LIP + u * BEND);
  * `tunnels` those under a roof ({from, to, name}). `apron` is a flat strip on the low side of a
  * banked track ({side, width}), and `lock` the share of the steering left at speed. A `verge`
  * is what lies past the kerbs where there is no paved run-off ('grass'), and a run-off may be of
- * `kind` 'gravel'.
+ * `kind` 'gravel'. A `pitlane` ({from, to, side, width, entry, exit}) is a lane beyond the barrier on
+ * one side of the start straight, walled off from the road except at the entry and exit gaps.
  */
-export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [], apron = null, lock = 1, verge = null }) {
+export function makeTrack({ points, length, margin, kerbs = [], places = [], runoffs = [], decks = [], tunnels = [], apron = null, lock = 1, verge = null, pitlane = null }) {
   const count = points.length;
   const ds = length / count;
   const around = (i) => points[mod(i, count)];
@@ -151,12 +152,37 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
   /** What is under a wheel at (s, off): the road, or on a track with a verge, grass or gravel. */
   function surface(s, off) {
     if (!verge) return 'road';
+    if (inPit(s, Math.sign(off)) && Math.abs(off) > frame(s).w - margin) return 'road'; // the pit lane and the gaps in its wall are paved
     const out = Math.abs(off) - (frame(s).w - margin); // metres past the white line
     if (out <= KERB.width - KERB.inner) return 'road';
     const trap = runoffs.find((r) => r.side === Math.sign(off) && within(r, s));
     if (!trap) return 'grass';
     if (trap.kind !== 'gravel') return 'road'; // a paved run-off
     return out > 2.5 ? 'gravel' : 'grass';
+  }
+
+  /* ---- the pit lane ---- */
+
+  const pit = pitlane ? { ...pitlane, span: mod(pitlane.to - pitlane.from, length) } : null;
+  const inPit = (s, side) => Boolean(pit && side === pit.side && mod(s - pit.from, length) < pit.span);
+  const gapWithin = (s, [a, b]) => mod(s - a, length) < mod(b - a, length);
+  const pitGap = (s, side) => inPit(s, side) && (gapWithin(s, pit.entry) || gapWithin(s, pit.exit));
+  /**
+   * The walls on the side `off` is at `s`, as [how far out the face stands, which way it faces,
+   * whether the car must keep out of it]: normally the one barrier, [w + run, outward, false];
+   * in a pit lane's stretch, the wall between lane and road (open at the entry and exit gaps) and
+   * the lane's outer wall. A car in the lane keeps out of the wall between lane and road.
+   * These go by the track's own `run`, so a caller that replaces it (a test does) gets its walls.
+   */
+  function wallsAtOn(track, s, off, bodyOff) {
+    const sgn = Math.sign(off) || 1;
+    if (pit && inPit(s, sgn)) {
+      const inner = track.pitInner(s);
+      if (pitGap(s, sgn)) return [[inner + pit.width, sgn, false]];
+      if (Math.abs(bodyOff) > inner) return [[inner, -sgn, true], [inner + pit.width, sgn, false]]; // the car is in the lane
+      return [[inner, sgn, false]];
+    }
+    return [[track.frame(s).w + track.run(s, sgn), sgn, false]];
   }
 
   const onDeck = (s) => decks.some((d) => mod(s - d.from, length) < mod(d.to - d.from, length));
@@ -171,7 +197,10 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return name;
   }
 
-  return { length, ds, margin, kerbs, places, runoffs, decks, tunnels, apron, lock, verge, frame, height, bankAt, point, locate, kerbHeight, run, surface, onDeck, inTunnel, indexAt, place };
+  const track = { length, ds, margin, kerbs, places, runoffs, decks, tunnels, apron, lock, verge, pitlane: pit, pitGap, inPit, frame, height, bankAt, point, locate, kerbHeight, run, surface, onDeck, inTunnel, indexAt, place };
+  track.pitInner = (s) => track.frame(s).w + track.run(s, pit.side); // where the wall between lane and road stands
+  track.wallsAt = (s, off, bodyOff) => wallsAtOn(track, s, off, bodyOff);
+  return track;
 }
 
 /**
@@ -231,7 +260,15 @@ export function makeOval({
   const cx = mid('x'), cz = mid('z');
   points.forEach((p) => { p.x -= cx; p.z -= cz; });
 
-  const track = makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+  const track = makeTrack({
+    points,
+    length,
+    margin,
+    apron: { side: -1, width: apron },
+    lock,
+    // the pit lane inside the apron's wall, along the front straight: entry and exit gaps past the line
+    pitlane: { from: length - 60, to: 500, side: -1, width: 10, entry: [10, 150], exit: [400, 480] },
+  });
   track.front = { from: length - kink / 2 - leg, to: kink / 2 + leg }; // where the grandstands are
   return track;
 }
@@ -243,7 +280,7 @@ export function makeOval({
  * barrier), a `verge` and a `kerbRadius` (corners up to it have kerbs) come with a circuit that
  * is not a street.
  */
-export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [], margin: wide = 1.2, verge = null, kerbRadius = 70 }, { margin = wide } = {}) {
+export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [], margin: wide = 1.2, verge = null, kerbRadius = 70, pitlane = null }, { margin = wide } = {}) {
   // even spacing: walk the line and take a sample every step
   const n = raw.length;
   const along = [0];
@@ -278,6 +315,7 @@ export function makeStreetTrack({ track: { points: raw }, places = [], runoffs =
     decks: bridges.map(([a, b]) => ({ from: along[a], to: along[b] })),
     tunnels: tunnels.map(([a, b, name]) => ({ from: along[a], to: along[b], name })),
     verge,
+    pitlane,
   });
   track.corners = cornersOf(points, ds);
   return track;

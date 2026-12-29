@@ -142,6 +142,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     tarmac.ctx.fillRect(0, 0, tarmac.w, 3); // a seam every 16 m, so speed shows
   }
   const road = ribbon(), apron = ribbon(), lines = ribbon(), yellow = ribbon(), level = ribbon(), verge = ribbon();
+  const pitRoad = ribbon(), pitLine = ribbon(); // the pit lane, drawn where a track has one
   const inset = (side, by) => (s) => side * (halfAt(s) - by);
   const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
   // grass takes its stripes from the map, so they line up with the fields beyond
@@ -217,11 +218,13 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   // the next one's; the two sides of the road are never showing the same.
   const names = Object.keys(SPONSORS), panels = names.map(ribbon);
   const panel = (s, side) => panels[(Math.floor((s + (side > 0 ? RUN / 2 : 0)) / RUN) + (side > 0 ? 1 : 0)) % names.length];
+  const pitBuilt = data?.landmarks?.some((l) => l.kind === 'pits'); // ring draws its own outer wall (the garages)
   for (const side of [-1, 1]) {
     const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
     // one set of stations (every 4 m) for everything on the face, so no layer pokes through another in a bend
     for (let s = 0, i = 0; s < length; s += 4, i++) {
+      if (track.pitGap(s + 2, side)) continue; // the pit lane's entry and exit gaps: no barrier across them
       const block = { from: s, to: Math.min(s + 4, length) };
       const deck = track.onDeck(s + 2);
       const top = deck ? 0.75 : 1.1; // a low parapet on a bridge, to see over
@@ -271,11 +274,32 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
 
     // the outside of a banked turn slopes down to the street
     if (!data) {
-      band(slope, [outer, 0], (s) => {
-        const run = Math.max(0, track.height(track.frame(s), outer(s))) * 0.9;
-        const [x, , z] = at(s, outer(s) + side * run);
-        return [x, 0, z];
-      });
+      const lane = track.pitlane && side === track.pitlane.side ? track.pitlane : null;
+      // not under the pit lane
+      const spans = !lane ? [[0, length]] : lane.from < lane.to ? [[0, lane.from], [lane.to, length]] : [[0, lane.to], [lane.from, length]];
+      for (const [fromS, toS] of spans) {
+        band(slope, [outer, 0], (s) => {
+          const run = Math.max(0, track.height(track.frame(s), outer(s))) * 0.9;
+          const [x, , z] = at(s, outer(s) + side * run);
+          return [x, 0, z];
+        }, { from: fromS, to: toS });
+      }
+    }
+
+    // the pit lane, where the track has one: paved beyond the barrier, walled off from the road
+    // except at the gaps cut above, with its outer wall (unless the track builds its own)
+    if (track.pitlane && side === track.pitlane.side) {
+      const lane = track.pitlane;
+      const laneIn = (s) => side * track.pitInner(s);
+      const laneOut = (s) => side * (track.pitInner(s) + lane.width);
+      const fromS = lane.from, toS = lane.from + lane.span;
+      band(pitRoad, [(s) => laneIn(s) + side * 0.7, 0.012], [(s) => laneOut(s) - side * 0.25, 0.012], { from: fromS, to: toS, step: 2 });
+      band(pitLine, [(s) => laneIn(s) + side * 0.9, 0.02], [(s) => laneIn(s) + side * 1.08, 0.02], { from: fromS, to: toS });
+      band(pitLine, [(s) => laneOut(s) - side * 0.45, 0.02], [(s) => laneOut(s) - side * 0.27, 0.02], { from: fromS, to: toS });
+      if (!pitBuilt) {
+        band(wallA, [laneOut, 1.1], [(s) => laneOut(s) + side * 0.45, 1.1], { from: fromS, to: toS });
+        band(wallB, [(s) => laneOut(s) + side * 0.45, 1.1], [(s) => laneOut(s) + side * 0.45, -1.8], { from: fromS, to: toS });
+      }
     }
   }
   names.forEach((name, i) => {
@@ -290,6 +314,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   });
   meshes(wallA, lambert('wallA'));
   meshes(wallB, lambert('wallB'));
+  meshes(pitRoad, slick(lambert('apron', { map: tarmac.texture }))); // the pit lane is paved like the apron
+  meshes(pitLine, slick(lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
   meshes(stripe, lambert('stripe'));
   meshes(slope, lambert('bank'));
   meshes(cable, lambert('post'));

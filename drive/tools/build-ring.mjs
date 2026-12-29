@@ -227,7 +227,7 @@ export function ring() {
   const { kauri, bowlA, bowlB, pohuA, pohuD, tuiA } = arcs;
   const landmarks = [
     { kind: 'crossover', x: 0, z: 0, noPiers: 34 },
-    { kind: 'pits', side: -1, ...stretch(line - 110, line + 170) },
+    { kind: 'pits', side: -1, ...stretch(line - 60, line + 500) },
     { kind: 'grandstand', side: 1, gap: 6, tiers: 14, ...stretch(line - 130, line + 190) },
     { kind: 'grandstand', side: 1, gap: 6, tiers: 10, ...stretch(kauri.from - 70, kauri.to) },
     { kind: 'grandstand', side: -1, gap: 5, tiers: 12, ...stretch(bowlA.to - 40, bowlB.from + 60) },
@@ -262,6 +262,9 @@ export function ring() {
     bridges: [deck],
     under: [],
     tunnels: [],
+    // the pit lane inside the barrier along the pit straight: entry and exit gaps past the line,
+    // a box per car between them (race.js), the garages drawn by the pits landmark above
+    pitlane: { from: round(mod(line - 60, length), 1), to: round(mod(line + 500, length), 1), side: -1, width: 9, entry: [10, 150], exit: [400, 480] },
     buildings: [],
     timber: [],
     trees,

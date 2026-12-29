@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes } from './race.js';
+import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes, PIT_LIMIT } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -2005,8 +2005,16 @@ function race(dt) {
   while (pending >= STEP) {
     previous = pose();
     raceday.remember();
-    const mine = running.you.finished === null && !running.you.pitting; // your laps are kept until your flag; in the pits the crew drives
-    const keys = mine ? held : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
+    // your laps are kept until your flag; in the pits without a lane the crew drives, but in a pit
+    // lane you steer the stop yourself — only the limiter is automatic
+    const you = running.you;
+    const crew = you.pitting && !track.pitlane;
+    const mine = you.finished === null && !crew;
+    let keys = mine ? held : crew ? running.auto(you, STEP, raceTime) : cruise(car);
+    if (you.pitting && track.pitlane) { // the limiter: in the lane, never faster than it holds
+      const c = you.car, lane = track.pitlane;
+      if (c.off * lane.side > track.pitInner(c.s) - 1 && Math.hypot(c.vx, c.vz) > PIT_LIMIT) { keys.throttle = 0; keys.brake = 1; }
+    }
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0 || flashing());

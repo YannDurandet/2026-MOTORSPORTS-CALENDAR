@@ -23,7 +23,7 @@ export const gripOf = (track) => (track.wet ? WET.grip : 1);
 // wear already there quickens it, `perV4` the extra per metre at speed⁴ (the aero load on the
 // tyres: a fast oval lap wears them far more than a slow street one) and `corner` per metre of
 // v³·curvature in a bend. The racing line's colours use the same `grip` (js/line.js).
-export const TYRES = { grip: 0.12, scrub: 0.26, perM: 1e-7, perV4: 8.5e-14, kick: 10, corner: 2.5e-9 };
+export const TYRES = { grip: 0.12, scrub: 0.26, perM: 2e-7, perV4: 2.5e-13, kick: 10, corner: 7e-9 };
 /** Grip a car with tyres worn `wear` (0 fresh, 1 gone) still has. */
 export const tyreGrip = (wear) => 1 - TYRES.grip * (wear ?? 0);
 
@@ -228,34 +228,38 @@ function hitWalls(car, track, dt) {
   for (const reach of [P.probe, -P.probe]) {
     const [fx, fz] = forwardOf(car.psi);
     const p = track.locate(car.x + fx * reach, car.z + fz * reach, car.i);
-    const over = Math.abs(p.off) - (p.frame.w + track.run(p.s, Math.sign(p.off)) - P.radius);
-    if (over <= 0) continue;
-    const [rx, rz] = rightOf(p.frame.psi);
-    const wx = rx * Math.sign(p.off), wz = rz * Math.sign(p.off); // into the barrier
-    car.x -= wx * over;
-    car.z -= wz * over;
-    const into = car.vx * wx + car.vz * wz;
-    // a hard hit on one end at an angle throws the car round, the wall pushing that end away
-    const twist = (reach * into * (fx * wz - fz * wx)) / (P.inertia ?? INERTIA);
-    const thrown = into > SPIN.wall && Math.abs(twist) > SPIN.kick;
-    if (into > 0) {
-      const keep = (1 - Math.min(P.wallMost, into * P.wallBite)) * (1 - P.scrape * dt); // the hit, then the scrape
-      car.vx = (car.vx - (1 + P.bounce) * into * wx) * keep;
-      car.vz = (car.vz - (1 + P.bounce) * into * wz) * keep;
-      car.hit = Math.max(car.hit, into);
-      car.struck = Math.max(car.struck, into); // kept until the sparks have been drawn (fx.js)
+    // the walls on this side here: one barrier, or two where a pit lane runs (the wall between
+    // lane and road, which a car in the lane keeps out of, and the lane's outer wall)
+    for (const [wall, face, keepOut] of track.wallsAt(p.s, p.off, car.off)) {
+      const over = keepOut ? wall + P.radius - Math.abs(p.off) : Math.abs(p.off) - (wall - P.radius);
+      if (over <= 0) continue;
+      const [rx, rz] = rightOf(p.frame.psi);
+      const wx = rx * face, wz = rz * face; // into the barrier
+      car.x -= wx * over;
+      car.z -= wz * over;
+      const into = car.vx * wx + car.vz * wz;
+      // a hard hit on one end at an angle throws the car round, the wall pushing that end away
+      const twist = (reach * into * (fx * wz - fz * wx)) / (P.inertia ?? INERTIA);
+      const thrown = into > SPIN.wall && Math.abs(twist) > SPIN.kick;
+      if (into > 0) {
+        const keep = (1 - Math.min(P.wallMost, into * P.wallBite)) * (1 - P.scrape * dt); // the hit, then the scrape
+        car.vx = (car.vx - (1 + P.bounce) * into * wx) * keep;
+        car.vz = (car.vz - (1 + P.bounce) * into * wz) * keep;
+        car.hit = Math.max(car.hit, into);
+        car.struck = Math.max(car.struck, into); // kept until the sparks have been drawn (fx.js)
+      }
+      if (thrown) {
+        loseIt(car, clamp(twist * 0.35, -SPIN.most, SPIN.most));
+        break; // on to the other feeler
+      }
+      // nothing straightens a car that is already going round, and a tail still touching as the
+      // car pulls away must not turn it back
+      if (car.spin > 0 || into <= 0) continue;
+      let turn = wrapAngle(p.frame.psi - car.psi);
+      if (Math.abs(turn) > Math.PI / 2) turn = wrapAngle(turn + Math.PI);
+      car.psi = wrapAngle(car.psi + turn * Math.min(0.5, 0.03 + Math.max(0, into) * 0.02));
+      car.yawRate *= 0.7;
     }
-    if (thrown) {
-      loseIt(car, clamp(twist * 0.35, -SPIN.most, SPIN.most));
-      continue;
-    }
-    // nothing straightens a car that is already going round, and a tail still touching as the
-    // car pulls away must not turn it back
-    if (car.spin > 0 || into <= 0) continue;
-    let turn = wrapAngle(p.frame.psi - car.psi);
-    if (Math.abs(turn) > Math.PI / 2) turn = wrapAngle(turn + Math.PI);
-    car.psi = wrapAngle(car.psi + turn * Math.min(0.5, 0.03 + Math.max(0, into) * 0.02));
-    car.yawRate *= 0.7;
   }
 }
 

@@ -64,7 +64,7 @@ again.
 | File | What it holds |
 |---|---|
 | `js/menu.js` | The start menu: which screens follow which mode, the trail, the rows of choices and the keys on them |
-| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB` |
+| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB`; a `pitlane` in the data puts a walled lane beyond the barrier, with entry/exit gaps |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
@@ -72,10 +72,10 @@ again.
 | `js/governor.js` | Draws fewer pixels on a machine that can't keep its frame rate, and more again once it can |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
-| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, gantry, sky |
+| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, the pit lane's surface and lines, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
-| `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps), and how it looks (their cars, the lights, the result) |
+| `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps, the pit lane: limiter, boxes, queueing), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the dash that shows them |
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
@@ -142,9 +142,10 @@ again.
 American style, made up: a 4 km tri-oval banked 31° in the turns, 18° through the dogleg where
 the lap starts and 3° on the straights, with no kerbs. A flat lap takes about 48 s. Inside the
 double yellow line is a flat apron (`apron` on the track): it has no banking, it slows you like a
-run-off, and the rivals stay off it. The oval also takes away some steering at speed (`lock`), so
-that holding a key drifts down the track no faster than it did on the first, smaller oval. All of
-it is in `makeOval()`.
+run-off, and the rivals stay off it. Beyond the apron's wall is the pit lane (see Pit lanes): entry and
+exit gaps in the wall on the inside of the front straight, a 32 m/s limiter, a box per car. The oval also
+takes away some steering at speed (`lock`), so that holding a key drifts down the track no faster
+than it did on the first, smaller oval. All of it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu's car screen (or with `?car=gt`). The rivals drive the same car as you, and
@@ -498,10 +499,11 @@ Westminster, the Abbey and the towers are OpenStreetMap's own 3D shapes.
 ## DORD Ring
 `?track=ring`, 4.6 km, a made-up permanent circuit in the hills: a figure of eight that goes over
 itself on a bridge, with esses, a plunge, a banked bowl, a chicane, gravel traps, grandstands and
-pits. Unlike the streets it has grass past the kerbs: less grip and more drag (`SOFT` in
-`physics.js`), and more of both in the gravel; the rivals lift rather than run onto it. The road,
-the hills and the trees come from `tools/build-ring.mjs` (corners, heights, banking and run-offs
-are lists at the top of it), and needs nothing but Node:
+pits — the lane itself is in the data (`pitlane`, see Pit lanes) and drawn by `world.js`, the `pits`
+landmark is the buildings. Unlike the streets it has grass past the kerbs: less grip and more drag
+(`SOFT` in `physics.js`), and more of both in the gravel; the rivals lift rather than run onto it.
+The road, the hills and the trees come from `tools/build-ring.mjs` (corners, heights, banking and
+run-offs are lists at the top of it), and needs nothing but Node:
 
 ```
 node drive/tools/build-ring.mjs
@@ -519,6 +521,21 @@ node drive/tools/build-sotteville.mjs
 
 The way as OSM draws it is 1144 m round and runs clockwise on a north-up map (OSM tags no direction on
 it; the published lap is about 1157 m at 8 m wide, run clockwise). A rental kart laps it in about 1:08.
+
+## Pit lanes
+On the oval and DORD Ring a stop is made in a real lane beyond the barrier: `pitlane` in the track's data
+(`{from, to, side, width, entry, exit}` — where the lane runs, which side of the road, its width, and the
+two gaps in the wall where cars drive in and out). `track.js` stands the wall between lane and road
+everywhere except those gaps (`wallsAt`), keeps the lane and the gaps paved (`surface`) and exposes the
+geometry (`pitlane`, `pitInner`, `pitGap`, `inPit`); `world.js` draws the lane's surface, its white lines
+and the outer wall (DORD Ring's `pits` landmark is only the buildings now). "Box this lap" (X, or the Box
+button) is still the request; the player steers in and the limiter (32 m/s, `PIT_LIMIT` in `race.js`) is
+automatic. Every car gets its own box (`boxOf`, one per grid slot, `BOX_GAP` apart). Rivals drive the same
+lane and queue behind whoever is ahead of them (matched speed, braking to a gap) rather than piling up,
+and a car standing in its box cannot be hit (`bump` leaves it alone). Tracks whose data has no `pitlane`
+keep the old side-of-the-road stop. The lap does not change: the lane sits in the run-off beyond the old
+barrier. `TYRES` in `physics.js` was retuned so a stop pays on DORD Ring, and with it `BUILD` was
+raised and `medals.json` regenerated.
 
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
@@ -591,6 +608,18 @@ London, formula on the city tracks. Top three in a stage opens the next, rivals 
 `dord-drive.career` with "Start over" asking twice. Single races and seasons untouched; old saves
 still load (the career is a new key, the season's is unchanged). `node drive/test.mjs` passes with
 the career tests.
+Box 2a is done too: the oval and DORD Ring have a real pit lane — `pitlane` in the track data, a wall
+between lane and road except the entry and exit gaps, drawn by `world.js` (`ring.js` now only puts
+the buildings there). "Box this lap" is still the request; you steer in, the 32 m/s limiter is
+automatic, every car has its own box, rivals queue in the lane behind whoever is ahead and a car
+standing in its box cannot be hit. In a seeded 40-car 10-lap race with everyone stopping on lap 4,
+all 40 stopped and all 40 finished (the queue drains from the front), and in a 20-lap race on DORD
+Ring a stop at lap 10 pays off (simulated solo; on the flat-out oval the stop costs more than the
+worn tyres there, so it is not worth it). `TYRES` was retuned so the stop pays on the ring,
+`BUILD` is `2026-12-29.3`, `medals.json` and `outlines.json` regenerated, and
+`node drive/test.mjs` passes with the pit-lane tests (lane geometry and walls, the entry gap lets
+a car in, 40 cars stop and finish, the payoff). Tracks without a `pitlane` keep the old
+side-of-the-road stop — that is box 2b.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
