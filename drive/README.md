@@ -574,6 +574,16 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 5 (quitting keeps your result)
+Job 5 of round 3 is done (`drive/checks/job5.mjs`, `node drive/test.mjs` ok). A race's result is now
+scored the moment you cross the line (`scoredAt` in main.js's `race()`, calling `score()` there),
+not 2.5 s later when the result screen comes up — so quitting between the flag and the next race
+keeps it. The field's pace adapts at the flag too; the result screen still re-scores as the last
+cars come in (a career round once, via `scoreOnce`; a season round's order is the latest). A missed
+career stage now keeps its table on show (`career.missed`, shown by `showCareer`) until its next race
+starts, when `careerRound` clears it; the stage still starts over and old saves load. No physics,
+car or track changed, so `BUILD` and the medals are untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 4 (career and season tracks)
 Job 4 of round 3 is done (`drive/checks/job4.mjs`, `node drive/test.mjs` ok). The two kart stages now
 run different kart tracks every round — rental karts on Sotteville, Lonato (wet) and Le Mans; karts

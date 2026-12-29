@@ -88,6 +88,9 @@ export function scoreRound(career, order) {
     return { what: 'unlocked', table, place, stage: at };
   }
   if (place <= TOP) return { what: 'won', table, place, stage: at };
+  // the stage is missed: it starts over, but its table stays on show (career.missed) until the
+  // next race starts
+  career.missed = { stage: at, results: career.results[at] };
   career.results[at] = [];
   return { what: 'again', table, place, stage: at };
 }
@@ -108,6 +111,7 @@ export function restoreCareer(text, { tracks, cars, skills, fields }) {
     && Array.isArray(career.results) && career.results.length === STAGES.length
     && career.results.every((list, i) => Array.isArray(list) && list.length <= STAGES[i].rounds.length && list.every(Array.isArray) && (i <= career.at || list.length === 0))
     && (career.pace === undefined || (typeof career.pace === 'number' && Number.isFinite(career.pace)))
+    && (career.missed === undefined || (career.missed && Number.isInteger(career.missed.stage) && Array.isArray(career.missed.results) && career.missed.results.every(Array.isArray)))
     && STAGES.every((stage) => stage.rounds.every((round) => tracks.includes(round.track))
       && cars.includes(stage.car) && skills.includes(stage.skill) && fields.includes(stage.field));
   if (ok && career.pace === undefined) career.pace = 0; // from before the field's pace was kept

@@ -158,6 +158,7 @@ let paused = false; // in a drive or a race: everything stands still until you c
 const camera2 = new THREE.PerspectiveCamera(62, 1, 0.5, 4000);
 const split = () => duel !== null && (mode === 'race' || mode === 'result');
 let raceTime = null, resultAt = 0, resultNext = 0; // raceTime is null until the lights go out
+let scoredAt = null; // the raceTime the result was scored at the flag (null until then)
 let pedals = { throttle: 0, brake: 0, steer: 0 };   // as they were last held, for the sound
 let then = null, introAt = 0;                      // what follows the intro, and when it began
 const seen = new Set(); // tracks already shown from the air this visit
@@ -947,6 +948,7 @@ function begin(kind) {
     previous = pose();
     raceTime = null;
     resultAt = resultNext = flagged = 0;
+    scoredAt = null;
     winners = [];
     cheered = false;
     if (wantQuali) {
@@ -1112,15 +1114,9 @@ async function seasonRound() {
 
 // after a season or career race: its order scores (again, as the last cars come in), and the table shows
 function score(order) {
-  // the field's pace adapts to your gap to the fastest rival, per lap (kept on the career/season)
-  const race = raceday.race;
-  let gap = null;
-  if (race && race.you.finished !== null) {
-    const rivals = race.entries.filter((e) => !e.you && !e.human && e.finished !== null);
-    if (rivals.length) gap = (Math.min(...rivals.map((e) => e.finished)) - race.you.finished) / race.laps;
-  }
+  // called at the flag (scoredAt above) and again at the result screen as the last cars come in;
+  // a career round is scored once (scoreOnce), a season round's order is the latest
   if (inCareer) {
-    if (gap !== null) adaptPace(career, gap);
     const r = scoreOnce(career, raceday.race, order);
     keepCareer();
     const next = careerNextRound(career);
@@ -1132,7 +1128,6 @@ function score(order) {
     $('again').textContent = next ? `Next: ${TRACKS[next.track].short}` : 'Career';
     return;
   }
-  if (gap !== null) adaptPace(season, gap);
   season.results[roundAt] = order;
   keepSeason();
   const table = standings(season), next = nextTrack(season);
@@ -1181,7 +1176,9 @@ function showCareer() {
     if (career && i === at) li.classList.add('you');
     return li;
   }));
-  raceday.table($('career-table'), career && career.results[at].length ? careerTable(career) : []);
+  // a missed stage keeps its table on show (career.missed) until its next race starts
+  const table = career?.missed ? standings({ results: career.missed.results }) : career && career.results[at].length ? careerTable(career) : [];
+  raceday.table($('career-table'), table);
   $('career-go').textContent = next ? 'Race' : 'Start over';
   $('career-new').hidden = !next;
 }
@@ -1198,6 +1195,7 @@ async function careerRound() {
   if (mode !== 'menu' || !career || id !== round.track || asking !== round.track) return;
   useCar(STAGES[career.at].car); // only now: the car can be changed on the menu while a track downloads
   setWeather(Boolean(round.wet)); // and so can the weather
+  if (career.missed) { delete career.missed; keepCareer(); } // the missed stage's table was on show until now
   begin('career');
 }
 
@@ -2096,6 +2094,14 @@ function race(dt) {
     if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
     if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
+    // the result is scored the moment you cross the line — not 2.5 s later at the result screen,
+    // which quitting before that would drop it
+    if ((inSeason || inCareer) && running.you.finished !== null && scoredAt === null) {
+      scoredAt = raceTime;
+      const rivals = running.entries.filter((e) => !e.you && !e.human && e.finished !== null);
+      if (rivals.length) adaptPace(inCareer ? career : season, (Math.min(...rivals.map((e) => e.finished)) - running.you.finished) / running.laps);
+      score(raceday.result(raceTime));
+    }
     if (log && mine) {
       log.step(car, keys, bumped);
       if (lap) log.end(lap);

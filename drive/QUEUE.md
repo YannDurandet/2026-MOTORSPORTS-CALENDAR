@@ -52,7 +52,7 @@ Check: 40 cars on Lisbon, Nice and Sotteville, first 30 s: spins and wall hits c
 
 Check: a test on the stage lists, and a season made from a ticked list runs exactly that list.
 
-### [ ] 5. Quitting keeps your result
+### [x] 5. Quitting keeps your result
 
 "Quitting career after a race, before the next, nukes the last result." Likely: `score()` only runs once the result screen is up, about 2.5 s after your flag (`main.js`, `resultAt`), so leaving before that drops it. Also check a missed stage: its table is emptied at once, which looks the same.
 
