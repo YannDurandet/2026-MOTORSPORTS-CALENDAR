@@ -337,6 +337,9 @@ let theme;
 const paletteFor = (name) => {
   const by = sunset ? 'light' : night ? 'dark' : name; // the golden hour and the night look the same in either theme
   const p = { ...PALETTES[by], ...TRACKS[id]?.palette?.[by] };
+  // a track palette's `line` is the road's edge line (a colour); the racing line's go/stop live in
+  // the same key of the theme's palette — keep both, or the line's red turns white (seen at sunset)
+  if (typeof p.line === 'string') { p.roadLine = p.line; p.line = PALETTES[by].line; }
   return wet ? rainy(p, name) : sunset ? golden(p) : night ? moonlit(p) : p;
 };
 function applyTheme(next) {

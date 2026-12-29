@@ -70,7 +70,7 @@ const heat = { h: 0, lift: 0 };
  * The car's own numbers (cars.js), the road's slope and the rain all come in here; the line's
  * speed at `s` already has its grip, banking and hills worked in (speeds, above).
  */
-export function brakeAt(ideal, track, P, fromS, v0, s, grip = 1) {
+export function brakeAt(ideal, track, P, fromS, v0, s, grip = 1, a = 0) {
   let d = s - fromS;
   if (d > track.length / 2) d -= track.length;
   else if (d < -track.length / 2) d += track.length;
@@ -80,7 +80,10 @@ export function brakeAt(ideal, track, P, fromS, v0, s, grip = 1) {
   const drag = P.drag * v0 * v0 + P.rolling + slope;
   const full = (P.brake + P.brakeAero * v0 * v0) * gripOf(track, P) * grip + drag; // full brakes, as in physics.js
   const lift = P.engineBrake + drag; // foot off
-  const need = d > 0 ? (v0 * v0 - v * v) / (2 * Math.max(d, 2)) : -1; // m/s² to reach v in d
+  // judge from the speed the car will have at `d`, not the speed now: on a short straight it is
+  // still pulling when the line ahead already needs the brakes
+  const vAt2 = d > 0 ? Math.max(v * v, v0 * v0 + 2 * a * d) : v0 * v0;
+  const need = d > 0 ? (vAt2 - v * v) / (2 * Math.max(d, 2)) : -1; // m/s² to reach v in d
   heat.h = clamp(need / full, 0, 1.25);
   heat.lift = clamp(lift / full, 0, 0.85);
   return heat;

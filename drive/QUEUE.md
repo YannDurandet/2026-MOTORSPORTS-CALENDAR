@@ -73,7 +73,7 @@ Grip is applied (`WET.grip` 0.76 in `physics.js`: the pilot is 6% slower), but a
 
 Check: the same flat-out inputs through a bend hold in the dry and slide in the wet; a wet kart lap is at least 10% slower; rivals still finish without piling up.
 
-### [ ] 8. Racing line
+### [x] 8. Racing line
 
 - Braking zones only show well on long straights (seen: kart, Auckland). Likely: `brakeAt` (`line.js`) judges from your speed *now*, so on a short straight it turns red only when you're at the corner. Judge from the speed you will have when you get there.
 - A prototype at 350 km/h shows nothing before chicanes: check the speed the line holds there first.

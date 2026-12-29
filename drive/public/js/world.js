@@ -170,7 +170,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   meshes(road, slick(lambert('asphalt', { map: tarmac.texture })));
   meshes(apron, slick(lambert('apron', { map: tarmac.texture })));
   meshes(level, slick(lambert('flat', { map: tarmac.texture })));
-  meshes(lines, slick(lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))); // the close-up cameras see less depth far off
+  meshes(lines, slick(lambert((p) => p.roadLine ?? '#ffffff', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))); // the road's edge line; the racing line's colours are p.line.go/stop
   meshes(yellow, slick(lambert('yellow', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
 
   /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
@@ -659,7 +659,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     return rampTo.lerpColors(tone.warn, tone.stop, (h - y) / (0.85 - y));
   }
   // one span of stations: painted if it is in the window, cleared if the window has passed it
-  function paintSpan(i0, count, s0, look, v0, P, grip) {
+  function paintSpan(i0, count, s0, look, v0, P, grip, accel) {
     const ds = length / ideal.n;
     for (let k = 0; k < count; k++) {
       const i = (i0 + k) % ideal.n;
@@ -670,7 +670,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const col = part.col;
       let r = 0, g = 0, b = 0, a = 0;
       if (d >= -BEHIND && d <= look) {
-        const heat = brakeAt(ideal, track, P, s0, v0, i * ds, grip);
+        const heat = brakeAt(ideal, track, P, s0, v0, i * ds, grip, accel);
         const c = ramp(heat.h, heat.lift);
         let fade = d <= look * 0.3 ? 1 : clamp(1 - (d - look * 0.3) / (look * 0.7), 0, 1); // out in the distance
         if (lineMode === 'braking') { // just the yellow and red: the blue is not shown
@@ -690,16 +690,21 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
    * Repaints the line in the window ahead of `car`, and clears where the window has passed:
    * only that stretch is worked out again, into buffers that were made when the line was drawn.
    */
+  let vPrev = null, tPrev = 0, accel = 0;
   function paintLine(car) {
     if (!ideal || !stationAt) return;
     const v0 = Math.hypot(car.vx, car.vz);
+    const now = performance.now();
+    if (vPrev !== null && now > tPrev) accel = clamp(accel * 0.6 + ((v0 - vPrev) / ((now - tPrev) / 1000)) * 0.4, -40, 40); // smoothed
+    vPrev = v0;
+    tPrev = now;
     const s0 = car.s;
     const look = clamp(BEHIND + v0 * 4.5, LOOK_MIN, LOOK_TOP);
     const grip = tyreGrip(car.wear); // worn tyres brake earlier: the line shows it
     const i0 = Math.floor(((((s0 - BEHIND) % length) + length) % length) / (length / ideal.n));
     const count = Math.min(Math.ceil((look + BEHIND) / (length / ideal.n)) + 1, ideal.n);
-    if (paintedCount) paintSpan(paintedI0, paintedCount, s0, look, v0, lineSpec, grip); // clear what has passed
-    paintSpan(i0, count, s0, look, v0, lineSpec, grip);
+    if (paintedCount) paintSpan(paintedI0, paintedCount, s0, look, v0, lineSpec, grip, accel); // clear what has passed
+    paintSpan(i0, count, s0, look, v0, lineSpec, grip, accel);
     paintedI0 = i0;
     paintedCount = count;
   }

@@ -574,6 +574,19 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 8 (racing line)
+Job 8 of round 3 is done (`drive/checks/job8.mjs`, `node drive/test.mjs` ok). `brakeAt` now judges
+from the speed the car will have at the braking point, not the speed now: `paintLine` measures
+the car's acceleration each frame (smoothed) and passes it in, and `brakeAt` projects `v0` forward
+with it — so on a short straight, still accelerating, the red appears before the corner instead
+of only at it (check: every braking zone on Auckland Domain with the kart and on San Francisco
+and London with the prototype shows red ahead at the line's pace, and earlier on every zone while
+accelerating). At sunset the red no longer turns white: a track palette's `line` is the road's edge
+line (a colour), which used to clobber the theme's `line: {go, stop}` when merged (New York), so
+`tone.stop` fell back to white — `paletteFor` now keeps the two apart (`roadLine`), and `golden()`
+leaves the line's colours alone as it was meant to. Paint-only changes; `BUILD` and the medals are
+untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 7 (rain you can feel)
 Job 7 of round 3 is done (`drive/checks/job7.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
 `2026-12-30.5` and `node drive/tools/medals.mjs` re-run). `gripOf` now takes the car: in the rain
