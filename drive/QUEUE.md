@@ -63,7 +63,7 @@ The car starts from rest just before the line, so the first lap is always thrown
 
 Check: in a test, the first lap of a time trial is within a few tenths of the second for a simulated driver, on the oval, Paris and the kart track.
 
-### [ ] K1. Kart tracks that look like kart tracks
+### [x] K1. Kart tracks that look like kart tracks
 
 Every kart track: Circuit de l'Europe (`sotteville`), drawn "Kart track" ones and those K2 adds.
 

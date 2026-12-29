@@ -219,6 +219,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const names = Object.keys(SPONSORS), panels = names.map(ribbon);
   const panel = (s, side) => panels[(Math.floor((s + (side > 0 ? RUN / 2 : 0)) / RUN) + (side > 0 ? 1 : 0)) % names.length];
   const pitBuilt = data?.landmarks?.some((l) => l.kind === 'pits'); // ring draws its own outer wall (the garages)
+  const kart = Boolean(data?.kart); // a kart track: tyre walls with the sponsors on them, low concrete behind, no catch fence
+  const tyreWall = ribbon();
   for (const side of [-1, 1]) {
     const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
@@ -227,9 +229,11 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       if (track.pitGap(s + 2, side)) continue; // the pit lane's entry and exit gaps: no barrier across them
       const block = { from: s, to: Math.min(s + 4, length) };
       const deck = track.onDeck(s + 2);
-      const top = deck ? 0.75 : 1.1; // a low parapet on a bridge, to see over
-      // the name reads left to right from the track, on either side
-      band(panel(s + 2, side), [inner, 0], [inner, top], { ...block, uv: (t, k) => [(side > 0 ? -t : t) / UNIT, k] });
+      const top = deck ? 0.75 : kart ? 0.85 : 1.1; // a low parapet on a bridge, a tyre wall on a kart track, to see over
+      // the name reads left to right from the track, on either side; on a kart track it stands proud of the tyres
+      const face = kart ? -0.07 : 0;
+      if (kart) band(tyreWall, [inner, 0], [inner, top], { ...block, uv: (t, k) => [t / 0.5, k * 2] });
+      band(panel(s + 2, side), [from(face), 0], [from(face), top], { ...block, uv: (t, k) => [(side > 0 ? -t : t) / UNIT, k] });
       if (track.inTunnel(s + 2)) { // the wall goes on up to the roof, with a line of light along it
         band(inside, [inner, top], [inner, CEILING], block);
         band(strip, [from(-0.02), 3], [from(-0.02), 3.12], block);
@@ -248,7 +252,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
         continue;
       }
       if (!deck) {
-        band(wallB, [outer, 1.1], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
+        band(wallB, [outer, top], [outer, data ? -1.8 : 0], block); // on a hill the wall runs on down into the ground
       } else if (clearance(s + 2) < 2) {
         // the ramp: solid down to the ground
         band(wallB, [outer, top], (at0) => {
@@ -264,6 +268,8 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const post = from(0.2), lip = from(-0.35);
       if (deck) {
         band(cable, [post, 1.3], [post, 1.42], block);
+      } else if (kart) {
+        // no catch fence on a kart track: the tyre wall is the edge, low concrete behind it
       } else {
         band(mesh, [post, 1.1], [post, 3.2], { ...block, uv: (t, k) => [t / 0.5, k ? 4.2 : 0] });
         band(mesh, [post, 3.2], [lip, 3.8], { ...block, uv: (t, k) => [t / 0.5, k ? 5.9 : 4.2] });
@@ -312,8 +318,29 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     painters.push((p) => material.color.set(p.panel));
     meshes(panels[i], material);
   });
-  meshes(wallA, lambert('wallA'));
-  meshes(wallB, lambert('wallB'));
+  // a kart track's wall: a stack of tyres painted red and white in alternating rows
+  const tyreArt = () => {
+    const art = canvasTexture(128, 128, true);
+    for (let row = 0; row < 4; row++) {
+      art.ctx.fillStyle = row % 2 ? '#d8342c' : '#f2f0ea';
+      art.ctx.fillRect(0, row * 32, 128, 32);
+      for (let x = (row % 2) * 16 - 16; x < 128; x += 32) {
+        art.ctx.fillStyle = '#1c1d20';
+        art.ctx.beginPath(); art.ctx.arc(x + 16, row * 32 + 16, 13, 0, 7); art.ctx.fill();
+        art.ctx.fillStyle = row % 2 ? '#d8342c' : '#f2f0ea';
+        art.ctx.beginPath(); art.ctx.arc(x + 16, row * 32 + 16, 6, 0, 7); art.ctx.fill();
+      }
+    }
+    return art;
+  };
+  const tyreTex = kart ? tyreArt().texture : null;
+  meshes(wallA, kart ? lambert('wallA', { map: tyreTex }) : lambert('wallA'));
+  meshes(wallB, lambert('wallB')); // behind the tyres: low concrete
+  if (kart) {
+    const material = lambert('wallA', { map: tyreTex });
+    material.name = 'tyreWall';
+    meshes(tyreWall, material);
+  }
   meshes(pitRoad, slick(lambert('apron', { map: tarmac.texture }))); // the pit lane is paved like the apron
   meshes(pitLine, slick(lambert('line', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
   meshes(stripe, lambert('stripe'));
@@ -338,6 +365,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   wire.ctx.lineTo(0, 64);
   wire.ctx.stroke();
   const fence = new THREE.MeshBasicMaterial({ map: wire.texture, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+  fence.name = 'fence';
   painters.push((p) => fence.color.set(p.fence));
   meshes(mesh, fence);
 

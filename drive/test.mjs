@@ -893,6 +893,59 @@ for (const [name, track] of [['oval', oval], ['paris', paris], ['sotteville', ma
   }
 }
 
+/* ---- kart tracks look like kart tracks (queue box K1) ---- */
+
+// A kart track (data.kart, set by trace() for drawn kart tracks and by build-sotteville.mjs) gets
+// tyre walls with the sponsors on them and no catch fence; every other track keeps its fence and
+// looks as before. Needs three (the game loads it from a CDN): skipped where it is not installed.
+{
+  let worldMod = null;
+  try {
+    await import('three');
+    worldMod = await import('./public/js/world.js');
+  } catch { /* three not installed here */ }
+  if (worldMod) {
+    const ctx = () => new Proxy({}, {
+      get(t, p) {
+        if (p === 'createImageData' || p === 'getImageData') return (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+        if (typeof p === 'string') return t[p] ?? (() => {});
+        return undefined;
+      },
+      set(t, p, v) { t[p] = v; return true; },
+    });
+    const canvas = () => { const c = { width: 0, height: 0, style: {} }; c.getContext = () => (c._c ??= ctx()); return c; };
+    const was = { document: globalThis.document, window: globalThis.window, Path2D: globalThis.Path2D };
+    globalThis.document = { createElement: (t) => (t === 'canvas' ? canvas() : { style: {}, setAttribute() {}, getContext: () => ctx() }), createElementNS: () => ({ style: {}, setAttribute() {} }), documentElement: { dataset: {}, style: {} }, querySelector: () => ({ content: '', dataset: {} }), querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle() {}, add() {}, remove() {} }, appendChild() {} } };
+    globalThis.window = globalThis;
+    globalThis.Path2D = class { addPath() {} };
+    try {
+      const THREE = await import('three');
+      const wallNames = (id) => {
+        const data = JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url)));
+        const scene = new THREE.Scene();
+        const world = worldMod.buildWorld(scene, makeStreetTrack(data), { anisotropy: 1, data, cls: 'rental' });
+        world.setPalette(PALETTES[Object.keys(PALETTES)[0]]);
+        const names = new Set();
+        scene.traverse((o) => { if (o.isMesh && o.material?.name) names.add(o.material.name); });
+        return names;
+      };
+      const kart = wallNames('sotteville');
+      assert.ok(kart.has('tyreWall'), 'a kart track has no tyre walls');
+      assert.ok(!kart.has('fence'), 'a kart track still has a catch fence');
+      for (const id of ['london', 'ring']) {
+        const other = wallNames(id);
+        assert.ok(other.has('fence'), `${id} lost its catch fence`);
+        assert.ok(!other.has('tyreWall'), `${id} grew tyre walls`);
+      }
+      console.log('kart walls', { sotteville: [...kart].filter((n) => ['tyreWall', 'fence'].includes(n)), london: 'fence kept, no tyres' });
+    } finally {
+      globalThis.document = was.document; globalThis.window = was.window; globalThis.Path2D = was.Path2D;
+    }
+  } else {
+    console.log('kart walls test skipped: three is not installed (the game loads it from a CDN)');
+  }
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {

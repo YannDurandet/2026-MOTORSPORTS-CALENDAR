@@ -529,6 +529,13 @@ node drive/tools/build-sotteville.mjs
 The way as OSM draws it is 1144 m round and runs clockwise on a north-up map (OSM tags no direction on
 it; the published lap is about 1157 m at 8 m wide, run clockwise). A rental kart laps it in about 1:08.
 
+Kart tracks (this one, and "Kart track" drawings — `trace` sets `kart: true` in the data, older
+drawings have no flag) look like kart tracks: a wall of painted tyres (red and white rows) rounds
+the edge with the sponsor boards (DORD, DRNDT, Vantage only) standing proud of it, low concrete
+behind, and no 3 m catch fence or grill; the grandstand and pits that `trace` puts there are already
+scaled down and low. Every other track is drawn exactly as before. The road, the lap and the walls
+the car hits are unchanged.
+
 ## Pit lanes
 On the oval and DORD Ring a stop is made in a real lane beyond the barrier: `pitlane` in the track's data
 (`{from, to, side, width, entry, exit}` — where the lane runs, which side of the road, its width, and the
@@ -640,6 +647,13 @@ used by `restart` and by qualifying in place of its standing run-up), so the fir
 races still start standing on the grid. In a test the pilot's first lap is within a few tenths of
 its second on the oval, Paris and Sotteville. `BUILD` is `2026-12-29.4`; medals did not change (the
 medals' pilot already kept its best flying lap). `node drive/test.mjs` passes.
+Box K1 is done too: kart tracks (data `kart: true`, set by `trace` for drawn kart tracks and by
+`build-sotteville.mjs` for Circuit de l'Europe) now get tyre walls — a red-and-white painted stack
+rounding the edge — with the sponsor boards (only DORD, DRNDT and Vantage) proud of them, low
+concrete behind, and no catch fence or grill; other tracks are drawn exactly as before. The road,
+lap and wall behaviour are untouched (no BUILD change). A headless test (needs three installed)
+checks a kart track has tyre walls and no fence while London and the Ring keep theirs.
+`node drive/test.mjs` passes.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

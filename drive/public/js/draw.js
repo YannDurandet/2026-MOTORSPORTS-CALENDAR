@@ -333,6 +333,7 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
     name: 'Your track',
     credit: 'Your own line: no map data',
     country: !city,
+    ...(kind === 'kart' ? { kart: true } : {}), // a kart track looks like one (tyre walls, world.js); older drawings have no flag
     plain: city && ground ? round(ground.y.reduce((a, b) => Math.min(a, b)) - 0.1, 1) : undefined, // flat land all round a drawn city
     verge: kind === 'city' ? null : 'grass',
     margin,
