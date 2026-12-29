@@ -1,7 +1,7 @@
 // DORD's white and blue for the 3D world. The HUD's colours are in style.css.
 export const PALETTES = {
   dark: {
-    sky: '#050a1e', fog: '#0c3392', hemiSky: '#c6d3ff', hemiGround: '#38478f',
+    sky: '#4f83e0', fog: '#a9c4f0', hemiSky: '#c6d3ff', hemiGround: '#38478f',
     ground: '#0a1b5c', grid: '#1a3796', bank: '#10266f',
     asphalt: '#182a66', apron: '#111f52', line: '#e8eeff', yellow: '#ffd23f', flat: '#33488f',
     kerbA: '#f5f5f5', kerbB: '#1556f2',

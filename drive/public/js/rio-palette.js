@@ -3,7 +3,7 @@
 // `sand` is the beach (js/rio.js).
 export const RIO_PALETTE = {
   dark: {
-    sky: '#0a1c56', fog: '#2456b8', hemiSky: '#c6d8ff', hemiGround: '#3a4a8f',
+    sky: '#3f83e0', fog: '#9cc8f2', hemiSky: '#c6d8ff', hemiGround: '#3a4a8f',
     sea: '#0d3f9e', island: '#1256c4', hill: '#0d3a80', headland: '#123a86', rock: '#3a4a86',
     sand: '#93835f', lawn: '#0e5038', tree: '#0f6a5c', trunk: '#2a3050',
     retaining: '#8ea0d8',

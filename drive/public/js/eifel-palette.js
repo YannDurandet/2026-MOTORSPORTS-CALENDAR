@@ -2,7 +2,7 @@
 // forest, mist in the valleys. No three.js, so tracks.js can carry it into Node.
 export const EIFEL_PALETTE = {
   dark: {
-    sky: '#060b14', fog: '#18251c', hemiSky: '#9fb4c8', hemiGround: '#1c2a20',
+    sky: '#8fa8b8', fog: '#b7c6b2', hemiSky: '#9fb4c8', hemiGround: '#1c2a20',
     lawn: '#0d2416', tree: '#123524', trunk: '#241f18',
     asphalt: '#141a26', wallA: '#b8c0cc', wallB: '#8b94a4', fence: '#6a7688', post: '#8b94a4',
   },

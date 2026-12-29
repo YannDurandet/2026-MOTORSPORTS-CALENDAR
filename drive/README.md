@@ -574,6 +574,16 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 1 (the quick ones)
+Round 3 of `drive/QUEUE.md` is being worked on the same branch, job 1 done (`drive/checks/job1.mjs`,
+`node drive/test.mjs` ok): the qualifying timesheet puts the name and the time in spans so the grid
+shows `YOU  1:12.934` instead of `YOU1:12.934`; during your qualifying lap the map and the engine
+sounds get no rivals until the timesheet comes up (`alone()` in `main.js`); and dry weather now has a
+clear daylight sky and haze in both themes — the dark theme's sky was `#050a1e` (a full-moon night),
+Eifel's `#060b14` with green fog and Rio's a dark `#0a1c56` against its "bright day" header, all now
+daylight blues. Night (`?weather=night`, and Tokyo, New York's dusk) is unchanged: `moonlit()` still
+paints its own black sky. No physics, car or track changed, so `BUILD` and the medals are untouched.
+
 ## Handoff (2026-12-29): the sessions are combined
 `claude/project-thread-r8847t` now holds every session's work: Nice and New York (on the menu and in the
 last career stage), Rio, Eifel (one-lap rounds), the Drift, Thirties, Buggy and Junior cars, the new

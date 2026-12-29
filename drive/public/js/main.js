@@ -251,6 +251,7 @@ const dash = createDash(
 );
 const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel') } });
 const racing = () => Boolean(raceday.race);
+const alone = () => Boolean(quali && !quali.sheet); // your qualifying lap: the others wait on the grid until the timesheet
 const replayer = createReplayer({
   format: formatShort,
   elements: Object.fromEntries(Object.entries({
@@ -1989,7 +1990,9 @@ function endQualifying(lap) {
     const li = document.createElement('li');
     if (entry.you) li.className = 'you';
     const chip = Object.assign(document.createElement('i'), { style: `background:${entry.you ? 'var(--accent)' : chipOf(entry.name)}` });
-    li.append(String(i + 1), chip, entry.name, time == null ? '–' : format(time));
+    // each in a span: in the li's grid, bare text nodes merge into one cell ("YOU1:12.934")
+    const cell = (text) => Object.assign(document.createElement('span'), { textContent: text });
+    li.append(String(i + 1), chip, cell(entry.name), cell(time == null ? '–' : format(time)));
     return li;
   }));
   $('quali').hidden = false;
@@ -2123,7 +2126,7 @@ function tick(dt) {
   }
   if (mode === 'drive') drive(dt);
   else if (mode === 'race' || mode === 'result') race(dt);
-  const rivals = racing() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : [];
+  const rivals = racing() && !alone() ? raceday.race.entries.filter((e) => !e.you).map((e) => e.car) : []; // no engines or map dots while qualifying
   if (podium.on) { // your engine idles on the step, and the smoke settles
     sound.update(dt, { car: { ...car, vx: 0, vz: 0, slide: 0, spin: 0 }, controls: { throttle: 0, brake: 0 }, wet });
     fx.update(dt, track, []);
@@ -2292,7 +2295,7 @@ function hud(speed) {
   $('place').hidden = !street;
   write('place', street);
   if (mode !== 'menu') {
-    const rivals = race ? race.entries.filter((e) => !e.you).map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })) : [];
+    const rivals = race && !alone() ? race.entries.filter((e) => !e.you).map(({ name, car }) => ({ name, x: car.x, z: car.z, colour: chipOf(name) })) : [];
     minimap.update(car, rivals, ghostNow);
   }
   if (split()) showDuel();
