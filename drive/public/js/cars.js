@@ -229,6 +229,24 @@ export const CARS = {
       cockpit: { at: [0.33, 1.02, -0.25], to: [0.3, 0.75, 12], fov: 62, widen: 8, near: 0.08 },
     },
   },
+  prewar: {
+    name: 'Thirties',
+    about: 'A nineteen-thirties Grand Prix car: skinny tyres, drum brakes, no wings. Brake early.',
+    size: 1.12, // longer than the others, so the garage camera stands back
+    line: { grip: 0.85, braking: 0.75 }, // no wings: the pilot keeps more in hand
+    power: 520, maxDrive: 9.5, drag: 0.0011, rolling: 0.4, engineBrake: 2.8, runoffDrag: 3.5,
+    brake: 14, brakeAero: 0, reverse: 5, maxReverse: 8, mu: 1.16, downforce: 0,
+    steerRate: 4.6, turnIn: 9, minRadius: 7, radius: 0.88, probe: 1.8,
+    bounce: 0.3, wallBite: 0.026, wallMost: 0.5, scrape: 1.2, spring: 12, damping: 0.26,
+    spinSide: 11, tow: 0.4, top: 76,
+    wheels: wheels(0.62, 1.35, -1.3),
+    gears: [0, 85, 135, 185, 240, 275],
+    engine: { cylinders: 8, idle: 1800, max: 7200, tone: 1.2, rough: 0.7, lope: 0.12, sub: 1.6, whistle: 0 },
+    views: {
+      tv: { at: [0, 1.5, -0.85], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0, 0.95, -0.1], to: [0, 0.25, 12], fov: 64, widen: 8, near: 0.08 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

@@ -1479,6 +1479,31 @@ tokyo.wet = false;
   assert.ok(plain.angle < 6, `the formula car does not slide: ${plain.angle.toFixed(1)}°`);
 }
 
+// the thirties car: skinny tyres and drum brakes — it turns wider and needs far more road to stop
+{
+  const flat = makeOval();
+  Object.assign(flat, { lock: 1, run: () => 500, bankAt: () => 0 });
+  const stop = (cls) => {
+    const car = createCar(flat, 100, 0, cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 50, Math.cos(car.psi) * 50];
+    const from = car.s;
+    let steps = 0;
+    while (Math.hypot(car.vx, car.vz) > 20 && steps < 120 * 30) { stepCar(car, { throttle: 0, brake: 1, steer: 0 }, flat, DT); steps++; }
+    return car.s - from;
+  };
+  const wide = (cls) => {
+    const car = createCar(flat, 100, 0, cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 25, Math.cos(car.psi) * 25];
+    let yaw = 0;
+    for (let i = 0; i < 120 * 2; i++) { stepCar(car, { steer: 1, throttle: 0, brake: 0 }, flat, DT); yaw += car.yawRate * DT; }
+    return (Math.hypot(car.vx, car.vz) * 2) / Math.abs(yaw);
+  };
+  const drums = stop('prewar'), modern = stop('formula');
+  assert.ok(drums > modern * 1.8, `drum brakes: ${drums.toFixed(0)} m from 50 to 20 m/s against the formula's ${modern.toFixed(0)} m`);
+  const skinny = wide('prewar'), slick = wide('formula');
+  assert.ok(skinny > slick * 1.15, `skinny tyres turn wider: ${skinny.toFixed(1)} m against the formula's ${slick.toFixed(1)} m`);
+}
+
 
 
 /* ---- rain ---- */
