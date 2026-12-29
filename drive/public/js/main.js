@@ -17,7 +17,7 @@ import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './notes.js';
-import { TRACKS, HOME, onMenu } from './tracks.js';
+import { TRACKS, HOME, onMenu, raceMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
@@ -406,7 +406,15 @@ function picture({ shape: svg }, d, start) {
   dot.setAttribute('r', 5);
   svg.append(path, dot);
 }
-for (const key of onMenu()) $('draw').before(makeCard(key));
+for (const key of onMenu()) {
+  if (TRACKS[key].kart && !$('tracks').querySelector('.group')) { // the kart tracks sit together, under a heading
+    const group = document.createElement('div');
+    group.className = 'group';
+    group.textContent = 'Kart tracks';
+    $('draw').before(group);
+  }
+  $('draw').before(makeCard(key));
+}
 
 /* ---- the track you draw ---- */
 
@@ -660,7 +668,7 @@ $('draw').addEventListener('click', () => {
 
 /* ---- the medal cabinet, and the day's challenge ---- */
 
-const today = () => challengeFor(dayOf(new Date()), onMenu(), Object.keys(CARS));
+const today = () => challengeFor(dayOf(new Date()), raceMenu(), Object.keys(CARS));
 // your best lap on the day's challenge, kept for that day alone
 function dailyBest(day) {
   try {
@@ -1070,7 +1078,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
-    season = createSeason({ tracks: onMenu(), car: cls, skill, laps, wet, field });
+    season = createSeason({ tracks: raceMenu(), car: cls, skill, laps, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);

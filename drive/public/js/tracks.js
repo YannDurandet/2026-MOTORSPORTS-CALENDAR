@@ -17,9 +17,21 @@ export const TRACKS = {
   london: { name: 'London', short: 'London', about: 'London · 5.2 km · the Mall, round Parliament Square, both river bridges and back through Admiralty Arch', data: 'data/london.json', fog: [260, 1700], rev: 1 },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
-  sotteville: { name: 'Circuit de l\'Europe', short: 'Sotteville', about: 'Sotteville-sous-le-Val · 1.1 km · Circuit de l\'Europe, the kart track, from OpenStreetMap', data: 'data/sotteville.json', fog: [200, 1200], rev: 1 },
+  // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the
+  // end of the menu; seasons and the day's challenge draw on the tracks above them (raceMenu)
+  sotteville: { name: 'Circuit de l\'Europe', short: 'Sotteville', about: 'Sotteville-sous-le-Val · 1.1 km · Circuit de l\'Europe, the kart track, from OpenStreetMap', data: 'data/sotteville.json', fog: [200, 1200], rev: 2, kart: true }, // rev 2: the outline is depinched where it ran into itself
+  lonato: { name: 'South Garda Karting', short: 'Lonato', about: 'Lonato del Garda, Italy · 1.0 km · the South Garda kart track, from OpenStreetMap', data: 'data/lonato.json', fog: [170, 1000], rev: 1, kart: true },
+  lemans: { name: 'Circuit Alain Prost', short: 'Le Mans', about: 'Le Mans, France · 1.1 km · Circuit Alain Prost, the kart track, from OpenStreetMap', data: 'data/lemans.json', fog: [180, 1050], rev: 1, kart: true },
+  mariembourg: { name: 'Karting des Fagnes', short: 'Mariembourg', about: 'Mariembourg, Belgium · 1.3 km · Karting des Fagnes, from OpenStreetMap', data: 'data/mariembourg.json', fog: [190, 1150], rev: 1, kart: true },
+  hamptondowns: { name: 'Hampton Downs Go Karts', short: 'Hampton Downs', about: 'Te Kauwhata, Waikato, New Zealand · 0.7 km · Hampton Downs go-kart loop, from OpenStreetMap', data: 'data/hamptondowns.json', fog: [150, 900], rev: 1, kart: true },
+  trackhouse: { name: 'Trackhouse Motorplex', short: 'Trackhouse', about: 'Mooresville, North Carolina, USA · 1.0 km · the Trackhouse kart track, from OpenStreetMap', data: 'data/trackhouse.json', fog: [170, 1000], rev: 1, kart: true },
+  orlando: { name: 'Orlando Kart Center', short: 'Orlando', about: 'Orlando, Florida, USA · 1.1 km · the Orlando kart track, from OpenStreetMap', data: 'data/orlando.json', fog: [180, 1050], rev: 1, kart: true },
+  newcastle: { name: 'New Castle Motorsports Park', short: 'New Castle', about: 'New Castle, Indiana, USA · 1.6 km · the New Castle kart circuit, from OpenStreetMap', data: 'data/newcastle.json', fog: [210, 1250], rev: 1, kart: true },
   auckland: { name: 'Auckland', short: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
   rouen: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
 };
 export const HOME = 'domain';
 export const onMenu = () => Object.keys(TRACKS).filter((id) => !TRACKS[id].parked);
+/** The menu's tracks a season or the day's challenge draws from: all but the kart tracks, which
+ *  are for the karting career and a kart race, not for a GT or formula season. */
+export const raceMenu = () => onMenu().filter((id) => !TRACKS[id].kart);

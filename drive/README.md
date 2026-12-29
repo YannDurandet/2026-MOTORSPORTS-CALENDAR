@@ -12,7 +12,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval` or `sotteville` picks a track,
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
 `?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -117,7 +117,7 @@ again.
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json`, `data/london.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
-| `data/sotteville.json` | Circuit de l'Europe, **generated** by `tools/build-sotteville.mjs` from `tracks/sotteville.geojson` |
+| `data/sotteville.json`, `data/lonato.json`, `data/lemans.json`, `data/mariembourg.json`, `data/hamptondowns.json`, `data/trackhouse.json`, `data/orlando.json`, `data/newcastle.json` | The kart tracks on the menu, **generated** by `tools/build-kart.mjs` from their outlines in `tracks/` (`tools/build-sotteville.mjs` still builds just Circuit de l'Europe) |
 | `js/draw.js`, `js/editor.js`, `js/curve.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, the curve you shape the line by, and the ground and trees it shares with the Ring's builder |
 | `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
 
@@ -516,18 +516,37 @@ run-offs are lists at the top of it), and needs nothing but Node:
 node drive/tools/build-ring.mjs
 ```
 
-## Sotteville
-`?track=sotteville`, 1.1 km: Circuit de l'Europe, the kart track at Sotteville-sous-le-Val by Rouen,
-from OpenStreetMap (`highway=raceway`, way 201662702, `sport=karting`), built the way the "Kart track"
-choice on the drawing board builds a drawing: an 8 m road, small verges, hairpins kept, trees and
-grandstand scaled down. To rebuild it after changing `tracks/sotteville.geojson`, needs nothing but Node:
+## Kart tracks
+The kart tracks on the menu, in their own group at the end of the track screen (seasons and the day's
+challenge draw on the others — `raceMenu()` in `js/tracks.js`): `?track=sotteville`, `lonato`, `lemans`,
+`mariembourg`, `hamptondowns`, `trackhouse`, `orlando`, `newcastle`. Each is a real circuit's outline from
+OpenStreetMap, kept in `tracks/<id>.geojson` (an `overpass` query for `highway=raceway` /
+`leisure=track` / `sport=karting`, saved as a `kind: "lap"` line), built the way the "Kart track" choice
+on the drawing board builds a drawing: an 8 m road, small verges, hairpins kept, trees and grandstand
+scaled down. To rebuild them all, needs nothing but Node:
 
 ```
-node drive/tools/build-sotteville.mjs
+node drive/tools/build-kart.mjs        # every kart track (tools/build-sotteville.mjs builds just Sotteville)
 ```
 
-The way as OSM draws it is 1144 m round and runs clockwise on a north-up map (OSM tags no direction on
-it; the published lap is about 1157 m at 8 m wide, run clockwise). A rental kart laps it in about 1:08.
+`build-kart.mjs` lists each one (menu id, name, place, outline file, and `reverse` when the way as OSM
+draws it runs the other way than the circuit is driven — kart circuits are run clockwise). Where the
+mapped way pinches (two stretches closer than the road plus its walls), the eased line is nudged apart a
+little at a time, so the loop `trace` checks still passes; the layout is unchanged. The ways as OSM
+draws them, and what the venues publish:
+
+| track | OSM way | way round | as drawn | published |
+| --- | --- | --- | --- | --- |
+| sotteville (Circuit de l'Europe) | 201662702 | 1144 m | clockwise | ~1157 m at 8 m wide, clockwise |
+| lonato (South Garda) | 75490872 | 1186 m | clockwise | 1200 m |
+| lemans (Circuit Alain Prost) | 190740876 | 1167 m | clockwise | "Pro" layout |
+| mariembourg (Karting des Fagnes) | 94517023 | 1355 m | counterclockwise, reversed | 1366 m |
+| hamptondowns (go-karts) | 773663880 | 767 m | counterclockwise, reversed | 530 m sprint / 840 m "Le Mans" layouts, both clockwise |
+| trackhouse (Trackhouse Motorplex) | 646448325 | 1201 m | clockwise | 0.7 mile ≈ 1126 m |
+| orlando (Orlando Kart Center) | 376921904 | 1176 m | counterclockwise, reversed | — |
+| newcastle (New Castle, Indiana) | 323567529 | 1615 m | counterclockwise, reversed | — |
+
+A rental kart laps Circuit de l'Europe in about 1:08.
 
 Kart tracks (this one, and "Kart track" drawings — `trace` sets `kart: true` in the data, older
 drawings have no flag) look like kart tracks: a wall of painted tyres (red and white rows) rounds
@@ -654,6 +673,22 @@ concrete behind, and no catch fence or grill; other tracks are drawn exactly as 
 lap and wall behaviour are untouched (no BUILD change). A headless test (needs three installed)
 checks a kart track has tyre walls and no fence while London and the Ring keep theirs.
 `node drive/test.mjs` passes.
+Box K2 is done too: seven more real kart circuits are on the menu in their own "Kart tracks" group at
+the end of the track screen — Lonato (South Garda), Le Mans (Circuit Alain Prost), Mariembourg (Karting
+des Fagnes), Hampton Downs go-karts, Trackhouse Motorplex (ex-GoPro), Orlando Kart Center and New
+Castle (Indiana) — each an OpenStreetMap way kept in `tracks/<id>.geojson` and built by
+`tools/build-kart.mjs` (the old `build-sotteville.mjs` is a thin wrapper over it) exactly like a drawn
+kart track, credited "© OpenStreetMap contributors". Ways drawn counterclockwise are reversed, as kart
+circuits are run clockwise (Hampton Downs checked against kartdirectory.racing and hamptondowns.com:
+its published 530 m sprint and 840 m "Le Mans" layouts are clockwise; the OSM way is the full 767 m
+loop). Where an outline pinched, the eased line is nudged apart (see the README's Kart tracks section),
+which changed Circuit de l'Europe's line a little, so its `rev` is now 2. Seasons and the day's
+challenge draw on `raceMenu()` — every menu track but the kart ones; the medal cabinet still lists all.
+Adams (California) was skipped: nothing mapped as a kart circuit near it. `BUILD` is `2026-12-30.1`
+(Sotteville's lap changed), `medals.json` and `outlines.json` regenerated, and `node drive/test.mjs`
+passes with the kart-track tests (each file current, on the menu, flagged kart, 8 m wide, loadable,
+tyre walls and no fence, and a rental kart laps Lonato and a kart laps the Trackhouse without touching
+the barriers).
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

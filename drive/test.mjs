@@ -19,9 +19,10 @@ import { createSeason, nextTrack, standings, restore, POINTS } from './public/js
 import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
-import { TRACKS, onMenu } from './public/js/tracks.js';
+import { TRACKS, onMenu, raceMenu } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
 import { sotteville } from './tools/build-sotteville.mjs';
+import { KARTS, kartTrack } from './tools/build-kart.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
@@ -932,12 +933,16 @@ for (const [name, track] of [['oval', oval], ['paris', paris], ['sotteville', ma
       const kart = wallNames('sotteville');
       assert.ok(kart.has('tyreWall'), 'a kart track has no tyre walls');
       assert.ok(!kart.has('fence'), 'a kart track still has a catch fence');
+      for (const { id } of KARTS) {
+        const walls = wallNames(id);
+        assert.ok(walls.has('tyreWall') && !walls.has('fence'), `${id} does not look like a kart track`);
+      }
       for (const id of ['london', 'ring']) {
         const other = wallNames(id);
         assert.ok(other.has('fence'), `${id} lost its catch fence`);
         assert.ok(!other.has('tyreWall'), `${id} grew tyre walls`);
       }
-      console.log('kart walls', { sotteville: [...kart].filter((n) => ['tyreWall', 'fence'].includes(n)), london: 'fence kept, no tyres' });
+      console.log('kart walls', { kart: KARTS.map((k) => k.id), sotteville: [...kart].filter((n) => ['tyreWall', 'fence'].includes(n)), london: 'fence kept, no tyres' });
     } finally {
       globalThis.document = was.document; globalThis.window = was.window; globalThis.Path2D = was.Path2D;
     }
@@ -1431,7 +1436,7 @@ tokyo.wet = false;
   const ctx = { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS };
   assert.equal(STAGES.length, 4);
   assert.deepEqual(STAGES.map((s) => s.name), ['Rental karts', 'Karts', 'GT', 'Formula']);
-  const cities = onMenu().filter((id) => !['ring', 'oval', 'sotteville'].includes(id));
+  const cities = onMenu().filter((id) => !['ring', 'oval'].includes(id) && !TRACKS[id].kart);
   for (const stage of STAGES) {
     assert.ok(ctx.cars.includes(stage.car) && ctx.skills.includes(stage.skill) && ctx.fields.includes(stage.field), stage.name);
     for (const round of stage.rounds) assert.ok(ctx.tracks.includes(round.track) && round.laps >= 1, `${stage.name}: ${JSON.stringify(round)}`);
@@ -1964,6 +1969,52 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     assert.equal(hits, 0, 'the line keeps the rental kart off the barriers');
     assert.ok(createPaceLap(track, 'formula').run().time > 20, 'the pilot gets round in a formula car too');
     assert.ok(length > 1000 && length < 1200, `the line is ${Math.round(length)} m`);
+  }
+
+  // the real kart tracks on the menu (queue box K2): tools/build-kart.mjs builds each one from an
+  // OpenStreetMap outline in drive/tracks/ exactly like a drawn kart track. Every file current, on the
+  // menu in one kart group at the end, flagged kart, credited, loadable, 8 m wide, and a kart laps it.
+  {
+    assert.deepEqual(onMenu().filter((id) => TRACKS[id].kart), KARTS.map((k) => k.id), 'the kart tracks sit together at the end of the menu');
+    assert.ok(raceMenu().length === onMenu().length - KARTS.length && raceMenu().every((id) => !TRACKS[id].kart), 'seasons and the day\'s challenge draw on the other tracks');
+    assert.ok(!challengeFor(dayOf(new Date()), raceMenu(), Object.keys(CARS)).track || !TRACKS[challengeFor(dayOf(new Date()), raceMenu(), Object.keys(CARS)).track].kart, 'the day\'s challenge is never on a kart track');
+    for (const entry of KARTS) {
+      const { data, length } = kartTrack(entry);
+      const kept = JSON.parse(readFileSync(new URL(`./public/data/${entry.id}.json`, import.meta.url)));
+      assert.equal(JSON.stringify(kept), JSON.stringify(data), `${entry.id}.json is out of date: run node drive/tools/build-kart.mjs`);
+      assert.ok(onMenu().includes(entry.id), `${entry.id} is on the menu`);
+      assert.equal(TRACKS[entry.id].kart, true, `${entry.id} is flagged a kart track`);
+      assert.equal(kept.id, entry.id);
+      assert.match(kept.credit, /© OpenStreetMap contributors/, 'the map credit is kept');
+      assert.ok(kept.kart, 'the track data says kart, so the walls are tyres');
+      const track = makeStreetTrack(kept);
+      closes(track);
+      barriersHold(track, 37);
+      clearOfBuildings(entry.id, kept);
+      const road = (track.frame(0).w - track.margin) * 2;
+      assert.ok(Math.abs(road - 8) < 0.01, `${entry.id}: a kart track's road is 8 m wide, not ${road.toFixed(1)}`);
+      assert.ok(length > 600 && length < 1700, `${entry.id}: the line is ${Math.round(length)} m`);
+      console.log('kart track', entry.id, { length: Math.round(track.length), corners: track.corners.length });
+    }
+    // a rental kart laps Lonato and a kart laps the Trackhouse without touching the barriers
+    for (const [entry, cls] of [[KARTS.find((k) => k.id === 'lonato'), 'rental'], [KARTS.find((k) => k.id === 'trackhouse'), 'kart']]) {
+      const kept = JSON.parse(readFileSync(new URL(`./public/data/${entry.id}.json`, import.meta.url)));
+      const track = makeStreetTrack(kept);
+      const line = racingLine(track, { cls }), car = createCar(track, track.length - 14, 0, cls);
+      const timer = createLapTimer(track.length, car.s);
+      let t = 0, done = null, laps = 0, hits = 0, wasHit = false;
+      while (t < 300 && done === null) {
+        stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
+        if (car.hit > 1 && !wasHit) hits++;
+        wasHit = car.hit > 1;
+        const l = timer.update(car.s, t, DT);
+        if (l) { laps++; if (laps >= 2) done = l; }
+        t += DT;
+      }
+      console.log('kart race', entry.id, cls, { lap: +done?.toFixed(2), hits });
+      assert.ok(done > 35 && done < 110, `a ${cls} laps ${entry.id} in ${done?.toFixed(1)} s`);
+      assert.equal(hits, 0, `the line keeps the ${cls} off the barriers on ${entry.id}`);
+    }
   }
 
   // the line drawn, as points and handles (curve.js): the same circuit, and edits that do what they say

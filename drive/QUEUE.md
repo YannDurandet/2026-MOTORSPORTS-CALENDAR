@@ -73,7 +73,7 @@ Every kart track: Circuit de l'Europe (`sotteville`), drawn "Kart track" ones an
 
 Check: screenshots from the driving seat on Circuit de l'Europe and a drawn kart track if you can open a browser; 60 fps with 40 karts.
 
-### [ ] K2. A few real kart tracks, hand-picked
+### [x] K2. A few real kart tracks, hand-picked
 
 Turn `tools/build-sotteville.mjs` into one tool that builds any kart track from a short list (name, place, OpenStreetMap ways), saving each outline in `drive/tracks/`. Then add these, in this order.
 

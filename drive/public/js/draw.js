@@ -74,7 +74,7 @@ function radius(a, b, c) {
 }
 
 /** The shake taken out of a hand-drawn line, and the bends too tight to drive opened up. */
-function ease(raw, tight, sigma) {
+export function ease(raw, tight, sigma) {
   let line = smoothed(resample(raw, 4), sigma);
   for (let pass = 0; pass < 600; pass++) {
     line = resample(line, 4);

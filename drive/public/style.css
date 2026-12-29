@@ -186,6 +186,7 @@ section:is([data-screen='track'], [data-screen='car']) .stage { grid-column: 1 /
 .onward { grid-column: 2; align-self: end; display: flex; gap: 10px; padding-right: var(--gap); }
 .strip { grid-column: 1 / -1; display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 14px var(--gap) 6px; scroll-padding-inline: var(--gap); scrollbar-width: thin; }
 .strip button { flex: 0 0 auto; }
+.strip .group { flex: 0 0 auto; align-self: center; padding-inline: 6px; font-family: var(--font-title); font-weight: 900; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .track { width: 88px; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 8px 3px; }
 .track svg { display: block; width: 100%; height: 44px; }
 .track path { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
