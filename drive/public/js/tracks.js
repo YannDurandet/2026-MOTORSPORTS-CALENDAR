@@ -40,6 +40,7 @@ export const TRACKS = {
 };
 export const HOME = 'domain';
 export const onMenu = () => Object.keys(TRACKS).filter((id) => !TRACKS[id].parked);
-/** The menu's tracks a season or the day's challenge draws from: all but the kart tracks, which
- *  are for the karting career and a kart race, not for a GT or formula season. */
+/** The menu's car tracks: the default for a season and the day's challenge, and what a kart season
+ *  leaves out (the kart tracks, kartMenu below, are its default, and any track can be ticked in). */
 export const raceMenu = () => onMenu().filter((id) => !TRACKS[id].kart);
+export const kartMenu = () => onMenu().filter((id) => TRACKS[id].kart); // the kart tracks, for a season in a kart

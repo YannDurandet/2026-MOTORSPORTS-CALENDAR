@@ -132,6 +132,7 @@ export const CARS = {
     },
   },
   kart: {
+    kart: true, // a kart track's season is the kart tracks by default
     name: 'Kart',
     about: 'Tiny, slow and pin-sharp: it turns on a coin and feels faster than it is.',
     size: 0.55, // of the others' length, so the garage camera comes in close
@@ -149,6 +150,7 @@ export const CARS = {
     },
   },
   rental: {
+    kart: true,
     name: 'Rental kart',
     about: 'The kart with the governor on: flat out at 70, and the same manners as the other.',
     size: 0.55, // of the others' length, so the garage camera comes in close

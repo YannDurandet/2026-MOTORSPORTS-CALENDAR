@@ -17,7 +17,7 @@ import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './notes.js';
-import { TRACKS, HOME, onMenu, raceMenu } from './tracks.js';
+import { TRACKS, HOME, onMenu, raceMenu, kartMenu } from './tracks.js';
 import { CARS, DEFAULT_CAR } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
@@ -1064,6 +1064,15 @@ let grudges = (() => {
 const keepGrudges = () => store('dord-drive.grudges', JSON.stringify(grudges));
 let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
+// the tracks a new season runs, ticked on the setup screen and kept between visits; null: the
+// default for the car — the kart tracks in a kart, the others in anything else
+let seasonTracks = (() => {
+  try {
+    const list = JSON.parse(stored('dord-drive.season-tracks') ?? 'null');
+    return Array.isArray(list) && list.length && new Set(list).size === list.length && list.every((id) => TRACKS[id] && !TRACKS[id].parked) ? list : null;
+  } catch { return null; }
+})();
+const seasonDefaults = () => (CARS[cls]?.kart ? kartMenu() : raceMenu());
 
 function keepSeason() {
   store(SEASON, season ? JSON.stringify(season) : '');
@@ -1089,7 +1098,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
-    season = createSeason({ tracks: raceMenu(), car: cls, skill, laps, wet, field });
+    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -1287,6 +1296,34 @@ const menu = createMenu({
   entered(screen, what) {
     if (screen === 'setup') {
       rows('setup-choices', SETUP[what]);
+      const ticks = $('season-tracks');
+      if (what === 'season') {
+        ticks.hidden = false;
+        const on = new Set(seasonTracks ?? seasonDefaults());
+        ticks.replaceChildren(...onMenu().map((id) => {
+          const tick = document.createElement('button');
+          tick.type = 'button';
+          tick.className = 'choice tick';
+          tick.dataset.nav = '';
+          const draw = (inList) => {
+            tick.setAttribute('aria-pressed', String(inList));
+            tick.setAttribute('aria-label', `${TRACKS[id].name} ${inList ? 'in the season' : 'not in the season'}`);
+            tick.textContent = `${inList ? '☑' : '☐'} ${TRACKS[id].short}`;
+          };
+          const flip = () => {
+            const now = new Set(seasonTracks ?? seasonDefaults());
+            if (now.has(id)) now.delete(id); else now.add(id);
+            seasonTracks = [...now];
+            store('dord-drive.season-tracks', JSON.stringify(seasonTracks));
+            draw(now.has(id));
+            tick.focus({ preventScroll: true });
+          };
+          tick.step = flip; // ← → tick as well as Enter
+          tick.addEventListener('click', flip);
+          draw(on.has(id));
+          return tick;
+        }));
+      } else ticks.hidden = true;
       // qualifying is not offered with two players
       const option = [...$('grid').options].find((o) => o.value === 'qualifying');
       if (option) option.disabled = what === 'duel';
@@ -1309,7 +1346,9 @@ const menu = createMenu({
       rows('settings-choices', SETTINGS);
       $('settings-choices').firstElementChild.dataset.focus = '';
     }
-    $('menu-keys').textContent = hint(screen);
+    $('menu-keys').textContent = screen === 'setup' && what === 'season'
+      ? '↑ ↓ row · ← → change or tick · Enter go · Esc back'
+      : hint(screen);
     $('menu-touch').hidden = screen !== 'setup';
   },
 });

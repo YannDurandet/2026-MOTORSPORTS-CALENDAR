@@ -205,6 +205,9 @@ section:is([data-screen='track'], [data-screen='car']) .stage { grid-column: 1 /
 .choice span { font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .choice b { font-size: 0.95rem; font-weight: 800; text-align: center; white-space: nowrap; color: var(--strong); cursor: pointer; }
 .choice button { height: 32px; font-size: 1.15rem; line-height: 1; background: none; }
+.ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ticks .tick { grid-template-columns: minmax(0, 1fr); justify-items: start; font-weight: 600; color: var(--strong); cursor: pointer; }
+.ticks .tick[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
 
 /* along the bottom: the keys for this screen, and the maps' credit */
 .foot { grid-row: 3; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 4px 14px; padding: 6px var(--gap) max(4px, env(safe-area-inset-bottom)); font-size: 0.62rem; color: var(--muted); }

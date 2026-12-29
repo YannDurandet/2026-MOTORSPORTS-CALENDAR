@@ -13,15 +13,15 @@ export const STAGES = [
     name: 'Rental karts', car: 'rental', skill: 'rookie', field: 9,
     rounds: [
       { track: 'sotteville', laps: 3 },
-      { track: 'sotteville', laps: 3, wet: true },
-      { track: 'sotteville', laps: 4 },
+      { track: 'lonato', laps: 3, wet: true },
+      { track: 'lemans', laps: 4 },
     ],
   },
   {
     name: 'Karts', car: 'kart', skill: 'pro', field: 12,
     rounds: [
-      { track: 'sotteville', laps: 10 },
-      { track: 'ring', laps: 10 },
+      { track: 'mariembourg', laps: 10 },
+      { track: 'hamptondowns', laps: 10 },
     ],
   },
   {

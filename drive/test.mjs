@@ -1767,9 +1767,12 @@ tokyo.wet = false;
     assert.ok(SKILLS[STAGES[i].skill] <= SKILLS[STAGES[i - 1].skill] && STAGES[i].field >= STAGES[i - 1].field, `stage ${i + 1} is not harder`);
     assert.ok(SKILLS[STAGES[i].skill] < SKILLS[STAGES[i - 1].skill] || STAGES[i].field > STAGES[i - 1].field, `stage ${i + 1} is no harder at all`);
   }
-  assert.ok(STAGES[0].rounds.length >= 3 && STAGES[0].rounds.every((r) => r.track === 'sotteville' && r.laps <= 5), 'stage 1: a few short races on the local kart track');
+  assert.ok(STAGES[0].rounds.length >= 3 && STAGES[0].rounds.every((r) => TRACKS[r.track].kart && r.laps <= 5), 'stage 1: a few short races on kart tracks');
   assert.equal(STAGES[0].rounds.filter((r) => r.wet).length, 1, 'and one of them wet');
-  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10) && STAGES[1].rounds.some((r) => r.track === 'sotteville') && STAGES[1].rounds.some((r) => r.track === 'ring'), 'stage 2: 10 laps or more on the kart track and DORD Ring, so pit stops count');
+  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10 && TRACKS[r.track].kart), 'stage 2: 10 laps or more on kart tracks, so pit stops count');
+  const kartRounds = [...STAGES[0].rounds, ...STAGES[1].rounds];
+  assert.ok(new Set(kartRounds.map((r) => r.track)).size === kartRounds.length, 'every round of both kart stages is a different kart track');
+  assert.ok(kartRounds.every((r) => !raceMenu().includes(r.track)), 'no car track in the kart stages');
   assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
   assert.equal(STAGES[0].car, 'rental');

@@ -39,14 +39,14 @@ players, Medals and Settings, and what you pick decides the screens after it:
 | Picked | Then |
 |---|---|
 | Time trial, Race, 2 players | Track, car, setup |
-| Season, not started | Car, setup (its tracks are all of them) |
+| Season, not started | Car, setup — tick which tracks are in, car and kart tracks alike (all of them by default; the kart tracks in a kart) |
 | Season, under way | The standings, with Race and Start over |
 | Career | The stages, with Race and Start over |
 
 The career (`js/career.js`) goes up in four stages, each a championship of its own on the season's
-points: rental karts on the kart track at Sotteville (one race in the rain), karts on the same track
-and DORD Ring (10 laps, so pit stops count), GT on the oval, DORD Ring and London, and a formula car
-on the city tracks. Finish a stage in the top three to open the next; the rivals get harder each
+points: rental karts on Sotteville, Lonato (in the rain) and Le Mans, karts on Mariembourg and
+Hampton Downs (10 laps each, so pit stops count), GT on the oval, DORD Ring and London, and a
+formula car on the city tracks. Finish a stage in the top three to open the next; the rivals get harder each
 stage. Qualifying works as in a season, progress is kept between visits, and "Start over" asks
 first. Single races and seasons are as they were.
 
@@ -573,6 +573,16 @@ hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) 
 Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `dord-drive.grudges`
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
+
+## Handoff (2026-12-29, later): queue round 3, job 4 (career and season tracks)
+Job 4 of round 3 is done (`drive/checks/job4.mjs`, `node drive/test.mjs` ok). The two kart stages now
+run different kart tracks every round — rental karts on Sotteville, Lonato (wet) and Le Mans; karts
+on Mariembourg and Hampton Downs at 10 laps — and no car track is in them (`ring` is out of stage 2).
+A new season's tracks are ticked on the setup screen, car tracks and kart tracks alike, kept between
+visits (`dord-drive.season-tracks`); with a kart (kart or rental, flagged `kart` in cars.js) the
+default is the kart tracks (`kartMenu()` in tracks.js), otherwise the car tracks as before. Saved
+careers and seasons still load (the stage-list test in test.mjs now asserts the new lists). No
+physics, car numbers or track changed, so `BUILD` and the medals are untouched.
 
 ## Handoff (2026-12-29, later): queue round 3, job 3 (turn one)
 Job 3 of round 3 is done (`drive/checks/job3.mjs`, `node drive/test.mjs` ok). On grids of 16 or more,

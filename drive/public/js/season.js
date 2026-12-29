@@ -1,4 +1,5 @@
-// A season: a race on every track of the menu, one after the other, for points. It is plain data,
+// A season: a race on each track of its list, one after the other, for points — the tracks ticked
+// on the setup screen (all the menu's by default, the kart tracks in a kart). It is plain data,
 // so it can be kept between visits and tested (drive/test.mjs).
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];

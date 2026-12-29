@@ -43,7 +43,7 @@ For the first lap's first braking zone: hold two columns, brake earlier the furt
 
 Check: 40 cars on Lisbon, Nice and Sotteville, first 30 s: spins and wall hits close to zero, nobody stopped, and a flat-out driver from P40 gains at most about 10 places.
 
-### [ ] 4. Career and season tracks
+### [x] 4. Career and season tracks
 
 - Stage 1 is Sotteville three times (`career.js`, `STAGES`). Use different kart tracks for every round of both kart stages; no car tracks (`ring`) in them.
 - A season in a kart starts on Auckland: it draws from `raceMenu()`, which leaves out the kart tracks. With a kart, default to the kart tracks.
