@@ -247,6 +247,23 @@ export const CARS = {
       cockpit: { at: [0, 0.95, -0.1], to: [0, 0.25, 12], fov: 64, widen: 8, near: 0.08 },
     },
   },
+  buggy: {
+    name: 'Buggy',
+    about: 'An off-road buggy on knobbly tyres: grass and gravel barely slow it down.',
+    power: 480, maxDrive: 10.5, drag: 0.0021, rolling: 0.55, engineBrake: 2.4, runoffDrag: 0.6,
+    brake: 16, brakeAero: 0, reverse: 6, maxReverse: 10, mu: 1.22, downforce: 0,
+    loose: 0.08,        // of what grass and gravel take from the others, the share they take from this
+    steerRate: 5.5, turnIn: 11, minRadius: 5.5, radius: 0.95, probe: 1.7,
+    bounce: 0.3, wallBite: 0.024, wallMost: 0.5, scrape: 1.2, spring: 18, damping: 0.42,
+    spinSide: 16, tow: 0.3, top: 60,
+    wheels: wheels(0.82, 1.25, -1.2),
+    gears: [0, 60, 95, 130, 170, 215],
+    engine: { cylinders: 4, idle: 1100, max: 6500, tone: 0.7, rough: 0.75, lope: 0.3, sub: 1.6, whistle: 1.2, turbo: true },
+    views: {
+      tv: { at: [0, 2.0, -0.9], to: [0, 0.6, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0, 1.05, -0.1], to: [0, 0.5, 12], fov: 66, widen: 8, near: 0.08 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

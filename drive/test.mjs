@@ -1504,6 +1504,21 @@ tokyo.wet = false;
   assert.ok(skinny > slick * 1.15, `skinny tyres turn wider: ${skinny.toFixed(1)} m against the formula's ${slick.toFixed(1)} m`);
 }
 
+// the buggy barely minds grass and gravel: in a trap it loses much less speed than a circuit car
+{
+  const trap = dordRing.runoffs.find((r) => r.kind === 'gravel'), inTrap = (trap.from + trap.to) / 2;
+  const half = (s) => dordRing.frame(s).w - dordRing.margin;
+  const lost = (cls) => {
+    const car = createCar(dordRing, inTrap, trap.side * (half(inTrap) + 6), cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 40, Math.cos(car.psi) * 40];
+    for (let i = 0; i < 60; i++) stepCar(car, { throttle: 0, brake: 0, steer: 0 }, dordRing, DT);
+    assert.equal(dordRing.surface(car.s, car.off), 'gravel', `${cls} is not on the gravel`);
+    return 40 - Math.hypot(car.vx, car.vz);
+  };
+  const buggy = lost('buggy'), circuit = lost('formula');
+  assert.ok(buggy < circuit * 0.65, `the buggy loses ${buggy.toFixed(1)} m/s on gravel in half a second against the formula's ${circuit.toFixed(1)}`);
+}
+
 
 
 /* ---- rain ---- */
