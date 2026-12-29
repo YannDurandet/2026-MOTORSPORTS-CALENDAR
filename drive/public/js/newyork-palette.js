@@ -1,0 +1,40 @@
+// The New York lap's colours, laid over theme.js's while it is on: a brick-red dusk in dark mode,
+// a pale summer afternoon in light mode. No three.js, so tracks.js can carry it into Node.
+// `lamps` is how strongly the windows, lamps and signs glow (js/city.js reads it as `late`).
+export const NEWYORK_PALETTE = {
+  dark: {
+    sky: '#0a1230', fog: '#27304f', hemiSky: '#8fa0d8', hemiGround: '#3a2f2f',
+    ground: '#141824', grid: '#232a3d', bank: '#1a1f30',
+    asphalt: '#1d2233', apron: '#262b40', line: '#e8eeff', yellow: '#ffd23f', flat: '#2c3350',
+    kerbA: '#f5f5f5', kerbB: '#c03a2f',
+    wallA: '#d8c8b8', wallB: '#8a7a6d', stripe: '#c03a2f', fence: '#6a7597', post: '#7d88a8',
+    boardA: { bg: '#c03a2f', ink: '#f5f5f5' }, panel: '#c9c2b8',
+    check: ['#f5f5f5', '#1b2433'], gantry: '#d8d2c8',
+    sea: '#0a1a3a', island: '#12224a',
+    // buildings: brick walls, dark glass, lit windows, pale roofs
+    wall: '#8a4a3a', glass: '#16233f', lit: '#ffcf7d', roof: '#2c2530',
+    plaster: '#9a5a48', timber: '#3a2320', slate: '#2c3350', stone: '#7a6a5f', hill: '#1a2438',
+    tunnel: '#1a2030', ceiling: '#0e1424', lamp: '#ffd9a0', retaining: '#4a5578',
+    brick: '#9a4f3c', mortar: '#d8c8b8', gold: '#ffd23f', silver: '#9aa8c8', concrete: '#5a6488',
+    bridge: '#b04a3a', tree: '#1e4a3c', trunk: '#33261e', lawn: '#1e3a34', gravel: '#3a3f55',
+    trim: '#d8c8b8', paints: ['#8a4a3a', '#a06a4a', '#7a5a6a', '#5a6a8a', '#8a7a5a', '#6a4a4a'],
+    lamps: 0.85,
+  },
+  light: {
+    sky: '#a8c8f0', fog: '#dfe8f4', hemiSky: '#ffffff', hemiGround: '#a89a8a',
+    ground: '#c8c4bc', grid: '#b0aca4', bank: '#d8d4cc',
+    asphalt: '#3a4054', apron: '#4a5064', line: '#ffffff', yellow: '#ffd23f', flat: '#8a90a8',
+    kerbA: '#ffffff', kerbB: '#c03a2f',
+    wallA: '#ffffff', wallB: '#e0d8cc', stripe: '#c03a2f', fence: '#5b6b94', post: '#7d8db5',
+    boardA: { bg: '#c03a2f', ink: '#ffffff' }, panel: '#ffffff',
+    check: ['#ffffff', '#1b2433'], gantry: '#c03a2f',
+    sea: '#7a9cd8', island: '#a9bdec',
+    wall: '#b05a44', glass: '#9fb6cc', lit: '#f4f8ff', roof: '#d8d0c4',
+    plaster: '#c06a54', timber: '#4a3028', slate: '#54669a', stone: '#f1f3fa', hill: '#8fa6dc',
+    tunnel: '#7383b0', ceiling: '#46537a', lamp: '#f4f8ff', retaining: '#c3cde8',
+    brick: '#b4594c', mortar: '#e8dcc8', gold: '#f0b429', silver: '#c2cbdd', concrete: '#bcc3d4',
+    bridge: '#d9552f', tree: '#6ea394', trunk: '#66708c', lawn: '#cfe7dd', gravel: '#d8ceb6',
+    trim: '#ffffff', paints: ['#b4594c', '#c98a5a', '#d0b088', '#8aa8c8', '#c8b088', '#a86a6a'],
+    lamps: 0,
+  },
+};

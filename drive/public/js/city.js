@@ -15,6 +15,7 @@ import { RING_LANDMARKS } from './ring.js';
 import { WELLINGTON_LANDMARKS } from './wellington.js';
 import { LONDON_LANDMARKS } from './london.js';
 import { NICE_LANDMARKS } from './nice.js';
+import { NEWYORK_LANDMARKS } from './newyork.js';
 import { proudWalls } from './walls.js';
 
 // Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
@@ -259,6 +260,8 @@ const MODERN = 0, TIMBER = 1, STONE = 2, SLATE = 3, HAUSSMANN = 4, MANSARD = 5;
 const PAINTED = 6, ARCADE = 7, TILED = 8;
 // San Francisco: a wooden house, each its own colour
 const VICTORIAN = 9;
+// New York: a brick front between the glass towers
+const BRICK = 10;
 
 // Landmarks are drawn by kind, from whatever the map data says about each.
 const LANDMARKS = {
@@ -378,13 +381,15 @@ export function streetScenery(kit, data) {
   const wooden = new Set(data.victorian); // San Francisco's houses
   const proud = proudWalls(data.buildings);
   const glazed = new Set(data.glazed); // London's towers among the stone
+  const brickSet = new Set(data.brick); // New York's brick canyons among the glass
   data.buildings.forEach(([base, height, ring, ...holes], i) => {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
     const [seed, look] = data.haussmann && !glazed.has(i) ? [base, HAUSSMANN]
       : data.nice ? [base, PAINTED + ((i * 5) % 6) / 10]  // the old town's pastel fronts
       : data.lisbon ? [base, arcades.has(i) ? ARCADE : PAINTED + ((i * 7) % 6) / 10]
-        : [rnd(), wooden.has(i) ? VICTORIAN : timber.has(i) ? TIMBER : MODERN];
+        : data.brick ? [rnd(), brickSet.has(i) ? BRICK : MODERN]
+          : [rnd(), wooden.has(i) ? VICTORIAN : timber.has(i) ? TIMBER : MODERN];
     batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3, proud[i]);
     if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + ((data.lisbon || data.nice) ? 2.4 : 3.2), (data.lisbon || data.nice) ? TILED : MANSARD);
   });
@@ -398,7 +403,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS, ...NICE_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS, ...NICE_LANDMARKS, ...NEWYORK_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }
@@ -772,7 +777,7 @@ function facade({ scene, painters }) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     fog: true,
-    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 }, late: { value: 0 } },
+    uniforms: { wall: colour(), glass: colour(), lit: colour(), roof: colour(), plaster: colour(), timber: colour(), slate: colour(), stone: colour(), trim: colour(), paints: { value: Array.from({ length: 6 }, () => new THREE.Color()) }, wallA: colour(), ochre: colour(), rose: colour(), pale: colour(), azul: colour(), tile: colour(), brick: colour(), mortar: colour(), fogColor: colour(), fogNear: { value: 1 }, fogFar: { value: 1000 }, late: { value: 0 } },
     vertexShader: `
       attribute float seed, style;
       varying vec3 vWorld, vNormal2;
@@ -788,13 +793,32 @@ function facade({ scene, painters }) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
-      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, trim, paints[6], wallA, ochre, rose, pale, azul, tile, fogColor;
+      uniform vec3 wall, glass, lit, roof, plaster, timber, slate, stone, trim, paints[6], wallA, ochre, rose, pale, azul, tile, brick, mortar, fogColor;
       uniform float fogNear, fogFar, late; // late: 1 at night, when far more windows are lit
       varying vec3 vWorld, vNormal2;
       varying float vSeed, vStyle, vDepth;
       float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       // metres along a wall, and up it, in bays of the given size
       vec2 bays(vec3 n, vec2 size) { return vec2(dot(vWorld.xz, normalize(vec2(-n.z, n.x))), vWorld.y) / size; }
+      // New York: a brick front, mortar bed joints every 75 cm and staggered verticals, tall
+      // windows in stone frames between the bays
+      vec3 brickwork(vec3 n) {
+        float along = dot(vWorld.xz, normalize(vec2(-n.z, n.x)));
+        float up = vWorld.y - vSeed;
+        vec2 g = vec2(along / 2.8, up / 3.0), aw = fwidth(g);
+        float x = abs(fract(g.x) - .5) * 2.8, soft = aw.x * 2.8;
+        float course = fract(up / .75);
+        float bed = 1. - smoothstep(.015, .06, min(course, 1. - course)); // the mortar bed
+        float row = floor(up / .75);
+        float vj = fract((along + mod(row, 2.) * .35) / .7);
+        float joint = 1. - smoothstep(.02, .07, min(vj, 1. - vj)); // verticals, staggered by the course
+        float r = hash(vec3(floor(g.x), floor(g.y), floor(vSeed * 10. + .5)));
+        float window = (1. - smoothstep(.46, .46 + soft / 2.8, x / 2.8)) * smoothstep(.28, .28 + aw.y, fract(g.y)) * (1. - smoothstep(.8, .8 + aw.y, fract(g.y)));
+        vec3 face = mix(brick * (.92 + .1 * hash(vec3(floor(along / .7), row, 1.))), mortar, clamp(max(bed, joint), 0., 1.));
+        face = mix(face, r > .9 - .3 * late ? lit : glass, window);
+        face = mix(face, stone, 1. - smoothstep(.03, .03 + aw.y, fract(g.y))); // the stone sill line
+        return mix(mix(brick, glass, .12), face, clamp(1.5 - max(aw.x, aw.y) * 2., 0., 1.));
+      }
       // half-timbering: posts and floor beams, a brace in some bays, a window in others
       vec3 halfTimbered(vec3 n) {
         vec2 g = bays(n, vec2(1.15, 2.9)), aw = fwidth(g), f = fract(g);
@@ -924,7 +948,9 @@ function facade({ scene, painters }) {
         vec3 n = normalize(vNormal2);
         float sun = .8 + .2 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.) + .05 * abs(n.x);
         vec3 c = vStyle > .5 ? slate : roof;
-        if (vStyle > 8.5) {
+        if (vStyle > 9.5) {
+          c = abs(n.y) < .5 ? brickwork(n) : roof;
+        } else if (vStyle > 8.5) {
           if (abs(n.y) < .5) c = victorian(n);
         } else if (vStyle > 7.5) {
           sun = .7 + .45 * max(dot(n, normalize(vec3(-.5, .8, .35))), 0.);
@@ -959,7 +985,7 @@ function facade({ scene, painters }) {
       }`,
   });
   painters.push((p) => {
-    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'trim', 'wallA', 'ochre', 'rose', 'pale', 'azul', 'tile']) material.uniforms[key].value.set(p[key]);
+    for (const key of ['wall', 'glass', 'lit', 'roof', 'plaster', 'timber', 'slate', 'stone', 'trim', 'wallA', 'ochre', 'rose', 'pale', 'azul', 'tile', 'brick', 'mortar']) material.uniforms[key].value.set(p[key]);
     material.uniforms.paints.value.forEach((paint, i) => paint.set(p.paints[i]));
     material.uniforms.late.value = p.lamps ?? 0;
   });

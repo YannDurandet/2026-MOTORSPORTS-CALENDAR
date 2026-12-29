@@ -6,6 +6,7 @@
 // is off the menu but still opens at ?track=… `palette` lays colours over theme.js's, by theme.
 import { TOKYO_PALETTE } from './tokyo-palette.js';
 import { NICE_PALETTE } from './nice-palette.js';
+import { NEWYORK_PALETTE } from './newyork-palette.js';
 
 export const TRACKS = {
   domain: { name: 'Auckland Domain', short: 'Auckland', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
@@ -31,6 +32,7 @@ export const TRACKS = {
   newcastle: { name: 'New Castle Motorsports Park', short: 'New Castle', about: 'New Castle, Indiana, USA · 1.6 km · the New Castle kart circuit, from OpenStreetMap', data: 'data/newcastle.json', fog: [210, 1250], rev: 1, kart: true },
   auckland: { name: 'Auckland', short: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
   rouen: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
+  newyork: { name: 'New York', short: 'New York', about: 'New York · 6.6 km · lower Manhattan, over the Manhattan Bridge into Brooklyn and back over the Brooklyn Bridge', data: 'data/newyork.json', fog: [260, 1700], rev: 1, parked: true, palette: NEWYORK_PALETTE },
 };
 export const HOME = 'domain';
 export const onMenu = () => Object.keys(TRACKS).filter((id) => !TRACKS[id].parked);

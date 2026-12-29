@@ -666,6 +666,45 @@ const nice = makeStreetTrack(niceMap);
   assert.ok(niceMap.river.length >= 1 && niceMap.hills.cols > 10, 'the sea and the far hills are there');
 }
 
+/* ---- New York ---- */
+
+const newyorkMap = JSON.parse(readFileSync(new URL('./public/data/newyork.json', import.meta.url)));
+const newyork = makeStreetTrack(newyorkMap);
+{
+  closes(newyork);
+  assert.ok(Math.abs(newyork.length - 6590) < 150, `New York is ${Math.round(newyork.length)} m`);
+  const lap = run(newyork, 380);
+  console.log('newyork', summary(lap, newyork), { corners: newyork.corners.length, kerbs: newyork.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of New York in 380 s');
+  assert.ok(lap.laps.every((l) => l > 90 && l < 190), 'New York lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(newyork, 131);
+  for (let at = 0; at < newyork.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => newyork.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(newyork.frame(at).grade) < 0.09, `too steep at ${at} m`);
+    assert.ok(newyork.frame(at).w - newyork.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(newyork.frame(at).y > (newyorkMap.water ?? 0) + 3, `the road is in the river at ${at} m`);
+  }
+  assert.ok(newyorkMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
+  for (const name of ['Manhattan Bridge', 'Brooklyn Bridge', 'Pearl Street', 'Water Street']) {
+    assert.ok(newyork.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  assert.equal(newyorkMap.bridges.length, 2, 'expected the two bridge decks');
+  for (const [a, b] of newyorkMap.bridges) {
+    const span = ((b - a + newyorkMap.track.points.length) % newyorkMap.track.points.length) * 2;
+    const mid = newyorkMap.track.points[(a + Math.round(span / 4)) % newyorkMap.track.points.length];
+    assert.ok(span > 400, `a bridge deck only ${span} m long`);
+    assert.ok(mid[1] > (newyorkMap.water ?? 0) + 8, 'the deck is not up over the river');
+  }
+  const line = racingLine(newyork);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= newyork.frame(line.s[i]).w - newyork.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+  clearOfBuildings('newyork', newyorkMap);
+}
+
 /* ---- DORD Ring ---- */
 
 const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
@@ -1155,6 +1194,7 @@ for (const cls of ['formula', 'truck']) {
   assert.ok(race.entries.every((e) => e.finished !== null), `someone never finished a ${cls} race at Nice`);
   console.log('nice rivals', cls, 'all', race.entries.length, 'finished in', Math.round(time), 's');
 }
+raceOn(newyork, null);
 // A grid of forty: everyone has a name of their own, gets round, and nobody is put back on the road.
 function fullGrid(track) {
   let seed = 11;
@@ -1184,6 +1224,7 @@ function fullGrid(track) {
 }
 fullGrid(oval);
 fullGrid(domain);
+fullGrid(newyork);
 
 // qualifying (queue box 4): a quick lap puts you on pole and a slow one last, at 9 and 40 cars
 {
