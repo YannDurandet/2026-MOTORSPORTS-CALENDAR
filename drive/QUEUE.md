@@ -81,7 +81,7 @@ Check: the same flat-out inputs through a bend hold in the dry and slide in the 
 
 Check: for every corner that needs brakes, on Auckland (kart) and two tracks with chicanes (prototype), red appears before the braking point.
 
-### [ ] 9. Eifel
+### [x] 9. Eifel
 
 Too narrow ("kart track"), flat out for most of a lap, walls where the real one has grass, no kerbs (`data/eifel.json` has no `kerbs`; built by its tool from OpenStreetMap).
 

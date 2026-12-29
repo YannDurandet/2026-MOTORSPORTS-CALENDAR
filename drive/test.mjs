@@ -777,9 +777,10 @@ const eifel = makeStreetTrack(eifelMap);
   let bowl = 0;
   for (let s = 14100; s < 14400; s += 1) bowl = Math.max(bowl, Math.abs(eifel.frame(s).bank));
   assert.ok(bowl > 0.09, `the Karussell is not banked: ${bowl.toFixed(3)} rad`);
-  // a forest circuit: low barriers close to the road, trees all round, graffiti on a few straights
+  // a forest circuit: low barriers with grass run-off before them, trees all round, graffiti on a few straights
   assert.ok(eifelMap.lowBarriers === true, 'the low barriers are not asked for');
-  assert.ok(eifel.margin < 3 && eifel.verge === 'grass', 'the barriers are not close to the road');
+  // (queue round 3, job 9: the barrier now stands back on a grass run-off, was `margin < 3`)
+  assert.ok(eifel.margin >= 5 && eifel.verge === 'grass', 'no grass run-off before the barrier');
   assert.ok(eifelMap.trees.length > 3000, `only ${eifelMap.trees.length} trees in the forest`);
   const tags = eifelMap.landmarks.filter((l) => l.kind === 'graffiti');
   assert.ok(tags.length >= 5 && tags.every((t) => t.road.length > 100), 'no graffiti on the tarmac');

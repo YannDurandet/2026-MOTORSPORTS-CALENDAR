@@ -574,6 +574,16 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 9 (Eifel)
+Job 9 of round 3 is done (`drive/checks/job9.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
+`2026-12-30.6`, eifel's `rev` to 2, and `node drive/tools/medals.mjs` re-run). `build-eifel.py`
+now clamps every segment's width to at least 11 m (the road was 7-12 m, kart-track narrow), lays
+6 m of grass run-off between the white line and the barrier (`VERGE` 2.2 → 6.0, verge grass as
+before), and sets `kerbRadius` 70 so 154 kerbs go on the 68 corners (was 38). The rebuilt
+`data/eifel.json` is the same 20.8 km lap; a prototype still has to brake for the real corners
+(52 braking zones, slowest 18 m/s against a 93 m/s top). The build ran offline from the cached
+OSM/DEM inputs in /tmp/eifel.
+
 ## Handoff (2026-12-29, later): queue round 3, job 8 (racing line)
 Job 8 of round 3 is done (`drive/checks/job8.mjs`, `node drive/test.mjs` ok). `brakeAt` now judges
 from the speed the car will have at the braking point, not the speed now: `paintLine` measures

@@ -22,7 +22,7 @@ export const TRACKS = {
   nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, palette: NICE_PALETTE },
   newyork: { name: 'New York', short: 'New York', about: 'New York · 6.6 km · lower Manhattan, over the Manhattan Bridge into Brooklyn and back over the Brooklyn Bridge', data: 'data/newyork.json', fog: [260, 1700], rev: 1, palette: NEWYORK_PALETTE },
   rio: { name: 'Rio de Janeiro', short: 'Rio', about: 'Rio · 5.4 km · along Copacabana, through the Túnel Novo to Botafogo and back through the Túnel Velho', data: 'data/rio.json', fog: [260, 1700], rev: 1, palette: RIO_PALETTE },
-  eifel: { name: 'Eifel', short: 'Eifel', about: 'Eifel · 20.8 km · the Nürburgring Nordschleife through the forest, from OpenStreetMap, with the banked Karussell', data: 'data/eifel.json', fog: [360, 2200], rev: 1, palette: EIFEL_PALETTE },
+  eifel: { name: 'Eifel', short: 'Eifel', about: 'Eifel · 20.8 km · the Nürburgring Nordschleife through the forest, from OpenStreetMap, with the banked Karussell', data: 'data/eifel.json', fog: [360, 2200], rev: 2, palette: EIFEL_PALETTE },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
   // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the

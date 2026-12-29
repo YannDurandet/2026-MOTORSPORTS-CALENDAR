@@ -60,7 +60,7 @@ ba.WATER, ba.SEABED = -60.0, -60.0   # no water anywhere near: the land runs on 
 br.ZOOM = 15                          # ~3 m a pixel: enough to read the Karussell's bowl
 ba.RUNOFFS = []                       # the barriers stand close to the road all round
 
-VERGE = 2.2          # m of grass from the white line to the barrier
+VERGE = 6.0          # m of grass run-off from the white line to the barrier
 STEEPEST = 0.205     # no ramp steeper than this (the real road stays under it)
 SMOOTH = 10.0        # heights are smoothed over this many points (20 m): DEM noise goes, crests stay
 BANK_MAX = 0.13      # rad, about 7.5°: the Karussell bowl's cross-slope, capped
@@ -265,7 +265,7 @@ def main():
 
     # each point's segment: its width (the real `width` tag) and name
     seg_at = np.array([s['at'] for s in segs])
-    seg_w = np.array([float(s['width'] or 8.5) for s in segs])
+    seg_w = np.maximum([float(s['width'] or 8.5) for s in segs], 11.0)  # the road is at least 11 m wide, whatever the tag says
     seg_name = [s['name'] for s in segs]
     total = np.linalg.norm(np.roll(points, -1, 0) - points, axis=1).sum()
     s_of = np.arange(n) * total / n
@@ -308,7 +308,7 @@ def main():
         'country': True,
         'verge': 'grass',
         'margin': VERGE,
-        'kerbRadius': 40,
+        'kerbRadius': 70,  # corners up to 70 m radius get kerbs
         'water': ba.WATER,
         'lowBarriers': True,
         'track': {'points': [[ba.number(x, 2), ba.number(h, 3), ba.number(z, 2), ba.number(w, 2), ba.number(b, 4)]
