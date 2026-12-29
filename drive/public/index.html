@@ -299,6 +299,7 @@
         <button type="button" data-mode="drive" data-nav>Time trial</button>
         <button type="button" data-mode="race" data-nav>Race</button>
         <button type="button" data-mode="season" data-nav>Season<small id="season-line" hidden></small></button>
+        <button type="button" data-mode="career" data-nav>Career<small id="career-line" hidden></small></button>
         <button type="button" data-mode="duel" data-nav id="duel">2 players</button>
       </div>
       <div class="more">
@@ -350,6 +351,17 @@
       <ol id="season-table"></ol>
       <button type="button" id="season-go" class="go" data-nav data-go data-focus disabled>Race</button>
       <button type="button" id="season-new" data-nav>Start over</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="career" hidden>
+    <div class="column">
+      <p class="label" id="career-state"></p>
+      <ol id="career-stages"></ol>
+      <ol id="career-table"></ol>
+      <button type="button" id="career-go" class="go" data-nav data-go data-focus disabled>Race</button>
+      <button type="button" id="career-new" data-nav>Start over</button>
     </div>
     <div class="stage" aria-hidden="true"></div>
   </section>

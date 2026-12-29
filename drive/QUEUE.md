@@ -32,7 +32,7 @@ Circuit de l'Europe, Sotteville-sous-le-Val, as a real track next to the others.
 
 If OpenStreetMap doesn't have the lap: add "Save to file" on the drawing board, ship an original stand-in kart track for now, and tell Yann to save their drawing into `drive/tracks/`.
 
-### [ ] 1b. Karting career
+### [x] 1b. Karting career
 
 A new "Career" entry on the menu that goes up in stages. Build it on `season.js`; don't write a second points system.
 

@@ -29,6 +29,7 @@ import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore } from './season.js';
+import { STAGES, createCareer, restoreCareer, nextRound as careerNextRound, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound } from './career.js';
 import { createReplayer } from './replayer.js';
 import { createRewind } from './rewind.js';
 import { createPhoto } from './photo.js';
@@ -318,7 +319,7 @@ window.claude?.use?.('db').then((db) => {
 
 // what else to know about a lap
 const context = () => ({
-  mode: !racing() ? 'drive' : inSeason ? 'season' : duel ? 'duel' : 'race', // of two players, the first
+  mode: !racing() ? 'drive' : inSeason ? 'season' : inCareer ? 'career' : duel ? 'duel' : 'race', // of two players, the first
   track: id, rev: TRACKS[id].rev ?? 1, car: cls, wet, camera: CAMERAS[view], line: lineMode !== 'off', ghost: ghostMode,
   input: document.body.classList.contains('touch') ? 'touch' : keyLayout,
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
@@ -562,7 +563,7 @@ async function load(next) {
   $('go').disabled = $('season-go').disabled = false;
   $('go').textContent = goName();
 }
-const goName = () => ({ drive: 'Drive', race: 'Start race', duel: 'Start race', season: 'Start season' })[menu.mode];
+const goName = () => ({ drive: 'Drive', race: 'Start race', duel: 'Start race', season: 'Start season', career: 'Race' })[menu.mode];
 
 // how far you see, and whether the road shines: rain closes it in
 function lookOf({ fog: [near, far] }) {
@@ -818,8 +819,8 @@ function show() {
   document.body.classList.toggle('garaging', mode === 'garage');
   $('results').hidden = mode !== 'result';
   stage();
-  $('table-title').hidden = $('table-list').hidden = !inSeason;
-  if (!inSeason) $('again').textContent = 'Race again';
+  $('table-title').hidden = $('table-list').hidden = !inSeason && !inCareer;
+  if (!inSeason && !inCareer) $('again').textContent = 'Race again';
   document.querySelector('.map').hidden = mode === 'menu'; // the menu has the track's picture
   $('position').hidden = !inRace;
   $('ghost').hidden = inRace;
@@ -852,7 +853,7 @@ function pause(on = !paused) {
   if (on && mode !== 'drive' && mode !== 'race') return;
   paused = on;
   $('paused').hidden = !on;
-  $('paused-restart').hidden = inSeason; // a season's race is run once
+  $('paused-restart').hidden = inSeason || inCareer; // a season's or a career's race is run once
   $('paused-skip').hidden = !(quali && !quali.sheet); // skip the qualifying lap: start last
   if (on) {
     sound.hush();
@@ -864,7 +865,7 @@ function pause(on = !paused) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 /** The same race or drive from the start. */
 function startOver() {
-  if (!paused || inSeason) return;
+  if (!paused || inSeason || inCareer) return;
   pause(false);
   if (!racing()) return restart();
   const kind = duel ? 'duel' : 'race';
@@ -886,7 +887,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, inCareer && `Stage ${career.at + 1} · round ${roundAt + 1} of ${STAGES[career.at].rounds.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -918,14 +919,16 @@ function closeGarage() {
 function begin(kind) {
   if ((mode !== 'menu' && mode !== 'result') || !track || $('go').disabled) return;
   menu.left(kind);
-  if (kind === 'race' || kind === 'season' || kind === 'duel') {
+  if (kind === 'race' || kind === 'season' || kind === 'duel' || kind === 'career') {
     inSeason = kind === 'season';
+    inCareer = kind === 'career' && Boolean(career);
     raceKind = kind;
-    roundAt = inSeason ? season.results.length : 0;
+    roundAt = inSeason ? season.results.length : inCareer ? career.results[career.at].length : 0;
     restart();
     log?.stop();
-    // a season round is run by the season's rules, gridded by pace unless qualifying was picked
-    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
+    // a season round is run by the season's rules, a career round by its stage's, gridded by
+    // pace unless qualifying was picked
+    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : inCareer ? (careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }) : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true } : rules);
     const mate = race.entries.find((e) => e.human);
@@ -965,6 +968,7 @@ function endRace() {
   showChoices(); // two players leave the cockpit as the second one's view had it
   raceTime = null;
   inSeason = false;
+  inCareer = false;
   restart();
 }
 
@@ -1077,8 +1081,20 @@ async function seasonRound() {
   begin('season');
 }
 
-// after a season race: its order scores (again, as the last cars come in), and the table shows
+// after a season or career race: its order scores (again, as the last cars come in), and the table shows
 function score(order) {
+  if (inCareer) {
+    const r = scoreRound(career, order);
+    keepCareer();
+    const next = careerNextRound(career);
+    $('table-title').textContent = r.what === 'round'
+      ? `Career · stage ${career.at + 1} after ${career.results[career.at].length} of ${STAGES[career.at].rounds.length}`
+      : r.what === 'unlocked' ? `Stage ${r.stage + 1} made P${r.place} — stage ${career.at + 1} is open`
+      : r.what === 'won' ? `Career complete — P${r.place} in the last stage` : `Stage ${r.stage + 1} missed at P${r.place} — it starts over`;
+    raceday.table($('table-list'), r.table);
+    $('again').textContent = next ? `Next: ${TRACKS[next.track].short}` : 'Career';
+    return;
+  }
   season.results[roundAt] = order;
   keepSeason();
   const table = standings(season), next = nextTrack(season);
@@ -1102,6 +1118,66 @@ $('season-new').addEventListener('click', () => {
   keepSeason();
   menu.open('car', 'season');
 });
+
+/* ---- the career ---- */
+
+const CAREER = 'dord-drive.career';
+let career = restoreCareer(stored(CAREER), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
+let inCareer = false; // whether the race on screen counts for the career
+
+function keepCareer() {
+  store(CAREER, career ? JSON.stringify(career) : '');
+  showCareer();
+}
+function showCareer() {
+  const at = career?.at ?? 0, next = career && careerNextRound(career);
+  $('career-line').hidden = !(career && next);
+  $('career-line').textContent = career && next ? `Stage ${at + 1} of ${STAGES.length}` : '';
+  $('career-state').textContent = !career || !next
+    ? 'Four stages, from a rental kart to a formula car · top three in a stage opens the next'
+    : `Stage ${at + 1} of ${STAGES.length} · ${STAGES[at].name} · round ${career.results[at].length + 1} of ${STAGES[at].rounds.length} · ${TRACKS[next.track].short}${next.wet ? ' in the rain' : ''} · ${next.laps} laps`;
+  $('career-stages').replaceChildren(...STAGES.map((stage, i) => {
+    const li = document.createElement('li');
+    const state = !career || i > at ? 'locked' : i < at || !next ? 'done' : `round ${career.results[i].length + 1} of ${stage.rounds.length}`;
+    li.textContent = `${i + 1}. ${stage.name} — ${CARS[stage.car].name} · ${state}`;
+    if (career && i === at) li.classList.add('you');
+    return li;
+  }));
+  raceday.table($('career-table'), career && career.results[at].length ? careerTable(career) : []);
+  $('career-go').textContent = next ? 'Race' : 'Start over';
+  $('career-new').hidden = !next;
+}
+showCareer();
+
+/** The career's next race, from the menu or a result. */
+async function careerRound() {
+  if (mode === 'result') actions.menu();
+  if (mode !== 'menu') return;
+  const round = career && careerNextRound(career);
+  if (!round) return;
+  await load(round.track);
+  // unless something else was picked, or the career given up, while the track was on its way
+  if (mode !== 'menu' || !career || id !== round.track || asking !== round.track) return;
+  useCar(STAGES[career.at].car); // only now: the car can be changed on the menu while a track downloads
+  setWeather(Boolean(round.wet)); // and so can the weather
+  begin('career');
+}
+
+let careerSureUntil = 0; // the career's "Start over" asks twice too
+function careerStartOver() {
+  if (performance.now() > careerSureUntil) {
+    careerSureUntil = performance.now() + 4000;
+    $('career-new').textContent = 'Sure? Start over';
+    setTimeout(() => { $('career-new').textContent = 'Start over'; }, 4000);
+    return;
+  }
+  careerSureUntil = 0;
+  $('career-new').textContent = 'Start over';
+  career = createCareer();
+  keepCareer();
+}
+$('career-go').addEventListener('click', () => (career && careerNextRound(career) ? withTilt(careerRound) : careerStartOver()));
+$('career-new').addEventListener('click', careerStartOver);
 
 /* ---- the start menu: what each screen holds ---- */
 
@@ -1169,6 +1245,7 @@ function hint(screen) {
     car: '← → car · Enter next · Esc back',
     setup: `Drive with ${keys} or arrows · Space ${CARS[cls].handbrake ? 'handbrake' : 'brakes'} · Esc pauses`,
     season: `Enter ${underway() ? 'race' : 'new season'} · Esc back`,
+    career: 'Enter race · Esc back',
     settings: '↑ ↓ row · ← → change · Esc back',
   }[screen];
 }
@@ -1177,7 +1254,7 @@ const menu = createMenu({
   trail: $('trail'),
   underway,
   label: (step, picked) => (step === 'track' ? (picked ? TRACKS[asking].short : 'Track')
-    : step === 'car' ? (picked ? CARS[cls].name : 'Car') : step === 'setup' ? 'Setup' : 'Standings'),
+    : step === 'car' ? (picked ? CARS[cls].name : 'Car') : step === 'setup' ? 'Setup' : step === 'career' ? 'Career' : 'Standings'),
   entered(screen, what) {
     if (screen === 'setup') {
       rows('setup-choices', SETUP[what]);
@@ -1192,6 +1269,11 @@ const menu = createMenu({
       showSeason();
       // in a big field your row can be well down the table: bring it into the middle
       const table = $('season-table'), you = table.querySelector('.you');
+      if (you) table.scrollTop = you.offsetTop - table.clientHeight / 2;
+    }
+    if (screen === 'career') {
+      showCareer();
+      const table = $('career-table'), you = table.querySelector('.you');
       if (you) table.scrollTop = you.offsetTop - table.clientHeight / 2;
     }
     if (screen === 'settings') {
@@ -1312,8 +1394,8 @@ function sideways(by) {
   else if (menu.screen === 'car') nextCar(by);
   else menu.turn(by);
 }
-// after a race: the season's next one, or the same again
-const again = () => (inSeason ? seasonRound() : begin(duel ? 'duel' : 'race'));
+// after a race: the season's or career's next one, or the same again
+const again = () => (inSeason ? seasonRound() : inCareer ? careerRound() : begin(duel ? 'duel' : 'race'));
 // what a gamepad's buttons do depends on where you are
 function padPress(name) {
   if (!track) return;
@@ -1984,7 +2066,7 @@ function race(dt) {
     resultNext = raceTime + 1;
     const order = raceday.result(raceTime);
     winners = order.slice(0, 3);
-    if (inSeason) score(order);
+    if (inSeason || inCareer) score(order);
   }
 }
 

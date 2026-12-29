@@ -8,14 +8,15 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
-import { createSeason, nextTrack, standings, restore } from './public/js/season.js';
+import { createSeason, nextTrack, standings, restore, POINTS } from './public/js/season.js';
+import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
@@ -1182,6 +1183,93 @@ tokyo.wet = false;
   assert.equal(restore(JSON.stringify({ ...big, field: 37 }), where), null);
   const { field, ...nine } = season;
   assert.ok(field === 9 && restore(JSON.stringify(nine), where), 'a season of nine from before');
+}
+
+// the career: stages on season.js's points, kept between visits, unlocked by a top three
+{
+  const ctx = { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS };
+  assert.equal(STAGES.length, 4);
+  assert.deepEqual(STAGES.map((s) => s.name), ['Rental karts', 'Karts', 'GT', 'Formula']);
+  const cities = onMenu().filter((id) => !['ring', 'oval', 'sotteville'].includes(id));
+  for (const stage of STAGES) {
+    assert.ok(ctx.cars.includes(stage.car) && ctx.skills.includes(stage.skill) && ctx.fields.includes(stage.field), stage.name);
+    for (const round of stage.rounds) assert.ok(ctx.tracks.includes(round.track) && round.laps >= 1, `${stage.name}: ${JSON.stringify(round)}`);
+  }
+  for (let i = 1; i < STAGES.length; i++) {
+    assert.ok(SKILLS[STAGES[i].skill] <= SKILLS[STAGES[i - 1].skill] && STAGES[i].field >= STAGES[i - 1].field, `stage ${i + 1} is not harder`);
+    assert.ok(SKILLS[STAGES[i].skill] < SKILLS[STAGES[i - 1].skill] || STAGES[i].field > STAGES[i - 1].field, `stage ${i + 1} is no harder at all`);
+  }
+  assert.ok(STAGES[0].rounds.length >= 3 && STAGES[0].rounds.every((r) => r.track === 'sotteville' && r.laps <= 5), 'stage 1: a few short races on the local kart track');
+  assert.equal(STAGES[0].rounds.filter((r) => r.wet).length, 1, 'and one of them wet');
+  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10) && STAGES[1].rounds.some((r) => r.track === 'sotteville') && STAGES[1].rounds.some((r) => r.track === 'ring'), 'stage 2: 10 laps or more on the kart track and DORD Ring, so pit stops count');
+  assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
+  assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
+  assert.equal(STAGES[0].car, 'rental');
+  assert.equal(TOP, 3);
+
+  // a fresh career is kept as it is, and one that does not make sense is refused
+  const fresh = createCareer();
+  assert.deepEqual(restoreCareer(JSON.stringify(fresh), ctx), fresh);
+  assert.equal(restoreCareer('', ctx), null);
+  assert.equal(restoreCareer('not json', ctx), null);
+  assert.equal(restoreCareer(JSON.stringify({ ...fresh, v: 0 }), ctx), null);
+  assert.equal(restoreCareer(JSON.stringify({ ...fresh, at: 9 }), ctx), null);
+  assert.equal(restoreCareer(JSON.stringify({ ...fresh, results: fresh.results.map((r, i) => (i === 0 ? [['YOU'], ['YOU'], ['YOU'], ['YOU']] : r)) }), ctx), null, 'a round too many');
+  assert.equal(restoreCareer(JSON.stringify({ ...fresh, results: fresh.results.map((r, i) => (i === 1 ? [['YOU']] : r)) }), ctx), null, 'a stage not yet open has results');
+  assert.equal(restoreCareer(JSON.stringify(fresh), { ...ctx, tracks: ctx.tracks.filter((t) => t !== 'sotteville') }), null, 'a stage track has gone');
+
+  // the rounds come in order, the rules follow the stage, and a top three opens the next stage
+  const career = createCareer();
+  assert.equal(careerNext(career).track, 'sotteville');
+  assert.deepEqual(careerRules(career, 'qualifying'), { laps: 3, skill: 'rookie', cars: 9, grid: 'qualifying' }, 'qualifying works as in a season');
+  assert.deepEqual(careerRules(career, 'quali'), { laps: 3, skill: 'rookie', cars: 9, grid: 'quali' });
+  const order = (youAt) => ['FAB', 'OPU', 'SON', 'HAI', 'AST', 'SOL', 'TER', 'LUN'].toSpliced(youAt, 0, 'YOU'); // nine names, YOU at P(youAt+1)
+  assert.equal(scoreRound(career, order(1)).what, 'round');
+  assert.equal(careerNext(career).wet, true, 'the second round is the wet one');
+  assert.equal(scoreRound(career, order(1)).what, 'round');
+  const r = scoreRound(career, order(1)); // P2 again closes stage 1
+  assert.equal(r.what, 'unlocked');
+  assert.equal(career.at, 1);
+  assert.equal(r.place, 2);
+  assert.equal(r.table.find((e) => e.name === 'YOU').points, 3 * POINTS[1], 'the stage is scored on season.js’s points');
+  assert.equal(careerPlace(career), 0, 'the new stage has nothing run yet');
+  // a miss starts the same stage over
+  assert.equal(scoreRound(career, order(8)).what, 'round');
+  const missed = scoreRound(career, order(8)); // P9 twice: stage 2 missed
+  assert.equal(missed.what, 'again');
+  assert.equal(missed.place, 9);
+  assert.equal(career.at, 1, 'no stage opened');
+  assert.deepEqual(career.results[1], [], 'the missed stage starts over');
+  // winning every round of the rest wins the career
+  let last;
+  for (let s = 1; s < STAGES.length; s++) for (let round = 0; round < STAGES[s].rounds.length; round++) last = scoreRound(career, order(0));
+  assert.equal(last.what, 'won');
+  assert.equal(career.at, STAGES.length - 1);
+  assert.equal(careerNext(career), null, 'nothing left to race');
+  assert.ok(restoreCareer(JSON.stringify(career), ctx), 'a finished career is still a career');
+
+  // a career race runs: stage 1, round 1 — three laps of the kart track in a rental kart
+  const rules = careerRules(createCareer(), 'quali');
+  const kart = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/sotteville.json', import.meta.url))));
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = racingLine(kart, { cls: 'rental' }), player = createCar(kart, 0, 0, 'rental');
+  const race = createRace(kart, line, { player, best: null, random, pacing: calibrate(kart, line), ...rules });
+  race.you.pace = 0.95;
+  let time = 0;
+  while (time < 900 && race.entries.some((e) => e.finished === null)) {
+    stepCar(player, race.auto(race.you, DT, time), kart, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    time += DT;
+  }
+  assert.ok(race.entries.every((e) => e.finished !== null), 'a career race does not finish: 3 laps of the kart track in a rental kart');
+  console.log('career race', { laps: rules.laps, cars: rules.cars, track: 'sotteville', seconds: +time.toFixed(1) });
+
+  // and the menu has it
+  assert.equal(MODES.career, 'Career');
+  assert.equal(flowOf('career').join(' '), 'career', 'a career goes straight to its table');
+  assert.equal(screenBefore('career', 'career'), 'home');
 }
 
 // Rewind: the car and the lap clock go back exactly as they were, driven the same way again they end

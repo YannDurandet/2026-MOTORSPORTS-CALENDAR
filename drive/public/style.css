@@ -165,7 +165,7 @@ h1 svg { display: block; width: 100%; }
 #start .go:disabled { opacity: 0.6; cursor: progress; }
 #start .go:focus-visible, #start .go:focus { outline: 2px solid var(--strong); outline-offset: 2px; }
 
-#season-new { padding: 8px 14px; color: var(--muted); }
+#season-new, #career-new { padding: 8px 14px; color: var(--muted); }
 
 /* the way here, along the top */
 .trail { grid-row: 1; display: flex; align-items: center; gap: 14px; padding: max(16px, env(safe-area-inset-top)) var(--gap) 4px; }
@@ -315,8 +315,8 @@ body.in-menu #hud .credit { display: none; }
 /* a race: the order, the lights and the result */
 .position { font-family: var(--font-title); font-weight: 900; font-size: 1.1rem; color: var(--strong); }
 .tower { padding: 8px 12px; }
-.tower ol, #result-list, #table-list, #season-table { list-style: none; display: grid; gap: 3px; }
-.tower li, #result-list li, #table-list li, #season-table li { display: grid; grid-template-columns: 1.2em 4px 3em 1fr; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.tower ol, #result-list, #table-list, #season-table, #career-table { list-style: none; display: grid; gap: 3px; }
+.tower li, #result-list li, #table-list li, #season-table li, #career-table li { display: grid; grid-template-columns: 1.2em 4px 3em 1fr; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
 /* each driver's last three sectors, as the timing screens colour them */
 .tower li { grid-template-columns: 1.2em 4px 3em auto minmax(3em, 1fr); }
 .marks { display: flex; gap: 2px; }
@@ -328,9 +328,9 @@ body.in-menu #hud .credit { display: none; }
 .marks b.purple { background: var(--purple); }
 .marks b.green { background: var(--green); }
 .marks b.yellow { background: var(--yellow); }
-.tower li i, #result-list li i, #table-list li i, #season-table li i { height: 0.9em; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
-.tower li span:last-child, #result-list li span:last-child, #table-list li span:last-child, #season-table li span:last-child { text-align: right; color: var(--muted); }
-.tower li.you, #result-list li.you, #table-list li.you, #season-table li.you { color: var(--strong); font-weight: 700; }
+.tower li i, #result-list li i, #table-list li i, #season-table li i, #career-table li i { height: 0.9em; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
+.tower li span:last-child, #result-list li span:last-child, #table-list li span:last-child, #season-table li span:last-child, #career-table li span:last-child { text-align: right; color: var(--muted); }
+.tower li.you, #result-list li.you, #table-list li.you, #season-table li.you, #career-table li.you { color: var(--strong); font-weight: 700; }
 .lights { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .lights i { width: 32px; height: 32px; border-radius: 50%; background: var(--line); }
 .lights i.on { background: var(--brake); box-shadow: 0 0 18px var(--brake); }
@@ -355,7 +355,10 @@ body.in-menu #hud .credit { display: none; }
 #results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px 24px; display: grid; gap: 14px; }
 #results h2 + ol { margin-bottom: 2px; }
 /* a season's table gives way to the buttons under it */
-#season-table { position: relative; flex: 0 1 auto; min-height: 6em; overflow-y: auto; }
+#season-table, #career-table { position: relative; flex: 0 1 auto; min-height: 6em; overflow-y: auto; }
+/* the career's stages above its table */
+#career-stages { list-style: none; display: grid; gap: 3px; color: var(--muted); }
+#career-stages li.you { color: var(--strong); font-weight: 700; }
 /* on a short screen the buttons stay in view while the tables scroll */
 #results .row { position: sticky; bottom: -20px; margin: -6px -24px -20px; padding: 10px 24px 20px; background: var(--bg); border-radius: 0 0 var(--radius) var(--radius); }
 #results h2 { font-family: var(--font-title); font-weight: 900; font-size: 1.3rem; color: var(--strong); text-align: center; text-transform: uppercase; }

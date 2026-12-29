@@ -3,10 +3,12 @@
 // here touches the page until it is called, so the order of the screens is tested in
 // drive/test.mjs.
 
-export const MODES = { drive: 'Time trial', race: 'Race', season: 'Season', duel: '2 players' };
+export const MODES = { drive: 'Time trial', race: 'Race', season: 'Season', career: 'Career', duel: '2 players' };
 
-/** The screens between the title and the lights. A season under way has its tracks and its car. */
+/** The screens between the title and the lights. A season under way has its tracks and its car;
+ * a career's stages say their own track and car, so it goes straight to its table. */
 export function flowOf(mode, underway = false) {
+  if (mode === 'career') return ['career'];
   if (mode !== 'season') return ['track', 'car', 'setup'];
   return underway ? ['season'] : ['car', 'setup'];
 }
@@ -130,7 +132,7 @@ export function createMenu({ root, trail, underway, label, entered }) {
     /** Off to drive: this is where Menu brings you back to, one press from going again. */
     left(what) {
       mode = what;
-      screen = what === 'season' ? 'season' : 'setup';
+      screen = what === 'season' ? 'season' : what === 'career' ? 'career' : 'setup';
     },
     next() {
       const to = screenAfter(screen, mode, underway());

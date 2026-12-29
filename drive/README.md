@@ -33,7 +33,7 @@ No build step: plain ES modules, with three.js 0.188.0 from jsDelivr (the import
 `public/index.html`). A push to `main` that touches `drive/` deploys it.
 
 ## The menu
-A screen at a time, as a game has it (`js/menu.js`). The title offers Time trial, Race, Season, 2
+A screen at a time, as a game has it (`js/menu.js`). The title offers Time trial, Race, Season, Career, 2
 players, Medals and Settings, and what you pick decides the screens after it:
 
 | Picked | Then |
@@ -41,6 +41,14 @@ players, Medals and Settings, and what you pick decides the screens after it:
 | Time trial, Race, 2 players | Track, car, setup |
 | Season, not started | Car, setup (its tracks are all of them) |
 | Season, under way | The standings, with Race and Start over |
+| Career | The stages, with Race and Start over |
+
+The career (`js/career.js`) goes up in four stages, each a championship of its own on the season's
+points: rental karts on the kart track at Sotteville (one race in the rain), karts on the same track
+and DORD Ring (10 laps, so pit stops count), GT on the oval, DORD Ring and London, and a formula car
+on the city tracks. Finish a stage in the top three to open the next; the rivals get harder each
+stage. Qualifying works as in a season, progress is kept between visits, and "Start over" asks
+first. Single races and seasons are as they were.
 
 The track screen shows the lap from the air, with every track and "Draw your own" along the foot.
 The car screen has the car in the middle and Paint. Setup has only the rows that mode needs
@@ -73,6 +81,7 @@ again.
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
+| `js/career.js` | The karting career: its stages and their rounds, scored on `season.js`'s points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map bottom left (you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
@@ -574,6 +583,14 @@ Box 1a is done too: Circuit de l'Europe at Sotteville-sous-le-Val is on the menu
 1157 m at 8 m wide, run clockwise); a rental kart laps the built track in 1:08.05.
 `node drive/test.mjs` passes with it, `outlines.json` and `medals.json` regenerated. No physics, car
 or existing track changed, so `BUILD` was not raised.
+Box 1b is done too: "Career" is on the title screen, four stages in `js/career.js` scored on
+`season.js`'s `standings` (no second points system) — rental karts on Sotteville with one wet race,
+karts on Sotteville and DORD Ring at 10 laps (pit stops count), GT on the oval, DORD Ring and
+London, formula on the city tracks. Top three in a stage opens the next, rivals harder each stage
+(rookie/9, pro/12, legend/16, legend/20), qualifying as in a season, progress kept under
+`dord-drive.career` with "Start over" asking twice. Single races and seasons untouched; old saves
+still load (the career is a new key, the season's is unchanged). `node drive/test.mjs` passes with
+the career tests.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
