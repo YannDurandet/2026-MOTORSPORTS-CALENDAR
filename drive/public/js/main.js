@@ -939,7 +939,7 @@ function begin(kind) {
     // pace unless qualifying was picked
     const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : inCareer ? (careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }) : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
-    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true } : rules);
+    const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
     duel = mate ? { entry: mate, chase: null, laps: 0 } : null;
     timer = race.you.timer;
@@ -1051,6 +1051,16 @@ $('replay-seek').addEventListener('change', () => $('replay-seek').blur()); // s
 /* ---- the season ---- */
 
 const SEASON = 'dord-drive.season';
+// grudges the rivals hold against you, kept through a season or a career (`dord-drive.grudges`):
+// contact in a race adds to them, a clean one lets them fade (race.js's settle())
+let grudges = (() => {
+  try {
+    const kept = JSON.parse(stored('dord-drive.grudges'));
+    return kept && typeof kept === 'object' && !Array.isArray(kept)
+      ? Object.fromEntries(Object.entries(kept).filter(([, v]) => Number.isInteger(v) && v > 0 && v <= 3)) : {};
+  } catch { return {}; }
+})();
+const keepGrudges = () => store('dord-drive.grudges', JSON.stringify(grudges));
 let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
 
@@ -2075,6 +2085,7 @@ function race(dt) {
     resultNext = raceTime + 1;
     const order = raceday.result(raceTime);
     winners = order.slice(0, 3);
+    if (raceday.race) { grudges = raceday.race.settle(); keepGrudges(); }
     if (inSeason || inCareer) score(order);
   }
 }

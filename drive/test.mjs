@@ -1,14 +1,14 @@
 // Drives the tracks without a browser and checks the basics: `node drive/test.mjs`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/track.js';
+import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB, rightOf } from './public/js/track.js';
 import { CAR, createCar, placeCar, stepCar, createLapTimer, flyingStart } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
@@ -718,6 +718,50 @@ for (const id of onMenu()) {
   assert.ok(!makeStreetTrack(data).pitlane, `${id} has a pit lane`);
 }
 console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes (parked)' });
+
+/* ---- rivals with personalities (queue box 3) ---- */
+
+// The eight named rivals each have a character — clean or dirty, calm or hot-headed — with one line
+// about them for the grid; the extras stay plain. Their pace (`lap`) is not touched.
+{
+  const named = RIVALS.slice(0, 8);
+  for (const r of named) {
+    assert.ok(r.style && typeof r.style.clean === 'boolean' && typeof r.style.hot === 'boolean' && r.style.line.length > 20, `${r.name} has no character and line`);
+  }
+  assert.ok(RIVALS.slice(8).every((r) => !r.style), 'an extra got a character');
+  assert.equal(new Set(named.map((r) => `${r.style.clean}:${r.style.hot}`)).size, 4, 'not all four characters are used');
+  assert.deepEqual(Object.fromEntries(named.map((r) => [r.name, r.lap])),
+    { FAB: 0.993, OPU: 0.997, SON: 1.001, HAI: 1.005, AST: 1.009, SOL: 1.013, TER: 1.017, LUN: 1.021 }, 'a rival\'s lap changed');
+  // dirty ones dive later, hot-headed ones attack more often, a grudge fights harder — none of it the pace
+  const dirty = named.find((r) => !r.style.clean), clean = named.find((r) => r.style.clean && !r.style.hot);
+  assert.ok(diveOf(dirty) > diveOf(clean), 'a dirty rival does not dive later');
+  assert.ok(gustoOf(named.find((r) => r.style.hot)) > gustoOf(clean), 'a hot-headed rival does not attack more');
+  assert.ok(gustoOf(clean, { [clean.name]: 2 }) > gustoOf(clean), 'a grudge does not fight harder');
+  assert.equal(tagOf(clean), 'clean · calm', 'the tag is wrong');
+  assert.match(tagOf(clean, { [clean.name]: 3 }), /grudge/, 'a grudge is not shown on the grid');
+  assert.equal(tagOf(RIVALS[8]), '', 'an extra has a tag on the grid');
+  assert.equal(styleOf(RIVALS[8]), null, 'an extra has a style');
+
+  // contact between you and a rival is remembered through the race's grudges; a clean race fades them
+  const line = racingLine(oval, { cls: 'gt' });
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const grudges = { HAI: 1 };
+  const player = createCar(oval, 0, 0, 'gt');
+  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 3, cars: 9, grid: 'quali', skill: 'pro', grudges });
+  const hai = race.entries.find((e) => e.name === 'HAI');
+  placeCar(player, oval, 400, 0);
+  placeCar(hai.car, oval, 400, 0.9); // alongside you, overlapping the bump circles
+  const [, rz] = rightOf(oval.frame(400).psi), [rx] = rightOf(oval.frame(400).psi);
+  hai.car.vx = -rx * 12; hai.car.vz = -rz * 12; // closing hard into your side
+  race.step(DT, 20);
+  assert.ok((grudges.HAI ?? 0) >= 3, `a hard clash did not grow the grudge: ${JSON.stringify(grudges)}`);
+  race.settle();
+  assert.ok((grudges.HAI ?? 0) >= 3, 'a grudge faded in the race it came from');
+  for (let i = 0; i < 3; i++) createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), random, pacing: calibrate(oval, line), laps: 3, cars: 9, grid: 'quali', skill: 'pro', grudges }).settle();
+  assert.ok(!grudges.HAI, `a grudge did not fade away over clean races: ${JSON.stringify(grudges)}`);
+  console.log('rivals', { tag: tagOf(hai, { HAI: 3 }), grudgeAfterClash: 3, fadedAfterCleanRaces: !grudges.HAI });
+}
 
 /* ---- time trial: a flying start (queue box T) ---- */
 

@@ -2,7 +2,7 @@
 // The race itself is js/race.js.
 import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
-import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, tagOf, styleOf } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -109,12 +109,12 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {} }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
       if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather) });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather), grudges });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);
@@ -198,10 +198,15 @@ export function createRaceDay({ scene, place, format, elements }) {
       elements.order.classList.toggle('crowd', running.length > 16);
       // with a big grid not everyone fits: the front, and those round you
       const shown = rowsShown(running.length, you - 1, room());
+      const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
       elements.order.replaceChildren(...shown.map((i, k) => {
         const entry = running[i];
         const gap = i ? race.gap(leader, entry) : null;
-        const item = line(entry, i + 1, i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`, sectors.get(entry.name));
+        // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
+        const text = live ? (i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
+        const item = line(entry, i + 1, text, sectors.get(entry.name));
+        const style = styleOf(entry);
+        if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
         // the leader and those round you: all a small screen has room for
         if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
         if (k && i > shown[k - 1] + 1) item.classList.add('cut'); // some left out above

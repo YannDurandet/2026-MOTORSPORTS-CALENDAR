@@ -104,7 +104,7 @@ Parked with 2a on branch `pit-lanes-parked` (tools/pitlanes.mjs, and trace() in 
 
 Same lane on every menu track, the kart track and drawn tracks. Where buildings or walls leave no room, keep the old side-of-the-road stop and list those tracks in your report. Never move the lap or put a lane through a building.
 
-### [ ] 3. Rivals with personalities
+### [x] 3. Rivals with personalities
 
 - The eight named rivals (FAB to LUN) each get a character: clean or dirty, calm or hot-headed, with one line about them shown on the grid before a race. Extras stay plain.
 - Dirty ones dive later, leave you just a car's width and lean on you. Nobody swerves into you once alongside or brakes to block you.

@@ -17,16 +17,33 @@ export const FIELD = FIELDS[0]; // and the one you get unless you do
 // than the one before, so the field spreads from quick front-runners to slow backmarkers.
 const EXTRAS = 'KEA TUI MOA WEK RUA ARD BEL CAS DUM ELL FON GIR HOL IVA JAR KOV LIM MOR NAV OKA PAT QUI ROY SIL TAM UBE VAL YOS ZED BRU DAS'.split(' ');
 export const RIVALS = [
-  { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3 },
-  { name: 'OPU', lap: 0.997, edge: 0.6, slips: 0.3 },
-  { name: 'SON', lap: 1.001, edge: 0.7, slips: 0.5 },
-  { name: 'HAI', lap: 1.005, edge: 1.0, slips: 1.0 },
-  { name: 'AST', lap: 1.009, edge: 0.8, slips: 0.6 },
-  { name: 'SOL', lap: 1.013, edge: 0.5, slips: 0.4 },
-  { name: 'TER', lap: 1.017, edge: 0.4, slips: 0.5 },
-  { name: 'LUN', lap: 1.021, edge: 0.6, slips: 1.2 },
-  ...EXTRAS.map((name, i) => ({ name, lap: 1.025 + i * 0.002, edge: 0.4 + ((i * 7) % 6) / 10, slips: 0.3 + ((i * 5) % 8) / 10 })),
+  // the eight named rivals each have a character, shown as one line on the grid before a race:
+  // clean or dirty (dirty ones dive later and leave you just a car's width) and calm or
+  // hot-headed (hot-headed ones go for moves more often). Their `lap` never changes.
+  { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3, style: { clean: true, hot: false, line: 'Cool and tidy — never puts a wheel wrong, and never needs to.' } },
+  { name: 'OPU', lap: 0.997, edge: 0.6, slips: 0.3, style: { clean: true, hot: true, line: 'Quick and clean, but races like the lead is already his.' } },
+  { name: 'SON', lap: 1.001, edge: 0.7, slips: 0.5, style: { clean: false, hot: false, line: 'Gives nothing away — dives in late and leaves no room at all.' } },
+  { name: 'HAI', lap: 1.005, edge: 1.0, slips: 1.0, style: { clean: false, hot: true, line: 'All elbows: dives late, leans on you, and shouts about it after.' } },
+  { name: 'AST', lap: 1.009, edge: 0.8, slips: 0.6, style: { clean: true, hot: false, line: 'Textbook quali pace; the race is where he has to think.' } },
+  { name: 'SOL', lap: 1.013, edge: 0.5, slips: 0.4, style: { clean: true, hot: true, line: 'Fast on his day, fiery when someone holds him up.' } },
+  { name: 'TER', lap: 1.017, edge: 0.4, slips: 0.5, style: { clean: false, hot: false, line: 'Steady and ruthless — the dive is always coming, just later.' } },
+  { name: 'LUN', lap: 1.021, edge: 0.6, slips: 1.2, style: { clean: false, hot: true, line: 'Never backs out of a lunge, and occasionally takes the corner with you.' } },
+  ...EXTRAS.map((name, i) => ({ name, lap: 1.025 + i * 0.002, edge: 0.4 + ((i * 7) % 6) / 10, slips: 0.3 + ((i * 5) % 8) / 10 })), // extras stay plain
 ];
+
+/** A rival's character, or null for the plain extras and for you. */
+export const styleOf = (entry) => entry.style ?? null;
+/** How readily `entry` goes for a move: hot-headed more, calm less, and a grudge fights harder. Pace is never touched. */
+export const gustoOf = (entry, grudges = {}) => 1 + (entry.style?.hot ? 0.3 : entry.style ? -0.25 : 0) + 0.4 * (grudges[entry.name] ?? 0);
+/** How much later than usual a dirty rival brakes into a dive. */
+export const diveOf = (entry) => DIVE * (entry.style && !entry.style.clean ? 2.5 : 1);
+/** The one line about `entry` on the grid: their character, and a grudge if they hold one against you. */
+export function tagOf(entry, grudges = {}) {
+  const s = styleOf(entry);
+  if (!s) return '';
+  const grudge = (grudges[entry.name] ?? 0) > 0 ? ' · holds a grudge' : '';
+  return `${s.clean ? 'clean' : 'dirty'} · ${s.hot ? 'hot-headed' : 'calm'}${grudge}`;
+}
 const MARK = 100; // m between timing points, for the gaps
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
@@ -150,8 +167,11 @@ export function calibrate(track, line) {
  * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false,
+  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {},
 }) {
+  // grudges against you, kept through a season or a career (the caller's object, changed in place):
+  // contact with a rival adds to theirs, a clean race lets it fade — see settle() below
+  const touched = new Set();
   // where pace can barely show (a lap that is flat out but for a bend or two), the share shows in
   // the car's air instead: a slower driver's car has that much more drag, and its top speed falls
   const flat = pacing.b < 4;
@@ -309,7 +329,7 @@ export function createRace(track, line, {
       if ((askew || (governed && v < speed + 2)) && ahead > 4 && ahead < 14 + speed * 0.6 && Math.abs(across) < 3.2 + (apart - APART) && (!blocker || ahead < blocker.ahead)) blocker = { other, ahead };
       if (!governed && !askew && ahead > 2 && ahead < REACH + speed * 0.3 && v < speed + 4 && (!prey || ahead < prey.ahead)) prey = { other, ahead };
       if (Math.abs(ahead) <= 6.5) { // alongside: leave them their road, and a person a bit more
-        const room = apart + (driven(other) && !governed ? 0.4 : 0);
+        const room = apart + (driven(other) && !governed && !(entry.style && !entry.style.clean) ? 0.4 : 0); // a dirty one leans to just a car's width
         if (across > 0) hi = Math.min(hi, other.car.off - room);
         else lo = Math.max(lo, other.car.off + room);
         if (ahead > 0 || governed) beside = Math.min(beside, v); // whoever has their nose ahead has the road
@@ -346,8 +366,10 @@ export function createRace(track, line, {
       }
     } else if (!pass && prey && time > OFF_THE_LINE && time > entry.rest && entry.finished === null && calm(car.s)) {
       entry.rest = time + REST * (0.5 + random());
-      if (random() < 0.4 + 0.6 * entry.edge) {
-        const side = sideFor(entry, prey.other, apart + 0.1);
+      if (random() < (0.4 + 0.6 * entry.edge) * gustoOf(entry, grudges)) {
+        // a dirty rival diving at a person leaves just a car's width, not the usual extra room
+        const need = apart + (entry.style && !entry.style.clean && driven(prey.other) ? -0.5 : 0.1);
+        const side = sideFor(entry, prey.other, need);
         if (side) attack = { who: prey.other, side, until: time + TRY, from: prey.ahead };
       }
     }
@@ -494,7 +516,7 @@ export function createRace(track, line, {
     // worn tyres make a rival brake a touch earlier (only a race with stops wears them down)
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * late * (1 - PIT_PACE * (car.wear ?? 0));
     // home, it tours back: no faster than that
-    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? DIVE : 0 });
+    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
     entry.wide = speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - line.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2;
     if (entry.wide) keys.throttle = 0;
@@ -573,6 +595,12 @@ export function createRace(track, line, {
     const hard = rammed || dived ? 13 : driven(a) || driven(b) ? 7 : 10; // and the rivals are used to each other
     twist(a, x, z, -nx * push, -nz * push, closing, time, hard);
     twist(b, x, z, nx * push, nz * push, closing, time, hard);
+    // contact with you is remembered: the rival's grudge grows (a hard hit more than a tap)
+    const rival = driven(a) ? b : driven(b) ? a : null; // the rival in a clash with a person
+    if (rival && !rival.you && !rival.human && closing > 3) {
+      grudges[rival.name] = Math.min(3, (grudges[rival.name] ?? 0) + (closing > 8 ? 2 : 1));
+      touched.add(rival.name);
+    }
     return closing;
   }
 
@@ -607,6 +635,16 @@ export function createRace(track, line, {
     you,
     laps,
     pits, // whether this race stops for tyres
+    /** The grudges, as they stand after this race's contact. */
+    grudges,
+    /** Called when the result is in: whoever you touched keeps their grudge, the rest fade by one. */
+    settle() {
+      for (const name of Object.keys(grudges)) {
+        if (!touched.has(name)) grudges[name] -= 1;
+        if (grudges[name] <= 0) delete grudges[name];
+      }
+      return grudges;
+    },
     /** Keys that drive `entry` by the rivals' rules: your own car once it has taken the flag. */
     auto: (entry, dt, time) => think(entry, dt, time),
     /** "Box this lap": `entry` pulls in at the next line. */

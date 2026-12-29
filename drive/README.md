@@ -75,7 +75,7 @@ again.
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line (its colours are repainted into the mesh's own colour buffer each frame — three's `Float32BufferAttribute` copies the array it is given), the pit lane's surface and lines, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
-| `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps, the pit lane: limiter, boxes, queueing), and how it looks (their cars, the lights, the result) |
+| `js/race.js`, `js/raceday.js` | A race (the grid, the rivals with their characters and grudges, contact, order and gaps, the side-of-the-road pit stop), and how it looks (their cars, the lights, the result) |
 | `js/timing.js`, `js/dash.js` | Sectors, their colours and the gap to the ghost, and the dash that shows them |
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
@@ -563,6 +563,17 @@ oval, DORD Ring and every other track with room — is parked whole on branch `p
 (known issue parked with it: on a short kart lane, twelve cars stopping on one lap deadlock), ready to
 come back when Yann asks.
 
+## Rivals (personalities and grudges)
+The eight named rivals (FAB to LUN) each have a character in `RIVALS` (race.js): clean or dirty, calm
+or hot-headed, with a one-line read on them shown as the row's title, and a tag on the grid before
+the lights (`clean · hot-headed`, say). Extras stay plain. A dirty rival dives later (`diveOf`) and,
+alongside you, leaves just a car's width rather than the usual extra room (the lean) — but nobody
+swerves into you once alongside or brakes to block; the road alongside is always left to you. A
+hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) never changes.
+Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `dord-drive.grudges`
+through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
+with one fights harder, and the tag on the grid says `holds a grudge`.
+
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
 request 74, not merged. Merging deploys drive.dord.racing, so it waits for Yann and a review by a
@@ -673,6 +684,13 @@ Adams (California) was skipped: nothing mapped as a kart circuit near it. `BUILD
 passes with the kart-track tests (each file current, on the menu, flagged kart, 8 m wide, loadable,
 tyre walls and no fence, and a rental kart laps Lonato and a kart laps the Trackhouse without touching
 the barriers).
+Box 3 is done too: the eight named rivals each have a character (clean/dirty × calm/hot-headed,
+with a one-line read shown on the grid before the lights and as the row's title) — dirty ones dive
+later and lean to a car's width alongside you, hot-headed ones attack more often, and nobody swerves
+or brake-blocks. Contact with you grows a grudge kept in `dord-drive.grudges` through a season or
+career (`settle()` fades the rest at the result), shown on the grid as `holds a grudge`; a rival
+with one fights harder. No `lap` changed — `quickOvalStart` and the `raceOn` limits still pass, and
+`node drive/test.mjs` passes with the personality and grudge tests.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
