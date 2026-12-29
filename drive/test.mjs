@@ -747,6 +747,47 @@ const rio = makeStreetTrack(rioMap);
   }
 }
 
+/* ---- Eifel (the Nürburgring Nordschleife) ---- */
+
+const eifelMap = JSON.parse(readFileSync(new URL('./public/data/eifel.json', import.meta.url)));
+const eifel = makeStreetTrack(eifelMap);
+{
+  closes(eifel);
+  assert.ok(Math.abs(eifel.length - 20761) < 300, `Eifel is ${Math.round(eifel.length)} m`);
+  const lap = run(eifel, 1200);
+  console.log('eifel', summary(lap, eifel), { corners: eifel.corners.length, kerbs: eifel.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of the Eifel in 1200 s');
+  assert.ok(lap.laps.every((l) => l > 350 && l < 900), 'Eifel lap time is off');
+  assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(eifel, 262);
+  for (let at = 0; at < eifel.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => eifel.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(eifel.frame(at).grade) < 0.22, `too steep at ${at} m`);
+    assert.ok(eifel.frame(at).w - eifel.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(eifel.frame(at).y > eifelMap.water + 1, `the road is under water at ${at} m`);
+  }
+  assert.ok(eifelMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
+  for (const name of ['Start/Finish', 'Hatzenbach', 'Schwedenkreuz', 'Fuchsröhre', 'Kesselchen', 'Karussell', 'Hohe Acht', 'Brünnchen', 'Pflanzgarten', 'Galgenkopf', 'Döttinger Höhe']) {
+    assert.ok(eifel.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  // the Karussell is banked, from the terrain's cross-slope there
+  let bowl = 0;
+  for (let s = 14100; s < 14400; s += 1) bowl = Math.max(bowl, Math.abs(eifel.frame(s).bank));
+  assert.ok(bowl > 0.09, `the Karussell is not banked: ${bowl.toFixed(3)} rad`);
+  // a forest circuit: low barriers close to the road, trees all round, graffiti on a few straights
+  assert.ok(eifelMap.lowBarriers === true, 'the low barriers are not asked for');
+  assert.ok(eifel.margin < 3 && eifel.verge === 'grass', 'the barriers are not close to the road');
+  assert.ok(eifelMap.trees.length > 3000, `only ${eifelMap.trees.length} trees in the forest`);
+  const tags = eifelMap.landmarks.filter((l) => l.kind === 'graffiti');
+  assert.ok(tags.length >= 5 && tags.every((t) => t.road.length > 100), 'no graffiti on the tarmac');
+  const line = racingLine(eifel);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= eifel.frame(line.s[i]).w - eifel.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+}
+
 /* ---- DORD Ring ---- */
 
 const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
@@ -1059,14 +1100,15 @@ assert.equal(colourOf(10.3, 10, 10.2), 'yellow');
 
 // A whole race with your car driven by the rivals' rules: everyone finishes, close together,
 // and nobody has to be put back on the road.
-function raceOn(track, best) {
+function raceOn(track, best, laps = LAPS) {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const line = racingLine(track);
   const pacing = calibrate(track, line);
   assert.ok(pacing.b > 0 && Number.isFinite(pacing.a), 'the pace could not be worked out');
   const player = createCar(track, 0);
-  const race = createRace(track, line, { player, best, random, pacing });
+  const race = createRace(track, line, { player, best, random, pacing, laps });
+  const cap = Math.max(900, 2.2 * laps * lineTime(track, line)); // a long track gets a longer race
   // The scripted player contests the same reference lap as the field, not a fixed slower pace.
   const reference = best ?? lineTime(track, line);
   race.you.pace = clamp(pacing.b / Math.max(1, reference - pacing.a), 0.6, 1.04);
@@ -1076,7 +1118,7 @@ function raceOn(track, best) {
   if (best === null) assert.equal(race.you.slot, 9, 'with no lap of your own you start at the back');
   let time = 0, hits = 0, spins = 0;
   const lastHit = {}, spinning = new Set();
-  while (time < 900 && race.entries.some((e) => e.finished === null)) {
+  while (time < cap && race.entries.some((e) => e.finished === null)) {
     stepCar(player, race.auto(race.you, DT, time), track, DT);
     race.you.timer.update(player.s, time, DT);
     race.step(DT, time);
@@ -1093,14 +1135,14 @@ function raceOn(track, best) {
     time += DT;
   }
   assert.ok(race.entries.every((e) => e.finished !== null), 'someone never finished');
-  assert.ok(race.entries.every((e) => e.timer.laps === LAPS || e.finished !== null));
+  assert.ok(race.entries.every((e) => e.timer.laps === laps || e.finished !== null));
   const order = race.standings();
   for (let i = 1; i < order.length; i++) {
     assert.ok(order[i].finished >= order[i - 1].finished, 'the order is not the order they finished in');
     assert.ok(race.gap(order[0], order[i]) >= 0);
   }
   for (const e of race.entries) {
-    assert.equal(e.splits.count, 3 * LAPS, `${e.name} timed ${e.splits.count} sectors`);
+    assert.equal(e.splits.count, 3 * laps, `${e.name} timed ${e.splits.count} sectors`);
     const sum = e.splits.last.reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - e.timer.last) < 1e-6, `${e.name}: sectors make ${sum}, the lap was ${e.timer.last}`);
   }
@@ -1238,6 +1280,7 @@ for (const cls of ['formula', 'truck']) {
 }
 raceOn(newyork, null);
 raceOn(rio, null);
+raceOn(eifel, null, 1); // one lap of the Nordschleife: three would not fit in the race's time
 // A grid of forty: everyone has a name of their own, gets round, and nobody is put back on the road.
 function fullGrid(track) {
   let seed = 11;

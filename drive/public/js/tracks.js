@@ -8,6 +8,7 @@ import { TOKYO_PALETTE } from './tokyo-palette.js';
 import { NICE_PALETTE } from './nice-palette.js';
 import { NEWYORK_PALETTE } from './newyork-palette.js';
 import { RIO_PALETTE } from './rio-palette.js';
+import { EIFEL_PALETTE } from './eifel-palette.js';
 
 export const TRACKS = {
   domain: { name: 'Auckland Domain', short: 'Auckland', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
@@ -20,6 +21,7 @@ export const TRACKS = {
   london: { name: 'London', short: 'London', about: 'London · 5.2 km · the Mall, round Parliament Square, both river bridges and back through Admiralty Arch', data: 'data/london.json', fog: [260, 1700], rev: 1 },
   nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, parked: true, palette: NICE_PALETTE },
   rio: { name: 'Rio de Janeiro', short: 'Rio', about: 'Rio · 5.4 km · along Copacabana, through the Túnel Novo to Botafogo and back through the Túnel Velho', data: 'data/rio.json', fog: [260, 1700], rev: 1, palette: RIO_PALETTE },
+  eifel: { name: 'Eifel', short: 'Eifel', about: 'Eifel · 20.8 km · the Nürburgring Nordschleife through the forest, from OpenStreetMap, with the banked Karussell', data: 'data/eifel.json', fog: [360, 2200], rev: 1, palette: EIFEL_PALETTE },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
   // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the

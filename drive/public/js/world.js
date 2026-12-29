@@ -200,6 +200,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   /* ---- barriers: sponsors' panels, concrete tops and the catch fence (a railing on a bridge) ---- */
 
   const ground = data && groundHeight(data.ground);
+  const low = data?.lowBarriers; // a forest circuit: low metal barriers, no catch fence
   // the road's height above the ground, on a bridge
   const clearance = (s) => {
     const f = track.frame(s);
@@ -225,7 +226,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     // one set of stations (every 4 m) for everything on the face, so no layer pokes through another in a bend
     for (let s = 0, i = 0; s < length; s += 4, i++) {
       const block = { from: s, to: Math.min(s + 4, length) };
-      const deck = track.onDeck(s + 2);
+      const deck = track.onDeck(s + 2) || low;
       const top = deck ? 0.75 : kart ? 0.85 : 1.1; // a low parapet on a bridge, a tyre wall on a kart track, to see over
       // the name reads left to right from the track, on either side; on a kart track it stands proud of the tyres
       const face = kart ? -0.07 : 0;
@@ -362,7 +363,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const posts = [];
   for (const side of [-1, 1]) {
     for (let s = 0; s + 2 <= length; s += 2) {
-      const deck = track.onDeck(s);
+      const deck = track.onDeck(s) || low;
       if ((!deck && s % 4) || track.inTunnel(s) || sunk(s, side) > CUT) continue;
       posts.push([...at(s, side * (faceAt(s, side) + 0.24), deck ? 0.75 : 1.1), track.frame(s).psi, deck ? 0.24 : 1]);
     }
