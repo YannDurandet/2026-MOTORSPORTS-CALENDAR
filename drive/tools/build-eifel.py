@@ -68,7 +68,7 @@ BANKS = ('Karussell', 'Mini-Karussell')  # the banked bowls: banking comes from 
 TREES_WITHIN = 320.0  # m from the road the forest is drawn
 TREE_GRID = 15.0     # m between sampled trees in the woods
 TREE_CAP = 9000
-CREDIT = '© OpenStreetMap contributors · Terrain Tiles'
+CREDIT = '© OpenStreetMap contributors · Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers'
 
 
 def xz(lon, lat):

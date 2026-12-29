@@ -4,6 +4,9 @@
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];
 
 /** A season about to start over `tracks`, in one car, against `field` cars of one level, dry or wet. */
+/** A lap of Eifel is over eight minutes, so a career or season round there is one lap. */
+export const lapsAt = (track, laps) => (track === 'eifel' ? 1 : laps);
+
 export const createSeason = ({ tracks, car, skill, laps, wet, field = 9 }) => ({ tracks, car, skill, laps, field, wet: Boolean(wet), results: [] });
 
 /** The track of the next round to run, or null once it is all over. */

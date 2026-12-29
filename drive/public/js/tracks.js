@@ -19,7 +19,8 @@ export const TRACKS = {
   tokyo: { name: 'Tokyo', short: 'Tokyo', about: 'Tokyo by night · 7.3 km · Ginza’s neon, the temple gates, under Tokyo Tower and back past the palace moat', data: 'data/tokyo.json', fog: [240, 1500], rev: 1, palette: TOKYO_PALETTE },
   wellington: { name: 'Wellington', short: 'Wellington', about: 'Wellington streets · 7.6 km · along Oriental Bay and over Mount Victoria', data: 'data/wellington.json', fog: [260, 1700], rev: 1 },
   london: { name: 'London', short: 'London', about: 'London · 5.2 km · the Mall, round Parliament Square, both river bridges and back through Admiralty Arch', data: 'data/london.json', fog: [260, 1700], rev: 1 },
-  nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, parked: true, palette: NICE_PALETTE },
+  nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, palette: NICE_PALETTE },
+  newyork: { name: 'New York', short: 'New York', about: 'New York · 6.6 km · lower Manhattan, over the Manhattan Bridge into Brooklyn and back over the Brooklyn Bridge', data: 'data/newyork.json', fog: [260, 1700], rev: 1, palette: NEWYORK_PALETTE },
   rio: { name: 'Rio de Janeiro', short: 'Rio', about: 'Rio · 5.4 km · along Copacabana, through the Túnel Novo to Botafogo and back through the Túnel Velho', data: 'data/rio.json', fog: [260, 1700], rev: 1, palette: RIO_PALETTE },
   eifel: { name: 'Eifel', short: 'Eifel', about: 'Eifel · 20.8 km · the Nürburgring Nordschleife through the forest, from OpenStreetMap, with the banked Karussell', data: 'data/eifel.json', fog: [360, 2200], rev: 1, palette: EIFEL_PALETTE },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
@@ -36,7 +37,6 @@ export const TRACKS = {
   newcastle: { name: 'New Castle Motorsports Park', short: 'New Castle', about: 'New Castle, Indiana, USA · 1.6 km · the New Castle kart circuit, from OpenStreetMap', data: 'data/newcastle.json', fog: [210, 1250], rev: 1, kart: true },
   auckland: { name: 'Auckland', short: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
   rouen: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
-  newyork: { name: 'New York', short: 'New York', about: 'New York · 6.6 km · lower Manhattan, over the Manhattan Bridge into Brooklyn and back over the Brooklyn Bridge', data: 'data/newyork.json', fog: [260, 1700], rev: 1, parked: true, palette: NEWYORK_PALETTE },
 };
 export const HOME = 'domain';
 export const onMenu = () => Object.keys(TRACKS).filter((id) => !TRACKS[id].parked);

@@ -28,7 +28,7 @@ import { createRain } from './rain.js';
 import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
-import { createSeason, nextTrack, standings, restore } from './season.js';
+import { createSeason, nextTrack, standings, restore, lapsAt } from './season.js';
 import { STAGES, createCareer, restoreCareer, nextRound as careerNextRound, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound } from './career.js';
 import { createReplayer } from './replayer.js';
 import { createRewind } from './rewind.js';
@@ -937,7 +937,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: season.laps, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : inCareer ? (careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }) : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : inCareer ? (careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }) : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);

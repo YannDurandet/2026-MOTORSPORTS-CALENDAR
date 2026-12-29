@@ -327,7 +327,7 @@ def main():
     data = {
         'id': 'nice',
         'name': 'Nice',
-        'credit': '© OpenStreetMap contributors · Terrain Tiles',
+        'credit': '© OpenStreetMap contributors · Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers',
         'water': paris.number(ba.WATER),
         'quay': 0.6,          # the beach runs down to the water, no high quay wall
         'track': {'points': [[paris.number(x, 2), paris.number(h, 3), paris.number(z, 2), paris.number(w, 2)]

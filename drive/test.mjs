@@ -15,7 +15,7 @@ import { CARS } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
-import { createSeason, nextTrack, standings, restore, POINTS } from './public/js/season.js';
+import { createSeason, nextTrack, standings, restore, POINTS, lapsAt } from './public/js/season.js';
 import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
@@ -1699,6 +1699,9 @@ tokyo.wet = false;
   assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
   assert.equal(STAGES[0].car, 'rental');
+  assert.equal(STAGES[3].rounds.find((r) => r.track === 'eifel').laps, 1, 'a career round at Eifel is one lap');
+  assert.equal(lapsAt('eifel', 10), 1, 'a season round at Eifel is one lap');
+  assert.equal(lapsAt('london', 10), 10);
   assert.equal(TOP, 3);
 
   // a fresh career is kept as it is, and one that does not make sense is refused

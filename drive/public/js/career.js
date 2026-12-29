@@ -3,6 +3,8 @@
 // plain data, so it is kept between visits and tested (drive/test.mjs). No three.js.
 import { standings } from './season.js';
 
+import { lapsAt } from './season.js';
+
 /** The stages, in the order they open. Each round is a track of the menu, how many laps, wet or
  * not; the stage's car, rivals' level and grid size go with all its rounds, and the rivals get
  * harder (quicker and more of them) from one stage to the next. */
@@ -32,7 +34,7 @@ export const STAGES = [
   },
   {
     name: 'Formula', car: 'formula', skill: 'legend', field: 20,
-    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london', 'rio', 'eifel'].map((track) => ({ track, laps: 3 })),
+    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london', 'nice', 'newyork', 'rio', 'eifel'].map((track) => ({ track, laps: lapsAt(track, 3) })),
   },
 ];
 
