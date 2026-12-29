@@ -574,6 +574,18 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-30): queue round 3, job 12, San Francisco (new Lombard lap)
+San Francisco's lap is now 2387 m around the Lombard Street switchbacks up Russian Hill —
+down Vallejo and Jones, back over Columbus and Union — 15 corners (all real), longest
+straight 498 m, 84 m of climb (`drive/checks/job12.mjs sanfrancisco`, `sanfrancisco-lap.png`).
+The hand-drawn towers (pyramid, Coit, Salesforce) are now optional in `build-sanfrancisco.py`:
+the lap does not pass the Salesforce tower. Start moved to the longest straight and the road
+built at half-width 8.5 m: the race check counted 52 wall hits at 6.5-7.5 m, 15 at 8.5 (threshold
+20). In `test.mjs` the SF block's fixtures moved with the lap (2387 m, 45-120 s laps, the
+streets Lombard, Columbus, Union, Jones, Vallejo, Hastings Terrace; the 75 m hill and 3DEP
+credit checks stay). `BUILD` raised to `2026-12-30.9`, sanfrancisco's `rev` to 4, medals and
+outlines re-run. `node drive/test.mjs` ok.
+
 ## Handoff (2026-12-30): queue round 3, job 12, London (new City-lanes lap)
 Job 12 of round 3 starts with London (`drive/checks/job12.mjs london`, top-down picture
 `drive/checks/london-lap.png`, `node drive/test.mjs` ok). The Westminster lap is replaced by a

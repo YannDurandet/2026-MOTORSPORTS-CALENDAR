@@ -1,23 +1,365 @@
-{"type":"FeatureCollection","features":[
-{"type":"Feature","properties":{"kind":"lap","radius":[30,500,600,400,500,300,160,28,20,45,26,18,18,70],"street":["The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","The Embarcadero","Jefferson Street","Hyde Street","Lombard Street","Columbus Avenue","Washington Street","Mason Street","California Street","Market Street"]},"geometry":{"type":"LineString","coordinates":[[-122.3942,37.79494],[-122.39534,37.79659],[-122.39741,37.79893],[-122.40045,37.80255],[-122.40445,37.80576],[-122.40893,37.80806],[-122.41205,37.80866],[-122.42078,37.80759],[-122.41963,37.80199],[-122.41372,37.80275],[-122.40333,37.79553],[-122.41138,37.79452],[-122.41083,37.79184],[-122.39574,37.79376],[-122.3942,37.79494]]}},
-{"type":"Feature","properties":{"kind":"start"},"geometry":{"type":"Point","coordinates":[-122.39482,37.79584]}},
-{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.39482,37.79584]}},
-{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.40445,37.80576]}},
-{"type":"Feature","properties":{"kind":"width","half":9},"geometry":{"type":"Point","coordinates":[-122.412,37.80866]}},
-{"type":"Feature","properties":{"kind":"width","half":9.0},"geometry":{"type":"Point","coordinates":[-122.419,37.80779]}},
-{"type":"Feature","properties":{"kind":"width","half":8.5},"geometry":{"type":"Point","coordinates":[-122.4206,37.8066]}},
-{"type":"Feature","properties":{"kind":"width","half":8.0},"geometry":{"type":"Point","coordinates":[-122.41975,37.8026]}},
-{"type":"Feature","properties":{"kind":"width","half":7.8},"geometry":{"type":"Point","coordinates":[-122.4192,37.80205]}},
-{"type":"Feature","properties":{"kind":"width","half":7.8},"geometry":{"type":"Point","coordinates":[-122.4165,37.8024]}},
-{"type":"Feature","properties":{"kind":"width","half":8.5},"geometry":{"type":"Point","coordinates":[-122.4148,37.80261]}},
-{"type":"Feature","properties":{"kind":"width","half":9},"geometry":{"type":"Point","coordinates":[-122.412,37.8016]}},
-{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.405,37.7967]}},
-{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.4037,37.7957]}},
-{"type":"Feature","properties":{"kind":"width","half":8.0},"geometry":{"type":"Point","coordinates":[-122.406,37.7952]}},
-{"type":"Feature","properties":{"kind":"width","half":7.5},"geometry":{"type":"Point","coordinates":[-122.411,37.792]}},
-{"type":"Feature","properties":{"kind":"width","half":8},"geometry":{"type":"Point","coordinates":[-122.409,37.79207]}},
-{"type":"Feature","properties":{"kind":"width","half":8},"geometry":{"type":"Point","coordinates":[-122.398,37.79348]}},
-{"type":"Feature","properties":{"kind":"width","half":9.5},"geometry":{"type":"Point","coordinates":[-122.3956,37.79385]}},
-{"type":"Feature","properties":{"kind":"width","half":10},"geometry":{"type":"Point","coordinates":[-122.3945,37.7947]}},
-{"type":"Feature","properties":{"kind":"wiggle","length":230,"waves":2,"amplitude":8,"name":"Lombard Street"},"geometry":{"type":"Point","coordinates":[-122.41928,37.80204]}}
-]}
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "lap",
+    "radius": [
+     5,
+     9,
+     9,
+     9,
+     9,
+     9,
+     9,
+     6,
+     3,
+     5,
+     31,
+     13,
+     13,
+     11,
+     10
+    ],
+    "street": [
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Lombard Street",
+     "Columbus Avenue",
+     "Union Street",
+     "Jones Street",
+     "Vallejo Street",
+     "Hastings Terrace",
+     "Lombard Street"
+    ]
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -122.4193727,
+      37.8020953
+     ],
+     [
+      -122.4191839,
+      37.8020005
+     ],
+     [
+      -122.4190457,
+      37.802137
+     ],
+     [
+      -122.4188668,
+      37.8020421
+     ],
+     [
+      -122.4187367,
+      37.8021804
+     ],
+     [
+      -122.418543,
+      37.8020804
+     ],
+     [
+      -122.4183992,
+      37.8022204
+     ],
+     [
+      -122.4182067,
+      37.8021222
+     ],
+     [
+      -122.4180923,
+      37.802213
+     ],
+     [
+      -122.4137205,
+      37.8027514
+     ],
+     [
+      -122.4102863,
+      37.8003139
+     ],
+     [
+      -122.4157899,
+      37.7996196
+     ],
+     [
+      -122.415399,
+      37.7977573
+     ],
+     [
+      -122.4186878,
+      37.7973433
+     ],
+     [
+      -122.4196302,
+      37.8019952
+     ],
+     [
+      -122.4193727,
+      37.8020953
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4193727,
+     37.8020953
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4191839,
+     37.8020005
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4190457,
+     37.802137
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4188668,
+     37.8020421
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4187367,
+     37.8021804
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.418543,
+     37.8020804
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4183992,
+     37.8022204
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4182067,
+     37.8021222
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4180923,
+     37.802213
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4137205,
+     37.8027514
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4102863,
+     37.8003139
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4157899,
+     37.7996196
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.415399,
+     37.7977573
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4186878,
+     37.7973433
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 8.5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4196302,
+     37.8019952
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "runoff",
+    "extra": 4
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.4120034,
+     37.80153265
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "runoff",
+    "extra": 5
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.41863985,
+     37.802130399999996
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "start"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.41915900000001,
+     37.79966925
+    ]
+   }
+  }
+ ]
+}

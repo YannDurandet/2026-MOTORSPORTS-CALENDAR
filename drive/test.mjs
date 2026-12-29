@@ -484,18 +484,18 @@ const sanfranciscoMap = JSON.parse(readFileSync(new URL('./public/data/sanfranci
 const sanfrancisco = makeStreetTrack(sanfranciscoMap);
 {
   closes(sanfrancisco);
-  assert.ok(Math.abs(sanfrancisco.length - 7890) < 150, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
+  assert.ok(Math.abs(sanfrancisco.length - 2387) < 150, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
   const lap = run(sanfrancisco, 480);
   console.log('sanfrancisco', summary(lap, sanfrancisco), { corners: sanfrancisco.corners.length, kerbs: sanfrancisco.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 480 s');
-  assert.ok(lap.laps.every((l) => l > 120 && l < 240), 'San Francisco lap time is off');
+  assert.ok(lap.laps.every((l) => l > 45 && l < 120), 'San Francisco lap time is off');
   assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
   assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
   barriersHold(sanfrancisco, 131);
   const altitudes = sanfranciscoMap.track.points.map((p) => p[1]);
   assert.ok(Math.max(...altitudes) - Math.min(...altitudes) > 75, 'Russian Hill and Nob Hill are missing');
   assert.ok(sanfranciscoMap.credit.includes('OpenStreetMap') && sanfranciscoMap.credit.includes('3DEP'), 'the map and elevation credits are missing');
-  for (const name of ['The Embarcadero', 'Jefferson Street', 'Hyde Street', 'Lombard Street', 'Columbus Avenue', 'California Street']) {
+  for (const name of ['Lombard Street', 'Columbus Avenue', 'Union Street', 'Jones Street', 'Vallejo Street', 'Hastings Terrace']) {
     assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
   }
   for (let at = 0; at < sanfrancisco.length; at += 1) {

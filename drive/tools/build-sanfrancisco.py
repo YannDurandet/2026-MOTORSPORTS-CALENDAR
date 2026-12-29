@@ -244,7 +244,8 @@ def main():
         if key in DRAWN:
             by_hand[DRAWN[key]] = (tags, rings[0])
     if missing := set(DRAWN.values()) - set(by_hand):
-        raise SystemExit(f'OpenStreetMap no longer has the outline of: {sorted(missing)}')
+        # optional now: a lap need not pass the landmark (the City lanes do not pass the Ferry Building)
+        print(f'OpenStreetMap no longer has the outline of: {sorted(missing)} — leaving those out')
     stood = [Polygon(ring) for _, ring in by_hand.values()]
     # OpenStreetMap's 3D parts: the churches keep their stone and roofs, the office towers are
     # drawn like any other modern block, and none stand inside what is drawn by hand
@@ -305,6 +306,8 @@ def main():
         return [ba.number(v) for p in (ring[:-1] if closed else ring) for v in p]
 
     def spot_of(name):
+        if name not in by_hand:
+            return None
         tags, ring = by_hand[name]
         middle = np.array(Polygon(ring).centroid.coords[0])
         return {'kind': name, 'x': ba.number(middle[0]), 'y': ba.number(height_at(*middle)), 'z': ba.number(middle[1]),
@@ -342,7 +345,7 @@ def main():
             {**p, 'r': [ba.number(v) for q in p['r'] for v in q], 'y0': ba.number(p['y0']), 'y1': ba.number(p['y1']),
              **({'h': ba.number(p['h'])} if 'h' in p else {}),
              **({'g': [ba.number(v, 3) for v in p['g']]} if 'g' in p else {})} for p in parts]},
-        spot_of('pyramid'), spot_of('coit'), spot_of('salesforce'),
+        *[sp for sp in (spot_of('pyramid'), spot_of('coit'), spot_of('salesforce')) if sp],
         # the Ferry Building's clock tower, on the middle of its front
         {**placed('clocktower', -122.39353, 37.79551, bearing=-126), 'y': QUAY},
         # the western Bay Bridge: the first tower as OpenStreetMap has it, the rest at the spans'
