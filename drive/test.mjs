@@ -658,6 +658,12 @@ const nice = makeStreetTrack(niceMap);
     assert.ok(Math.abs(line.off[i]) <= nice.frame(line.s[i]).w - nice.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
   }
   clearOfBuildings('nice', niceMap); // no building inside the barriers: you would drive through it
+  // the look (queue box 5b): the sea, the beach, the palms, the port's boats, the dome and the hill
+  const kinds = new Set(niceMap.landmarks.map((l) => l.kind));
+  for (const kind of ['negresco', 'chateau', 'palmrow', 'boats', 'beach']) assert.ok(kinds.has(kind), `no ${kind} in the data`);
+  assert.ok(niceMap.landmarks.find((l) => l.kind === 'palmrow').list.length > 50, 'the Promenade wants its palms');
+  assert.ok(niceMap.landmarks.find((l) => l.kind === 'boats').list.length >= 5, 'the port wants its boats');
+  assert.ok(niceMap.river.length >= 1 && niceMap.hills.cols > 10, 'the sea and the far hills are there');
 }
 
 /* ---- DORD Ring ---- */

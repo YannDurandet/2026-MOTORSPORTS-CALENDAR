@@ -14,6 +14,7 @@ import { TOKYO_LANDMARKS } from './tokyo.js';
 import { RING_LANDMARKS } from './ring.js';
 import { WELLINGTON_LANDMARKS } from './wellington.js';
 import { LONDON_LANDMARKS } from './london.js';
+import { NICE_LANDMARKS } from './nice.js';
 import { proudWalls } from './walls.js';
 
 // Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
@@ -381,10 +382,11 @@ export function streetScenery(kit, data) {
     const batch = square(ring[0], ring[1]);
     // in Paris the seed is the height of the pavement, so the storeys line up with it
     const [seed, look] = data.haussmann && !glazed.has(i) ? [base, HAUSSMANN]
+      : data.nice ? [base, PAINTED + ((i * 5) % 6) / 10]  // the old town's pastel fronts
       : data.lisbon ? [base, arcades.has(i) ? ARCADE : PAINTED + ((i * 7) % 6) / 10]
         : [rnd(), wooden.has(i) ? VICTORIAN : timber.has(i) ? TIMBER : MODERN];
     batch.extrude(ring, holes, base, base + height, seed, look, overTunnel(ring) ? 0 : 3, proud[i]);
-    if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + (data.lisbon ? 2.4 : 3.2), data.lisbon ? TILED : MANSARD);
+    if (roofs.has(i)) batch.mansard(ring, roofs.get(i), base + height, base + height + ((data.lisbon || data.nice) ? 2.4 : 3.2), (data.lisbon || data.nice) ? TILED : MANSARD);
   });
   for (const spot of data.landmarks ?? []) LANDMARKS[spot.kind]?.(kit, spot, square(spot.x, spot.z), rnd);
   const walls = facade(kit);
@@ -396,7 +398,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS, ...NICE_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }

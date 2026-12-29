@@ -5,6 +5,7 @@
 // set on the old one don't count. `fog` is where it starts and ends, in metres. A `parked` track
 // is off the menu but still opens at ?track=… `palette` lays colours over theme.js's, by theme.
 import { TOKYO_PALETTE } from './tokyo-palette.js';
+import { NICE_PALETTE } from './nice-palette.js';
 
 export const TRACKS = {
   domain: { name: 'Auckland Domain', short: 'Auckland', about: 'Auckland Domain · 6.1 km · up past the museum and over Grafton Bridge', data: 'data/domain.json', fog: [260, 1700], rev: 2 },
@@ -15,7 +16,7 @@ export const TRACKS = {
   tokyo: { name: 'Tokyo', short: 'Tokyo', about: 'Tokyo by night · 7.3 km · Ginza’s neon, the temple gates, under Tokyo Tower and back past the palace moat', data: 'data/tokyo.json', fog: [240, 1500], rev: 1, palette: TOKYO_PALETTE },
   wellington: { name: 'Wellington', short: 'Wellington', about: 'Wellington streets · 7.6 km · along Oriental Bay and over Mount Victoria', data: 'data/wellington.json', fog: [260, 1700], rev: 1 },
   london: { name: 'London', short: 'London', about: 'London · 5.2 km · the Mall, round Parliament Square, both river bridges and back through Admiralty Arch', data: 'data/london.json', fog: [260, 1700], rev: 1 },
-  nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, parked: true },
+  nice: { name: 'Nice', short: 'Nice', about: 'Nice · 5.1 km · the Promenade des Anglais, round the castle hill to Port Lympia, back through Place Garibaldi to Masséna', data: 'data/nice.json', fog: [260, 1700], rev: 1, parked: true, palette: NICE_PALETTE },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
   // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the
