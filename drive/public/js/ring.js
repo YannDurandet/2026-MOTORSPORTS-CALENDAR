@@ -134,7 +134,7 @@ function pits(kit, { from, to, side }) {
     glass.texture.needsUpdate = true;
   });
   const long = (to - from + track.length) % track.length, slices = Math.ceil(long / 8);
-  const parts = { walls: [], trim: [], roof: [] };
+  const parts = { lane: [], lines: [], walls: [], trim: [], roof: [] };
   const doors = { at: [], uv: [] }, panes = { at: [], uv: [] };
   const section = (s) => {
     const { f, edge, at } = beside(s, side);
@@ -152,7 +152,8 @@ function pits(kit, { from, to, side }) {
       into.uv.push(flip ? -u0 : u0, 0, flip ? -u1 : u1, 0, flip ? -u1 : u1, 1, flip ? -u0 : u0, 0, flip ? -u1 : u1, 1, flip ? -u0 : u0, 1);
     };
     const back = a.lane - a.front; // the lane's inner edge, seen from the garages
-    // (the lane's surface and lines are drawn with the road, in world.js, gaps and all)
+    strip(parts.lane, back, -0.02, -0.02, -0.02);
+    for (const d of [back, -1.2]) strip(parts.lines, d, 0, d + 0.18, 0);
     textured(doors, 0, -0.5, 0, 4.6);
     textured(panes, -1.4, 4.6, -1.4, 8.2);
     strip(parts.walls, -1.4, 4.6, 0, 4.6); // under the overhang
@@ -165,6 +166,8 @@ function pits(kit, { from, to, side }) {
     quad(parts.walls, e.at(e.front, e.y - 1), e.at(e.front + GARAGES, e.y - 1), e.at(e.front + GARAGES, e.y + 8.2), e.at(e.front, e.y + 8.2));
     quad(parts.walls, e.at(e.front - 1.4, e.y + 4.6), e.at(e.front, e.y + 4.6), e.at(e.front, e.y + 8.2), e.at(e.front - 1.4, e.y + 8.2));
   }
+  mesh(parts.lane, paint('apron'));
+  mesh(parts.lines, paint('line', THREE.MeshBasicMaterial));
   mesh(parts.walls, paint('wallB'));
   mesh(parts.trim, paint('stripe'));
   mesh(parts.roof, paint('roof'));

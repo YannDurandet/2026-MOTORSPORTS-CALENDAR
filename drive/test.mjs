@@ -91,8 +91,8 @@ function barriersHold(track, every) {
       car.vz = Math.cos(car.psi) * 80;
       for (let i = 0; i < 240; i++) {
         stepCar(car, { throttle: 1, brake: 0, steer: 0 }, track, DT);
-        // the barriers themselves (wallsAt): on a pit stretch the entry/exit gap is open into the lane
-        const room = Math.max(...track.wallsAt(car.s, car.off, car.off).map(([w]) => w)) - CAR.radius;
+        // the barriers themselves: the wall stands at the road's edge plus any run-off
+        const room = track.frame(car.s).w + track.run(car.s, Math.sign(car.off)) - CAR.radius;
         assert.ok(Math.abs(car.off) <= room + 0.15, `through the barrier at s=${s}: off=${car.off}, room=${room}`);
       }
     }
@@ -707,117 +707,17 @@ const dordRing = makeStreetTrack(ringMap);
   [high, low].forEach((e, i) => assert.ok(Math.hypot(e.car.x - spots[i][0], e.car.z - spots[i][1]) < 0.3, 'pushed by a car on another level'));
 }
 
-/* ---- pit lanes ---- */
+/* ---- pit stops: the lanes are parked (queue boxes 2a and 2b) ---- */
 
-// The oval and DORD Ring have a real pit lane: a wall between lane and road except at the entry and
-// exit gaps, a paved lane, and room for a box per car.
-for (const [name, track] of [['oval', oval], ['ring', dordRing]]) {
-  const lane = track.pitlane;
-  assert.ok(lane && lane.entry && lane.exit && lane.width >= 8, `${name} has a pit lane`);
-  const mid = (lane.from + lane.span / 2) % track.length; // the middle of the lane, not a gap
-  assert.ok(!track.pitGap(mid, lane.side), 'the middle of the lane is not a gap');
-  const inner = track.pitInner(mid);
-  const onRoad = lane.side * (track.frame(mid).w - track.margin);
-  // on the road beside the lane the wall stands between the two: a car cannot cross there
-  assert.deepEqual(track.wallsAt(mid, onRoad, onRoad), [[inner, lane.side, false]]);
-  // in the lane there is a keep-out wall back to the road and the outer wall beyond the lane
-  const inLane = lane.side * (inner + 1);
-  assert.deepEqual(track.wallsAt(mid, inLane, inner + 1), [[inner, -lane.side, true], [inner + lane.width, lane.side, false]]);
-  // at a gap in the wall the road joins the lane, out to the far side of it
-  const gapS = lane.entry[0] + 5;
-  assert.ok(track.pitGap(gapS, lane.side));
-  assert.deepEqual(track.wallsAt(gapS, onRoad, onRoad), [[inner + lane.width, lane.side, false]]);
-  if (track.verge) { // where there is a verge, the lane itself is paved, not grass
-    assert.equal(track.surface(mid, lane.side * (inner + lane.width / 2)), 'road', 'the lane is not paved');
-    assert.equal(track.surface(gapS, lane.side * (inner + 1)), 'road', 'the gap is not paved');
-  }
+// Pit lanes are cancelled for now (the work is parked on the pit-lanes-parked branch), so every
+// track uses the old side-of-the-road stop: no track has a `pitlane`, and `track.pitlane` is null.
+for (const id of onMenu()) {
+  if (id === 'oval') { assert.ok(!makeOval().pitlane, 'the oval has a pit lane'); continue; }
+  const data = JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url)));
+  assert.ok(!data.pitlane, `${id} still has a pitlane in its data`);
+  assert.ok(!makeStreetTrack(data).pitlane, `${id} has a pit lane`);
 }
-
-// Driving at the pit wall where it is not a gap, a car stays on the road; at the entry gap it gets in.
-{
-  const lane = oval.pitlane;
-  const mid = (lane.from + lane.span / 2) % oval.length;
-  const car = createCar(oval, mid);
-  car.psi = wrapAngle(car.psi - lane.side * 1.2); // aim at the pit-side barrier
-  car.vx = Math.sin(car.psi) * 60; car.vz = Math.cos(car.psi) * 60;
-  for (let i = 0; i < 120; i++) {
-    stepCar(car, { throttle: 1, brake: 0, steer: 0 }, oval, DT);
-    assert.ok(Math.abs(car.off) < oval.pitInner(car.s), `through the pit wall at s=${car.s.toFixed(0)}: off=${car.off.toFixed(1)}`);
-  }
-  const gapS = lane.entry[0] + 20;
-  const inCar = createCar(oval, gapS);
-  inCar.psi = wrapAngle(inCar.psi - lane.side * 0.9);
-  inCar.vx = Math.sin(inCar.psi) * 40; inCar.vz = Math.cos(inCar.psi) * 40;
-  let gotIn = false;
-  for (let i = 0; i < 180 && !gotIn; i++) {
-    stepCar(inCar, { throttle: 1, brake: 0, steer: 0 }, oval, DT);
-    if (Math.sign(inCar.off) === lane.side && Math.abs(inCar.off) > oval.pitInner(inCar.s) - 1) gotIn = true;
-  }
-  assert.ok(gotIn, 'the entry gap would not let a car into the lane');
-}
-
-// 40 rivals all stop on the same lap of a 10-lap race and every one of them finishes; the queue
-// in the lane never piles up (the cars are about 2 m wide, so under 1.8 m apart is a pile-up).
-{
-  const line = racingLine(oval, { cls: 'formula' });
-  let seed = 11;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const player = createCar(oval, 0, 0, 'formula');
-  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 10, cars: 40, grid: 'quali', skill: 'pro' });
-  for (const e of race.entries) if (!e.you && !e.human) e.stopLap = 4;
-  race.box(race.you); // "box this lap" for the player too
-  race.you.pace = 0.95;
-  let time = 0, minD = Infinity;
-  const stopped = new Set();
-  while (time < 1500 && race.entries.some((e) => e.finished === null)) {
-    stepCar(player, race.auto(race.you, DT, time), oval, DT);
-    const lap = race.you.timer.update(player.s, time, DT);
-    if (lap) race.crossed(race.you, time);
-    race.step(DT, time);
-    for (const e of race.entries) {
-      assert.ok([e.car.x, e.car.z, e.car.vx, e.car.vz, e.car.off].every(Number.isFinite), `bad number while pitting at ${time.toFixed(1)} s`);
-      if (e.pitting) stopped.add(e.name);
-    }
-    const pit = race.entries.filter((e) => e.pitting);
-    for (let i = 0; i < pit.length; i++) for (let j = i + 1; j < pit.length; j++) {
-      minD = Math.min(minD, Math.hypot(pit[i].car.x - pit[j].car.x, pit[i].car.z - pit[j].car.z));
-    }
-    time += DT;
-  }
-  assert.equal(stopped.size, 40, `only ${stopped.size} of the 40 ever stopped`);
-  assert.ok(race.entries.every((e) => e.finished !== null), 'someone never finished after pitting');
-  // the queue never piles up: cars may run close as they leave, but never right through each other
-  assert.ok(minD > 0.1, `the pit queue piled up: two cars ${minD.toFixed(2)} m apart`);
-  console.log('pit lane', { stopped: stopped.size, finished: race.entries.filter((e) => e.finished !== null).length, closestWhilePitting: +minD.toFixed(2) });
-}
-
-// A stop still pays off in a 20-lap race: fresh tyres are worth more than the time in the lane.
-const payoff = (track, stop) => {
-  const line = racingLine(track, { cls: 'formula' });
-  let seed = 3;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const player = createCar(track, track.length - 14, 0, 'formula');
-  const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), laps: 20, cars: 1, grid: 'quali', skill: 'pro' });
-  race.you.pace = 0.95;
-  let time = 0;
-  while (race.you.finished === null && time < 3000) {
-    if (stop && race.you.timer.laps === 10) race.box(race.you);
-    stepCar(player, race.auto(race.you, DT, time), track, DT);
-    const lap = race.you.timer.update(player.s, time, DT);
-    if (lap) race.crossed(race.you, time);
-    race.step(DT, time);
-    time += DT;
-  }
-  assert.ok(race.you.finished !== null, 'the payoff race did not finish');
-  return race.you.finished;
-};
-// (on the flat-out oval the stop costs more than the worn tyres there, so it is the ring that
-// shows the payoff; the oval's lane is still checked above with the 40 cars)
-{
-  const noStop = payoff(dordRing, false), withStop = payoff(dordRing, true);
-  assert.ok(withStop < noStop, `on DORD Ring a stop does not pay off in 20 laps: ${withStop.toFixed(1)} s with it, ${noStop.toFixed(1)} s without`);
-  console.log('stop pays off', 'ring', { without: +noStop.toFixed(1), with: +withStop.toFixed(1), gain: +(noStop - withStop).toFixed(1) });
-}
+console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes (parked)' });
 
 /* ---- time trial: a flying start (queue box T) ---- */
 

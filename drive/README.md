@@ -555,20 +555,13 @@ behind, and no 3 m catch fence or grill; the grandstand and pits that `trace` pu
 scaled down and low. Every other track is drawn exactly as before. The road, the lap and the walls
 the car hits are unchanged.
 
-## Pit lanes
-On the oval and DORD Ring a stop is made in a real lane beyond the barrier: `pitlane` in the track's data
-(`{from, to, side, width, entry, exit}` — where the lane runs, which side of the road, its width, and the
-two gaps in the wall where cars drive in and out). `track.js` stands the wall between lane and road
-everywhere except those gaps (`wallsAt`), keeps the lane and the gaps paved (`surface`) and exposes the
-geometry (`pitlane`, `pitInner`, `pitGap`, `inPit`); `world.js` draws the lane's surface, its white lines
-and the outer wall (DORD Ring's `pits` landmark is only the buildings now). "Box this lap" (X, or the Box
-button) is still the request; the player steers in and the limiter (32 m/s, `PIT_LIMIT` in `race.js`) is
-automatic. Every car gets its own box (`boxOf`, one per grid slot, `BOX_GAP` apart). Rivals drive the same
-lane and queue behind whoever is ahead of them (matched speed, braking to a gap) rather than piling up,
-and a car standing in its box cannot be hit (`bump` leaves it alone). Tracks whose data has no `pitlane`
-keep the old side-of-the-road stop. The lap does not change: the lane sits in the run-off beyond the old
-barrier. `TYRES` in `physics.js` was retuned so a stop pays on DORD Ring, and with it `BUILD` was
-raised and `medals.json` regenerated.
+## Pit stops (pit lanes parked)
+Pit lanes are cancelled for now, so every track makes the old side-of-the-road stop: a car that boxes
+pulls to the side of the start straight, stands there while the crew works, and leaves on fresh tyres.
+The lane work — `pitlane` in a track's data, the wall with entry/exit gaps, boxes and queueing, on the
+oval, DORD Ring and every other track with room — is parked whole on branch `pit-lanes-parked`
+(known issue parked with it: on a short kart lane, twelve cars stopping on one lap deadlock), ready to
+come back when Yann asks.
 
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
@@ -641,18 +634,9 @@ London, formula on the city tracks. Top three in a stage opens the next, rivals 
 `dord-drive.career` with "Start over" asking twice. Single races and seasons untouched; old saves
 still load (the career is a new key, the season's is unchanged). `node drive/test.mjs` passes with
 the career tests.
-Box 2a is done too: the oval and DORD Ring have a real pit lane — `pitlane` in the track data, a wall
-between lane and road except the entry and exit gaps, drawn by `world.js` (`ring.js` now only puts
-the buildings there). "Box this lap" is still the request; you steer in, the 32 m/s limiter is
-automatic, every car has its own box, rivals queue in the lane behind whoever is ahead and a car
-standing in its box cannot be hit. In a seeded 40-car 10-lap race with everyone stopping on lap 4,
-all 40 stopped and all 40 finished (the queue drains from the front), and in a 20-lap race on DORD
-Ring a stop at lap 10 pays off (simulated solo; on the flat-out oval the stop costs more than the
-worn tyres there, so it is not worth it). `TYRES` was retuned so the stop pays on the ring,
-`BUILD` is `2026-12-29.3`, `medals.json` and `outlines.json` regenerated, and
-`node drive/test.mjs` passes with the pit-lane tests (lane geometry and walls, the entry gap lets
-a car in, 40 cars stop and finish, the payoff). Tracks without a `pitlane` keep the old
-side-of-the-road stop — that is box 2b.
+Box 2a is parked: pit lanes are cancelled for now — every track makes the old start-straight stop
+again, and the whole lane feature (2a on the oval and DORD Ring, 2b on every other track with room)
+is on branch `pit-lanes-parked`. `TYRES` went back to its earlier values with the revert.
 Box R is done too: the racing line was not drawn at all. The cause was three r188 (the version the
 import map pins): `Float32BufferAttribute` now copies the array it is given, so the line's colours,
 written each frame into a separate array, never reached the mesh — the line was built once with

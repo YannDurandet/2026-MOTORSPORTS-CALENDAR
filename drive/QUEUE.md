@@ -90,13 +90,17 @@ For 2 and 3, compare the outlines first and pick ones that are clearly different
 
 Check: every added track loads, and `sweep.mjs` gets a rental kart and a Kart round it.
 
-### [x] 2a. Real pit lanes: the system, on the oval and DORD Ring
+### [parked] 2a. Real pit lanes: the system, on the oval and DORD Ring
+
+Parked by Yann (pit lanes cancelled for now): the work is on branch `pit-lanes-parked`; this branch uses the old start-straight stop on every track. Known issue parked with it: on a short kart lane (Le Mans, 104 m) twelve cars stopping on one lap deadlock.
 
 Today a stop is made by pulling to the side of the start straight. Replace that with a lane you drive: entry, speed limiter, a box per car, exit back onto the track, a wall between lane and track. Keep "box this lap" as the request; steering in is yours, and the limiter is automatic. Rivals use the lane too, queue rather than pile up, and can't hit a car in its box. DORD Ring already draws a lane (`ring.js`). The lap itself must not change.
 
 Check: 40 rivals stop in one race and all finish; a stop still pays off in a 20-lap race.
 
-### [ ] 2b. Real pit lanes on every other track
+### [parked] 2b. Real pit lanes on every other track
+
+Parked with 2a on branch `pit-lanes-parked` (tools/pitlanes.mjs, and trace() in draw.js for drawn and kart tracks).
 
 Same lane on every menu track, the kart track and drawn tracks. Where buildings or walls leave no room, keep the old side-of-the-road stop and list those tracks in your report. Never move the lap or put a lane through a building.
 

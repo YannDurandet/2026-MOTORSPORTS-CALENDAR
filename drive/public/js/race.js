@@ -2,7 +2,7 @@
 // who slipstream, attack from behind, defend and now and then get it wrong, cars that bump and can
 // be spun round, and the running order with its gaps. No three.js (drive/test.mjs).
 import { clamp, wrapAngle, forwardOf } from './track.js';
-import { createCar, placeCar, stepCar, loseIt, createLapTimer, gripOf, INERTIA, SPIN } from './physics.js';
+import { createCar, placeCar, stepCar, loseIt, createLapTimer, INERTIA, SPIN } from './physics.js';
 import { specOf } from './cars.js';
 import { pilot } from './pilot.js';
 
@@ -55,16 +55,12 @@ const COVER_REST = 3; // s before another move
 // A rival's pace is steady all race, with a small lap-to-lap variation either way.
 const VARY = 0.004; // of its pace
 const VARY_AIR = 0.015; // and of its car's air
-// Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). On a track with a
-// pit lane (track.pitlane) a car that boxes drives in through the entry gap, holds the limiter's
-// speed, stops at its own box, and leaves through the exit gap on fresh tyres; where there is no
-// room for a lane it pulls to the side of the start straight as before. A car in the pits cannot
-// be hit, and the others drive round it.
+// Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). There is no pit
+// lane: a car that boxes pulls to the side of the start straight, stops a few seconds and leaves
+// on fresh tyres. A car in the pits cannot be hit, and the others drive round it.
 const PIT_LAPS = 10; // laps: races this long or longer have stops
-const PIT_TIME = 5; // s from the line to leaving the pits
-const PIT_SPEED = 26; // m/s pulling in to the slot where there is no lane
-export const PIT_LIMIT = 32; // m/s the limiter holds in the lane (~115 km/h)
-const BOX_GAP = 5.5; // m between one car's box and the next
+const PIT_TIME = 6.5; // s from the line to leaving the pits
+const PIT_SPEED = 26; // m/s pulling in to the slot
 const PIT_PACE = 0.12; // how much worn tyres take off a rival's pace, at full wear
 
 /** One qualifying lap's timesheet, fastest first: you with `yourLap` (null if you skipped — you
@@ -169,13 +165,11 @@ export function createRace(track, line, {
     const pace = paceFor(aim);
     return { ...r, you: false, aim, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
-  // races of ten laps or more stop for tyres. Where there is a pit lane, the boxes are along it,
-  // one per grid slot between the entry and exit gaps; without one, a car stops beside the start
-  // straight, at the widest straightest bit a little way past the line
-  const lane = track.pitlane ?? null;
+  // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
+  // bit a little way past the line, and how far over to stand
   const pits = laps >= PIT_LAPS;
   let pitS = 150, pitOff = 4;
-  if (pits && !lane) {
+  if (pits) {
     let bestScore = -Infinity;
     for (let s = 90; s <= 420; s += 15) {
       const f = track.frame(s);
@@ -184,9 +178,6 @@ export function createRace(track, line, {
     }
     pitOff = clamp(track.frame(pitS).w - track.margin - 2.2, 2, 9);
   }
-  const boxOf = lane
-    ? (entry) => clamp(lane.entry[1] + 20 + (entry.slot - 1) * BOX_GAP, lane.entry[1] + 20, lane.exit[0] - 20)
-    : () => null;
   const me = { name: two ? 'P1' : 'YOU', you: true, aim: best ?? Infinity, pace: null, basePace: null, baseAir: 1 };
   const mate = two ? { name: 'P2', you: false, human: true, aim: me.aim, pace: null, basePace: null, baseAir: 1 } : null;
   const humans = mate ? [me, mate] : [me];
@@ -454,126 +445,22 @@ export function createRace(track, line, {
     Object.assign(entry, { shift: 0, pass: null, attack: null, stuck: 0 });
   }
 
-  // steer at a point anywhere on the ground, capped at `limit` — the pit lane is beyond the room the
-  // racing line gives itself
-  function aimKeys(car, aim, limit) {
-    const speed = Math.hypot(car.vx, car.vz);
-    const P = specOf(car);
-    const heading = speed > 8 ? Math.atan2(car.vx, car.vz) : car.psi;
-    const turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - heading);
-    const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
-    const sharp = (P.rotate ?? 1.05) / 1.05;
-    const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (sharp * P.mu * gripOf(track) * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
-    const steer = speed < 2 ? clamp(turn * 4, -1, 1) : clamp((speed * bend) / yawMax, -1, 1);
-    return { throttle: speed < limit ? 1 : 0, brake: speed > limit + 0.5 ? 1 : 0, steer };
-  }
-
-  // another car standing in the lane between `entry` and its box: queue behind it
-  function laneBlocked(entry) {
-    const car = entry.car;
-    // a car still standing in the lane ahead of me holds me here until it is well clear; any car
-    // at all within 3 m does too, so two cars never start their run out on top of each other
-    return order.some((o) => o !== entry && o.pitting && gapAlong(entry, o) > 0 && gapAlong(entry, o) < (o.pitting.out ? 3 : 9)
-      && Math.abs(o.car.off - car.off) < lane.width);
-  }
-
-  // A car in the pits. Without a lane: swing to the slot by the start straight, stand on the brakes
-  // until its time is up, then leave on fresh tyres. With one: in through the entry gap, along the
-  // lane at the limiter to its own box (queueing behind anyone stopped there), then out through
-  // the exit gap — race.step marks the stop done (`out`) and clears it once the car is back on the road.
+  // A car in the pits: swing to the slot by the start straight, stand on the brakes until its
+  // time is up, then leave on fresh tyres. Driven like any other lap, just slower and further over.
   function pitKeys(entry, time) {
     const car = entry.car, speed = speedOf(entry);
-    const p = entry.pitting;
-    if (!lane) {
-      if (time >= p.until && speed < 1) {
-        entry.pitting = null;
-        car.wear = 0; // fresh tyres
-        return pilot(car, track, line, { pace: 0.95, limit: COOL * 0.9, shift: clamp(line.near(car.s).off - pitOff, -6, 6) });
-      }
-      const toSlot = Math.max(0, pitS - car.s);
-      const home = car.s >= pitS || time >= p.until; // at the slot, or time's up: stop
-      // slow for the slot from whatever speed it crossed the line at, and swing over only once slow
-      const limit = home ? 0 : Math.min(PIT_SPEED, Math.sqrt(2 * 14 * toSlot) + 4);
-      const blend = (home ? 1 : clamp(toSlot / 120, 0, 1)) * clamp((36 - speed) / 12, 0, 1);
-      const look = car.s + 3 + 0.3 * speed;
-      return pilot(car, track, line, { pace: 0.5, limit, shift: blend * (pitOff - line.near(look).off) });
+    if (time >= entry.pitting.until && speed < 1) {
+      entry.pitting = null;
+      car.wear = 0; // fresh tyres
+      return pilot(car, track, line, { pace: 0.95, limit: COOL * 0.9, shift: clamp(line.near(car.s).off - pitOff, -6, 6) });
     }
-    const side = lane.side, inner = track.pitInner(car.s);
-    const laneOff = side * (inner + lane.width * 0.45); // the middle of the lane
-    // the cars queued in front of me: in the lane itself, ahead of me or alongside me (cars still
-    // on the road do not hold up the lane — they queue at the entry instead)
-    const inLaneOf = (o) => Math.sign(o.car.off) === lane.side && Math.abs(o.car.off) > track.pitInner(o.car.s) - 1;
-    // is `other` ahead of me in the queue: strictly ahead, or dead level and ahead by grid slot,
-    // so two cars at exactly the same place cannot each hold the other up
-    const queueAheadOf = (other) => {
-      const g = gapAlong(entry, other);
-      return g > 0.01 || (Math.abs(g) <= 0.01 && other.slot < entry.slot);
-    };
-    // how far ahead the queue looks: far enough to brake to a stop from the limiter, plus a margin
-    const lookAhead = () => Math.max(60, (speed * speed) / 24 + 30);
-    const queuedAhead = () => {
-      let near = null;
-      for (const other of order) {
-        if (other === entry || !other.pitting || !inLaneOf(other) || !queueAheadOf(other)) continue;
-        const gap = gapAlong(entry, other);
-        if (gap >= lookAhead() || Math.abs(other.car.off - car.off) >= lane.width) continue;
-        if (!near || gap < near.gap) near = { other, gap };
-      }
-      return near;
-    };
-    // how fast I may follow `other` `gap` metres ahead: able to stop a gap behind it, and if
-    // it is already closer than that, ease off and let it pull away
-    const follow = (other, gap) => (gap >= 8
-      ? speedOf(other) + Math.sqrt(2 * 12 * (gap - 8))
-      : speedOf(other) * clamp((gap - 3) / 5, 0, 1));
-    // queue: no faster than the car in front of me in the lane
-    const queueLimit = () => {
-      let l = PIT_LIMIT;
-      for (const other of order) {
-        if (other === entry || !other.pitting || !inLaneOf(other) || !queueAheadOf(other)) continue;
-        const gap = gapAlong(entry, other);
-        if (gap >= lookAhead() || Math.abs(other.car.off - car.off) >= lane.width) continue;
-        l = Math.min(l, follow(other, gap));
-      }
-      return l;
-    };
-    // a car queued in front of me that is ahead of me or alongside me: I keep to the inside of
-    // the lane and aim at a point just behind it, so the steering actually separates us
-    const near = queuedAhead();
-    const beside = near && near.gap > -2.5 && near.gap < 12;
-    const besideOff = laneOff - side * 3;
-    if (p.out) { // the crew has finished: out through the exit gap and back onto the road
-      // merging out: also follow any car ahead of me still on the pit side, past the lane's end
-      let merge = queueLimit();
-      for (const other of order) {
-        if (other === entry || !other.pitting || !queueAheadOf(other)) continue;
-        const gap = gapAlong(entry, other);
-        if (gap >= lookAhead() || other.car.off * side <= 0 || Math.abs(other.car.off - car.off) >= lane.width) continue;
-        merge = Math.min(merge, follow(other, gap));
-      }
-      const aimS = beside ? Math.min(lane.exit[0] + 30, car.s + 8) : lane.exit[0] + 30;
-      return aimKeys(car, track.point(aimS, beside ? besideOff : 0), merge);
-    }
-    if (car.off * side <= inner - 0.6) { // still on the road
-      // a car alongside me whose box is not behind my own goes first: tuck in behind it on the
-      // road, so we do not swing into the lane side by side
-      const hold = order.find((o) => o !== entry && o.pitting && gapAlong(entry, o) < 12 && gapAlong(entry, o) > -6
-        && Math.abs(o.car.off - car.off) < 9
-        && gapAlong(entry, { car: { s: o.pitting.box } }) <= gapAlong(entry, { car: { s: p.box } }) + 0.1);
-      if (hold) return aimKeys(car, track.point(Math.max(hold.car.s - 8, car.s + 4), line.near(car.s).off), Math.min(PIT_LIMIT, speedOf(hold)));
-      // past the entry gap already: stay on the road and follow the line, the gap comes round next lap
-      // (aiming at the lane past the gap would only grind along the wall and never get in)
-      if (gapAlong(entry, { car: { s: lane.entry[1] } }) <= 0) return pilot(car, track, line, { pace: 0.9, limit: PIT_LIMIT, shift: 0 });
-      // swing in through the entry gap, aiming across the wall inside it
-      const aimS = Math.min(Math.max(car.s + 25, lane.entry[0] + 15), lane.entry[1]);
-      return aimKeys(car, track.point(beside ? Math.min(aimS, car.s + 8) : aimS, beside ? besideOff : laneOff), queueLimit());
-    }
-    // in the lane: to my box, slowing for the box and for anyone queued ahead of it
-    const toBox = Math.max(0, gapAlong(entry, { car: { s: p.box } }));
-    let limit = Math.min(queueLimit(), Math.sqrt(2 * 12 * toBox) + 2);
-    if (toBox < 3) limit = 0; // at the box: stand on the brakes
-    const aimS = Math.min(car.s + 25 + speed, p.box + 4);
-    return aimKeys(car, track.point(beside ? Math.min(aimS, car.s + 8) : aimS, beside ? besideOff : laneOff), limit);
+    const toSlot = Math.max(0, pitS - car.s);
+    const home = car.s >= pitS || time >= entry.pitting.until; // at the slot, or time's up: stop
+    // slow for the slot from whatever speed it crossed the line at, and swing over only once slow
+    const limit = home ? 0 : Math.min(PIT_SPEED, Math.sqrt(2 * 14 * toSlot) + 4);
+    const blend = (home ? 1 : clamp(toSlot / 120, 0, 1)) * clamp((36 - speed) / 12, 0, 1);
+    const look = car.s + 3 + 0.3 * speed;
+    return pilot(car, track, line, { pace: 0.5, limit, shift: blend * (pitOff - line.near(look).off) });
   }
 
   // at the line: a car that asked to box pulls in, and a rival whose stop lap it is does the same
@@ -581,7 +468,7 @@ export function createRace(track, line, {
     if (!pits || entry.pitting || entry.finished !== null) return;
     if (entry.box || (!driven(entry) && entry.stopLap !== null && entry.timer.laps >= entry.stopLap)) {
       entry.box = false;
-      entry.pitting = { until: time + PIT_TIME, box: boxOf(entry), out: false };
+      entry.pitting = { until: time + PIT_TIME };
     }
   }
 
@@ -655,10 +542,7 @@ export function createRace(track, line, {
   const driven = (entry) => entry.you || entry.human; // by a person
   function bump(a, b, time) {
     const p = a.car, q = b.car;
-    // a car standing in the lane — in its box or queued for one — cannot be hit; a moving one
-    // is pushed apart like any other, and on the road pitting or not cars trade paint as usual
-    const inBox = (e) => lane && e.pitting && speedOf(e) < 1 && Math.sign(e.car.off) === lane.side && Math.abs(e.car.off) > track.pitInner(e.car.s) - 1;
-    if (inBox(a) || inBox(b)) return 0;
+    if (a.pitting || b.pitting) return 0; // a car in the pits, stopped or pulling out, cannot be hit
     if (Math.abs(p.x - q.x) > 7 || Math.abs(p.z - q.z) > 7 || Math.abs(p.y - q.y) > 3) return 0; // over and under
     // three circles along each car, as long and wide as it is
     const P = specOf(p), Q = specOf(q);
@@ -787,21 +671,6 @@ export function createRace(track, line, {
         const mark = Math.floor(entry.timer.progress / MARK);
         if (mark >= 0 && entry.marks[mark] === undefined) entry.marks[mark] = time;
         if (entry.finished === null && entry.timer.laps >= laps) { entry.finished = entry.timer.start; entry.pitting = null; entry.box = false; } // home, even if mid-stop
-        // a stop in the lane: once the car is in the lane the crew works while it stands, then it
-        // drives out, and the stop is done when it is back on the road (your own car included)
-        const p = entry.pitting;
-        if (p && lane) {
-          const inLane = Math.sign(entry.car.off) === lane.side && Math.abs(entry.car.off) > track.pitInner(entry.car.s) - 1;
-          if (inLane) p.in = true;
-          if (p.in && Math.abs(entry.car.off) < track.frame(entry.car.s).w - track.margin - 0.5) { // back on the road
-            if (p.out) entry.car.wear = 0; // fresh tyres
-            entry.pitting = null;
-          } else if (p.in && !p.out && speedOf(entry) < 1 && time >= p.until && !laneBlocked(entry)) {
-            // the crew has finished: drive out (queued cars go when the lane ahead of them is clear,
-            // so the queue always drains from the front; a car at its box stops there as usual)
-            entry.pitting = { ...p, out: true };
-          }
-        }
       }
       return hit;
     },
