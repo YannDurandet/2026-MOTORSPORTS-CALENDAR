@@ -60,7 +60,7 @@ Score as soon as you cross the line or leave. A missed stage keeps its table on 
 
 Check: finish, quit at once, reload: the result is there, counted once.
 
-### [ ] 6. Qualifying like the F1 games
+### [x] 6. Qualifying like the F1 games
 
 - Now: the car is left standing 600 m back and you drive. Wanted: five red lights while the car drives itself up to speed (`pilot.js`, `flyingStart`), then control is yours before the line.
 - Show a ghost of the pole lap to chase: rivals' times are made up (`qualifyingTimes`), so draw them before your lap and replay the pilot's lap in the best one's time, as the medal ghosts do.

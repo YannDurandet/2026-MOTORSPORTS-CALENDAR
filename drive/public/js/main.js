@@ -952,12 +952,17 @@ function begin(kind) {
     winners = [];
     cheered = false;
     if (wantQuali) {
-      // one timed lap alone, on a flying start from the run-up to the line; the grid comes off the timesheet
-      flyingStart(car, track, world.line, 600);
+      // one timed lap alone, from a standing start 600 m back: five red lights while the car
+      // drives itself up to the line's speed, then it is yours before the line. The rivals'
+      // times are drawn now, before the lap, and the grid comes off the timesheet.
+      placeCar(car, track, track.length - 600, world.line.near(track.length - 600).off);
       race.you.timer = timer = createLapTimer(track.length, car.s);
-      quali = { lap: null, sheet: false };
+      quali = { lap: null, sheet: false, auto: true, out: false, times: qualifyingTimes(race.entries, null, Math.random) };
       raceTime = 0;
-      intro(() => setMode('race'));
+      intro(() => {
+        raceday.lights();
+        setMode('race');
+      });
       return;
     }
     intro(() => {
@@ -1777,12 +1782,24 @@ function medalGhost(steps = 0) {
   if (!chased.runs.has(time)) chased.runs.set(time, stretched(chased.lap, time));
   return chased.runs.get(time);
 }
+// while you qualify there is a ghost of the pole lap: the rivals' times were drawn before your
+// lap, so the pilot's lap stretched to the best of them is the one to chase
+function qualiGhost(steps = 0) {
+  const key = recordKey('pace') + '.quali';
+  if (chased?.key !== key) chased = { key, job: createPaceLap(track, cls, world.line), lap: null, runs: new Map() };
+  if (!chased.lap && steps) chased.lap = chased.job.run(steps);
+  if (!chased.lap || !quali?.times) return null;
+  const pole = Math.min(...quali.times.filter((t) => !t.entry.you && t.time != null).map((t) => t.time));
+  if (!Number.isFinite(pole)) return null;
+  if (!chased.runs.has(pole)) chased.runs.set(pole, stretched(chased.lap, pole));
+  return chased.runs.get(pole);
+}
 
 // The ghost drives a recorded lap, started when you cross the line. It fades out close to you.
 const ghostForward = new THREE.Vector3(), ghostUp = new THREE.Vector3();
 let ghostWas = null, ghostNow = null; // where it was last frame, and is (null: there is none)
 function drawGhost(blend, dt) {
-  const lap = ghostMode === 'off' || racing() ? null : ghostMode === 'medal' ? medalGhost() : ghosts[ghostMode];
+  const lap = ghostMode === 'off' ? null : racing() ? (quali && !quali.sheet ? qualiGhost() : null) : ghostMode === 'medal' ? medalGhost() : ghosts[ghostMode];
   const pose = lap && timer.start !== null ? poseAt(lap, Math.max(0, clock - (1 - blend) * STEP - timer.start)) : null;
   // the place it was last on the track only helps while it is the same lap, still being driven
   if (!pose || lap !== ghostOf) [ghostOf, ghostAt] = [lap, undefined];
@@ -2005,10 +2022,32 @@ function drive(dt) {
   log?.frame(dt);
 }
 
-// one qualifying lap, alone: no lights, no rivals moving, and no record (finishLap is drive mode's)
+// one qualifying lap, alone: the lights while the car drives itself up to speed, then you take
+// it before the line; no rivals moving, and no record (finishLap is drive mode's)
 function qualiDrive(dt) {
   pending += dt;
   const held = keysNow();
+  if (quali.auto) {
+    // the five red lights: the pilot drives until they are out and the car carries the speed a
+    // good lap has over the line — but it always hands over before the line, or the lap would
+    // time itself
+    if (raceday.wait(dt)) quali.out = true;
+    if (quali.out) raceday.hideLights();
+    const keys = pilot(car, track, world.line, { pace: 1 });
+    pedals = keys;
+    model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
+    model.setBrake(keys.brake > 0 || flashing());
+    while (pending >= STEP) {
+      previous = pose();
+      stepCar(car, keys, track, STEP);
+      clock += STEP;
+      if (timer.update(car.s, clock, STEP)) { endQualifying(timer.last); return; }
+      pending -= STEP;
+    }
+    const v = world.line.near(0).speed;
+    if (timer.start === null && ((quali.out && Math.hypot(car.vx, car.vz) >= 0.9 * v) || timer.line - timer.progress < 60)) quali.auto = false;
+    return;
+  }
   pedals = held;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
   model.setBrake(held.brake > 0 || flashing());
@@ -2024,7 +2063,9 @@ function qualiDrive(dt) {
 // the lap is in (null if skipped from the pause menu): the timesheet, and the grid it gives
 function endQualifying(lap) {
   const race = raceday.race;
-  const times = qualifyingTimes(race.entries, lap, Math.random);
+  // the rivals' times were drawn before the lap (quali.times); your lap joins them now
+  const times = [...(quali?.times ?? qualifyingTimes(race.entries, null, Math.random)).filter((t) => !t.entry.you), { entry: race.you, time: lap }]
+    .sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
   race.grid(times);
   raceday.reveal();
   previous = pose(); // the car has been moved to its slot
@@ -2158,6 +2199,7 @@ function tick(dt) {
   if (!track) return;
   if (world && lineMode !== 'off' && mode !== 'replay') world.paintLine(car); // the line ahead is repainted from how fast you are now
   if (ghostMode === 'medal' && (mode === 'intro' || mode === 'drive') && !racing()) medalGhost(1500);
+  if (quali && !quali.sheet && ghostMode !== 'off') qualiGhost(1500); // the pole ghost is worked out over the first frames
   if (mode === 'intro') {
     sound.hush();
     if (!overview.update(dt, camera)) return drawIntro(dt);

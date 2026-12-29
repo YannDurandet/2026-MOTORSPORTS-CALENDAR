@@ -574,6 +574,17 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 6 (qualifying like the F1 games)
+Job 6 of round 3 is done (`drive/checks/job6.mjs`, `node drive/test.mjs` ok). Qualifying now starts
+standing 600 m back with the five red lights up: the pilot drives the car itself (`pilot`, pace 1)
+until the lights are out and it carries 0.9× the line's speed — or 60 m short of the line, so the
+lap can never time itself — and then control is yours, still before the line (`quali.auto` in
+`qualiDrive`, main.js). The rivals' times are drawn before your lap (`quali.times` in `begin()`),
+and your lap joins that same timesheet in `endQualifying`, so the grid comes off times that were
+fixed before you drove. While you qualify, a ghost chases the pole: the pilot's lap stretched to
+the best drawn time (`qualiGhost`, like the medal ghosts), shown by `drawGhost` during the lap and
+on the map. No physics, car or track changed, so `BUILD` and the medals are untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 5 (quitting keeps your result)
 Job 5 of round 3 is done (`drive/checks/job5.mjs`, `node drive/test.mjs` ok). A race's result is now
 scored the moment you cross the line (`scoredAt` in main.js's `race()`, calling `score()` there),
