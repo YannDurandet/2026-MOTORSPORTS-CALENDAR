@@ -33,8 +33,9 @@ export const RIVALS = [
 
 /** A rival's character, or null for the plain extras and for you. */
 export const styleOf = (entry) => entry.style ?? null;
-/** How readily `entry` goes for a move: hot-headed more, calm less, and a grudge fights harder. Pace is never touched. */
-export const gustoOf = (entry, grudges = {}) => 1 + (entry.style?.hot ? 0.3 : entry.style ? -0.25 : 0) + 0.4 * (grudges[entry.name] ?? 0);
+/** How readily `entry` goes for a move: hot-headed more, and a grudge fights harder. It shortens the wait between tries;
+ *  pace is never touched. */
+export const gustoOf = (entry, grudges = {}) => 1 + (entry.style?.hot ? 0.3 : 0) + 0.4 * (grudges[entry.name] ?? 0);
 /** How much later than usual a dirty rival brakes into a dive. */
 export const diveOf = (entry) => DIVE * (entry.style && !entry.style.clean ? 2.5 : 1);
 /** The one line about `entry` on the grid: their character, and a grudge if they hold one against you. */
@@ -172,6 +173,7 @@ export function createRace(track, line, {
   // grudges against you, kept through a season or a career (the caller's object, changed in place):
   // contact with a rival adds to theirs, a clean race lets it fade — see settle() below
   const touched = new Set();
+  let settled = false;
   // where pace can barely show (a lap that is flat out but for a bend or two), the share shows in
   // the car's air instead: a slower driver's car has that much more drag, and its top speed falls
   const flat = pacing.b < 4;
@@ -365,8 +367,8 @@ export function createRace(track, line, {
         entry.rest = time + REST * 2;
       }
     } else if (!pass && prey && time > OFF_THE_LINE && time > entry.rest && entry.finished === null && calm(car.s)) {
-      entry.rest = time + REST * (0.5 + random());
-      if (random() < (0.4 + 0.6 * entry.edge) * gustoOf(entry, grudges)) {
+      entry.rest = time + REST * (0.5 + random()) / gustoOf(entry, grudges);
+      if (random() < 0.4 + 0.6 * entry.edge) {
         // a dirty rival diving at a person leaves just a car's width, not the usual extra room
         const need = apart + (entry.style && !entry.style.clean && driven(prey.other) ? -0.5 : 0.1);
         const side = sideFor(entry, prey.other, need);
@@ -490,6 +492,7 @@ export function createRace(track, line, {
     if (!pits || entry.pitting || entry.finished !== null) return;
     if (entry.box || (!driven(entry) && entry.stopLap !== null && entry.timer.laps >= entry.stopLap)) {
       entry.box = false;
+      entry.stopLap = null; // a rival's one planned stop is made
       entry.pitting = { until: time + PIT_TIME };
     }
   }
@@ -639,6 +642,8 @@ export function createRace(track, line, {
     grudges,
     /** Called when the result is in: whoever you touched keeps their grudge, the rest fade by one. */
     settle() {
+      if (settled) return grudges;
+      settled = true;
       for (const name of Object.keys(grudges)) {
         if (!touched.has(name)) grudges[name] -= 1;
         if (grudges[name] <= 0) delete grudges[name];

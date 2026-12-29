@@ -574,6 +574,14 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29): the sessions are combined
+`claude/project-thread-r8847t` now holds every session's work: Nice and New York (on the menu and in the
+last career stage), Rio, Eifel (one-lap rounds), the Drift, Thirties, Buggy and Junior cars, the new
+sounds, and rival personalities. Local only: nothing was pushed and pull request 74 is unchanged.
+The four worst findings of `REVIEW-mistral.md` are fixed; **its other findings are not done**.
+Also not done: multi-class (box MC), ghosts (box 4), the last check (box 6) and the second review.
+Known: Rio logs a three.js "NaN position" warning for one geometry (it does so on `mistral-rio` too).
+
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
 request 74, not merged. Merging deploys drive.dord.racing, so it waits for Yann and a review by a

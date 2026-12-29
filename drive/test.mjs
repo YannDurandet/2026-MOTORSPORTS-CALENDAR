@@ -16,7 +16,7 @@ import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
 import { createSeason, nextTrack, standings, restore, POINTS, lapsAt } from './public/js/season.js';
-import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, restoreCareer } from './public/js/career.js';
+import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, scoreOnce, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu, raceMenu } from './public/js/tracks.js';
@@ -661,7 +661,7 @@ const nice = makeStreetTrack(niceMap);
   clearOfBuildings('nice', niceMap); // no building inside the barriers: you would drive through it
   // the look (queue box 5b): the sea, the beach, the palms, the port's boats, the dome and the hill
   const kinds = new Set(niceMap.landmarks.map((l) => l.kind));
-  for (const kind of ['negresco', 'chateau', 'palmrow', 'boats', 'beach']) assert.ok(kinds.has(kind), `no ${kind} in the data`);
+  for (const kind of ['negresco', 'chateau', 'palmrow', 'boats', 'pebbles']) assert.ok(kinds.has(kind), `no ${kind} in the data`);
   assert.ok(niceMap.landmarks.find((l) => l.kind === 'palmrow').list.length > 50, 'the Promenade wants its palms');
   assert.ok(niceMap.landmarks.find((l) => l.kind === 'boats').list.length >= 5, 'the port wants its boats');
   assert.ok(niceMap.river.length >= 1 && niceMap.hills.cols > 10, 'the sea and the far hills are there');
@@ -923,6 +923,80 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
   for (let i = 0; i < 3; i++) createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), random, pacing: calibrate(oval, line), laps: 3, cars: 9, grid: 'quali', skill: 'pro', grudges }).settle();
   assert.ok(!grudges.HAI, `a grudge did not fade away over clean races: ${JSON.stringify(grudges)}`);
   console.log('rivals', { tag: tagOf(hai, { HAI: 3 }), grudgeAfterClash: 3, fadedAfterCleanRaces: !grudges.HAI });
+}
+
+/* ---- review must-fix 1: qualifying leads to the race ---- */
+// main.js needs a page, so these check its wiring as written
+{
+  const mainJs = readFileSync(new URL('./public/js/main.js', import.meta.url), 'utf8');
+  assert.match(mainJs, /function dismissQuali\(\) \{[^}]*\n  quali = null;/, 'the timesheet leaves qualifying on, so the race never starts');
+  assert.match(mainJs, /if \(quali\) return quali\.sheet \? undefined : qualiDrive\(dt\);/, 'the car drives on under the timesheet and re-grids the field');
+}
+
+/* ---- review must-fix 2: the career's Race button gets enabled ---- */
+{
+  const html = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('./public/js/main.js', import.meta.url), 'utf8');
+  const waiting = [...html.matchAll(/<button[^>]*id="([\w-]+)"[^>]*data-go[^>]*\sdisabled>/g)].map((m) => m[1]);
+  assert.ok(waiting.includes('career-go'), 'the check no longer finds the career button');
+  for (const id of waiting) {
+    assert.match(main, new RegExp(`\\$\\('${id}'\\)\\.disabled = (\\$\\('[\\w-]+'\\)\\.disabled = )*false`), `${id} starts disabled and nothing enables it`);
+  }
+}
+
+/* ---- review must-fix 3: a result is scored once ---- */
+{
+  const career = createCareer(), race = {};
+  const order = [{ name: 'YOU', time: 1 }, { name: 'FAB', time: 2 }];
+  const first = scoreOnce(career, race, order);
+  assert.equal(scoreOnce(career, race, order), first, 'the second look at a result gives another answer');
+  assert.equal(career.results[0].length, 1, 'the result screen scored the round again');
+  const line = racingLine(oval, { cls: 'gt' });
+  const grudges = { HAI: 3 };
+  const run1 = createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), pacing: calibrate(oval, line), grudges });
+  run1.settle(); run1.settle(); run1.settle();
+  assert.equal(grudges.HAI, 2, 'a grudge fades once a race, not once a second on the result screen');
+}
+
+/* ---- review must-fix 4: a rival makes its planned stop once ---- */
+{
+  const line = racingLine(oval, { cls: 'gt' });
+  let seed = 3;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const player = createCar(oval, 0, 0, 'gt');
+  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 12, cars: 9, grid: 'quali' });
+  const stops = new Map(), was = new Map();
+  for (let time = 0; time < 1500 && race.entries.some((e) => e.finished === null); time += DT) {
+    stepCar(player, race.auto(race.you, DT, time), oval, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    for (const e of race.entries) {
+      if (e.pitting && !was.get(e)) stops.set(e, (stops.get(e) ?? 0) + 1);
+      was.set(e, Boolean(e.pitting));
+    }
+  }
+  const counts = race.entries.filter((e) => e !== race.you).map((e) => stops.get(e) ?? 0);
+  assert.ok(counts.every((n) => n === 1), `rivals should stop once each in 12 laps: ${counts}`);
+}
+
+/* ---- every track's landmarks draw by their own names ---- */
+
+// city.js spreads them all into one table, so two with the same name leave one track black
+{
+  const names = readFileSync(new URL('./public/js/city.js', import.meta.url), 'utf8').match(/const drawn = \{([^}]*)\}/)[1].match(/\w+_LANDMARKS/g);
+  const seen = new Map();
+  for (const table of names) {
+    const file = table.replace('_LANDMARKS', '').toLowerCase();
+    const src = readFileSync(new URL(`./public/js/${file}.js`, import.meta.url), 'utf8');
+    const body = src.match(new RegExp(`export const ${table} = \\{([^\\n]*)\\};|export const ${table} = \\{\\n([\\s\\S]*?)\\n\\};`));
+    const keys = (body[1] !== undefined ? body[1].split(',') : body[2].split('\n').filter((l) => /^  (async )?\w+\s*[(:,]/.test(l)))
+      .map((k) => k.trim().replace(/^async /, '').match(/^\w+/)?.[0]).filter(Boolean);
+    assert.ok(keys.length, `${table}: no names found`);
+    for (const key of keys) {
+      assert.ok(!seen.has(key), `${table} and ${seen.get(key)} both draw '${key}'`);
+      seen.set(key, table);
+    }
+  }
 }
 
 /* ---- time trial: a flying start (queue box T) ---- */

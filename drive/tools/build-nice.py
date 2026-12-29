@@ -304,7 +304,7 @@ def main():
             b = points[k] + right[k] * side * (width[k] + 21.0)
             inner += [paris.number(a[0], 2), paris.number(grid_height(*a) + 0.06, 2), paris.number(a[1], 2)]
             outer += [paris.number(b[0], 2), paris.number(max(grid_height(*b), ba.WATER + 0.25) + 0.06, 2), paris.number(b[1], 2)]
-        marks.append({'kind': 'beach', 'inner': inner, 'outer': outer})
+        marks.append({'kind': 'pebbles', 'inner': inner, 'outer': outer})
 
     # the distant ground: the hills behind Nice, the Alps to the north
     hx = np.arange(-HILLS, HILLS + HILL_STEP, HILL_STEP)

@@ -16,6 +16,9 @@ otherwise. Certainty: **certain** = verified in code (and usually by running the
 **likely** = code path clear, not driven by hand, **possible** = needs a specific stored value or
 input.
 
+**Status, 29 December:** 1 to 4 are fixed on `claude/project-thread-r8847t`. Everything from 5 down is
+**left**: not looked at while combining the branches.
+
 ## 1. A race started with "Qualifying" never starts — certain, critical
 
 `js/main.js:1989` — `if (quali) return qualiDrive(dt);` is the first line of `race()`, but `quali` is

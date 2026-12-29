@@ -118,17 +118,19 @@ Best, last and medal ghosts already exist per track, car and weather (`ghost.js`
 - Keep your three best laps and let all three run at once, each a different tint, with the gap to the one ahead.
 - "Save ghost" to a small file and "Load ghost" to race someone else's. A loaded file is untrusted: check its size and shape, and that it matches the track and car, and refuse it with a clear message otherwise.
 
-### [session 2] 5a. Nice: the lap
+### [x] 5a. Nice: the lap
 
 A street circuit on real roads, about 5 km, Monaco in spirit: Promenade des Anglais, Quai des États-Unis, round the castle hill to Port Lympia, back through Place Garibaldi and along Boulevard Jean Jaurès to Masséna and the Promenade. Build it like London (`tools/build-london.py`, `tracks/london.geojson`), from OpenStreetMap, keeping the map credit. If a street there is too narrow or not joined up, choose the nearest that works and say so.
 
 Check: it passes the same tests as the other city tracks, and rivals in formula and truck finish it.
 
-### [session 2] 5b. Nice: the look
+### [x] 5b. Nice: the look
 
 Sea and pebble beach, palms, the pastel fronts of the old town, the white and blue of the Promenade, the port with boats, one or two landmarks drawn by hand (the Negresco dome, the hill). Original shapes, no logos. Keep 60 fps with 40 cars. Add it to the last career stage.
 
-### [ ] M. Bring the other sessions' work together
+### [x] M. Bring the other sessions' work together
+
+Done by Claude, 29 December: all five branches. Of the review, only the four must-fix findings are fixed.
 
 Other sessions work on the local branches `mistral-nice`, `mistral-review`, `mistral-newyork`, `mistral-rio` and `mistral-cars`. A branch is ready when its latest commit is named "session N done". Take the ready ones, in that order. `mistral-cars` should also get a Junior formula car from session 6, with a new "session 6 done" after it. If a branch isn't ready, do the others first, then look again every 10 minutes for up to an hour; then go on and write here what was left out.
 

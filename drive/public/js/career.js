@@ -91,6 +91,13 @@ export function scoreRound(career, order) {
   return { what: 'again', table, place, stage: at };
 }
 
+const scored = new WeakMap(); // race → what scoring it gave
+/** scoreRound, once per race: the result screen asks again every second and gets the same answer. */
+export function scoreOnce(career, race, order) {
+  if (!scored.has(race)) scored.set(race, scoreRound(career, order));
+  return scored.get(race);
+}
+
 /** A stored career, if it still makes sense here, or null. */
 export function restoreCareer(text, { tracks, cars, skills, fields }) {
   let career;

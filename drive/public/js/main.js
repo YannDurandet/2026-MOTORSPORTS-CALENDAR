@@ -29,7 +29,7 @@ import { createMinimap } from './minimap.js';
 import { createGamepad } from './gamepad.js';
 import { targets, medalFor, nextTarget, nameOf } from './medals.js';
 import { createSeason, nextTrack, standings, restore, lapsAt } from './season.js';
-import { STAGES, createCareer, restoreCareer, nextRound as careerNextRound, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound } from './career.js';
+import { STAGES, createCareer, restoreCareer, nextRound as careerNextRound, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreOnce } from './career.js';
 import { createReplayer } from './replayer.js';
 import { createRewind } from './rewind.js';
 import { createPhoto } from './photo.js';
@@ -517,7 +517,7 @@ async function load(next) {
   for (const [key, { card }] of cards) card.setAttribute('aria-pressed', key === next);
   showTrack();
   showTargets();
-  $('go').disabled = $('season-go').disabled = true;
+  $('go').disabled = $('season-go').disabled = $('career-go').disabled = true;
   $('go').textContent = 'Loading';
   let data = null;
   if (spec.data) {
@@ -568,7 +568,7 @@ async function load(next) {
     $('credit').textContent = $('paused-credit').textContent = $('menu-credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
   }
-  $('go').disabled = $('season-go').disabled = false;
+  $('go').disabled = $('season-go').disabled = $('career-go').disabled = false;
   $('go').textContent = goName();
 }
 const goName = () => ({ drive: 'Drive', race: 'Start race', duel: 'Start race', season: 'Start season', career: 'Race' })[menu.mode];
@@ -1103,7 +1103,7 @@ async function seasonRound() {
 // after a season or career race: its order scores (again, as the last cars come in), and the table shows
 function score(order) {
   if (inCareer) {
-    const r = scoreRound(career, order);
+    const r = scoreOnce(career, raceday.race, order);
     keepCareer();
     const next = careerNextRound(career);
     $('table-title').textContent = r.what === 'round'
@@ -1980,6 +1980,8 @@ function endQualifying(lap) {
   const times = qualifyingTimes(race.entries, lap, Math.random);
   race.grid(times);
   raceday.reveal();
+  previous = pose(); // the car has been moved to its slot
+  pending = 0;
   timer = race.you.timer;
   raceTime = 0;
   quali = { lap, sheet: true };
@@ -1996,8 +1998,9 @@ function endQualifying(lap) {
 // any key, tap or gamepad button: the lights, and the race
 function dismissQuali() {
   if (!quali?.sheet) return;
-  quali.sheet = false;
+  quali = null; // qualifying is over: race() goes on to the lights
   $('quali').hidden = true;
+  show(); // the running order comes back
   raceday.lights();
   raceTime = null;
 }
@@ -2005,7 +2008,7 @@ addEventListener('keydown', (e) => { if (quali?.sheet) { e.preventDefault(); dis
 
 function race(dt) {
   const { race: running } = raceday;
-  if (quali) return qualiDrive(dt);
+  if (quali) return quali.sheet ? undefined : qualiDrive(dt); // nobody drives on under the timesheet
   if (raceTime === null) { // the lights: nobody moves, though you may rev
     pedals = input.read(duel ? 'one' : undefined);
     const lit = raceday.lit, go = raceday.wait(dt);

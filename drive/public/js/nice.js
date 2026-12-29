@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { seen, frameAt, facade, beam } from './paris.js';
 
-export const NICE_LANDMARKS = { negresco, chateau, palmrow, boats, beach };
+export const NICE_LANDMARKS = { negresco, chateau, palmrow, boats, pebbles: beach };
 
 /* ---- the Hôtel Negresco: its long front to the Promenade, the great dome on top ---- */
 
