@@ -601,8 +601,8 @@ def building_list(walls, terrain, grid, points, width):
                 continue
         elif not (away[k] < 300 or (h >= 40 and inside)):
             continue
+        poly = walls.polys[k]
         if away[k] < HALF_MAX:
-            poly = walls.polys[k]
             centre = shapely.get_coordinates(poly.centroid)[0]
             size = np.linalg.norm(outline - centre, axis=1).max()
             near = probe_tree.query_ball_point(centre, size + HALF_MAX)
@@ -612,6 +612,18 @@ def building_list(walls, terrain, grid, points, width):
         edges = zip(outline, np.roll(outline, -1, 0))
         at = np.vstack([a + (b - a) * t for a, b in edges for t in np.linspace(0, 1, int(math.dist(a, b) / 4) + 1,
                                                                                endpoint=False)] + [outline.mean(0)])
+        # the ground as it is rendered, at every grid corner under the footprint too: an edge sample
+        # every 4 m can miss a low corner on a steep slope, and the base would stand in the air
+        ci0 = max(0, int((outline[:, 0].min() - x0) // GRID) - 1)
+        ci1 = min(cols - 1, int((outline[:, 0].max() - x0) // GRID) + 1)
+        cj0 = max(0, int((outline[:, 1].min() - z0) // GRID) - 1)
+        cj1 = min(rows - 1, int((outline[:, 1].max() - z0) // GRID) + 1)
+        corners = np.array([(x, z) for x in x0 + np.arange(ci0, ci1 + 1) * GRID
+                                   for z in z0 + np.arange(cj0, cj1 + 1) * GRID])
+        if len(corners):
+            hit = shapely.contains_xy(poly.buffer(GRID), corners[:, 0], corners[:, 1])
+            if hit.any():
+                at = np.vstack([at, corners[hit]])
         under = np.minimum(terrain(*at.T), np.where(terrain.on_land(*at.T), grid_height(*at.T), np.inf))
         typical = float(np.median(terrain(*at.T)))
         if min_h > 0:  # an upper part (bridge between towers, roof block): leave it in the air
@@ -628,6 +640,21 @@ def building_list(walls, terrain, grid, points, width):
         if clean and tall > 0:
             out.append([base, tall] + [r.ravel() for r in clean])
             chosen.append(k)
+    # doubled footprints: one outline inside another (OSM maps the same building twice) - the
+    # smaller is dropped, so the two walls do not z-fight in the same place
+    if len(out) > 1:
+        polys = [shapely.Polygon(np.asarray(b[2]).reshape(-1, 2)) for b in out]
+        tree = shapely.STRtree(polys)
+        keep = []
+        for i in sorted(range(len(out)), key=lambda k: polys[k].area, reverse=True):
+            p = polys[i]
+            if any(p.intersection(polys[j]).area > 0.95 * p.area
+                   for j in tree.query(p) if polys[j].area > p.area):
+                continue
+            keep.append(i)
+        if len(keep) < len(out):
+            out = [out[i] for i in sorted(keep)]
+            chosen = [chosen[i] for i in sorted(keep)]
     return out, dropped, chosen
 
 

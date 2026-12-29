@@ -87,7 +87,7 @@ Too narrow ("kart track"), flat out for most of a lap, walls where the real one 
 
 Road at least 11 m, grass run-off before the barrier, kerbs on the corners, and check that a prototype has to brake for the real corners.
 
-### [ ] 10. Buildings, tunnels, floating things
+### [x] 10. Buildings, tunnels, floating things
 
 - Hollow buildings you drive through, on the track: Nice, Rio, London, New York (a lot). No footprint in those four `.json` files covers the road's centre line (checked), so look first at what is drawn at run time: the look files, `city.js`, roofs. Build the scene and fail on any triangle in the road corridor between 0.3 and 4 m up, for every track.
 - Rio's tunnel is a huge white wall: the terrain isn't opened at the portals (`city.js`, around `buried`).

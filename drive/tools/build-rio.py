@@ -361,6 +361,12 @@ def main():
         a, b = int(idx.min()), int(idx.max())
         height = dip(height, a, b)
         tunnels.append([a, b, name])
+    # the mapped tunnel way often covers the portal mouth itself, so the ground is kept over it
+    # and the tunnel starts as a wall of terrain: mark a few metres either side of each end
+    portal = np.zeros(len(points), bool)
+    for a, b, _ in tunnels:
+        portal[max(0, a - 8):a + 8] = True
+        portal[max(0, b - 8):min(len(points), b + 8)] = True
     height = gentle(height, ba.STEP)  # round off the portals' kinks
     depth = surface - height
 
@@ -405,7 +411,7 @@ def main():
     # ...and it is cut open where the ramps go down into the tunnels
     ramps = ba.resample(points, 1.0)
     near = cKDTree(points).query(ramps)[1]
-    open_ramp = sunk[near] & ~inside[near]
+    open_ramp = sunk[near] & (~inside[near] | portal[near])
     holes = set()
     for p, r in zip(ramps[open_ramp], width[near][open_ramp] + 0.4):
         c0, c1 = int((p[0] - r - x0) // ba.GRID), int((p[0] + r - x0) // ba.GRID)

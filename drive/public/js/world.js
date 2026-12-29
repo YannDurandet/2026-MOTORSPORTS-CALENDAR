@@ -59,6 +59,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     group.add(mesh);
     return mesh;
   };
+  // a gantry or portal: stands over the road on purpose, never cleared
+  const addF = (geometry, material) => {
+    const mesh = add(geometry, material);
+    mesh.userData.furniture = true;
+    return mesh;
+  };
   const wetness = { value: 0 }, sheen = { value: new THREE.Color() };
   painters.push((p) => sheen.value.set(p.sheen ?? p.fog));
   /** Makes a road surface shine when it is wet. */
@@ -124,7 +130,9 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
     if (part.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
     g.computeVertexNormals();
-    return add(g, material);
+    const mesh = add(g, material);
+    mesh.userData.furniture = true; // the road and its kerbs, walls, roofs: never cleared below
+    return mesh;
   });
 
   /* ---- road ---- */
@@ -357,15 +365,28 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       set.setMatrixAt(i, dummy.matrix);
     });
     set.computeBoundingSphere();
+    set.userData.furniture = true;
     group.add(set);
     return set;
   };
   const posts = [];
+  // no post where another part of the lap drives at the same height (a level crossover)
+  const crossed = (x, y, z, s) => {
+    for (let t = 0; t < length; t += 6) {
+      if (Math.abs(((t - s + length * 1.5) % length) - length / 2) < 60) continue;
+      const p = track.point(t);
+      if (Math.abs(p.y - y) < 3 && Math.hypot(p.x - x, p.z - z) < track.frame(t).w + 3) return true;
+    }
+    return false;
+  };
   for (const side of [-1, 1]) {
     for (let s = 0; s + 2 <= length; s += 2) {
       const deck = track.onDeck(s) || low;
       if ((!deck && s % 4) || track.inTunnel(s) || sunk(s, side) > CUT) continue;
-      posts.push([...at(s, side * (faceAt(s, side) + 0.24), deck ? 0.75 : 1.1), track.frame(s).psi, deck ? 0.24 : 1]);
+      const lift = deck ? 0.75 : 1.1;
+      const [x, y, z] = at(s, side * (faceAt(s, side) + 0.24), lift);
+      if (crossed(x, y, z, s)) continue;
+      posts.push([x, y, z, track.frame(s).psi, deck ? 0.24 : 1]);
     }
   }
   stand(new THREE.BoxGeometry(0.1, 2.7, 0.1).translate(0, 1.35, 0), lambert('post'), posts);
@@ -517,14 +538,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const span = f.w + 0.9;
       for (const side of [-1, 1]) {
         const [x, y, z] = at(s, side * span);
-        const post = add(new THREE.BoxGeometry(0.5, 7.2, 0.5), lambert('gantry'));
+        const post = addF(new THREE.BoxGeometry(0.5, 7.2, 0.5), lambert('gantry'));
         post.position.set(x, y + 3.2, z);
         post.rotation.y = f.psi;
       }
       const plate = add(new THREE.PlaneGeometry(10.5, 1.15), new THREE.MeshBasicMaterial({ map: board.texture, side: THREE.FrontSide }));
       plate.position.set(f.x, road + 6.2, f.z);
       plate.rotation.y = f.psi + Math.PI;
-      const beam = add(new THREE.BoxGeometry(span * 2, 0.3, 0.3), lambert('gantry'));
+      const beam = addF(new THREE.BoxGeometry(span * 2, 0.3, 0.3), lambert('gantry'));
       beam.position.set(f.x, road + 6.95, f.z);
       beam.rotation.y = f.psi;
     }
@@ -568,12 +589,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const half = Math.max(faceAt(s, -1), faceAt(s, 1)) + 1.6;
       const [lx, , lz] = at(s, -half), [rx, , rz] = at(s, half);
       const bottom = road + CEILING, top = Math.max(ground(lx, lz), ground(rx, rz), bottom + 0.8) + 1.1;
-      const lintel = add(new THREE.BoxGeometry(half * 2, top - bottom, 0.6), lambert('wallB'));
+      const lintel = addF(new THREE.BoxGeometry(half * 2, top - bottom, 0.6), lambert('wallB'));
       lintel.position.set(f.x, (top + bottom) / 2, f.z);
       lintel.rotation.y = f.psi;
       for (const side of [-1, 1]) {
         const [x, y, z] = at(s, side * (faceAt(s, side) + 0.9));
-        const pillar = add(new THREE.BoxGeometry(1.4, top - y + 0.6, 0.9), lambert('wallA'));
+        const pillar = addF(new THREE.BoxGeometry(1.4, top - y + 0.6, 0.9), lambert('wallA'));
         pillar.position.set(x, (top + y - 0.6) / 2, z);
         pillar.rotation.y = f.psi;
       }
@@ -731,12 +752,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const top = track.height(line, 0) + 7;
   for (const off of feet) {
     const [x, y, z] = at(0, off);
-    const pillar = add(new THREE.BoxGeometry(0.7, top + 0.7 - y, 0.7), gantry);
+    const pillar = addF(new THREE.BoxGeometry(0.7, top + 0.7 - y, 0.7), gantry);
     pillar.position.set(x, (top + 0.7 + y) / 2, z);
     pillar.rotation.y = line.psi;
   }
   const [mx, , mz] = at(0, (feet[0] + feet[1]) / 2);
-  const beam = add(new THREE.BoxGeometry(feet[1] - feet[0] + 0.7, 1.4, 0.7), gantry);
+  const beam = addF(new THREE.BoxGeometry(feet[1] - feet[0] + 0.7, 1.4, 0.7), gantry);
   beam.position.set(mx, top, mz);
   beam.rotation.y = line.psi;
   const sign = canvasTexture(768, 128);
@@ -776,6 +797,7 @@ void main() {
   }));
   sky.renderOrder = -1;
   sky.frustumCulled = false;
+  sky.userData.furniture = true;
   painters.push((p) => {
     sky.material.uniforms.high.value.set(p.sky);
     sky.material.uniforms.low.value.set(p.fog);
@@ -792,6 +814,10 @@ void main() {
   else ovalScenery(kit);
   // the Tokyo night has street lamps of its own
   if (!data?.landmarks?.some((l) => l.kind === 'tokyo')) streetLamps(kit);
+
+  // Nothing solid may stand in the way: buildings and landmarks you drive through get the road's
+  // corridor (inside the white lines, 0.3 to 4 m up) punched out of them.
+  clearCorridor(group, track);
 
   return {
     sky,
@@ -825,6 +851,99 @@ void main() {
       });
     },
   };
+}
+
+// Punches the road corridor out of every mesh that is not road furniture: a building the lap goes
+// through is hollow along the road, a landmark's part that crosses it loses those triangles.
+function clearCorridor(root, track) {
+  const cells = new Map(); // the centreline every 2 m, hashed by 40 m cells
+  for (let s = 0; s < track.length; s += 2) {
+    const f = track.frame(s), p = track.point(s, 0);
+    const key = `${Math.floor(p.x / 40)},${Math.floor(p.z / 40)}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push({ x: p.x, z: p.z, y: p.y, psi: f.psi, half: f.w - track.margin });
+  }
+  const near = (x0, z0, x1, z1) => { // centreline samples whose road could reach this box
+    const out = [];
+    for (let i = Math.floor(x0 / 40); i <= Math.floor(x1 / 40); i++) {
+      for (let j = Math.floor(z0 / 40); j <= Math.floor(z1 / 40); j++) {
+        for (const c of cells.get(`${i},${j}`) ?? []) {
+          if (c.x > x0 - 22 && c.x < x1 + 22 && c.z > z0 - 22 && c.z < z1 + 22) out.push(c);
+        }
+      }
+    }
+    return out;
+  };
+  const blocked = (x, y, z, c) => { // on the road: near the centre line, inside the white lines
+    if ((x - c.x) ** 2 + (z - c.z) ** 2 > (c.half + 0.3) ** 2) return false;
+    const dy = y - c.y;
+    return dy > 0.25 && dy < 4.2;
+  };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+  const triBlocked = (pos, ia, ib, ic, m) => {
+    _a.set(pos.getX(ia), pos.getY(ia), pos.getZ(ia));
+    _b.set(pos.getX(ib), pos.getY(ib), pos.getZ(ib));
+    _c.set(pos.getX(ic), pos.getY(ic), pos.getZ(ic));
+    if (m) { _a.applyMatrix4(m); _b.applyMatrix4(m); _c.applyMatrix4(m); }
+    const x0 = Math.min(_a.x, _b.x, _c.x), x1 = Math.max(_a.x, _b.x, _c.x);
+    const z0 = Math.min(_a.z, _b.z, _c.z), z1 = Math.max(_a.z, _b.z, _c.z);
+    const cands = near(x0, z0, x1, z1);
+    if (!cands.length) return false;
+    for (const c of cands) { // cheap: is any sample's road within reach of this triangle's box?
+      const dx = Math.max(x0 - c.x, 0, c.x - x1), dz = Math.max(z0 - c.z, 0, c.z - z1);
+      if (dx * dx + dz * dz > (c.half + 0.6) * (c.half + 0.6)) continue;
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) {
+        const k = 4 - i - j;
+        if (blocked((_a.x * i + _b.x * j + _c.x * k) / 4, (_a.y * i + _b.y * j + _c.y * k) / 4, (_a.z * i + _b.z * j + _c.z * k) / 4, c)) return true;
+      }
+    }
+    return false;
+  };
+  root.traverse((o) => {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    const g = o.geometry, pos = g?.getAttribute?.('position');
+    if (!pos || o.userData.furniture || o.material?.map || o.material?.transparent) return;
+    const idx = g.getIndex();
+    const n = idx ? idx.count : pos.count;
+    if (o.isInstancedMesh) { // drop any whole instance that stands in the way
+      const M = new THREE.Matrix4();
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, M);
+        let bad = false;
+        for (let t = 0; t < n && !bad; t += 3) {
+          bad = triBlocked(pos, idx ? idx.getX(t) : t, idx ? idx.getX(t + 1) : t + 1, idx ? idx.getX(t + 2) : t + 2, M);
+        }
+        if (bad) { M.makeScale(0, 0, 0); o.setMatrixAt(i, M); }
+      }
+      o.instanceMatrix.needsUpdate = true;
+      return;
+    }
+    const keep = [];
+    for (let t = 0; t < n; t += 3) {
+      const [a, b, c] = idx ? [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)] : [t, t + 1, t + 2];
+      if (!triBlocked(pos, a, b, c, null)) keep.push(a, b, c);
+    }
+    if (keep.length === n) return;
+    const remap = new Int32Array(pos.count).fill(-1);
+    const attrs = { position: [] };
+    for (const name of Object.keys(g.attributes)) if (name !== 'position') attrs[name] = [];
+    for (const v of keep) {
+      if (remap[v] < 0) {
+        remap[v] = attrs.position.length / 3;
+        attrs.position.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+        for (const name of Object.keys(attrs)) {
+          if (name === 'position') continue;
+          const a = g.attributes[name];
+          for (let k = 0; k < a.itemSize; k++) attrs[name].push(a.getComponent(v, k));
+        }
+      }
+    }
+    const g2 = new THREE.BufferGeometry();
+    for (const [name, arr] of Object.entries(attrs)) g2.setAttribute(name, new THREE.Float32BufferAttribute(arr, name === 'position' ? 3 : g.attributes[name].itemSize));
+    g2.setIndex(new (keep.length > 65535 ? Uint32Array : Uint16Array)(keep.map((v) => remap[v])));
+    o.geometry.dispose?.();
+    o.geometry = g2;
+  });
 }
 
 // Small seeded generator, so the city is the same every time.

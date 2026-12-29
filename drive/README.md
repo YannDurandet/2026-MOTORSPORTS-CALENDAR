@@ -574,6 +574,27 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 10 (buildings, tunnels, floating things)
+Job 10 of round 3 is done (`drive/checks/job10.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
+`2026-12-30.7`, rio's `rev` to 2, paris' to 2, sanfrancisco's to 3, and `node drive/tools/medals.mjs`
+re-run). (A) Nothing solid stands in the road corridor any more: `buildWorld` now ends with
+`clearCorridor` (world.js), which punches the corridor (inside the white lines, 0.25-4.2 m up) out
+of every mesh that is not road furniture — kerbs, barrier walls, gantries, portals, lamp posts and
+the tunnel roofs are marked `userData.furniture`, the tarmac/ground keep their textures — so a
+building or landmark the lap goes through is hollow along the road (whole instances of instanced
+meshes in the way are dropped). The check builds the scene of every menu track and fails on any
+triangle in the corridor 0.3-4 m up: all 22 tracks clear. Fence posts and lamp posts no longer
+stand on another part of the lap at a level crossover (`crossed` in world.js, `roofed` in
+night.js). (B) Rio's portals: `build-rio.py` now marks a few metres either side of each tunnel end
+(`portal`) and opens the terrain there too — the mapped tunnel way covers the mouth, so the ground
+stayed up and the tunnel started as a white wall; 411 hole cells now (was 371). (C) Floating
+buildings: `building_list` (build-auckland.py) now samples every grid corner under each footprint
+(plus a cell's buffer) when picking the base, so a steep slope between the 4 m edge samples can no
+longer leave the base in the air — worst float in Paris and San Francisco is now 0.02 m (was up to
+3 m). (D) Doubled footprints: the same function drops any outline that sits inside a larger kept
+one (95% covered), so Paris and San Francisco no longer draw two walls in the same place. The
+rebuilds ran from the caches in /tmp/rio and /tmp/dord-sanfrancisco, and Paris over the network.
+
 ## Handoff (2026-12-29, later): queue round 3, job 9 (Eifel)
 Job 9 of round 3 is done (`drive/checks/job9.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
 `2026-12-30.6`, eifel's `rev` to 2, and `node drive/tools/medals.mjs` re-run). `build-eifel.py`

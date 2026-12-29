@@ -25,12 +25,12 @@ function halo() {
 function places(track) {
   const found = [];
   const count = Math.floor(track.length / EVERY);
-  // the lap's own road high above a spot, as at a crossover: no post through a bridge
+  // the lap's own road at a spot, as at a crossover: no post on the road another part of the lap drives
   const roofed = (at, s) => {
     for (let t = 0; t < track.length; t += 6) {
       if (Math.abs(((t - s + track.length * 1.5) % track.length) - track.length / 2) < 60) continue;
       const p = track.point(t);
-      if (p.y > at.y + 3 && Math.hypot(p.x - at.x, p.z - at.z) < track.frame(t).w + 3) return true;
+      if (Math.abs(p.y - at.y) < 3 && Math.hypot(p.x - at.x, p.z - at.z) < track.frame(t).w + 3) return true;
     }
     return false;
   };
@@ -63,6 +63,7 @@ export function streetLamps({ group, painters, track }) {
         set.setMatrixAt(i, dummy.matrix);
       });
       set.computeBoundingSphere();
+      set.userData.furniture = true; // the lamps stand beside the road on purpose
       return add(set);
     };
     // (unlit, or the posts vanish into the sky and the lamps seem to float)
