@@ -322,6 +322,43 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
     break;
   }
 
+  // the pit lane, where the start straight has room for one beyond the barrier on a side: walled
+  // off from the road except at the entry and exit gaps (world.js draws it from `pitlane` in the data)
+  let pitlane = null;
+  {
+    const laneWidth = kind === 'kart' ? 8 : 10;
+    const laneFits = (side, from, to) => {
+      for (let s = from; s <= to; s += 4) {
+        const i = indexAt(s);
+        if (onDeck(i) || Math.abs(pts[i].kappa) > 1 / 120) return false; // the lane follows a gentle bend at most
+        for (let out = w + 2; out <= w + runAt(i, side) + laneWidth + 3; out += 4) if (!free(i, side, out)) return false;
+      }
+      return true;
+    };
+    let a = 0, b = 0; // how far the start straight runs either way, bends this gentle included
+    while (a > -length / 2 && Math.abs(pts[indexAt(a - STEP)].kappa) < 1 / 120 && !onDeck(indexAt(a - STEP))) a -= STEP;
+    while (b < length / 2 && Math.abs(pts[indexAt(b + STEP)].kappa) < 1 / 120 && !onDeck(indexAt(b + STEP))) b += STEP;
+    for (const side of [1, -1]) {
+      const minSpan = kind === 'kart' ? 100 : 240; // a kart race's field is small; boxes may clamp
+      const from0 = Math.max(a + 15, -80), to = Math.min(b - 15, from0 + 460);
+      const from = to - from0 < minSpan ? Math.max(a + 15, to - minSpan) : from0; // reach back along the straight
+      if (to - from < minSpan) continue; // room for the gaps and a queue of boxes
+      if (!laneFits(side, from, to)) continue;
+      const span = to - from;
+      const entry = [from + 12, from + 12 + Math.min(80, span * 0.35)], exit = [to - 10 - Math.min(60, span * 0.25), to - 10];
+      pitlane = {
+        from: round(mod(from, length), 1), to: round(mod(to, length), 1), side, width: laneWidth,
+        entry: entry.map((v) => round(mod(v, length), 1)), exit: exit.map((v) => round(mod(v, length), 1)),
+      };
+      // the trees and buildings keep out of the lane's corridor (a run-off moves it out with `run`)
+      for (let s = from - 10; s <= to + 10; s += 10) {
+        const i = indexAt(s), p = pts[i], out = w + runAt(i, side) + laneWidth * 0.55;
+        keep.push([p.x - p.fz * side * out, p.z + p.fx * side * out, laneWidth * 0.75 + 10]); // plus a tree's reach
+      }
+      break;
+    }
+  }
+
   const cell = kind === 'kart' ? 4 : CELL; // the ground is looked at more closely on a small track
   const ground = scenery ? land(pts, { run: runAt, onDeck, cell, margin: kind === 'kart' ? 140 : city ? 240 : 330, hills: city || kind === 'kart' ? 0 : hills ? 1 : 0.6, every: 8 }) : null;
   const buildings = ground && kind === 'city' ? blocksAlong(pts, { ground, run: runAt, onDeck, length, indexAt, keep, seed, w }) : [];
@@ -349,6 +386,7 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
     timber: [],
     trees,
     landmarks,
+    ...(pitlane ? { pitlane } : {}),
     ground: ground && { x0: ground.x0, z0: ground.z0, step: cell, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
     ...(cross ? { crossing: cross } : {}),
   };

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/track.js';
+import { mod } from './public/js/circuit.js';
 import { CAR, createCar, placeCar, stepCar, createLapTimer, flyingStart } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
@@ -817,6 +818,130 @@ const payoff = (track, stop) => {
   const noStop = payoff(dordRing, false), withStop = payoff(dordRing, true);
   assert.ok(withStop < noStop, `on DORD Ring a stop does not pay off in 20 laps: ${withStop.toFixed(1)} s with it, ${noStop.toFixed(1)} s without`);
   console.log('stop pays off', 'ring', { without: +noStop.toFixed(1), with: +withStop.toFixed(1), gain: +(noStop - withStop).toFixed(1) });
+}
+
+/* ---- pit lanes on every other track (queue box 2b) ---- */
+
+// Where there is room beyond the barrier on a straight, every other menu track has a lane too, and
+// its corridor is clear of buildings, trees and other stretches of road; where there is no room the
+// track keeps the old side-of-the-road stop (listed in the log, and in the README's report).
+{
+  const segDist = (px, pz, [ax, az, bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+  };
+  const lanes = [], sideStop = [];
+  for (const id of onMenu()) {
+    if (id === 'oval') continue; // the oval builds its own lane
+    const data = JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url)));
+    const track = makeStreetTrack(data);
+    if (!track.pitlane) { sideStop.push(id); continue; }
+    lanes.push(id);
+    const lane = track.pitlane;
+    assert.ok(lane.entry && lane.exit && lane.width >= 8 && lane.span >= 100, `${id}: the lane's shape ${JSON.stringify(lane)}`);
+    const mid = mod(lane.from + lane.span / 2, track.length);
+    const inner = track.pitInner(mid);
+    const onRoad = lane.side * (track.frame(mid).w - track.margin);
+    assert.deepEqual(track.wallsAt(mid, onRoad, onRoad), [[inner, lane.side, false]], `${id}: no wall between road and lane`);
+    const inLane = lane.side * (inner + 1);
+    assert.deepEqual(track.wallsAt(mid, inLane, inner + 1), [[inner, -lane.side, true], [inner + lane.width, lane.side, false]], `${id}: the lane's walls`);
+    const gapS = lane.entry[0] + 5;
+    assert.ok(track.pitGap(gapS, lane.side), `${id}: the entry gap is not open`);
+    const gapRoad = lane.side * (track.frame(gapS).w - track.margin);
+    assert.deepEqual(track.wallsAt(gapS, gapRoad, gapRoad), [[track.pitInner(gapS) + lane.width, lane.side, false]], `${id}: the gap does not open to the lane's far side`);
+    if (track.verge) assert.equal(track.surface(mid, lane.side * (inner + lane.width / 2)), 'road', `${id}: the lane is not paved`);
+    // the corridor from the wall to the lane's outer edge is clear of buildings, trees and other road
+    let minB = Infinity, minT = Infinity, otherRoad = 0;
+    for (let s = lane.from; s < lane.from + lane.span; s += 2) {
+      const inn = track.pitInner(s);
+      for (let out = inn + 1; out <= inn + lane.width + 1; out += 2) {
+        const p = track.point(s, lane.side * out);
+        const at = track.locate(p.x, p.z, track.indexAt(s));
+        if (Math.abs(at.off) < out - 0.5) otherRoad++; // another stretch of road is closer than this one
+        for (const [, , ring] of data.buildings ?? []) for (let k = 0; k < ring.length; k += 2) minB = Math.min(minB, segDist(p.x, p.z, [ring[k], ring[k + 1], ring[(k + 2) % ring.length], ring[(k + 3) % ring.length]]));
+        for (const [x, , z, r] of data.trees ?? []) minT = Math.min(minT, Math.hypot(p.x - x, p.z - z) - r);
+      }
+    }
+    assert.ok(minB > 1, `${id}: a building stands in the pit lane (${minB.toFixed(1)} m)`);
+    assert.ok(minT > 1, `${id}: a tree stands in the pit lane (${minT.toFixed(1)} m)`);
+    assert.equal(otherRoad, 0, `${id}: another stretch of road runs through the pit lane`);
+  }
+  console.log('pit lanes on every track with room', { lanes, sideStop });
+  assert.ok(lanes.length >= 6, `only ${lanes.length} tracks have a lane: ${lanes}`);
+
+  // at the entry gap a car gets into the lane; at the wall it cannot (on a new lane, not the oval's)
+  {
+    const id = lanes.find((k) => k !== 'ring') ?? 'tokyo';
+    const track = makeStreetTrack(JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url))));
+    const lane = track.pitlane;
+    const mid = mod(lane.from + lane.span / 2, track.length);
+    const car = createCar(track, mid);
+    car.psi = wrapAngle(car.psi - lane.side * 1.2);
+    car.vx = Math.sin(car.psi) * 60; car.vz = Math.cos(car.psi) * 60;
+    for (let i = 0; i < 120; i++) {
+      stepCar(car, { throttle: 1, brake: 0, steer: 0 }, track, DT);
+      assert.ok(Math.abs(car.off) < track.pitInner(car.s), `${id}: through the pit wall at s=${car.s.toFixed(0)}`);
+    }
+    const inCar = createCar(track, lane.entry[0] + 20);
+    inCar.psi = wrapAngle(inCar.psi - lane.side * 0.9);
+    inCar.vx = Math.sin(inCar.psi) * 40; inCar.vz = Math.cos(inCar.psi) * 40;
+    let gotIn = false;
+    for (let i = 0; i < 240 && !gotIn; i++) {
+      stepCar(inCar, { throttle: 1, brake: 0, steer: 0 }, track, DT);
+      if (Math.sign(inCar.off) === lane.side && Math.abs(inCar.off) > track.pitInner(inCar.s) - 1) gotIn = true;
+    }
+    assert.ok(gotIn, `${id}: the entry gap would not let a car into the lane`);
+    console.log('pit lane entry', id, { gotIn });
+  }
+
+  // twelve rivals all stop on the same lap of a 10-lap race on a kart track's short lane, and every
+  // one of them finishes — the queue never piles up
+  {
+    const id = 'lemans'; // the shortest lane of the kart tracks
+    const track = makeStreetTrack(JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url))));
+    assert.ok(track.pitlane, `${id} has no lane to test`);
+    const line = racingLine(track, { cls: 'kart' });
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const player = createCar(track, 0, 0, 'kart');
+    const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), laps: 10, cars: 12, grid: 'quali', skill: 'pro' });
+    for (const e of race.entries) if (!e.you && !e.human) e.stopLap = 4;
+    race.box(race.you);
+    race.you.pace = 0.95;
+    let time = 0, minD = Infinity;
+    const stopped = new Set();
+    while (time < 1500 && race.entries.some((e) => e.finished === null)) {
+      stepCar(player, race.auto(race.you, DT, time), track, DT);
+      const lap = race.you.timer.update(player.s, time, DT);
+      if (lap) race.crossed(race.you, time);
+      race.step(DT, time);
+      for (const e of race.entries) {
+        assert.ok([e.car.x, e.car.z, e.car.vx, e.car.vz, e.car.off].every(Number.isFinite), `bad number while pitting on ${id} at ${time.toFixed(1)} s`);
+        if (e.pitting) stopped.add(e.name);
+      }
+      const pit = race.entries.filter((e) => e.pitting);
+      for (let i = 0; i < pit.length; i++) for (let j = i + 1; j < pit.length; j++) minD = Math.min(minD, Math.hypot(pit[i].car.x - pit[j].car.x, pit[i].car.z - pit[j].car.z));
+      time += DT;
+    }
+    assert.equal(stopped.size, 12, `only ${stopped.size} of the 12 ever stopped on ${id}`);
+    assert.ok(race.entries.every((e) => e.finished !== null), `someone never finished after pitting on ${id}`);
+    assert.ok(minD > 0.1, `the pit queue piled up on ${id}: two cars ${minD.toFixed(2)} m apart`);
+    console.log('pit lane on a kart track', id, { stopped: stopped.size, laneSpan: Math.round(track.pitlane.span), closestWhilePitting: +minD.toFixed(2) });
+  }
+
+  // a drawn track gets a lane where there is room (a country loop with a long straight), and keeps the
+  // side stop where the buildings stand close (a city drawing)
+  {
+    const corners = (list) => list.flatMap(([x, z], i) => {
+      const [nx, nz] = list[(i + 1) % list.length], count = Math.ceil(Math.hypot(nx - x, nz - z) / 20);
+      return Array.from({ length: count }, (_, k) => [x + ((nx - x) * k) / count, z + ((nz - z) * k) / count]);
+    });
+    const country = trace(corners([[-300, -80], [300, -80], [380, 0], [300, 80], [-300, 80], [-380, 0]]), {});
+    assert.ok(!country.error && country.data.pitlane, 'a drawn country track with a long straight has no pit lane');
+    const city = trace(corners([[-500, -200], [-100, -220], [-80, 100], [300, 120], [320, -180], [0, -200]]), { city: true });
+    assert.ok(!city.error && !city.data.pitlane, 'a drawn city track got a lane through the buildings');
+    console.log('drawn tracks', { countryLane: Boolean(country.data?.pitlane), cityLane: Boolean(city.data?.pitlane) });
+  }
 }
 
 /* ---- time trial: a flying start (queue box T) ---- */

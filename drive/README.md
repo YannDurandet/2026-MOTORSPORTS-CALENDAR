@@ -117,6 +117,7 @@ again.
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json`, `data/london.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
+| `tools/pitlanes.mjs` | Adds a `pitlane` to each menu track's data where there is room (run it after the `build-*.py` tools); the kart tracks get theirs from `tools/build-kart.mjs` |
 | `data/sotteville.json`, `data/lonato.json`, `data/lemans.json`, `data/mariembourg.json`, `data/hamptondowns.json`, `data/trackhouse.json`, `data/orlando.json`, `data/newcastle.json` | The kart tracks on the menu, **generated** by `tools/build-kart.mjs` from their outlines in `tracks/` (`tools/build-sotteville.mjs` still builds just Circuit de l'Europe) |
 | `js/draw.js`, `js/editor.js`, `js/curve.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, the curve you shape the line by, and the ground and trees it shares with the Ring's builder |
 | `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
@@ -565,10 +566,17 @@ and the outer wall (DORD Ring's `pits` landmark is only the buildings now). "Box
 button) is still the request; the player steers in and the limiter (32 m/s, `PIT_LIMIT` in `race.js`) is
 automatic. Every car gets its own box (`boxOf`, one per grid slot, `BOX_GAP` apart). Rivals drive the same
 lane and queue behind whoever is ahead of them (matched speed, braking to a gap) rather than piling up,
-and a car standing in its box cannot be hit (`bump` leaves it alone). Tracks whose data has no `pitlane`
-keep the old side-of-the-road stop. The lap does not change: the lane sits in the run-off beyond the old
-barrier. `TYRES` in `physics.js` was retuned so a stop pays on DORD Ring, and with it `BUILD` was
-raised and `medals.json` regenerated.
+and a car standing in its box cannot be hit (`bump` leaves it alone). Every other track has one too,
+where there is room: `tools/pitlanes.mjs` (run after the `build-*.py` tools) finds the longest clear
+stretch of straight — clear of buildings, trees, stands, other stretches of road and rising ground — and
+writes the `pitlane` into `public/data/<id>.json`; the kart tracks get theirs from `tools/build-kart.mjs`,
+where `trace` reserves the corridor (`keep`) while it places the lane on the start straight; drawn tracks
+get theirs from `trace` the same way. Tracks whose data has no `pitlane` keep the old side-of-the-road
+stop: domain, paris, wellington, london, and the kart tracks sotteville, lonato, mariembourg and
+hamptondowns (their start straights are too short or too close to another stretch — the lap never
+moves to make room). The lap does not change: the lane sits beyond the old barrier. `TYRES` in
+`physics.js` was retuned so a stop pays on DORD Ring; with the new lanes `BUILD` was raised to
+`2026-12-30.2` and `medals.json` regenerated.
 
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
@@ -689,6 +697,16 @@ Adams (California) was skipped: nothing mapped as a kart circuit near it. `BUILD
 passes with the kart-track tests (each file current, on the menu, flagged kart, 8 m wide, loadable,
 tyre walls and no fence, and a rental kart laps Lonato and a kart laps the Trackhouse without touching
 the barriers).
+Box 2b is done too: every track with room beyond the barrier on a straight now has a real pit lane —
+rouen2, lisbon, sanfrancisco and tokyo from `tools/pitlanes.mjs` (the longest clear stretch of road,
+checked against buildings, trees, stands, other road and the ground), the kart tracks lemans,
+trackhouse, orlando and newcastle plus drawn tracks from `trace` in `tools/build-kart.mjs`/`draw.js`
+(the corridor is reserved while the scenery is placed). domain, paris, wellington, london and the kart
+tracks sotteville, lonato, mariembourg, hamptondowns keep the side-of-the-road stop — no room, and the
+lap never moves to make it. `BUILD` is `2026-12-30.2`, medals and outlines regenerated, and
+`node drive/test.mjs` passes with the new tests (every lane's walls, gaps and clear corridor, a car
+getting in at the entry gap, twelve cars stopping and finishing on Le Mans' short lane, and drawn
+tracks getting a lane only where there is room).
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

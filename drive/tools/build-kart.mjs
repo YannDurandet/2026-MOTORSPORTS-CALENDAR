@@ -91,15 +91,24 @@ function depinch(raw, minGap) {
   return pts.map((p) => [p.x, p.z]);
 }
 
-/** The track's data, as trace() builds a kart track, named and credited for the menu. */
+/** The track's data, as trace() builds a kart track, named and credited for the menu. Where the
+ *  outline pinches, more room is tried until trace() is happy — and, if it takes more than the
+ *  least, until a pit lane fits on the start straight too (box 2b). */
 export function kartTrack({ id, name, geojson, reverse }) {
   const raw = lineAt(geojson, reverse);
-  let line = raw;
-  for (const minGap of [14, 16, 18, 20, 24]) {
-    line = depinch(raw, minGap);
-    const probe = trace(line, { kart: true, scenery: false });
-    if (!probe.error || !probe.error.includes('run into each other')) break;
+  let line = null; // the outline that builds, with a pit lane where any gap leaves room for one
+  for (const minGap of [14, 16, 18, 20, 22, 24, 26, 28, 32]) {
+    const candidate = depinch(raw, minGap);
+    const probe = trace(candidate, { kart: true, scenery: false });
+    if (probe.error) {
+      if (probe.error.includes('run into each other')) continue; // still pinched: try more room
+      line = candidate; // some other complaint: stop here, the full trace below reports it
+      break;
+    }
+    if (probe.data.pitlane) { line = candidate; break; }
+    line ??= candidate;
   }
+  line ??= depinch(raw, 14);
   const made = trace(line, { kart: true });
   if (made.error) throw new Error(`${id}: ${made.error}`);
   return { data: { ...made.data, id, name, credit: '© OpenStreetMap contributors' }, length: made.length };

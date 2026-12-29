@@ -96,7 +96,7 @@ Today a stop is made by pulling to the side of the start straight. Replace that 
 
 Check: 40 rivals stop in one race and all finish; a stop still pays off in a 20-lap race.
 
-### [ ] 2b. Real pit lanes on every other track
+### [x] 2b. Real pit lanes on every other track
 
 Same lane on every menu track, the kart track and drawn tracks. Where buildings or walls leave no room, keep the old side-of-the-road stop and list those tracks in your report. Never move the lap or put a lane through a building.
 
