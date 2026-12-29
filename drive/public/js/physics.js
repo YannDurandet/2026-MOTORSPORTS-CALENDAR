@@ -10,11 +10,12 @@ const G = 9.81;
 export const CAR = CARS[DEFAULT_CAR];
 
 // Rain: `track.wet` is set for it. The tyres hold, brake and put power down this much of what they
-// do in the dry, and a painted kerb takes more from them still.
-export const WET = { grip: 0.76, kerb: 0.16 };
+// do in the dry, and a painted kerb takes more from them still. A car with no downforce has nothing
+// pressing it into the road, so it holds this much of the rain's grip still.
+export const WET = { grip: 0.76, kerb: 0.16, noAero: 0.95 };
 // Off the road of a circuit with a verge: less to hold on to, and `drag` m/s² more in the way.
 export const SOFT = { grass: { grip: 0.66, drag: 1.5 }, gravel: { grip: 0.55, drag: 4.5 } };
-export const gripOf = (track) => (track.wet ? WET.grip : 1);
+export const gripOf = (track, P) => (track.wet ? WET.grip * (P && (P.downforce ?? 0) <= 0 ? WET.noAero : 1) : 1);
 
 // Tyres in a long race (race.js sets `wearOn` on the cars when the race is ten laps or more):
 // they wear with use and hold this much less grip when fully worn (`grip`), and scrub this much
@@ -26,6 +27,10 @@ export const gripOf = (track) => (track.wet ? WET.grip : 1);
 export const TYRES = { grip: 0.12, scrub: 0.26, perM: 1e-7, perV4: 8.5e-14, kick: 10, corner: 2.5e-9 };
 /** Grip a car with tyres worn `wear` (0 fresh, 1 gone) still has. */
 export const tyreGrip = (wear) => 1 - TYRES.grip * (wear ?? 0);
+
+// In the rain, asking the tyres for more than this share past what a bend can hold breaks the
+// rear loose (rolling, below).
+const WETBREAK = 0.25;
 
 // Losing it. Nothing you do on a clear road will: it takes another car or a wall.
 export const SPIN = {
@@ -95,7 +100,7 @@ export function stepCar(car, input, track, dt) {
   const ground = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
   // rally tyres lose less to it (cars.js `loose`)
   const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose } : ground;
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track) * (soft?.grip ?? 1) * tyreGrip(car.wear);
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track, P) * (soft?.grip ?? 1) * tyreGrip(car.wear);
   // worn tyres (a long race only, race.js): cornering scrubs them most, and the wear there is
   // quickens the rest, so the back of a no-stop race really is slower
   if (car.wearOn) {
@@ -107,7 +112,7 @@ export function stepCar(car, input, track, dt) {
   const hill = (-G * frame.grade) / Math.hypot(1, frame.grade);
   const pullX = lean * roadRx + hill * roadFx, pullZ = lean * roadRz + hill * roadFz;
 
-  if (car.spin > 0) spinning(car, input, pullX, pullZ, gripOf(track), dt);
+  if (car.spin > 0) spinning(car, input, pullX, pullZ, gripOf(track, P), dt);
   else rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed, soft }, dt);
 
   car.x += car.vx * dt;
@@ -148,7 +153,7 @@ function spinning(car, input, pullX, pullZ, wet, dt) {
 
 // The car on its wheels.
 function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roadRx, roadRz, speed, soft }, dt) {
-  const P = specOf(car), wet = gripOf(track), tyres = tyreGrip(car.wear);
+  const P = specOf(car), wet = gripOf(track, P), tyres = tyreGrip(car.wear);
   // Turning. Full lock asks for a touch more than the tyres and the banking can give.
   let [fx, fz] = forwardOf(car.psi);
   let [rx, rz] = rightOf(car.psi);
@@ -204,6 +209,18 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // knocked this far sideways the tyres are not getting it back
   // (further, while the handbrake holds it there on purpose)
   if (Math.abs(side) > P.spinSide + 0.05 * speed + (hand ? 6 : 0)) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
+  // In the rain, asking for more turn than the tyres have — flat out through a bend, or power or
+  // brakes on top of the ask — breaks the rear loose: the car slides on where it was going, and
+  // the steering can take it back (spinning), so it is a slide to catch, not an instant spin.
+  if (track.wet && !car.kerb && speed > 10 && Math.abs(car.steer) > 0.25) {
+    const turning = Math.max(0, grip * Math.cos(bank) + help); // what yawMax above allows
+    // the bend at this speed asks for v²κ; what the car is not turning (understeer) is the excess —
+    // on power or on the brakes into the turn, past the tyres the rear steps out, a little more
+    // the further past; left alone the car slides on (and the spin check above can still catch
+    // it), steering back takes it back
+    const over = speed * speed * Math.abs(frame.kappa) - Math.abs(car.yawRate) * speed;
+    if (over > WETBREAK * turning) car.yawRate += Math.sign(car.steer) * Math.min(2.5, over * 0.35) * dt;
+  }
 }
 
 // Kerbs under the four tyres, and the body following them on its springs.

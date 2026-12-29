@@ -574,6 +574,20 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 7 (rain you can feel)
+Job 7 of round 3 is done (`drive/checks/job7.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
+`2026-12-30.5` and `node drive/tools/medals.mjs` re-run). `gripOf` now takes the car: in the rain
+a car with no downforce (kart, rental kart, thirties, buggy) holds `WET.noAero` (0.95) of the
+rain's grip on top of `WET.grip` 0.76, and the line, the brakes and the pilot all use that same
+per-car number, so the wet line is slower for them. Past what the tyres hold in a bend — flat out
+through it, or on power or brakes into it — the rear now steps out (`WETBREAK` in physics.js's
+`rolling`): a yaw kick that grows with the understeer excess, so the car slides on and the steering
+can take it back, and the spin check can still catch it. Measured: the same flat-out inputs
+through a bend hold dry (slide 0.8-1.0 m/s) and slide in the wet (5-6 m/s); a wet kart lap on Lonato
+is 18% slower; a wet 12-kart race finishes 12/12 with no spins or hits; all wet medal laps stay
+within the old bounds. The career's wet round (stage 1, round 2: Lonato) really starts wet —
+`careerRound` calls `setWeather(Boolean(round.wet))`, which sets `track.wet`.
+
 ## Handoff (2026-12-29, later): queue round 3, job 6 (qualifying like the F1 games)
 Job 6 of round 3 is done (`drive/checks/job6.mjs`, `node drive/test.mjs` ok). Qualifying now starts
 standing 600 m back with the five red lights up: the pilot drives the car itself (`pilot`, pace 1)

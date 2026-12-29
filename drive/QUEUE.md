@@ -67,7 +67,7 @@ Check: finish, quit at once, reload: the result is there, counted once.
 
 Check: control arrives before the line at the speed a good lap carries, and the ghost's lap time equals pole.
 
-### [ ] 7. Rain you can feel
+### [x] 7. Rain you can feel
 
 Grip is applied (`WET.grip` 0.76 in `physics.js`: the pilot is 6% slower), but a kart driven flat out never slides. Make exceeding grip in the wet break the rear loose: slide on power or braking into a turn, catchable, and lower grip for cars with no downforce. Check the career's wet round really starts wet.
 

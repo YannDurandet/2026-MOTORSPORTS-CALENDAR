@@ -22,7 +22,7 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   const heading = speed > 8 ? Math.atan2(car.vx, car.vz) : car.psi;
   const turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - heading);
   const bend = (2 * Math.sin(turn)) / Math.max(4, Math.hypot(aim.x - car.x, aim.z - car.z));
-  let grip = gripOf(track);
+  let grip = gripOf(track, P);
   if (track.wet) { // rain takes nothing from what a banking holds, so there it counts for less
     const frame = track.frame(car.s), bank = Math.abs(track.bankAt(frame, car.off));
     const load = 9.81 * Math.cos(bank) + speed * speed * Math.abs(frame.kappa) * Math.sin(bank);
