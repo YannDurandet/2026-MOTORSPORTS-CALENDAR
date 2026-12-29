@@ -16,95 +16,70 @@ For Mistral Vibe. Planned by Claude, 28 December 2026.
 - Do what the job asks and stop. No polishing, no refactoring, no extra features.
 - Don't change the car's handling, the tracks, the camera or the look of the game unless the job says so. Never shake the view.
 
-## Jobs
+## Jobs: round 2
 
-### [x] 0. Save the work already in the folder
+Round 1 (rivals, pit stops, kart size, qualifying, 40 cars, bug hunt) is done and pushed at `5ca8a17`; its text is in git history.
 
-The live racing line and the regenerated `drive/public/data/medals.json` are uncommitted. Run `git status`, then `node drive/test.mjs`, then commit what is under `drive/` (this file included) and `AGENTS.md` if it changed. Leave any other changed file alone. If the test fails, fix the racing line first.
+Extra rules for this round:
 
-### [x] 1. Finish the rivals' mixed pace and defending
+- Don't raise `rev` on an existing track unless its lap changes: it throws away Yann's records and ghosts.
+- A save from before your change (season, records, drawing, settings) must still load.
+- Each box gets at least one test.
 
-It is unfinished, in the stash named "rivals pace+defending WIP" (find it with `git stash list`, bring it back with `git stash pop` and its number). It failed `quickOvalStart`. The racing line was written after it was stashed, so resolve any conflict keeping both.
+### [x] 1a. Yann's local kart track on the menu
 
-Problem: in a 40-kart race on the oval Yann went from 40th to 1st, and the top 26 finished within 3 s. The rivals all run one pace in one train.
+Circuit de l'Europe, Sotteville-sous-le-Val, as a real track next to the others. Take the lap from OpenStreetMap (`highway=raceway` there) and build it the way the "Kart track" choice on the drawing board does (`draw.js`), with the map credit the other tracks show. Don't type coordinates from memory. Check the lap length and the running direction if the map says, and write both in the commit message. A rental kart should lap it in about 1:08.
 
-- Each rival has its own pace, from quick front-runners to slow backmarkers, steady for the whole race with small lap-to-lap variation. Widen the gaps in `RIVALS` and `EXTRAS` in `race.js`; don't add a second pace system.
-- "Rivals" (Rookie, Pro, Legend) still moves the whole field.
-- The front few make one move to cover the inside when you are about to pass, then hold their line. No weaving, no swerving into you once alongside, no braking to block. `entry.cover` already does part of this: extend it.
-- Don't slow the player's car, don't give rivals extra grip or speed to catch up, and keep the way they attack from behind.
+If OpenStreetMap doesn't have the lap: add "Save to file" on the drawing board, ship an original stand-in kart track for now, and tell Yann to save their drawing into `drive/tracks/`.
 
-Two tests set the limits: `quickOvalStart` (a flat-out driver from P9 must not be in the first two after a quarter lap) and `raceOn` (first to last under 30 s over 3 laps). Meet both by changing the rivals, not the tests.
+### [ ] 1b. Karting career
 
-Check: 9 and 40 cars, oval and Paris, formula and kart. Write before and after figures in the commit message: first-to-last gap, crashes, wall hits. Crashes must not go up noticeably.
+A new "Career" entry on the menu that goes up in stages. Build it on `season.js`; don't write a second points system.
 
-### [x] 2. Rivals make mistakes under pressure
+1. Rental kart, the local kart track: a few short races, one of them wet.
+2. Kart, the same track and DORD Ring: longer races, 10 laps or more, so pit stops count.
+3. GT: oval, DORD Ring, London.
+4. Formula: the city tracks.
 
-Rivals already brake late or spin now and then (`slip()` in `race.js`, `slips` per driver).
+Finish a stage in the top three to unlock the next. Rivals get harder each stage. Progress is saved, with "start over" (asking first). Qualifying works as in a season. Single races and seasons stay as they are.
 
-- A rival with a car close behind (about 1 s) for a few corners gets noticeably more likely to brake late or run wide. Spins stay rare.
-- It applies whether the chaser is you or another rival. Front-runners crack less than backmarkers.
-- A mistake can be seen and used: they lose time and a gap opens. It never throws them into you.
+### [ ] 2a. Real pit lanes: the system, on the oval and DORD Ring
 
-Don't change their pace, attacking or defending.
+Today a stop is made by pulling to the side of the start straight. Replace that with a lane you drive: entry, speed limiter, a box per car, exit back onto the track, a wall between lane and track. Keep "box this lap" as the request; steering in is yours, and the limiter is automatic. Rivals use the lane too, queue rather than pile up, and can't hit a car in its box. DORD Ring already draws a lane (`ring.js`). The lap itself must not change.
 
-Check: in simulated races with a fixed seed, count mistakes with and without pressure and put both figures in the commit message. Wall hits and spins stay within the existing test limits.
+Check: 40 rivals stop in one race and all finish; a stop still pays off in a 20-lap race.
 
-### [x] 3. Pit stops in long races
+### [ ] 2b. Real pit lanes on every other track
 
-Only in races of 10 laps or more. Shorter races, time trial, medals, the ghost and the daily challenge behave exactly as they do now.
+Same lane on every menu track, the kart track and drawn tracks. Where buildings or walls leave no room, keep the old side-of-the-road stop and list those tracks in your report. Never move the lap or put a lane through a building.
 
-- Tyres wear as you race and lose grip gradually. Tune it so that in a 20-lap race one stop is a few seconds quicker than none.
-- There is no pit lane on the tracks: don't build one and don't change the tracks. Press a free key (and an on-screen button, for touch) to "box this lap". At the line the car pulls to the side of the start straight, stops for a few seconds and leaves on fresh tyres. A car that is stopped or pulling out can't be hit.
-- Rivals stop too, on different laps, and brake earlier as their tyres wear.
-- The screen shows tyre condition. The racing line colours use the worn grip.
-- Two players: each can box for themselves.
+### [ ] 3. Rivals with personalities
 
-This changes physics: follow the `BUILD` and medals rule. Check that a replay of a recorded lap still comes out the same.
+- The eight named rivals (FAB to LUN) each get a character: clean or dirty, calm or hot-headed, with one line about them shown on the grid before a race. Extras stay plain.
+- Dirty ones dive later, leave you just a car's width and lean on you. Nobody swerves into you once alongside or brakes to block you.
+- Grudges: contact between you and a rival is remembered through a season or career. A rival with a grudge fights you harder; clean racing lets it fade. Show who holds one.
+- Don't change their pace. `quickOvalStart` and the `raceOn` limits still pass.
 
-Check: a 20-lap race on the oval and on Paris, simulated, one stop against none, with the two times in the commit message. Nobody gets stuck stopping or leaving, with 40 cars too.
+### [ ] 4. Ghosts: more to chase
 
-### [x] 3b. A drawn kart track at kart size
+Best, last and medal ghosts already exist per track, car and weather (`ghost.js`, `GHOSTS` in `main.js`). Extend that, don't replace it.
 
-Yann traced their local track (Circuit de l'Europe, Sotteville-sous-le-Val) and raced 40 karts on it. It feels far too big: top speed 145 km/h and a 1:25 lap. In real life the karts reach about 70 and lap in 1:08.
+- Keep your three best laps and let all three run at once, each a different tint, with the gap to the one ahead.
+- "Save ghost" to a small file and "Load ghost" to race someone else's. A loaded file is untrusted: check its size and shape, and that it matches the track and car, and refuse it with a clear message otherwise.
 
-Why, from the code: "Trace a map" can't be told a picture covers less than 400 m (`rescale` in `editor.js`), and this track's photo covers roughly 150 to 200 m. The road is also 13 or 14 m wide (`HALF`), bends tighter than 12 or 18 m are opened up (`TIGHT`, in `draw.js`), and the Kart tops out at 144 km/h.
+### [ ] 5a. Nice: the lap
 
-- On the drawing board, show the lap length and let Yann set it. The whole drawing scales to it. This works on the track already saved in their browser, so they don't redraw.
-- A traced picture can be set down to 50 m across.
-- A "Kart track" choice next to countryside and city: road about 8 m wide, bends down to about 6 m radius, small verges, scenery sized to match. Check the smoothing doesn't round the hairpins off. Countryside and city tracks, and the ones in the menu, stay exactly as they are.
-- A new car, "Rental kart", that tops out at 70 km/h and feels like the Kart otherwise. Keep the current Kart as it is. The racing line, rivals and medals work with it (`BUILD` and medals rule).
+A street circuit on real roads, about 5 km, Monaco in spirit: Promenade des Anglais, Quai des États-Unis, round the castle hill to Port Lympia, back through Place Garibaldi and along Boulevard Jean Jaurès to Masséna and the Promenade. Build it like London (`tools/build-london.py`, `tracks/london.geojson`), from OpenStreetMap, keeping the map credit. If a street there is too narrow or not joined up, choose the nearest that works and say so.
 
-Check: in a test, a traced kart layout keeps its tight bends, 40 karts finish a race on it without piling up, and a rental kart reaches about 70 km/h and laps a 1.1 km version in about 1:08 (1.1 km is a guess at the real length: say in the commit message what length gives 1:08).
+Check: it passes the same tests as the other city tracks, and rivals in formula and truck finish it.
 
-### [x] 4. Qualifying before a race
+### [ ] 5b. Nice: the look
 
-Add "Qualifying" to the "Start" choices on the race and season setup screen ("On pace" is what the code calls `quali`: that is not this, leave it as it is).
+Sea and pebble beach, palms, the pastel fronts of the old town, the white and blue of the Promenade, the port with boats, one or two landmarks drawn by hand (the Negresco dome, the hill). Original shapes, no logos. Keep 60 fps with 40 cars. Add it to the last career stage.
 
-- One timed lap alone with a short run-up to the line, no rewind. Rivals get one time each from their pace, with a little luck.
-- Then a timesheet showing everyone, and the race starts from the grid it gives.
-- Skipping it from the pause menu starts you last. Not offered with 2 players. In a season you qualify before every round.
-- Works with keys, mouse, gamepad and touch, like the rest of the menu.
-- A qualifying lap does not count as a record.
+### [ ] 6. Check the lot
 
-Check: in a test, a quick lap puts you on pole and a slow one puts you last, at 9 and 40 cars.
-
-### [ ] 5. Stay smooth with 40 cars
-
-Yann's computer holds 60 fps with 9 cars; 40 is unmeasured there and about doubles the script time of a frame.
-
-- First measure: time per step of the race code with 40 cars in Node, and draw calls per frame if you can open the game in a browser. Write the figures down.
-- Add a small frames-per-second readout that only shows with `?fps` in the address, so Yann can read it off.
-- Then cut the biggest costs: allocations every frame, drawing detail on far cars, anything done for cars nobody can see.
-
-Cars must behave exactly as before: a race with the same seed gives the same order and times. Nothing near the player may look different.
-
-Check: before and after figures in the commit message.
-
-### [x] 6. Bug hunt on every track and car
-
-Write `drive/tools/sweep.mjs`: for every track and every car, dry and wet, a simulated one-lap race with 9 cars. Report cars that never finish, cars put back on the road, wall hits, spins, and any `NaN` or error.
-
-Fix real bugs, worst first, each with a test if one fits. Don't retune cars or move walls to make numbers look nicer: write those down for Yann instead. Put what you found, fixed and left in `drive/BUGS.md`, including anything only a person driving can check.
+Run `node drive/tools/sweep.mjs` with the new tracks and cars, play each new menu path if you can open a browser, fix real bugs and update `drive/BUGS.md` with what only Yann can check.
 
 ## When the list is done
 

@@ -17,6 +17,7 @@ export const TRACKS = {
   london: { name: 'London', short: 'London', about: 'London · 5.2 km · the Mall, round Parliament Square, both river bridges and back through Admiralty Arch', data: 'data/london.json', fog: [260, 1700], rev: 1 },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
   oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
+  sotteville: { name: 'Circuit de l\'Europe', short: 'Sotteville', about: 'Sotteville-sous-le-Val · 1.1 km · Circuit de l\'Europe, the kart track, from OpenStreetMap', data: 'data/sotteville.json', fog: [200, 1200], rev: 1 },
   auckland: { name: 'Auckland', short: 'Auckland', about: 'Auckland streets · 6.0 km · over the flyover, up to Karangahape Road and back', data: 'data/auckland.json', fog: [240, 1600], rev: 2, parked: true },
   rouen: { name: 'Rouen', short: 'Rouen', about: 'Rouen streets · 4.3 km · two bridges over the Seine and the tunnel by the cathedral', data: 'data/rouen.json', fog: [260, 1700], parked: true },
 };

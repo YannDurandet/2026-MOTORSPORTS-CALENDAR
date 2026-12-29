@@ -20,6 +20,7 @@ import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from '.
 import { createReplayer } from './public/js/replayer.js';
 import { TRACKS, onMenu } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
+import { sotteville } from './tools/build-sotteville.mjs';
 import { proudWalls, PROUD } from './public/js/walls.js';
 import { PRESETS, TEAMS, cleanPaint, painted, presetOf, readPaint } from './public/js/livery.js';
 import { createDrift, DRIFT } from './public/js/drift.js';
@@ -1600,6 +1601,42 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     assert.ok(done > 60 && done < 78, `a ${Math.round(kartTrack.length)} m kart track laps in ${done?.toFixed(1)} s, not about 1:08`);
   }
 
+  // the kart track on the menu: Circuit de l'Europe, Sotteville-sous-le-Val, from OpenStreetMap
+  // (tools/build-sotteville.mjs reads tracks/sotteville.geojson and builds it like a drawn kart track)
+  {
+    const { data, length } = sotteville();
+    const kept = JSON.parse(readFileSync(new URL('./public/data/sotteville.json', import.meta.url)));
+    assert.equal(JSON.stringify(kept), JSON.stringify(data), 'sotteville.json is out of date: run node drive/tools/build-sotteville.mjs');
+    assert.ok(onMenu().includes('sotteville'), 'the kart track is on the menu');
+    assert.equal(kept.id, 'sotteville');
+    assert.match(kept.credit, /© OpenStreetMap contributors/, 'the map credit is kept');
+    const track = makeStreetTrack(kept);
+    closes(track);
+    barriersHold(track, 37);
+    clearOfBuildings('sotteville', kept);
+    // the OSM way is 1144 m round, clockwise as drawn (north up); easing takes a little off
+    assert.ok(Math.abs(track.length - 1144) < 60, `the lap is ${Math.round(track.length)} m, the map's 1144 m`);
+    const road = (track.frame(0).w - track.margin) * 2;
+    assert.ok(Math.abs(road - 8) < 0.01, `a kart track's road is 8 m wide, not ${road.toFixed(1)}`);
+    // a rental kart laps it in about 1:08
+    const line = racingLine(track, { cls: 'rental' }), car = createCar(track, track.length - 14, 0, 'rental');
+    const timer = createLapTimer(track.length, car.s);
+    let t = 0, done = null, laps = 0, hits = 0, wasHit = false;
+    while (t < 300 && done === null) {
+      stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
+      if (car.hit > 1 && !wasHit) hits++;
+      wasHit = car.hit > 1;
+      const l = timer.update(car.s, t, DT);
+      if (l) { laps++; if (laps >= 2) done = l; }
+      t += DT;
+    }
+    console.log('sotteville', { length: Math.round(track.length), corners: track.corners.length, lap: +done?.toFixed(2), hits });
+    assert.ok(done > 60 && done < 76, `a rental kart laps Circuit de l'Europe in ${done?.toFixed(1)} s, not about 1:08`);
+    assert.equal(hits, 0, 'the line keeps the rental kart off the barriers');
+    assert.ok(createPaceLap(track, 'formula').run().time > 20, 'the pilot gets round in a formula car too');
+    assert.ok(length > 1000 && length < 1200, `the line is ${Math.round(length)} m`);
+  }
+
   // the line drawn, as points and handles (curve.js): the same circuit, and edits that do what they say
   const streets = corners([[-900, -500], [-300, -520], [-280, -200], [200, -210], [220, -560], [900, -480], [850, 420], [350, 440], [330, 120], [-500, 130], [-520, 480], [-880, 460]]);
   const points = fit(streets, 8), laid = lay(points);
@@ -1662,7 +1699,13 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     driver.reset();
     const at = notes[1].from - 30;
     assert.ok(driver.step(at, 20).call, `${id}: called coming up`);
-    for (const s of [at - 80, at, at - 200, at]) assert.equal(driver.step((s + track.length) % track.length, 20).call?.startsWith(callOf(notes[1])) ?? false, false, `${id}: said again at ${s}`);
+    // by the corner itself, not by any call that starts the same: on a small track two corners can
+    // share a prefix ("Hairpin right" and "Hairpin right tightens"), and a different corner being
+    // called is not this one said again
+    for (const s of [at - 80, at, at - 200, at]) {
+      const said = driver.step((s + track.length) % track.length, 20);
+      assert.equal(said.call !== null && said.note === notes[1], false, `${id}: said again at ${s}`);
+    }
   }
 }
 

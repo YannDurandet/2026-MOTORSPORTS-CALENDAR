@@ -2,7 +2,7 @@
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
 through Rouen, Paris, Lisbon, San Francisco, Wellington or London, through Tokyo at night, round DORD Ring in the
-hills or of a banked tri-oval, against your own ghost or in a race, dry or in the rain. It goes to
+hills, of a banked tri-oval or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -12,7 +12,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring` or `oval` picks a track,
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval` or `sotteville` picks a track,
 `?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -108,6 +108,7 @@ again.
 | `js/theme.js`, `style.css` | 3D colours, HUD colours (DORD's white and blue, dark and light) |
 | `data/auckland.json`, `data/domain.json`, `data/rouen.json`, `data/rouen2.json`, `data/paris.json`, `data/lisbon.json`, `data/sanfrancisco.json`, `data/tokyo.json`, `data/wellington.json`, `data/london.json` | Each lap's line, hills and buildings. **Generated** by `tools/build-*.py`, never by hand |
 | `data/ring.json` | DORD Ring, **generated** by `tools/build-ring.mjs` |
+| `data/sotteville.json` | Circuit de l'Europe, **generated** by `tools/build-sotteville.mjs` from `tracks/sotteville.geojson` |
 | `js/draw.js`, `js/editor.js`, `js/curve.js`, `js/circuit.js` | The track you draw: a line into a circuit, the drawing board, the curve you shape the line by, and the ground and trees it shares with the Ring's builder |
 | `js/notes.js` | The co-driver: the corners read off the road, what is said of each and when |
 
@@ -497,6 +498,19 @@ are lists at the top of it), and needs nothing but Node:
 node drive/tools/build-ring.mjs
 ```
 
+## Sotteville
+`?track=sotteville`, 1.1 km: Circuit de l'Europe, the kart track at Sotteville-sous-le-Val by Rouen,
+from OpenStreetMap (`highway=raceway`, way 201662702, `sport=karting`), built the way the "Kart track"
+choice on the drawing board builds a drawing: an 8 m road, small verges, hairpins kept, trees and
+grandstand scaled down. To rebuild it after changing `tracks/sotteville.geojson`, needs nothing but Node:
+
+```
+node drive/tools/build-sotteville.mjs
+```
+
+The way as OSM draws it is 1144 m round and runs clockwise on a north-up map (OSM tags no direction on
+it; the published lap is about 1157 m at 8 m wide, run clockwise). A rental kart laps it in about 1:08.
+
 ## Handoff (2026-12-28): where to pick up
 Claude is low on usage, so Mistral takes it from here. Branch `claude/project-thread-r8847t`, pull
 request 74, not merged. Merging deploys drive.dord.racing, so it waits for Yann and a review by a
@@ -550,6 +564,16 @@ too) — so nothing was fixed and nothing was retuned; the wall-hit hotspots
 (wellington's walled hairpin at s ≈ 1300, the truck on city streets) and the
 things only a person can check are written down in `drive/BUGS.md`. That was
 the last box on the list.
+
+Round 2 (queue `drive/QUEUE.md`, "Jobs: round 2") is being worked top to bottom on the same branch.
+Box 1a is done too: Circuit de l'Europe at Sotteville-sous-le-Val is on the menu (`?track=sotteville`,
+1.1 km), the lap taken from OpenStreetMap's `highway=raceway` way 201662702 in
+`tracks/sotteville.geojson` and built by `tools/build-sotteville.mjs` exactly like the drawing board's
+"Kart track" choice, with the "© OpenStreetMap contributors" credit. The way as OSM draws it is
+1144 m round, clockwise on a north-up map (OSM tags no direction; the published lap is about
+1157 m at 8 m wide, run clockwise); a rental kart laps the built track in 1:08.05.
+`node drive/test.mjs` passes with it, `outlines.json` and `medals.json` regenerated. No physics, car
+or existing track changed, so `BUILD` was not raised.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
