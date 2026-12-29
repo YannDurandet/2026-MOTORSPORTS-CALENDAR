@@ -546,7 +546,7 @@ const tokyoMap = JSON.parse(readFileSync(new URL('./public/data/tokyo.json', imp
 const tokyo = makeStreetTrack(tokyoMap);
 {
   closes(tokyo);
-  assert.ok(Math.abs(tokyo.length - 7287) < 150, `Tokyo is ${Math.round(tokyo.length)} m`);
+  assert.ok(Math.abs(tokyo.length - 4915) < 150, `Tokyo is ${Math.round(tokyo.length)} m`);
   const lap = run(tokyo, 380);
   console.log('tokyo', summary(lap, tokyo), { corners: tokyo.corners.length, kerbs: tokyo.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of Tokyo in 380 s');

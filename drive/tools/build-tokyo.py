@@ -167,6 +167,21 @@ def main():
 
     drawn = np.c_[ba.to_lonlat(*points[::20].T)]
     nodes, ways, rels, node_tags = bp.load_osm(drawn, args.cache)
+    # the hand-drawn landmarks (tower, palace gates, the Ginza clock) must load whatever the lap
+    # passes near: always fetch the whole old lap's box, one call, and merge it in
+    for i in range(int(139.742 / 0.005), int(139.766 / 0.005) + 1):
+        for j in range(int(35.653 / 0.004), int(35.6845 / 0.004) + 1):
+            bbox = f'{i * 0.005:.3f},{j * 0.004:.3f},{(i + 1) * 0.005:.3f},{(j + 1) * 0.004:.3f}'
+            path = ba.fetch(f'{br.OSM}/map.json?bbox={bbox}', args.cache / f'osm_lm_{i}_{j}.json')
+            for e in json.loads(path.read_text(encoding='utf-8'))['elements']:
+                if e['type'] == 'node':
+                    nodes[e['id']] = (e['lon'], e['lat'])
+                    if e.get('tags'):
+                        node_tags[e['id']] = e['tags']
+                elif e['type'] == 'way':
+                    ways[e['id']] = (e['nodes'], e.get('tags', {}))
+                else:
+                    rels[e['id']] = (e['members'], e.get('tags', {}))
     water = moats(nodes, ways, args.cache)
     height = bp.heights_along(points, spots['height'])
     lo, hi = points.min(0) - ba.AROUND - 60, points.max(0) + ba.AROUND + 60

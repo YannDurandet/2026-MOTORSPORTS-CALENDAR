@@ -574,6 +574,20 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-30): queue round 3, job 12, Tokyo (new back-streets lap)
+Tokyo's lap is now 4915 m of back streets — Shiba-koen and Hamamatsucho lanes, Sakurada and
+Shukutamichi, Hibiya-dori, the Diet quarter, one fast run on Daiichi Keihin — 29 corners (26
+real), longest straight 800 m (`drive/checks/job12.mjs tokyo`, `tokyo-lap.png`). In
+`build-tokyo.py` the hand-drawn landmark box (tower, palace gates, the Ginza clock) is always
+fetched as fixed tiles whatever the lap passes near, so a lap outside the old swath still
+builds. Design notes that mattered: a near-straight vertex with a nonzero fillet radius makes the
+builder's turns overlap, so radii are 0 under 10° and leg-capped otherwise; dropping the
+13 m zigzag vertex at the east end removed a 2.6 m effective hairpin that cost the careful
+driver 56 wall hits; heights are capped at a 7.8% grade (limit 0.09) and the road is 9.5 m
+half-width, which took the race from a 137 s field spread to 24.8 s and wall hits to 6-18.
+`test.mjs` Tokyo fixture moved to 4915 m. `BUILD` raised to `2026-12-30.10`, tokyo's `rev` to 2,
+medals and outlines re-run. `node drive/test.mjs` ok.
+
 ## Handoff (2026-12-30): queue round 3, job 12, San Francisco (new Lombard lap)
 San Francisco's lap is now 2387 m around the Lombard Street switchbacks up Russian Hill —
 down Vallejo and Jones, back over Columbus and Union — 15 corners (all real), longest
