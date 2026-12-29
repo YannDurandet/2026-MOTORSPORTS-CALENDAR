@@ -52,7 +52,7 @@ First reproduce it, in a browser if you can open one: default settings (Full), t
 
 Check: add a test that fails without the fix. Say in the commit message what caused it. If you can't reproduce it, say what you tried and ask Yann which track, car and mode.
 
-### [ ] T. Time trial: a flying start
+### [x] T. Time trial: a flying start
 
 The car starts from rest just before the line, so the first lap is always thrown away. Yann wants the first lap to count.
 

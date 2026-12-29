@@ -59,6 +59,19 @@ export function placeCar(car, track, s, off = 0) {
   Object.assign(car, { i: at.i, s: at.s, off: at.off, y: track.height(at.frame, at.off) });
 }
 
+/**
+ * A flying start: the car `back` metres before the line (by default a few seconds' run at the speed
+ * a good lap carries over it), already doing that speed and on the line, so the first timed lap
+ * counts. `line` is the racing line (line.js) for the car being driven.
+ */
+export function flyingStart(car, track, line, back) {
+  const v = line.near(0).speed;
+  const s = track.length - (back ?? clamp(v * 3.5, 80, 600));
+  placeCar(car, track, s, line.near(s).off);
+  car.vx = Math.sin(car.psi) * v;
+  car.vz = Math.cos(car.psi) * v;
+}
+
 /** One step. `input` is {throttle: 0..1, brake: 0..1, steer: -1..1, left positive}. */
 export function stepCar(car, input, track, dt) {
   // The wheel eases toward the key and comes back faster than it went.

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB } from './public/js/track.js';
-import { CAR, createCar, placeCar, stepCar, createLapTimer } from './public/js/physics.js';
+import { CAR, createCar, placeCar, stepCar, createLapTimer, flyingStart } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
@@ -816,6 +816,28 @@ const payoff = (track, stop) => {
   const noStop = payoff(dordRing, false), withStop = payoff(dordRing, true);
   assert.ok(withStop < noStop, `on DORD Ring a stop does not pay off in 20 laps: ${withStop.toFixed(1)} s with it, ${noStop.toFixed(1)} s without`);
   console.log('stop pays off', 'ring', { without: +noStop.toFixed(1), with: +withStop.toFixed(1), gain: +(noStop - withStop).toFixed(1) });
+}
+
+/* ---- time trial: a flying start (queue box T) ---- */
+
+// The car starts a few seconds back already at the speed the line carries over the line, so the
+// first timed lap is a real one: driven by the pilot, the first lap is within a few tenths of the
+// second on the oval, Paris and the kart track.
+for (const [name, track] of [['oval', oval], ['paris', paris], ['sotteville', makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/sotteville.json', import.meta.url))))]]) {
+  const line = racingLine(track, { cls: 'gt' });
+  const car = createCar(track, 0, 0, 'gt');
+  flyingStart(car, track, line);
+  assert.ok(Math.hypot(car.vx, car.vz) > 10, `the car is not already rolling on ${name}`);
+  const timer = createLapTimer(track.length, car.s);
+  const laps = [];
+  for (let t = 0; t < 600 && laps.length < 2; t += DT) {
+    stepCar(car, pilot(car, track, line, { pace: 1 }), track, DT);
+    const lap = timer.update(car.s, t, DT);
+    if (lap) laps.push(lap);
+  }
+  assert.equal(laps.length, 2, `only ${laps.length} laps were timed on ${name}`);
+  assert.ok(Math.abs(laps[0] - laps[1]) < 0.5, `on ${name} the first lap ${laps[0].toFixed(2)} s is not within a few tenths of the second ${laps[1].toFixed(2)} s`);
+  console.log('flying start', name, { first: +laps[0].toFixed(2), second: +laps[1].toFixed(2), atLine: +Math.hypot(car.vx, car.vz).toFixed(1) });
 }
 
 /* ---- the racing line is drawn (queue box R) ---- */

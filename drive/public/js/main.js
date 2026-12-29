@@ -1,7 +1,7 @@
 // DORD Drive: sets up the scene, loads a track, runs the loop, moves the camera and writes the HUD.
 import * as THREE from 'three';
 import { clamp, wrapAngle, forwardOf, rightOf, makeOval, makeStreetTrack } from './track.js';
-import { createCar, placeCar, stepCar, createLapTimer } from './physics.js';
+import { createCar, placeCar, stepCar, createLapTimer, flyingStart } from './physics.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './ghost.js';
 import { createPaceLap, stretched } from './pacelap.js';
 import { createTelemetry } from './telemetry.js';
@@ -762,9 +762,10 @@ function useCar(next) {
   restart();
 }
 
-/** Puts the car back behind the line (or at `s`) and starts the timing again. */
-function restart(s = track.length - 14) {
-  placeCar(car, track, s);
+/** Puts the car back before the line, already rolling at the speed a good lap carries over it
+ * (a flying start, so the first lap counts), and starts the timing again. Races re-grid the car standing. */
+function restart(back) {
+  flyingStart(car, track, world.line, back);
   car.wear = 0; car.wearOn = false; // a fresh start: no tyres worn outside a race that stops
   timer = createLapTimer(track.length, car.s);
   recorder.reset();
@@ -940,8 +941,8 @@ function begin(kind) {
     winners = [];
     cheered = false;
     if (wantQuali) {
-      // one timed lap alone, from a short run-up to the line; the grid comes off the timesheet
-      placeCar(car, track, track.length - 600, 0);
+      // one timed lap alone, on a flying start from the run-up to the line; the grid comes off the timesheet
+      flyingStart(car, track, world.line, 600);
       race.you.timer = timer = createLapTimer(track.length, car.s);
       quali = { lap: null, sheet: false };
       raceTime = 0;

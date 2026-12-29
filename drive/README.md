@@ -312,6 +312,13 @@ headlights on your car (and the second player's) and tail lamps glowing on every
 (`js/night.js`; Tokyo keeps the lamps it already had). Same grip, same records as the dry.
 
 ## Laps
+Time trial (and the daily challenge) starts flying: `flyingStart` (physics.js) puts the car a few
+seconds' run back from the line already at the speed the racing line carries over it, on the line,
+so the first lap counts and is comparable with the later ones — the controls are live from the
+start. "Start again" does the same, and qualifying gets the same in place of its standing run-up.
+Races still start standing on the grid. The medals' pilot (`pacelap.js`) already lapped from rest
+and kept its best, so medals did not change.
+
 The private playable copy keeps every lap in its page's database, collection `laps`: the car as
 it started, each change of the keys by physics step, where it was ten times a second, wall hits,
 resets and frame times. To study one, read the collection into a file and put it through
@@ -627,6 +634,12 @@ alpha zero and stayed invisible in every mode. `world.js` now paints into the at
 There is a test that builds the world headlessly and checks the line mesh's colour buffer gets visible
 alpha (it fails without the fix); it needs three installed and skips where it is not.
 `node drive/test.mjs` passes with it.
+Box T is done too: time trial and the daily challenge now start flying — the car is placed a few
+seconds back already at the speed the line carries over the line (`flyingStart` in physics.js,
+used by `restart` and by qualifying in place of its standing run-up), so the first timed lap counts;
+races still start standing on the grid. In a test the pilot's first lap is within a few tenths of
+its second on the oval, Paris and Sotteville. `BUILD` is `2026-12-29.4`; medals did not change (the
+medals' pilot already kept its best flying lap). `node drive/test.mjs` passes.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).
