@@ -8,9 +8,11 @@ import { gripOf } from './physics.js';
 /**
  * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
  * its speed and `tow` (0 to 1) is how much it is being towed along by the car in front. `dive` is
- * how much later than usual it brakes, to get by someone.
+ * how much later than usual it brakes, to get by someone. `speedShift`, when given, is the offset
+ * the speeds are read at instead of `shift` — for holding a grid column without paying for the
+ * lane beside the line.
  */
-export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity, tow = 0, dive = 0 } = {}) {
+export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity, tow = 0, dive = 0, speedShift } = {}) {
   const speed = Math.hypot(car.vx, car.vz);
   const P = specOf(car);
   const s = car.s + 3 + 0.3 * speed; // look further the faster it goes, or it saws at the wheel
@@ -32,7 +34,7 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
   const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (sharp * P.mu * grip * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
   let target = limit;
   for (let d = 0; d <= speed * 0.1 + 2; d += 3) {
-    let v = line.paced(car.s + d, shift);
+    let v = line.paced(car.s + d, speedShift ?? shift);
     if (dive && line.near(car.s + d).brake) v *= 1 + dive;
     // Flat out is flat out, for everyone: a driver's pace shows in the bends and on the brakes.
     if (v >= line.top - 1) continue;

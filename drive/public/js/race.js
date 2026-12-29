@@ -270,6 +270,14 @@ export function createRace(track, line, {
   });
   const you = order.find((e) => e.you);
   const apart = specOf(player).apart ?? APART; // everyone has the same car
+  // the first braking zone of the lap — the grid stands just before the line, so it is the first
+  // corner: while the field is in it on the first lap, it holds two columns and brakes earlier the
+  // further back in the queue (below, in mind)
+  const spacing = track.length / line.n;
+  const zone = line.points[0] ?? null;
+  const zoneFrom = zone ? zone.i * spacing : 0;
+  const zoneEnd = zone ? zoneFrom + zone.metres + 90 : 0; // a little past the corner, so they rejoin on the exit straight
+  const zoneBrake = zone ? Math.max(0, zoneFrom - (1.2 * (zone.from * zone.from - zone.to * zone.to)) / 28 - 30) : 0;
   const speedOf = (entry) => Math.hypot(entry.car.vx, entry.car.vz);
   // metres from a to b along the lap, the short way round (positive: b is ahead)
   const gapAlong = (a, b) => {
@@ -322,6 +330,10 @@ export function createRace(track, line, {
   function mind(entry, time) {
     const car = entry.car, speed = speedOf(entry);
     const half = track.frame(car.s).w - track.margin - 0.9;
+    // the first braking zone of the first lap (the first corner): two columns around the line
+    // until it is passed, braking earlier the further back in the queue, rejoining the line only
+    // when there is room ahead — and every car ahead is followed while the columns hold
+    entry.holdColumn = Boolean(zone && order.length >= 16 && entry.finished === null && entry.timer.progress < zoneEnd); // large grids only: a small field starts as it always did
     // a car on a governor (the truck) has nothing to attack with: it goes round the slower one
     const governed = specOf(car).limit !== undefined;
     let limit = Infinity, lo = -half, hi = half, blocker = null, prey = null, chaser = null, beside = Infinity;
@@ -336,7 +348,7 @@ export function createRace(track, line, {
       const askew = other.car.spin > 0 || v < 8 || Math.abs(wrapAngle(other.car.psi - track.frame(other.car.s).psi)) > 0.6;
       const wide = askew ? 2 : 0;
       // (side by side it is their road that is left to them, below, not their speed that is taken)
-      const inLine = Math.abs(across) < apart - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide;
+      const inLine = Math.abs(across) < apart - 0.1 + wide || Math.abs(other.car.off - entry.aimOff) < 1.8 + wide || entry.holdColumn; // in the first braking zone's columns, every car ahead is followed
       if (ahead > 0 && inLine && (governed || askew || ahead > 4 || Math.abs(across) < 1.9)) {
         // The speed to close on it at. Behind a person, who may do anything, or a car that has
         // lost it: no faster than can be shed in the gap. Behind a rival, or going for a pass,
@@ -430,6 +442,28 @@ export function createRace(track, line, {
     if (entry.cover) to = line.near(car.s + 20).off + entry.cover.side * COVER_OVER;
     if (time < OFF_THE_LINE) to = entry.side * 3; // hold your side off the line
     if (entry.finished !== null) to = half * 0.7; // out of the way once home
+    // the first braking zone of the first lap (the first corner): hold two columns until it is
+    // passed, brake earlier the further back in the queue, and rejoin the line only when there is
+    // room ahead on it
+    if (entry.holdColumn) {
+      if (entry.timer.progress >= zoneBrake) {
+        // brake earlier the further back in the queue: the leader keeps the full approach speed,
+        // the last is held to a little over the corner's
+        const queue = Math.max(1, order.length - 1);
+        const stagger = zone.from - (zone.from - zone.to) * ((entry.slot - 1) / queue);
+        limit = Math.min(limit, Math.max(zone.to + 3, stagger));
+      }
+      // rejoin the line only when there is room: no car within 40 m ahead
+      let room = true;
+      for (const other of order) {
+        if (other === entry) continue;
+        const d = gapAlong(entry, other);
+        if (d > -3 && d < 40) { room = false; break; }
+      }
+      const col = half > 4.5 ? 1.5 : 0; // two columns where the road is wide enough, one where it is not
+      const at = clamp(line.near(car.s + 20).off, -half + col + 1.2, half - col - 1.2); // keep both columns inside the road
+      if (!room) to = at + entry.side * col; // two columns around the line
+    }
     if (lo > hi) { // squeezed from both sides: hold the middle of the gap and drop out of it
       lo = hi = (lo + hi) / 2;
       limit = Math.min(limit, Math.max(10, beside - 1.5));
@@ -540,7 +574,7 @@ export function createRace(track, line, {
     // worn tyres make a rival brake a touch earlier (only a race with stops wears them down)
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * late * (1 - PIT_PACE * (car.wear ?? 0));
     // home, it tours back: no faster than that
-    const keys = pilot(car, track, line, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
+    const keys = pilot(car, track, line, { pace, shift: entry.shift, speedShift: entry.holdColumn ? 0 : entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
     entry.wide = speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - line.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2;
     if (entry.wide) keys.throttle = 0;

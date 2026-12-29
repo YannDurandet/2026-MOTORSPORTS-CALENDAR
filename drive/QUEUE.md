@@ -35,7 +35,7 @@ Cause, measured: rivals aim at `lineTime()` (`createRace` in `race.js`, `base`),
 
 Check: a simulated driver 4% quicker than today's pilot wins race 1 by under 5 s over 3 laps on Sotteville, and by less in race 2.
 
-### [ ] 3. Turn one
+### [x] 3. Turn one
 
 Large grids always pile up at the first corner (40 cars: Yann goes P40 to P2 in two corners). Likely cause: `OFF_THE_LINE` is 4 s, then everyone converges on the racing line, and the follow limit in `race.js` (around `inLine`) only sees cars already in line.
 

@@ -574,6 +574,18 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 3 (turn one)
+Job 3 of round 3 is done (`drive/checks/job3.mjs`, `node drive/test.mjs` ok). On grids of 16 or more,
+the first braking zone of the first lap (the first corner — `line.points[0]`) is now started in two
+columns around the racing line (`holdColumn` in race.js's `mind`): every car ahead is followed while
+the columns hold (the old `inLine` test only saw cars already on the line), braking is staggered —
+the leader keeps the full approach speed, the last is held to a little over the corner's — and a
+car rejoins the line only when there is no car within 40 m ahead. While the columns hold, the
+pilot's speeds are read on the line (`speedShift`), not the lane beside it. Small grids (under 16)
+start exactly as before. Check: 40 cars on Lisbon, Nice and Sotteville, first 30 s — nobody stopped,
+rival spins 0/3/1 and wall hits 3/6/1, and a flat-out driver from P40 gains 1, 6 and 7 places (was
+28). No physics, car or track changed, so `BUILD` and the medals are untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 2 (rivals that can fight)
 Job 2 of round 3 is done (`drive/checks/job2.mjs`, `node drive/test.mjs` ok). The cause was as
 planned: `createRace` aimed the field at the racing line's own time (`lineTime`), which the pilot
