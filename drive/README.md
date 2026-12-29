@@ -574,6 +574,22 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 11 (Formula car, right side)
+Job 11 of round 3 is done (`drive/checks/job11.mjs`, `node drive/test.mjs` ok). Cause, measured:
+parts built mirrored (`side * x` with side -1) kept their triangle winding, so after smoothing
+their normals pointed inwards on the right side. Fix in `faced()` (shapes.js): the `worked` cache
+fingerprint is now the part's corner set (rounded to a micrometre, so a mirrored rebuild hashes as
+the exact x-negation even when a curve or a triangulation differs in the last bits or picks a
+different diagonal) plus its paint multiset; when a part's x-negated fingerprint is already
+cached, `faced()` returns that part mirrored (positions and normals with x negated), so every
+mirrored pair's normals mirror each other whatever the source winding. In the kits, a plate
+thickness added in x now sits inside the side multiplication (`side * (… + w)`; car.js,
+closed.js, junior.js, and `Math.sign(x) * (Math.abs(x) + w)` for the `for (const x of [-…, …])`
+strake loops in closed.js) so the mirror is exact. The check builds every car class and, per
+mirrored pair of connected parts, requires each triangle's x-mirror to exist with mirrored
+normals: all 14 classes pass (1.6k-6.9k mirrored triangles each, 0 wrong). No BUILD raise: no
+change to physics.js, cars.js or a track.
+
 ## Handoff (2026-12-29, later): queue round 3, job 10 (buildings, tunnels, floating things)
 Job 10 of round 3 is done (`drive/checks/job10.mjs`, `node drive/test.mjs` ok; `BUILD` raised to
 `2026-12-30.7`, rio's `rev` to 2, paris' to 2, sanfrancisco's to 3, and `node drive/tools/medals.mjs`

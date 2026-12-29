@@ -94,7 +94,7 @@ Road at least 11 m, grass run-off before the barrier, kerbs on the corners, and 
 - Paris buildings floating: 6 footprints stand more than 1 m over the ground (worst 3 m); San Francisco has 7.
 - San Francisco glitching or doubled buildings: 19 footprints sit inside another (Paris 30). Drop or trim the duplicates in the build tool.
 
-### [ ] 11. Formula car, right side
+### [x] 11. Formula car, right side
 
 The whole right side renders wrong. Likely: mirrored parts in `car.js` (`side * x`) flip the triangle winding, so their normals point inwards. Check the other cars the same way.
 

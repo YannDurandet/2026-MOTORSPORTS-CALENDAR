@@ -217,7 +217,7 @@ function gtParts(design, add, sticker, body) {
   add(plate([[0.55, 2.42], [0.92, 2.14], [0.94, 1.85], [0.3, 1.9], [-0.3, 1.9], [-0.94, 1.85], [-0.92, 2.14], [-0.55, 2.42]], (x, z, w) => [x, 0.085 + w, z], 0.028, DARK));
   add(bar([[0.92, 0.095, 2.14], [0.55, 0.095, 2.42], [-0.55, 0.095, 2.42], [-0.92, 0.095, 2.14]], 0.012, 0.012, ACCENT, 5, 18));
   for (const side of [1, -1]) add(bar([[side * 0.91, 0.13, 0.92], [side * 0.9, 0.12, 0], [side * 0.93, 0.13, -0.92]], 0.035, 0.028, DARK, 6, 12));
-  for (const x of [-0.55, -0.2, 0.2, 0.55]) add(plate([[-1.7, 0.1], [-2.28, 0.3], [-2.28, 0.34], [-1.7, 0.14]], (z, y, w) => [x + w, y, z], 0.014, DARK));
+  for (const x of [-0.55, -0.2, 0.2, 0.55]) add(plate([[-1.7, 0.1], [-2.28, 0.3], [-2.28, 0.34], [-1.7, 0.14]], (z, y, w) => [Math.sign(x) * (Math.abs(x) + w), y, z], 0.014, DARK));
   // the big wing on swan necks
   add(wing(span(-0.95, 0.95, 12).map((x) => [x, 1.2 - 0.02 * (x / 0.95) ** 2, -2.02, 0.34, 9 * deg]), BODY));
   for (const side of [1, -1]) {
@@ -249,7 +249,7 @@ function stockParts(design, add, sticker, body) {
     add(flatFront(-2.51, [[side * 0.36, 0.78], [side * 0.82, 0.78], [side * 0.82, 0.88], [side * 0.36, 0.88]], LAMP));
     add(skin([[-2.45, 0.07], [-2.54, 0.072]].map(([z, r]) => oval(side * 0.55, 0.3, z, r, r * 0.8, 2, 12)), METAL));
     // window nets and the roof flaps
-    add(plate([[-0.55, 1.405], [-0.2, 1.405], [-0.2, 1.425], [-0.55, 1.425]], (z, y, w) => [side * 0.36 + w, y + 0.06, z], 0.16, DARK));
+    add(plate([[-0.55, 1.405], [-0.2, 1.405], [-0.2, 1.425], [-0.55, 1.425]], (z, y, w) => [side * (0.36 + w), y + 0.06, z], 0.16, DARK));
   }
   add(flatFront(2.515, [[-0.3, 0.3], [0.3, 0.3], [0.3, 0.43], [-0.3, 0.43]], DARK));
   decorate(design, sticker, body, { rearZ: -2.512, rearY: 0.52, badge: (side) => [side * 1.035, 0.68, -1.86, -2.3], sillInBody: true });
@@ -258,7 +258,7 @@ function stockParts(design, add, sticker, body) {
 function prototypeParts(design, add, sticker, body) {
   add(plate([[0.62, 2.6], [1.0, 2.34], [0.99, 2.0], [-0.99, 2.0], [-1.0, 2.34], [-0.62, 2.6]], (x, z, w) => [x, 0.065 + w, z], 0.026, DARK));
   add(bar([[1.0, 0.075, 2.34], [0.62, 0.075, 2.6], [-0.62, 0.075, 2.6], [-1.0, 0.075, 2.34]], 0.012, 0.012, ACCENT, 5, 18));
-  for (const x of [-0.6, -0.22, 0.22, 0.6]) add(plate([[-1.75, 0.08], [-2.42, 0.33], [-2.42, 0.37], [-1.75, 0.12]], (z, y, w) => [x + w, y, z], 0.014, DARK));
+  for (const x of [-0.6, -0.22, 0.22, 0.6]) add(plate([[-1.75, 0.08], [-2.42, 0.33], [-2.42, 0.37], [-1.75, 0.12]], (z, y, w) => [Math.sign(x) * (Math.abs(x) + w), y, z], 0.014, DARK));
   // the shark fin from the roof back to the wing
   add(plate([[-0.38, 1.07], [-2.3, 1.03], [-2.36, 0.62], [-1.3, 0.62]], (z, y, w) => [w, y, z], 0.03, ACCENT));
   add(wing(span(-0.98, 0.98, 12).map((x) => [x, 0.99, -2.1, 0.33, 10 * deg]), BODY));

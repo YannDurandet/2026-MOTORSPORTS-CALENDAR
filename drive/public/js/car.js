@@ -229,9 +229,9 @@ function floor(add) {
     add(bar([[0.74, 0.092, 0.62], [0.768, 0.096, -0.1], [0.765, 0.098, -0.85], [0.69, 0.115, -1.1], [0.57, 0.15, -1.24]]
       .map(([x, y, z]) => [side * x, y, z]), 0.014, 0.012, ACCENT, 6, 20));
     for (const x of [0.47, 0.62]) {
-      add(plate([[0.98, 0.08], [0.82, 0.21], [0.5, 0.19], [0.44, 0.08]], (z, y, w) => [side * (x + (0.98 - z) * 0.14) + w, y, z], 0.014, DARK));
+      add(plate([[0.98, 0.08], [0.82, 0.21], [0.5, 0.19], [0.44, 0.08]], (z, y, w) => [side * (x + (0.98 - z) * 0.14 + w), y, z], 0.014, DARK));
     }
-    add(plate([[0.66, 0.085], [0.6, 0.19], [0.5, 0.245], [0.36, 0.255], [0.3, 0.085]], (z, y, w) => [side * 0.715 + w, y, z], 0.014, ACCENT));
+    add(plate([[0.66, 0.085], [0.6, 0.19], [0.5, 0.245], [0.36, 0.255], [0.3, 0.085]], (z, y, w) => [side * (0.715 + w), y, z], 0.014, ACCENT));
     add(grid(4, 2, (i, j) => [side * (0.57 + j * 0.095), 0.09 + 0.085 * (i / 4) ** 2, -0.95 - i * 0.065], DARK));
   }
   // the diffuser sweeps up under the rear wing, between strakes
@@ -272,7 +272,7 @@ function rearWing(add, sticker) {
   for (const side of [1, -1]) {
     add(plate(end, (z, y, w) => [side * (0.513 + w), y, z], 0.028, ACCENT), ...SWOOSH);
     add(solid(new THREE.BoxGeometry(0.018, 0.2, 0.012).translate(side * 0.513, 0.78, -2.617), LAMP));
-    add(plate([[-2.08, 0.37], [-2.2, 0.35], [-2.35, 0.6], [-2.38, 0.732], [-2.28, 0.74], [-2.2, 0.58]], (z, y, w) => [side * 0.09 + w, y, z], 0.018, DARK));
+    add(plate([[-2.08, 0.37], [-2.2, 0.35], [-2.35, 0.6], [-2.38, 0.732], [-2.28, 0.74], [-2.2, 0.58]], (z, y, w) => [side * (0.09 + w), y, z], 0.018, DARK));
     sticker.add(BADGE, false, (s, t) => [side * 0.53, 0.755 + 0.11 * t, side > 0 ? -2.22 - 0.33 * s : -2.55 + 0.33 * s]);
   }
 }
@@ -287,11 +287,11 @@ function frontWing(add) {
       add(wing(span(from, 0.965, 10).map((x) => [side * x, y + 0.025 * (x / 0.965) ** 4, z - back * taper(x), chord, angle * deg]), paint));
     }
     // endplate, curling outward, on a footplate
-    const out = (z) => side * (0.965 + 0.03 * Math.min(1, Math.max(0, (2.9 - z) / 0.45)));
-    add(plate([[2.96, 0.045], [2.99, 0.09], [2.9, 0.17], [2.74, 0.27], [2.58, 0.32], [2.42, 0.315], [2.39, 0.045]], (z, y, w) => [out(z) + w, y, z], 0.022, ACCENT),
+    const out = (z, w = 0) => side * (0.965 + 0.03 * Math.min(1, Math.max(0, (2.9 - z) / 0.45)) + w);
+    add(plate([[2.96, 0.045], [2.99, 0.09], [2.9, 0.17], [2.74, 0.27], [2.58, 0.32], [2.42, 0.315], [2.39, 0.045]], (z, y, w) => [out(z, w), y, z], 0.022, ACCENT),
       [([, y]) => y - 0.265, BODY]);
     add(plate([[0.965, 2.4], [1.012, 2.4], [1.012, 2.68], [0.965, 2.95]], (x, z, w) => [side * x, 0.048 + w, z], 0.012, DARK));
-    add(plate([[2.87, 0.09], [2.83, 0.18], [2.68, 0.18], [2.65, 0.09]], (z, y, w) => [side * 0.052 + w, y, z], 0.014, DARK)); // nose pylon
+    add(plate([[2.87, 0.09], [2.83, 0.18], [2.68, 0.18], [2.65, 0.09]], (z, y, w) => [side * (0.052 + w), y, z], 0.014, DARK)); // nose pylon
   }
 }
 

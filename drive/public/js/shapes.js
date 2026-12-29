@@ -9,6 +9,7 @@ export const [BODY, ACCENT, DARK, TYRE, HUB, HELMET, GLASS, METAL, LAMP, LIGHT] 
 /* ---- shapes are lists of triangles [a, b, c, paint], with points as [x, y, z] ---- */
 
 export const quad = (a, b, c, d, paint) => [[a, b, c, paint], [a, c, d, paint]];
+
 export const span = (from, to, n) => Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
 
 // a surface of n by m cells; point(i, j) gives the corners, paint may depend on the cell
@@ -171,17 +172,20 @@ export function repaint(faces, f, paint) {
 // Smoothing a part is most of the work of building a car, and a grid of forty is forty of the
 // same one: each part is worked out once and kept, under a fingerprint of its triangles.
 const worked = new Map();
-const float = new Float32Array(1), bits = new Uint32Array(float.buffer);
 function fingerprint(tris, livery) {
+  // each triangle as a set of its corners, the part as a set of its triangles: winding and
+  // order do not matter, so a mirrored rebuild hashes differently only in the sign of x
+  // the part as its set of corners (rounded to a micrometre — a mirrored rebuild can differ in
+  // the last float bits, and rounding is exact under x-negation) plus its paint multiset:
+  // connectivity does not matter, so a mirrored rebuild hashes as the x-negation of the part
+  // already built even if its triangulation picked different diagonals
+  const canon = [...new Set(tris.flatMap(([a, b, c]) => [a, b, c].map((q) => q.map((x) => Math.round(x * 1e6)).join(','))))].sort().join(';')
+    + '|' + tris.map((t) => t[3]).sort().join(',');
   let a = 2166136261, b = 5381;
-  const take = (v) => {
-    float[0] = v;
-    a = Math.imul(a ^ bits[0], 16777619);
-    b = (Math.imul(b, 33) + bits[0]) | 0;
-  };
-  for (const tri of tris) {
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) take(tri[i][k]);
-    take(tri[3]);
+  for (let i = 0; i < canon.length; i++) {
+    const ch = canon.charCodeAt(i);
+    a = Math.imul(a ^ ch, 16777619);
+    b = (Math.imul(b, 33) + ch) | 0;
   }
   return `${tris.length} ${a} ${b}${livery.map(([f, paint]) => ` ${paint} ${f}`).join('')}`;
 }
@@ -189,6 +193,17 @@ function faced(tris, livery) {
   const key = fingerprint(tris, livery);
   let part = worked.get(key);
   if (part) return part;
+  // a part built mirrored (`side * x` with side -1) is the x-negation of one already built:
+  // reuse that one mirrored, so a mirrored pair's normals mirror each other
+  const mirrored = worked.get(fingerprint(tris.map(([a, b, c, p]) => [[-a[0], a[1], a[2]], [-b[0], b[1], b[2]], [-c[0], c[1], c[2]], p]), livery));
+  if (mirrored) {
+    const position = new Float32Array(mirrored.position), normal = new Float32Array(mirrored.normal);
+    for (let i = 0; i < position.length; i += 3) position[i] = -position[i];
+    for (let i = 0; i < normal.length; i += 3) normal[i] = -normal[i];
+    part = { position, normal, paint: new Float32Array(mirrored.paint) };
+    worked.set(key, part);
+    return part;
+  }
   let faces = smooth(tris);
   for (const [f, paint] of livery) faces = repaint(faces, f, paint);
   const corners = faces.length * 3;

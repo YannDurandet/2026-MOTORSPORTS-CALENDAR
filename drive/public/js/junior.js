@@ -156,7 +156,7 @@ function frontWing(add) {
   add(wing(span(-0.82, 0.82, 16).map((x) => [x, 0.06 + 0.025 * Math.max(0, 1 - Math.abs(x) / 0.3), 2.62 - 0.14 * taper(x), 0.17, 4 * deg]), BODY));
   for (const side of [1, -1]) {
     add(plate([[2.6, 0.04], [2.63, 0.075], [2.55, 0.14], [2.45, 0.18], [2.36, 0.17], [2.34, 0.04]], (z, y, w) => [side * (0.82 + w), y, z], 0.018, ACCENT));
-    add(plate([[2.5, 0.07], [2.46, 0.13], [2.36, 0.13], [2.34, 0.07]], (z, y, w) => [side * 0.045 + w, y, z], 0.012, DARK)); // nose pylon
+    add(plate([[2.5, 0.07], [2.46, 0.13], [2.36, 0.13], [2.34, 0.07]], (z, y, w) => [side * (0.045 + w), y, z], 0.012, DARK)); // nose pylon
   }
 }
 
