@@ -627,6 +627,39 @@ const london = makeStreetTrack(londonMap);
   }
 }
 
+/* ---- Nice (queue box 5a): the street lap on real roads, from OpenStreetMap ---- */
+
+const niceMap = JSON.parse(readFileSync(new URL('./public/data/nice.json', import.meta.url)));
+const nice = makeStreetTrack(niceMap);
+{
+  assert.equal(niceMap.id, 'nice');
+  assert.match(niceMap.credit, /© OpenStreetMap contributors/, 'the map credit is kept');
+  closes(nice);
+  assert.ok(Math.abs(nice.length - 5270) < 250, `Nice is ${Math.round(nice.length)} m, about 5 km`);
+  const lap = run(nice, 420);
+  console.log('nice', summary(lap, nice), { corners: nice.corners.length, kerbs: nice.kerbs.length });
+  assert.ok(lap.laps.length >= 1, 'no lap of Nice in 420 s');
+  assert.ok(lap.laps.every((l) => l > 100 && l < 260), 'Nice lap time is off');
+  assert.ok(lap.hits < 60, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
+  assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
+  barriersHold(nice, 131);
+  for (let at = 0; at < nice.length; at += 1) {
+    const [a, b, c] = [at - 1, at, at + 1].map((v) => nice.frame(v).y);
+    assert.ok(Math.abs(a - 2 * b + c) < 0.012, `a step in the road at ${at} m`);
+    assert.ok(Math.abs(nice.frame(at).grade) < 0.09, `too steep at ${at} m`);
+    assert.ok(nice.frame(at).w - nice.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
+    assert.ok(nice.frame(at).y > (niceMap.water ?? 0) + 1, `the road is in the sea at ${at} m`);
+  }
+  for (const name of ['Promenade des Anglais', 'Quai des États-Unis', 'Quai Rauba Capèu', 'Quai Lunel', 'Quai de la Douane', 'Boulevard Jean Jaurès', 'Avenue de Verdun']) {
+    assert.ok(nice.places.some((p) => p.name === name), `no ${name} on the lap`);
+  }
+  const line = racingLine(nice);
+  for (let i = 0; i < line.n; i++) {
+    assert.ok(Math.abs(line.off[i]) <= nice.frame(line.s[i]).w - nice.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
+  }
+  clearOfBuildings('nice', niceMap); // no building inside the barriers: you would drive through it
+}
+
 /* ---- DORD Ring ---- */
 
 const ringMap = JSON.parse(readFileSync(new URL('./public/data/ring.json', import.meta.url)));
@@ -1098,6 +1131,24 @@ raceOn(tokyo, null);
 raceOn(dordRing, null);
 raceOn(wellington, null);
 raceOn(london, null);
+raceOn(nice, null);
+// queue box 5a: rivals in a formula car and in a truck finish Nice too
+for (const cls of ['formula', 'truck']) {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = racingLine(nice, { cls }), pacing = calibrate(nice, line);
+  const player = createCar(nice, 0, 0, cls);
+  const race = createRace(nice, line, { player, best: null, random, pacing });
+  let time = 0;
+  while (time < 900 && race.entries.some((e) => e.finished === null)) {
+    stepCar(player, race.auto(race.you, DT, time), nice, DT);
+    race.you.timer.update(player.s, time, DT);
+    race.step(DT, time);
+    time += DT;
+  }
+  assert.ok(race.entries.every((e) => e.finished !== null), `someone never finished a ${cls} race at Nice`);
+  console.log('nice rivals', cls, 'all', race.entries.length, 'finished in', Math.round(time), 's');
+}
 // A grid of forty: everyone has a name of their own, gets round, and nobody is put back on the road.
 function fullGrid(track) {
   let seed = 11;
