@@ -109,12 +109,12 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {} }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0 }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
       if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather), grudges });
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather), grudges, off });
       for (const entry of rivals()) {
         const car = model(entry.name);
         car.was = pose(entry.car);

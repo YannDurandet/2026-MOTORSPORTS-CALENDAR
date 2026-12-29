@@ -73,6 +73,11 @@ const COVER_REST = 3; // s before another move
 // A rival's pace is steady all race, with a small lap-to-lap variation either way.
 const VARY = 0.004; // of its pace
 const VARY_AIR = 0.015; // and of its car's air
+// How much quicker than the pilot's own lap a rival may be asked to be (paceFor's cap). Measured:
+// past about 1.04 the pilot's driven laps get slower and wall hits climb (wellington's walled
+// hairpin), so the cap stays here — the headroom comes from aiming at the pilot's lap, not the
+// line's time (base below).
+export const PACE_MAX = 1.04;
 // Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). There is no pit
 // lane: a car that boxes pulls to the side of the start straight, stops a few seconds and leaves
 // on fresh tyres. A car in the pits cannot be hit, and the others drive round it.
@@ -94,6 +99,18 @@ export function lineTime(track, line) {
   let t = 0;
   for (let s = 0; s < track.length; s += 2) t += 2 / line.near(s).speed;
   return t;
+}
+
+/**
+ * After a career or season race: move the field's pace (`holder.pace`, seconds a lap taken off
+ * every rival's aim — `off` in createRace) toward your gap to the fastest rival, per lap.
+ * A win by a lot makes the next race clearly harder; over rounds the field settles to within a
+ * few tenths a lap of you. Kept on the career or season object, so it is saved with it.
+ */
+export function adaptPace(holder, gapPerLap) {
+  const step = clamp(gapPerLap, -3, 3); // one race cannot swing the whole field
+  holder.pace = clamp((holder.pace ?? 0) + step, -3, 6);
+  return holder.pace;
 }
 
 /**
@@ -166,9 +183,11 @@ export function calibrate(track, line) {
  * null: it sets how quick the rivals are. `grid` is where you start: 'quali' (where your best
  * lap puts you, last without one), 'random' or a place from 1. With `two`, a second driver on
  * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
+ * `off` is the field's adapted pace in seconds a lap (career and season races): that much comes off
+ * every rival's aim, so a win by a lot makes the next race harder.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {},
+  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {}, off = 0,
 }) {
   // grudges against you, kept through a season or a career (the caller's object, changed in place):
   // contact with a rival adds to theirs, a clean race lets it fade — see settle() below
@@ -177,13 +196,15 @@ export function createRace(track, line, {
   // where pace can barely show (a lap that is flat out but for a bend or two), the share shows in
   // the car's air instead: a slower driver's car has that much more drag, and its top speed falls
   const flat = pacing.b < 4;
-  const paceFor = (seconds) => (flat ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, 1.04));
+  const paceFor = (seconds) => (flat ? 1 : clamp(pacing.b / Math.max(1, seconds - pacing.a), 0.6, PACE_MAX));
   // where pace does bite, the air stays a touch, as before
   const AIR = flat ? 4 : 1.5;
-  const base = best ?? lineTime(track, line); // without a lap of yours: the racing line's own time
+  // the aim is the pilot's own lap, or yours if you have a quicker one — not the line's time,
+  // which the pilot beats by a few per cent
+  const base = Math.min(best ?? Infinity, pacing.a + pacing.b);
   const field = rivals.slice(0, cars - (two ? 2 : 1)).map((r) => {
     const share = r.lap * (SKILLS[skill] ?? 1);
-    const aim = share * base * (1 + (random() - 0.5) * 0.006); // nobody is the same two races running
+    const aim = Math.max(1, share * base * (1 + (random() - 0.5) * 0.006) - off); // `off`: the field's adapted pace, s a lap
     const pace = paceFor(aim);
     return { ...r, you: false, aim, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });

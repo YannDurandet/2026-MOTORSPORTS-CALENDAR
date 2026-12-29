@@ -574,6 +574,23 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-29, later): queue round 3, job 2 (rivals that can fight)
+Job 2 of round 3 is done (`drive/checks/job2.mjs`, `node drive/test.mjs` ok). The cause was as
+planned: `createRace` aimed the field at the racing line's own time (`lineTime`), which the pilot
+beats by 1-4% (Sotteville rental: 70.4 s line against 66.7 s pilot), so with no best lap of yours
+the whole field lapped seconds slow. The aim is now the calibrated pilot lap
+(`pacing.a + pacing.b`), or your best if that is quicker. The suggested harder line for the rivals
+was reproduced and measured instead of taken on trust: raising the line's grip/braking shares
+makes the *driven* laps slower and the wall hits climb (wellington's walled hairpin: 4 hits to 22-41),
+so the line is unchanged and `paceFor`'s cap stays at 1.04 — past that, driven laps get slower
+again. What was added: the field adapts — after every career or season race `score()` reads your gap
+to the fastest rival per lap and `adaptPace` moves the field's saved pace (`pace` on the
+career/season, kept between visits, old saves load with 0) toward it, clamped to ±3 s a lap a race
+and ±3..6 in all; `rulesOf`/the season's rules pass it to the race as `off`, coming off every
+aim. Check: a simulated driver 4% quicker than the pilot wins career race 1 on Sotteville by 1.4 s
+over 3 laps and race 2 by less; a 12 s win moves the next race's aims down 3 s. No physics, car or
+track changed, so `BUILD` and the medals are untouched.
+
 ## Handoff (2026-12-29, later): queue round 3, job 1 (the quick ones)
 Round 3 of `drive/QUEUE.md` is being worked on the same branch, job 1 done (`drive/checks/job1.mjs`,
 `node drive/test.mjs` ok): the qualifying timesheet puts the name and the time in spans so the grid

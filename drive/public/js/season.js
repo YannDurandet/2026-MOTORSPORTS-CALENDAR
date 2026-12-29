@@ -7,7 +7,7 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];
 /** A lap of Eifel is over eight minutes, so a career or season round there is one lap. */
 export const lapsAt = (track, laps) => (track === 'eifel' ? 1 : laps);
 
-export const createSeason = ({ tracks, car, skill, laps, wet, field = 9 }) => ({ tracks, car, skill, laps, field, wet: Boolean(wet), results: [] });
+export const createSeason = ({ tracks, car, skill, laps, wet, field = 9, pace = 0 }) => ({ tracks, car, skill, laps, field, wet: Boolean(wet), pace, results: [] });
 
 /** The track of the next round to run, or null once it is all over. */
 export const nextTrack = (season) => season.tracks[season.results.length] ?? null;
@@ -42,6 +42,8 @@ export function restore(text, { tracks, cars, skills, fields }) {
     && cars.includes(season.car) && skills.includes(season.skill) && season.laps >= 1
     && [undefined, false, true].includes(season.wet)
     && (season.field === undefined || fields.includes(season.field)) // one from before there was a choice has nine
+    && (season.pace === undefined || (typeof season.pace === 'number' && Number.isFinite(season.pace))) // the field's adapted pace, from round 3 job 2
     && Array.isArray(season.results) && season.results.length <= season.tracks.length && season.results.every(Array.isArray);
+  if (ok && season.pace === undefined) season.pace = 0;
   return ok ? season : null;
 }

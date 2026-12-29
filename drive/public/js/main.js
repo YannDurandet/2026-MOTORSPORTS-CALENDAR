@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes } from './race.js';
+import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes, adaptPace } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -938,7 +938,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' } : inCareer ? (careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }) : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1103,7 +1103,15 @@ async function seasonRound() {
 
 // after a season or career race: its order scores (again, as the last cars come in), and the table shows
 function score(order) {
+  // the field's pace adapts to your gap to the fastest rival, per lap (kept on the career/season)
+  const race = raceday.race;
+  let gap = null;
+  if (race && race.you.finished !== null) {
+    const rivals = race.entries.filter((e) => !e.you && !e.human && e.finished !== null);
+    if (rivals.length) gap = (Math.min(...rivals.map((e) => e.finished)) - race.you.finished) / race.laps;
+  }
   if (inCareer) {
+    if (gap !== null) adaptPace(career, gap);
     const r = scoreOnce(career, raceday.race, order);
     keepCareer();
     const next = careerNextRound(career);
@@ -1115,6 +1123,7 @@ function score(order) {
     $('again').textContent = next ? `Next: ${TRACKS[next.track].short}` : 'Career';
     return;
   }
+  if (gap !== null) adaptPace(season, gap);
   season.results[roundAt] = order;
   keepSeason();
   const table = standings(season), next = nextTrack(season);

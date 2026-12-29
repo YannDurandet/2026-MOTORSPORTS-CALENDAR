@@ -40,9 +40,9 @@ export const STAGES = [
 
 export const TOP = 3; // finish a stage in the top three to open the next
 
-/** A career not begun: stage one, no results anywhere. */
+/** A career not begun: stage one, no results anywhere, the field at its unadapted pace. */
 export function createCareer() {
-  return { v: 1, at: 0, results: STAGES.map(() => []) };
+  return { v: 1, at: 0, results: STAGES.map(() => []), pace: 0 };
 }
 
 /** The stage being driven. */
@@ -53,7 +53,8 @@ export function nextRound(career) {
   return stageOf(career).rounds[career.results[career.at].length] ?? null;
 }
 
-/** The rules the next career race runs by, as a season round's would be (qualifying included). */
+/** The rules the next career race runs by, as a season round's would be (qualifying included).
+ * The field's adapted pace (`career.pace`, seconds a lap) is added by the caller, as `off`. */
 export function rulesOf(career, grid = 'quali') {
   const round = nextRound(career);
   if (!round) return null;
@@ -106,7 +107,9 @@ export function restoreCareer(text, { tracks, cars, skills, fields }) {
     && Number.isInteger(career.at) && career.at >= 0 && career.at < STAGES.length
     && Array.isArray(career.results) && career.results.length === STAGES.length
     && career.results.every((list, i) => Array.isArray(list) && list.length <= STAGES[i].rounds.length && list.every(Array.isArray) && (i <= career.at || list.length === 0))
+    && (career.pace === undefined || (typeof career.pace === 'number' && Number.isFinite(career.pace)))
     && STAGES.every((stage) => stage.rounds.every((round) => tracks.includes(round.track))
       && cars.includes(stage.car) && skills.includes(stage.skill) && fields.includes(stage.field));
+  if (ok && career.pace === undefined) career.pace = 0; // from before the field's pace was kept
   return ok ? career : null;
 }

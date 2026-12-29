@@ -23,7 +23,7 @@ Earlier rounds are in this file's git history.
 - During your qualifying lap the other cars show on the map and their engines play: `minimap.update` and `sound.update` still get `rivals`. Give them none until the timesheet.
 - "It feels like a full moon night" in dry weather: the dark theme's sky is `#050a1e` (`theme.js`), and Eifel's `#060b14` with green fog (`eifel-palette.js`). Dry gets a clear daylight sky and haze in both themes. Night stays night. Look at screenshots of three tracks.
 
-### [ ] 2. Rivals that can fight
+### [x] 2. Rivals that can fight
 
 Yann wins by 12, 15 and 25 s in the first three career races, and by 35 s (lapping half the field) in the first Kart race.
 
