@@ -11,6 +11,7 @@ import { closedKit } from './closed.js';
 import { classicKit } from './classic.js';
 import { prewarKit } from './prewar.js';
 import { buggyKit } from './buggy.js';
+import { juniorKit } from './junior.js';
 import { kartKit } from './kart.js';
 import { truckKit } from './truck.js';
 import { bikeKit } from './bike.js';
@@ -559,6 +560,7 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
     : cls === 'classic' ? classicKit({ material, sticker })
       : cls === 'prewar' ? prewarKit({ material, sticker })
       : cls === 'buggy' ? buggyKit({ material, sticker })
+      : cls === 'junior' ? juniorKit({ material, sticker })
       : cls === 'kart' || cls === 'rental' ? kartKit({ material, sticker })
         : cls === 'truck' ? truckKit({ material, sticker })
           : cls === 'bike' ? bikeKit({ material, sticker }) : closedKit(cls, { material, sticker });

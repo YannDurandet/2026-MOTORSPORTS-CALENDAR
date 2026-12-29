@@ -1519,6 +1519,34 @@ tokyo.wet = false;
   assert.ok(buggy < circuit * 0.65, `the buggy loses ${buggy.toFixed(1)} m/s on gravel in half a second against the formula's ${circuit.toFixed(1)}`);
 }
 
+// the junior formula car: it turns tighter than the GT (quicker through the bends), but is slower
+// than the formula car down the straight and round a lap
+{
+  const flat = makeOval();
+  Object.assign(flat, { lock: 1, run: () => 500, bankAt: () => 0 });
+  const corner = (cls) => {
+    const car = createCar(flat, 100, 0, cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 30, Math.cos(car.psi) * 30];
+    for (let i = 0; i < 60; i++) stepCar(car, { steer: 1, throttle: 0, brake: 0 }, flat, DT);
+    return Math.hypot(car.vx, car.vz) / Math.abs(car.yawRate);
+  };
+  const junior = corner('junior'), gt = corner('gt'), formula = corner('formula');
+  assert.ok(junior < gt * 0.97, `the junior turns tighter than the GT: ${junior.toFixed(1)} m against ${gt.toFixed(1)} m`);
+  assert.ok(junior > formula, `but not tighter than the formula: ${junior.toFixed(1)} m against ${formula.toFixed(1)} m`);
+  assert.ok(CARS.junior.top < CARS.formula.top, `slower down the straight: ${Math.round(CARS.junior.top * 3.6)} against ${Math.round(CARS.formula.top * 3.6)} km/h`);
+  const lap = (cls) => {
+    const line = racingLine(domain, { cls }), car = createCar(domain, domain.length - 14, 0, cls), timer = createLapTimer(domain.length, car.s);
+    for (let t = 0; t < 400; t += DT) {
+      stepCar(car, pilot(car, domain, line, { pace: 1 }), domain, DT);
+      const done = timer.update(car.s, t, DT);
+      if (done) return done;
+    }
+    throw new Error(`${cls} did not lap the domain`);
+  };
+  const jLap = lap('junior'), fLap = lap('formula');
+  assert.ok(jLap > fLap * 1.05, `slower round a lap too: ${jLap.toFixed(1)} s against the formula's ${fLap.toFixed(1)} s`);
+}
+
 
 
 /* ---- rain ---- */
@@ -1592,6 +1620,10 @@ tokyo.wet = false;
       // and the rental kart is held to 70 km/h, where the rain has little to take from it
       assert.ok(wet[cls] > time * (id === 'oval' || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
+  }
+  // the junior formula car is slower than the formula car on every track on the menu, dry and wet
+  for (const [id, per] of Object.entries(pars)) {
+    assert.ok(per.junior > per.formula && per.wet.junior > per.wet.formula, `${id}: junior ${per.junior}/${per.wet.junior} s against the formula's ${per.formula}/${per.wet.formula} s`);
   }
 
   const season = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 3 });

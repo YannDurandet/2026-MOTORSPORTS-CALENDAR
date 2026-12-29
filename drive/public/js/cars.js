@@ -264,6 +264,23 @@ export const CARS = {
       cockpit: { at: [0, 1.05, -0.1], to: [0, 0.5, 12], fov: 66, widen: 8, near: 0.08 },
     },
   },
+  junior: {
+    name: 'Junior',
+    about: 'A small single-seater with modest wings: slower than the formula, quicker than a GT through the bends.',
+    size: 0.92, // a little smaller than the formula, so the garage camera comes in close
+    power: 400, maxDrive: 9, drag: 0.0013, rolling: 0.38, engineBrake: 2.4, runoffDrag: 3,
+    brake: 24, brakeAero: 0.0015, reverse: 6, maxReverse: 10, mu: 1.34, downforce: 0.001,
+    steerRate: 5.5, turnIn: 13, minRadius: 6, radius: 0.9, probe: 1.65,
+    bounce: 0.2, wallBite: 0.025, wallMost: 0.5, scrape: 1.2, spring: 30, damping: 0.42,
+    spinSide: 10, tow: 0.25, top: 66,
+    wheels: wheels(0.78, 1.6, -1.5),
+    gears: [0, 80, 120, 160, 200, 240],
+    engine: { cylinders: 4, idle: 3000, max: 11000, tone: 1.1, rough: 0.4, lope: 0.05, sub: 0.8, whistle: 0.8, turbo: true },
+    views: {
+      tv: { at: [0, 1.15, -0.7], to: [0, 0.4, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0, 0.78, 0.05], to: [0, -0.6, 14], fov: 62, widen: 8, near: 0.1 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';
