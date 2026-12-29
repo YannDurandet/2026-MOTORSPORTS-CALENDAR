@@ -65,6 +65,20 @@ const DESIGNS = {
     lamps: [[0.68, 0.84, -2.08], [-0.68, 0.84, -2.08]],
     shadow: [[0, 0, 1.85, 4.2, 0.6, 18], [0, 1.95, 1.6, 0.5, 0.3, 10]],
   },
+  // a low, wide coupe on fat rear tyres, built to be thrown into a slide
+  drift: {
+    wheels: { front: 1.45, rear: -1.4, x: 0.85, radius: [0.34, 0.36], half: [0.17, 0.19] },
+    body: [
+      [-2.3, 0.78, 0.3, 0.62, 0.66], [-2.18, 0.9, 0.16, 0.72, 0.78], [-1.8, 1.0, 0.1, 0.78, 0.86], [-1.4, 1.02, 0.09, 0.8, 0.9],
+      [-0.9, 0.96, 0.09, 0.78, 0.84], [-0.3, 0.93, 0.09, 0.74, 0.76], [0.4, 0.94, 0.09, 0.74, 0.78], [0.95, 0.97, 0.09, 0.72, 0.8],
+      [1.45, 1.0, 0.09, 0.68, 0.82], [1.85, 0.96, 0.1, 0.6, 0.74], [2.2, 0.86, 0.12, 0.5, 0.62], [2.35, 0.74, 0.18, 0.42, 0.5],
+    ],
+    house: { zw0: 0.78, zw1: 0.1, zr: -0.7, zt: -1.5, y0: 0.76, yt: 0.82, roof: 1.18, w0: 0.8, w1: 0.58 },
+    door: 0.55,
+    driver: 0.34,
+    lamps: [[0.62, 0.62, -2.38], [-0.62, 0.62, -2.38]],
+    shadow: [[0, 0, 1.9, 4.6, 0.6, 18], [0, 2.3, 1.6, 0.5, 0.3, 10]],
+  },
 };
 
 const mirror = (half) => [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
@@ -330,7 +344,32 @@ function decorate(design, sticker, body, { rearZ, rearY, badge, sillInBody = fal
   sticker.add(NUMBER, false, (s, t) => [0.24 - 0.48 * s, h.roof + 0.056, h.zr + 0.08 + 0.3 * t], 6, 1);
 }
 
-const PARTS = { gt: gtParts, stock: stockParts, prototype: prototypeParts, rally: rallyParts };
+// a coupe built for sliding: splitter, side skirts, a ducktail and four exhausts
+function driftParts(design, add, sticker, body) {
+  add(plate([[0.6, 2.45], [0.95, 2.2], [0.96, 1.9], [-0.96, 1.9], [-0.95, 2.2], [-0.6, 2.45]], (x, z, w) => [x, 0.08 + w, z], 0.026, DARK)); // splitter
+  add(bar([[0.95, 0.085, 2.2], [0.6, 0.085, 2.45], [-0.6, 0.085, 2.45], [-0.95, 0.085, 2.2]], 0.012, 0.012, ACCENT, 5, 18));
+  for (const side of [1, -1]) add(bar([[side * 0.94, 0.12, 0.9], [side * 0.93, 0.11, 0], [side * 0.95, 0.12, -0.95]], 0.04, 0.03, DARK, 6, 12)); // skirts
+  // the ducktail over the tail
+  add(wing(span(-0.8, 0.8, 10).map((x) => [x, 0.86, -2.28, 0.3, 16 * deg]), BODY));
+  for (const side of [1, -1]) add(plate([[-2.22, 0.78], [-2.42, 0.84], [-2.44, 0.68], [-2.26, 0.66]], (z, y, w) => [side * (0.8 + w), y, z], 0.02, ACCENT));
+  for (const side of [1, -1]) {
+    add(flatFront(2.36, [[side * 0.45, 0.3], [side * 0.72, 0.32], [side * 0.7, 0.42], [side * 0.47, 0.4]], LIGHT));
+    add(flatFront(-2.34, [[side * 0.42, 0.6], [side * 0.78, 0.62], [side * 0.77, 0.7], [side * 0.43, 0.68]], LAMP));
+    add(bar([[side * 0.84, 0.82, 0.6], [side * 1.02, 0.88, 0.56]], 0.016, 0.012, DARK, 5)); // mirrors
+    add(skin([oval(side * 1.06, 0.88, 0.62, 0.085, 0.055, 3, 14), oval(side * 1.06, 0.88, 0.5, 0.08, 0.05, 3, 14)], ACCENT));
+    add(cap(oval(side * 1.06, 0.88, 0.62, 0.085, 0.055, 3, 14), ACCENT));
+    add(cap(oval(side * 1.06, 0.88, 0.5, 0.08, 0.05, 3, 14), GLASS));
+    // four exhausts along the tail
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) {
+      add(skin([[-2.2, 0.09], [-2.34, 0.095]].map(([z, r]) => oval(x, 0.32, z, r, r, 2, 12)), METAL));
+      add(cap(oval(x, 0.32, -2.34, 0.075, 0.075, 2, 12), DARK));
+    }
+  }
+  add(flatFront(2.365, [[-0.34, 0.18], [0.34, 0.18], [0.3, 0.3], [-0.3, 0.3]], DARK)); // grille
+  decorate(design, sticker, body, { rearZ: -2.345, rearY: 0.42, badge: (side) => [side * 0.98, 0.72, -1.95, -2.28] });
+}
+
+const PARTS = { gt: gtParts, stock: stockParts, prototype: prototypeParts, rally: rallyParts, drift: driftParts };
 const LIVERY = {
   gt: [
     [([x, y, z]) => Math.min(0.16 - Math.abs(x), y - 0.6, z - 0.8), ACCENT], // two stripes over the bonnet
@@ -351,6 +390,11 @@ const LIVERY = {
     [([x, y, z]) => Math.min(0.1 - Math.abs(x), y - 0.15, z - 0.9), ACCENT], // down the nose
     [([x, y, z]) => Math.min(Math.abs(x) - 0.62, y - 0.66, z - 0.9), ACCENT], // the front wheel arches
     [([x, y, z]) => Math.min(y - (0.3 - 0.05 * z), 0.4 - 0.05 * z - y, Math.abs(x) - 0.6), ACCENT],
+  ],
+  drift: [
+    [([x, y, z]) => Math.min(0.14 - Math.abs(x), y - 0.55, z - 0.9), ACCENT], // a stripe down the bonnet
+    [([, y]) => Math.min(y - 1.13, 1.23 - y), ACCENT], // the roof
+    [([x, y, z]) => Math.min(y - (0.42 + 0.05 * z), 0.52 + 0.05 * z - y, Math.abs(x) - 0.55), ACCENT], // a band along the flank
   ],
 };
 

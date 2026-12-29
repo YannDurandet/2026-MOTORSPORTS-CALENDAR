@@ -208,6 +208,27 @@ export const CARS = {
       cockpit: { at: [0, 1.38, -0.2], to: [0, 0.5, 10], fov: 70, widen: 8, near: 0.05 }, // between your arms
     },
   },
+  drift: {
+    name: 'Drift',
+    about: 'Rear-drive and tail-happy: full lock, or Space, holds a slide — not a spin.',
+    power: 700, maxDrive: 12, drag: 0.0013, rolling: 0.38, engineBrake: 2.6, runoffDrag: 3,
+    brake: 22, brakeAero: 0.001, reverse: 7, maxReverse: 12, mu: 1.24, downforce: 0.0004,
+    steerRate: 6, turnIn: 12, minRadius: 6.5, radius: 1.0, probe: 1.8,
+    rotate: 1.3,      // of what the tyres can hold, what full lock asks for: the tail steps out
+    // pulled, the back end lets go wide: what full lock then asks for, the share of the grip
+    // still holding it sideways, and m/s² of scrubbing
+    handbrake: { turn: 2.2, grip: 0.35, drag: 4 },
+    bounce: 0.22, wallBite: 0.022, wallMost: 0.5, scrape: 1.1, spring: 22, damping: 0.36,
+    spinSide: 20,     // m/s sideways that spins it: a held slide is nowhere near
+    tow: 0.3, top: 80,
+    wheels: wheels(0.85, 1.45, -1.4),
+    gears: [0, 90, 135, 175, 215, 255, 295],
+    engine: { cylinders: 6, idle: 1400, max: 9500, tone: 0.9, rough: 0.5, lope: 0.2, sub: 1.2, whistle: 1.5, turbo: true },
+    views: {
+      tv: { at: [0, 1.55, -0.78], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
+      cockpit: { at: [0.33, 1.02, -0.25], to: [0.3, 0.75, 12], fov: 62, widen: 8, near: 0.08 },
+    },
+  },
 };
 
 export const DEFAULT_CAR = 'formula';

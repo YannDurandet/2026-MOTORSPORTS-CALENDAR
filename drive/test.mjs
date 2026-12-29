@@ -1458,6 +1458,29 @@ tokyo.wet = false;
   assert.equal(drift, 0, `a lap with the handbrake replays ${drift} m astray`);
 }
 
+// the drift car: full lock with the handbrake holds a big slide and drives out of it, without
+// spinning; a car with no knack for it does not slide at all
+{
+  const flat = makeOval();
+  Object.assign(flat, { lock: 1, run: () => 500, bankAt: () => 0 });
+  const slide = (cls, hand) => {
+    const car = createCar(flat, 100, 0, cls);
+    [car.vx, car.vz] = [Math.sin(car.psi) * 30, Math.cos(car.psi) * 30];
+    let angle = 0, spun = false;
+    for (let i = 0; i < 120 * 2.5; i++) {
+      stepCar(car, { steer: 1, throttle: i < 80 ? 1 : 0, brake: 0, handbrake: hand && i < 80 ? 1 : 0 }, flat, DT);
+      angle = Math.max(angle, Math.atan2(car.slide, Math.max(1, Math.hypot(car.vx, car.vz))));
+      if (car.spin > 0) spun = true;
+    }
+    return { angle: (angle * 180) / Math.PI, spun, speed: Math.hypot(car.vx, car.vz) };
+  };
+  const held = slide('drift', true), plain = slide('formula', true);
+  assert.ok(held.angle > 15 && !held.spun && held.speed > 15, `the drift car holds ${held.angle.toFixed(1)}° of slide, spun ${held.spun}, still doing ${held.speed.toFixed(0)} m/s`);
+  assert.ok(plain.angle < 6, `the formula car does not slide: ${plain.angle.toFixed(1)}°`);
+}
+
+
+
 /* ---- rain ---- */
 
 // In the rain the car stops later, corners slower, and a lap driven in it replays in it.
