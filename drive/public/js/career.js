@@ -32,7 +32,7 @@ export const STAGES = [
   },
   {
     name: 'Formula', car: 'formula', skill: 'legend', field: 20,
-    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london'].map((track) => ({ track, laps: 3 })),
+    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london', 'rio'].map((track) => ({ track, laps: 3 })),
   },
 ];
 

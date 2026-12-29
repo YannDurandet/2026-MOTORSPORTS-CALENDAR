@@ -16,6 +16,7 @@ import { WELLINGTON_LANDMARKS } from './wellington.js';
 import { LONDON_LANDMARKS } from './london.js';
 import { NICE_LANDMARKS } from './nice.js';
 import { NEWYORK_LANDMARKS } from './newyork.js';
+import { RIO_LANDMARKS } from './rio.js';
 import { proudWalls } from './walls.js';
 
 // Mown grass, in stripes 8 m wide: the ground of a circuit out of town.
@@ -403,7 +404,7 @@ export function streetScenery(kit, data) {
   }
 
   const height = groundHeight(data.ground);
-  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS, ...NICE_LANDMARKS, ...NEWYORK_LANDMARKS };
+  const drawn = { ...DOMAIN_LANDMARKS, ...PARIS_LANDMARKS, ...LISBON_LANDMARKS, ...SANFRANCISCO_LANDMARKS, ...TOKYO_LANDMARKS, ...RING_LANDMARKS, ...WELLINGTON_LANDMARKS, ...LONDON_LANDMARKS, ...NICE_LANDMARKS, ...NEWYORK_LANDMARKS, ...RIO_LANDMARKS };
   for (const spot of data.landmarks ?? []) drawn[spot.kind]?.({ ...kit, ground: height }, spot);
   if (data.trees) trees(kit, data.trees);
 }
