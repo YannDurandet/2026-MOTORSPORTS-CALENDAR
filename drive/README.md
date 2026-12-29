@@ -72,7 +72,7 @@ again.
 | `js/governor.js` | Draws fewer pixels on a machine that can't keep its frame rate, and more again once it can |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
-| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line, the pit lane's surface and lines, gantry, sky |
+| `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line (its colours are repainted into the mesh's own colour buffer each frame — three's `Float32BufferAttribute` copies the array it is given), the pit lane's surface and lines, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
 | `js/race.js`, `js/raceday.js` | A race (the grid, the rivals, contact, order and gaps, the pit lane: limiter, boxes, queueing), and how it looks (their cars, the lights, the result) |
@@ -620,6 +620,13 @@ worn tyres there, so it is not worth it). `TYRES` was retuned so the stop pays o
 `node drive/test.mjs` passes with the pit-lane tests (lane geometry and walls, the entry gap lets
 a car in, 40 cars stop and finish, the payoff). Tracks without a `pitlane` keep the old
 side-of-the-road stop — that is box 2b.
+Box R is done too: the racing line was not drawn at all. The cause was three r188 (the version the
+import map pins): `Float32BufferAttribute` now copies the array it is given, so the line's colours,
+written each frame into a separate array, never reached the mesh — the line was built once with
+alpha zero and stayed invisible in every mode. `world.js` now paints into the attribute's own array.
+There is a test that builds the world headlessly and checks the line mesh's colour buffer gets visible
+alpha (it fails without the fix); it needs three installed and skips where it is not.
+`node drive/test.mjs` passes with it.
 **Next**, only as Yann asks:
 1. Yann's notes on the curve editor, long tracks and big grids, none of them tried by Yann yet. The
    frame rate with 40 cars is unmeasured on their Mac (it held 60 fps with 9).

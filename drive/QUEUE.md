@@ -44,7 +44,7 @@ A new "Career" entry on the menu that goes up in stages. Build it on `season.js`
 
 Finish a stage in the top three to unlock the next. Rivals get harder each stage. Progress is saved, with "start over" (asking first). Qualifying works as in a season. Single races and seasons stay as they are.
 
-### [ ] R. Bug: the racing line isn't drawn at all
+### [x] R. Bug: the racing line isn't drawn at all
 
 Yann says the racing line no longer shows. Yann tried Full, Braking only and Off: nothing is drawn in any of them, so it isn't the setting. Track, car and mode are unknown. It worked after round 1, box 0.
 

@@ -631,10 +631,14 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       quad(part, from, [corner(a, from), corner(b, from), corner(b, to), corner(a, to)]);
     }
     for (const home of Object.values(part)) {
-      home.col = new Float32Array((home.pos.length / 3) * 4); // rgba: invisible until painted
+      // three copies the array in the attribute's constructor (r188 does), so the line is painted
+      // into the attribute's own array: writing to a separate one would never reach the GPU
+      const attr = new THREE.Float32BufferAttribute(new Float32Array((home.pos.length / 3) * 4), 4); // rgba: invisible until painted
+      home.attr = attr;
+      home.col = attr.array;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(home.pos, 3));
-      g.setAttribute('color', (home.attr = new THREE.Float32BufferAttribute(home.col, 4)));
+      g.setAttribute('color', attr);
       drawn.add(add(g, lineMaterial));
     }
     paintedCount = 0;

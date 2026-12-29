@@ -818,6 +818,59 @@ const payoff = (track, stop) => {
   console.log('stop pays off', 'ring', { without: +noStop.toFixed(1), with: +withStop.toFixed(1), gain: +(noStop - withStop).toFixed(1) });
 }
 
+/* ---- the racing line is drawn (queue box R) ---- */
+
+// The line's colours are repainted into the line mesh's colour attribute every frame. three's
+// Float32BufferAttribute copies the array it is given (r188 does), so the painter must write into
+// the attribute's own array — otherwise the line is built once with alpha 0 and never shows.
+// Needs three (the game loads it from a CDN, so it is not a Node dependency): skipped where absent.
+{
+  let worldMod = null;
+  try {
+    await import('three');
+    worldMod = await import('./public/js/world.js');
+  } catch { /* three not installed here */ }
+  if (worldMod) {
+    // the little the DOM asks of world.js while it builds: canvases with a 2d context
+    const ctx = () => new Proxy({}, {
+      get(t, p) {
+        if (p === 'createImageData' || p === 'getImageData') return (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+        if (typeof p === 'string') return t[p] ?? (() => {});
+        return undefined;
+      },
+      set(t, p, v) { t[p] = v; return true; },
+    });
+    const canvas = () => { const c = { width: 0, height: 0, style: {} }; c.getContext = () => (c._c ??= ctx()); return c; };
+    const was = { document: globalThis.document, window: globalThis.window, Path2D: globalThis.Path2D };
+    globalThis.document = { createElement: (t) => (t === 'canvas' ? canvas() : { style: {}, setAttribute() {}, getContext: () => ctx() }), createElementNS: () => ({ style: {}, setAttribute() {} }), documentElement: { dataset: {}, style: {} }, querySelector: () => ({ content: '', dataset: {} }), querySelectorAll: () => [], addEventListener() {}, body: { classList: { toggle() {}, add() {}, remove() {} }, appendChild() {} } };
+    globalThis.window = globalThis;
+    globalThis.Path2D = class { addPath() {} };
+    try {
+      const THREE = await import('three');
+      const scene = new THREE.Scene();
+      const world = worldMod.buildWorld(scene, oval, { anisotropy: 1, data: null, cls: 'gt' });
+      world.setLine('full');
+      const car = createCar(oval, oval.length - 14, 0, 'gt');
+      for (let i = 0; i < 240; i++) stepCar(car, { throttle: 1, brake: 0, steer: 0.02 }, oval, DT);
+      world.paintLine(car);
+      let verts = 0, maxAlpha = 0;
+      scene.traverse((o) => {
+        const c = o.geometry?.getAttribute?.('color');
+        if (c && c.itemSize === 4 && o.material?.vertexColors && o.material?.transparent) {
+          for (let i = 3; i < c.array.length; i += 4) { maxAlpha = Math.max(maxAlpha, c.array[i]); verts++; }
+        }
+      });
+      assert.ok(verts > 0, 'no racing-line mesh was built');
+      assert.ok(maxAlpha > 0.5, `the racing line is not painted: max alpha ${maxAlpha}`);
+      console.log('racing line', { verts, maxAlpha: +maxAlpha.toFixed(2) });
+    } finally {
+      globalThis.document = was.document; globalThis.window = was.window; globalThis.Path2D = was.Path2D;
+    }
+  } else {
+    console.log('racing line test skipped: three is not installed (the game loads it from a CDN)');
+  }
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
