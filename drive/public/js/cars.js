@@ -39,7 +39,7 @@ export const CARS = {
     top: 84,           // m/s, about where the air stops it
     wheels: wheels(0.8, 1.75, -1.65),
     gears: [0, 95, 135, 170, 205, 235, 265, 285, 310], // km/h where each gear starts, and the last ends
-    engine: { cylinders: 6, idle: 4200, max: 12200, tone: 1, rough: 0.35, lope: 0, sub: 1, whistle: 1 },
+    engine: { cylinders: 6, idle: 4200, max: 12200, tone: 1, rough: 0.35, lope: 0, sub: 1, whistle: 1, bright: 1 }, // screams
     views: {
       tv: { at: [0, 1.22, -0.78], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
       cockpit: { at: [0, 0.805, 0.03], to: [0, -0.7, 14], fov: 62, widen: 8, near: 0.1 },
@@ -55,7 +55,7 @@ export const CARS = {
     spinSide: 10, tow: 0.3, top: 93,
     wheels: wheels(0.86, 1.55, -1.45),
     gears: [0, 100, 150, 195, 240, 280, 315, 345],
-    engine: { cylinders: 8, idle: 3000, max: 9000, tone: 0.85, rough: 0.3, lope: 0, sub: 1, whistle: 1.8 },
+    engine: { cylinders: 8, idle: 3000, max: 9000, tone: 0.85, rough: 0.3, lope: 0, sub: 1, whistle: 1.8, bright: 0.6 },
     views: {
       tv: { at: [0, 1.45, -0.7], to: [0, 0.4, 12], fov: 60, widen: 12, near: 0.2 },
       cockpit: { at: [0.17, 0.93, -0.08], to: [0.13, 0.52, 14], fov: 64, widen: 8, near: 0.08 },
@@ -125,7 +125,7 @@ export const CARS = {
     spinSide: 13, tow: 0.4, top: 80,
     wheels: wheels(0.73, 1.3, -1.25),
     gears: [0, 90, 140, 190, 240, 300],
-    engine: { cylinders: 8, idle: 2400, max: 10000, tone: 1.12, rough: 0.55, lope: 0.1, sub: 1.2, whistle: 0 },
+    engine: { cylinders: 8, idle: 2400, max: 10000, tone: 1.12, rough: 0.55, lope: 0.1, sub: 1.2, whistle: 0, metal: 0.5 }, // mechanical
     views: {
       tv: { at: [0, 1.38, -0.78], to: [0, 0.5, 12], fov: 60, widen: 12, near: 0.2 },
       cockpit: { at: [0, 0.99, -0.2], to: [0, 0.28, 12], fov: 64, widen: 8, near: 0.08 },
@@ -142,7 +142,7 @@ export const CARS = {
     spinSide: 9, tow: 0.35, top: 40,
     wheels: wheels(0.56, 0.53, -0.52),
     gears: [0, 150],
-    engine: { cylinders: 2, idle: 2600, max: 14500, tone: 1.3, rough: 0.6, lope: 0.08, sub: 0.3, whistle: 0 },
+    engine: { cylinders: 2, idle: 2600, max: 14500, tone: 1.3, rough: 0.6, lope: 0.08, sub: 0.3, whistle: 0, twoStroke: true, bright: 0.3 }, // buzzes
     views: {
       tv: { at: [0, 1.35, -2.2], to: [0, 0.2, 9], fov: 62, widen: 12, near: 0.15 }, // just behind your head
       cockpit: { at: [0, 0.87, -0.3], to: [0, -1.6, 10], fov: 66, widen: 8, near: 0.06 },
@@ -159,7 +159,7 @@ export const CARS = {
     spinSide: 9, tow: 0.35, top: 70 / 3.6, // km/h, where the air stops it
     wheels: wheels(0.56, 0.53, -0.52),
     gears: [0, 70],
-    engine: { cylinders: 2, idle: 2600, max: 14500, tone: 1.3, rough: 0.6, lope: 0.08, sub: 0.3, whistle: 0 },
+    engine: { cylinders: 2, idle: 2600, max: 14500, tone: 1.3, rough: 0.6, lope: 0.08, sub: 0.3, whistle: 0, twoStroke: true, bright: 0.3 }, // buzzes
     views: {
       tv: { at: [0, 1.35, -2.2], to: [0, 0.2, 9], fov: 62, widen: 12, near: 0.15 }, // just behind your head
       cockpit: { at: [0, 0.87, -0.3], to: [0, -1.6, 10], fov: 66, widen: 8, near: 0.06 },
@@ -200,7 +200,7 @@ export const CARS = {
     line: { grip: 0.86, braking: 0.78 }, // nothing presses it down: the pilot keeps more in hand
     wheels: wheels(0.06, 0.72, -0.68),
     gears: [0, 100, 150, 190, 230, 265, 320],
-    engine: { cylinders: 4, idle: 2200, max: 17500, tone: 1.25, rough: 0.35, lope: 0.04, sub: 0.5, whistle: 0 },
+    engine: { cylinders: 4, idle: 2200, max: 17500, tone: 1.25, rough: 0.35, lope: 0.04, sub: 0.5, whistle: 0, bright: 0.5 },
     chase: { back: 4.2, up: 1.75, aim: 0.75 },
     look: { at: [0, 1.6, -2.8], to: [0, 0.8, -24], fov: 68, widen: 6, near: 0.3 },
     views: {
@@ -241,7 +241,7 @@ export const CARS = {
     spinSide: 11, tow: 0.4, top: 76,
     wheels: wheels(0.62, 1.35, -1.3),
     gears: [0, 85, 135, 185, 240, 275],
-    engine: { cylinders: 8, idle: 1800, max: 7200, tone: 1.2, rough: 0.7, lope: 0.12, sub: 1.6, whistle: 0 },
+    engine: { cylinders: 8, idle: 1800, max: 7200, tone: 1.2, rough: 0.7, lope: 0.12, sub: 1.6, whistle: 0, metal: 1 }, // rough and mechanical
     views: {
       tv: { at: [0, 1.5, -0.85], to: [0, 0.45, 12], fov: 60, widen: 12, near: 0.2 },
       cockpit: { at: [0, 0.95, -0.1], to: [0, 0.25, 12], fov: 64, widen: 8, near: 0.08 },
@@ -275,7 +275,7 @@ export const CARS = {
     spinSide: 10, tow: 0.25, top: 66,
     wheels: wheels(0.78, 1.6, -1.5),
     gears: [0, 80, 120, 160, 200, 240],
-    engine: { cylinders: 4, idle: 3000, max: 11000, tone: 1.1, rough: 0.4, lope: 0.05, sub: 0.8, whistle: 0.8, turbo: true },
+    engine: { cylinders: 4, idle: 3000, max: 11000, tone: 1.1, rough: 0.4, lope: 0.05, sub: 0.8, whistle: 0.8, turbo: true, bright: 0.4 },
     views: {
       tv: { at: [0, 1.15, -0.7], to: [0, 0.4, 12], fov: 60, widen: 12, near: 0.2 },
       cockpit: { at: [0, 0.78, 0.05], to: [0, -0.6, 14], fov: 62, widen: 8, near: 0.1 },

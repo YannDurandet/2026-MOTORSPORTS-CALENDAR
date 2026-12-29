@@ -35,6 +35,7 @@ import { trace } from './public/js/draw.js';
 import { fit, lay, nearest, split, remove, move, pull } from './public/js/curve.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 import { MODES, flowOf, screenBefore, screenAfter } from './public/js/menu.js';
+import { engineLoop, revs, limiter, firingRate } from './public/js/sound.js';
 
 const DT = 1 / 120;
 
@@ -1545,6 +1546,30 @@ tokyo.wet = false;
   };
   const jLap = lap('junior'), fLap = lap('formula');
   assert.ok(jLap > fLap * 1.05, `slower round a lap too: ${jLap.toFixed(1)} s against the formula's ${fLap.toFixed(1)} s`);
+}
+
+/* ---- the cars' voices ---- */
+
+// every car's engine loop builds in code, is normalised, and fires at its own rate; the rev
+// limiter only cuts at the top of the revs, and two-strokes fire twice as often
+{
+  for (const [cls, car] of Object.entries(CARS)) {
+    const e = car.engine;
+    const loop = engineLoop(48000, e);
+    assert.ok(loop.length > 1000 && loop.every(Number.isFinite), `${cls}: the engine loop builds`);
+    assert.ok(Math.abs(Math.max(...loop.map((v) => Math.abs(v))) - 0.9) < 0.01, `${cls}: the loop is normalised, never clipping`);
+    assert.equal(revs(1, 0, e), e.idle, `${cls}: idles at its idle`);
+    assert.equal(revs(9, 1, e), e.max, `${cls}: reaches its max`);
+    assert.equal(limiter(e, e.max * 0.9, 0.03), 1, `${cls}: no limiter below the top`);
+    assert.notEqual(limiter(e, e.max, 0.03), 1, `${cls}: the limiter cuts at the top`);
+    const four = engineLoop(48000, { ...e, twoStroke: false }).pulses;
+    const two = engineLoop(48000, { ...e, twoStroke: true }).pulses;
+    assert.equal(two, four * 2, `${cls}: a two-stroke fires every revolution (${two} pulses against ${four})`);
+  }
+  assert.equal(firingRate({ cylinders: 2, twoStroke: true }, 6000), 200, 'a two-stroke fires every revolution');
+  assert.equal(firingRate({ cylinders: 6 }, 6000), 300, 'a four-stroke fires every other revolution');
+  assert.ok(Object.values(CARS).some((c) => c.engine.bright), 'the screamers have their sheen');
+  assert.ok(Object.values(CARS).some((c) => c.engine.metal), 'the old engines have their clatter');
 }
 
 

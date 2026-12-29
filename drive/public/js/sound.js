@@ -9,11 +9,13 @@ export const ENGINE = { cylinders: 6, idle: 4200, max: 12200, tone: 1, whistle: 
 /**
  * An engine as a short loop: one pulse each time a cylinder fires, each cylinder a little
  * different, rung through the resonances of an exhaust. It joins up end to end.
+ * `twoStroke` fires every revolution (a kart's buzz), `metal` rings inharmonic partials
+ * (an old engine's clatter), `bright` adds a high sheen (a modern screamer).
  */
-export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, lope = 0, seed = 1 } = {}) {
+export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, lope = 0, seed = 1, twoStroke = false, metal = 0, bright = 0 } = {}) {
   let s = seed;
   const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const cycle = 120 / BASE; // s for a four-stroke to fire every cylinder once
+  const cycle = (twoStroke ? 60 : 120) / BASE; // s to fire every cylinder once
   const cycles = Math.round(0.8 / cycle);
   const length = Math.round(cycles * cycle * rate);
   const dry = new Float32Array(length), out = new Float32Array(length);
@@ -26,18 +28,28 @@ export function engineLoop(rate, { cylinders = 6, tone = 1, rough = 0.35, lope =
     const weight = weights[k % cylinders] * (0.9 + random() * 0.2);
     for (let i = 0; i < pulse; i++) {
       const t = i / rate;
-      dry[(at + i + length) % length] += weight * Math.exp(-t / 0.0012) * (Math.sin(2 * Math.PI * 210 * tone * t) + rough * (random() * 2 - 1));
+      dry[(at + i + length) % length] += weight * Math.exp(-t / 0.0012)
+        * (Math.sin(2 * Math.PI * 210 * tone * t) + rough * (random() * 2 - 1) + metal * 0.9 * (random() * 2 - 1) * Math.exp(-t / 0.003));
     }
   }
-  for (const [f, q, gain] of [[170, 2.5, 0.9], [600 * tone, 3, 1], [1500 * tone, 4, 0.6], [3200 * tone, 5, 0.3]]) ring(dry, out, rate, f, q, gain);
+  const partials = [[170, 2.5, 0.9], [600 * tone, 3, 1], [1500 * tone, 4, 0.6], [3200 * tone, 5, 0.3]];
+  if (bright) partials.push([5200 * tone, 6, 0.22 * bright], [7600 * tone, 7, 0.1 * bright]);
+  if (metal) for (const [f, q] of [[613, 9], [1237, 10], [2417, 12], [4111, 13]]) partials.push([f * tone, q, 0.07 * metal]);
+  for (const [f, q, gain] of partials) ring(dry, out, rate, f, q, gain);
   let peak = 0;
   for (let i = 0; i < length; i++) {
     out[i] += dry[i] * 0.25;
     peak = Math.max(peak, Math.abs(out[i]));
   }
   for (let i = 0; i < length; i++) out[i] *= 0.9 / peak;
+  out.pulses = cycles * cylinders; // how many firing pulses the loop holds (the test reads this)
   return out;
 }
+
+/** How often the cylinders fire, per second, at `rpm`: a two-stroke fires every revolution. */
+export const firingRate = (engine, rpm) => (rpm / 60) * engine.cylinders / (engine.twoStroke ? 1 : 2);
+/** The rev limiter: at the top of the revs the ignition cuts in and out, about 26 times a second. */
+export const limiter = (engine, rpm, t) => (rpm >= engine.max * 0.995 ? (Math.sin(t * 2 * Math.PI * 26) > 0 ? 1 : 0.12) : 1);
 
 // a band-pass run round the loop twice, so that its end flows into its start
 function ring(input, output, rate, f, q, gain) {
@@ -96,8 +108,9 @@ export function createSound({ on = true, gearAt }) {
   const toward = (param, value, time = 0.04) => param.setTargetAtTime(value, ctx.currentTime, time);
 
   function loops() {
+    const voice = { twoStroke: engine.twoStroke, metal: engine.metal ?? 0, bright: engine.bright ?? 0 };
     const make = (options) => {
-      const data = engineLoop(ctx.sampleRate, { cylinders: engine.cylinders, tone: engine.tone, lope: engine.lope ?? 0, ...options });
+      const data = engineLoop(ctx.sampleRate, { cylinders: engine.cylinders, tone: engine.tone, lope: engine.lope ?? 0, ...voice, ...options });
       const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
       buffer.copyToChannel(data, 0);
       return buffer;
@@ -159,10 +172,11 @@ export function createSound({ on = true, gearAt }) {
     chain(whistle, whistleGain, shift);
     whistle.start();
 
-    // tyres: two narrow bands of noise that waver
+    // tyres: two narrow bands of noise that waver, and climb a little as the slide grows
     const squeal = node('Gain', { gain: 0 });
     const bands = [930, 1420].map((f) => {
       const band = node('BiquadFilter', { type: 'bandpass', frequency: f, Q: 11 });
+      band.base = f;
       chain(loop(noise, f / 1000), band, squeal);
       return band;
     });
@@ -205,7 +219,7 @@ export function createSound({ on = true, gearAt }) {
       pipe.start();
     }
 
-    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, rumble, stripes, rain, wind, windBand, scrape, others, noise, horn, pipes };
+    nodes = { master, wet, outside, filter, shift, drive, coast, driving: null, coasting: null, sub, subGain, whistle, whistleGain, squeal, bands, rumble, stripes, rain, wind, windBand, scrape, others, noise, horn, pipes };
     voices();
   }
 
@@ -293,14 +307,17 @@ export function createSound({ on = true, gearAt }) {
         gear = now;
       }
       cut = cut > 0 ? Math.max(0, cut - dt) : Math.min(0, cut + dt);
-      const rate = (rpm / BASE) * pitch, high = clamp((rpm - engine.idle) / (engine.max - engine.idle), 0, 1);
+      // the limiter: at the top of the revs the ignition cuts in and out, and the note sags a touch
+      const limited = throttle && rpm >= engine.max * 0.995;
+      const chop = limiter(engine, rpm, ctx.currentTime);
+      const rate = (rpm / BASE) * pitch * (limited ? 0.985 : 1), high = clamp((rpm - engine.idle) / (engine.max - engine.idle), 0, 1);
       const push = throttle || cut < 0 ? 1 : 0;
       for (const source of [nodes.driving, nodes.coasting]) toward(source.playbackRate, rate, 0.025);
-      toward(nodes.drive.gain, push ? 0.5 : 0.04, 0.03);
+      toward(nodes.drive.gain, push ? 0.5 * (limited ? chop : 1) : 0.04, limited ? 0.006 : 0.03);
       toward(nodes.coast.gain, push ? 0.08 : 0.28, 0.05);
       toward(nodes.filter.frequency, 700 + 4200 * push + 3200 * high, 0.05);
       toward(nodes.shift.gain, cut > 0 ? 0.2 : 1, 0.01);
-      const firing = (rpm / 60) * (engine.cylinders / 2);
+      const firing = firingRate(engine, rpm);
       const honk = engine.horn && controls.horn;
       if (honk) nodes.pipes.forEach((pipe, i) => toward(pipe.frequency, engine.horn[i] * pitch, 0.005));
       toward(nodes.horn.gain, honk ? 0.3 : 0, honk ? 0.012 : 0.06);
@@ -319,10 +336,13 @@ export function createSound({ on = true, gearAt }) {
       }
 
       const slide = Math.max(car.slide, car.spin > 0 ? 9 : 0);
-      toward(nodes.squeal.gain, speed > 6 ? clamp((slide - 2.2) / 7, 0, 1) * 0.55 : 0, 0.05);
+      // the squeal grows with the slip and with speed, and its note climbs as the slide does
+      const squealAmt = speed > 6 ? clamp((slide - 2.2) / 7, 0, 1) : 0;
+      toward(nodes.squeal.gain, squealAmt * (0.3 + 0.35 * clamp(speed / 80, 0, 1)), 0.04);
+      for (const band of nodes.bands) toward(band.frequency, band.base + slide * 26, 0.06);
       toward(nodes.rumble.gain, !outside && (car.kerb || rough) && speed > 5 ? 0.9 : 0, 0.015);
       toward(nodes.stripes.frequency, clamp(speed / 1.6, 4, 60), 0.02);
-      toward(nodes.wind.gain, outside ? 0 : (speed / 84) ** 2 * 0.2, 0.1);
+      toward(nodes.wind.gain, outside ? 0 : (speed / 84) ** 2 * 0.26, 0.1);
       toward(nodes.windBand.frequency, 300 + speed * 7, 0.1);
       scraping = Math.max(0, scraping - dt);
       toward(nodes.scrape.gain, scraping > 0 && speed > 3 ? Math.min(0.35, speed / 120) : 0, 0.02);
@@ -349,11 +369,11 @@ export function createSound({ on = true, gearAt }) {
         }
         const { other, d } = found;
         const dx = (car.x - other.x) / (d || 1), dz = (car.z - other.z) / (d || 1);
-        // closing on you raises the note, going away lowers it
+        // closing on you raises the note, going away lowers it — the pass-by bend
         const closing = (other.vx - car.vx) * dx + (other.vz - car.vz) * dz;
         const [, theirs] = rpmAt(Math.hypot(other.vx, other.vz));
-        toward(voice.source.playbackRate, (theirs / BASE) * clamp(1 + closing / 343, 0.85, 1.15), 0.05);
-        toward(voice.gain.gain, 0.34 / (1 + d / 7) ** 1.3, 0.08);
+        toward(voice.source.playbackRate, (theirs / BASE) * clamp(1 + closing / 343, 0.8, 1.22), 0.05);
+        toward(voice.gain.gain, 0.5 / (1 + d / 7) ** 1.35, 0.08);
         toward(voice.band.frequency, 3800 - 40 * d, 0.1);
         if (voice.pan) {
           // how far to your right it is: right of the way you point is (-cos, sin)

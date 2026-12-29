@@ -37,6 +37,40 @@ full lock (but wider than the formula's 52.4 m), tops out below the formula, and
 slower — plus a medals.json check that it is slower than the formula on every menu track, dry and
 wet.
 
+## Sound (also session 6)
+
+`js/sound.js` still makes everything in code — no audio files, no libraries — and the mute toggle,
+master gain and the anti-clip compressor on the master bus are unchanged, so 40 cars cannot clip.
+Only the three nearest rivals get a voice, as before. What changed:
+
+- Every car's engine spec in `js/cars.js` now carries its voice: `tone`/`rough`/`lope`/`sub` as
+  before, plus `bright` (high sheen — formula, prototype, bike, junior), `metal` (inharmonic
+  clatter — Thirties full, Classic half) and `twoStroke` (kart and rental kart fire every rev).
+  Driving numbers untouched. `engineLoop` builds the loop per car; `setEngine` rebuilds on a car
+  change as before.
+- A rev **limiter**: at the top of the revs the ignition chops about 26 times a second and the
+  note sags — audible on every car at its top speed, and on the truck at its 160 km/h governor.
+- **Tyre squeal** grows with slip and speed and its note climbs as the slide grows.
+- **Wind** a touch louder at speed.
+- **Rivals**: the nearest three are louder up close and bend further in pitch as they pass
+  (wider Doppler range, panned left/right as before).
+
+`node drive/test.mjs` has a voice block: every car's loop builds, is finite and normalised to 0.9
+(never clipping), `revs` runs idle→max, the limiter only cuts at the top, two-strokes fire exactly
+twice as often, and the screamers/clatterers are present.
+
+### What to listen for (only Yann can hear it)
+
+- Formula and bike **scream** (bright sheen, high whistle); GT **growls** (low tone, sub);
+  stock burbles (cross-plane lope); truck **rumbles** at 130 Hz firing with its horn on H.
+- Karts **buzz** like two-strokes at idle and at full chat.
+- The Thirties car is rough and mechanical — clattering inharmonic partials, low revs.
+- Gear shifts cut with a burst; lifting off pops (turbo cars sigh and bang); the limiter
+  chatters at top speed on every car.
+- Squeal when sliding (drift car, rain), wind rising with speed, rivals getting louder and
+  bending in pitch as they pass on either side — with a 40-car grid it must still hold 60 fps
+  and stay clean.
+
 ## For Yann to check in a browser (not checked here)
 
 - The look of the three new shapes from the driving seat and in the garage's turntable, in both
