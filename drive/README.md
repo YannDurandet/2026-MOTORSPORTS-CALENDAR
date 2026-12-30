@@ -418,6 +418,10 @@ a Paris sort of height. The last 90 m of Cours la Reine are one-way the other wa
 
 ## San Francisco
 
+**London and Rio are parked too** (31 Dec 2026): buildings stand on the road. To bring one back, drop
+`parked` in `js/tracks.js` and put it back in the career in `js/career.js` (London was in the GT and
+Formula stages, Rio in Formula).
+
 **Parked (31 Dec 2026):** off the menu, the career and seasons until the lap is fixed (the corners are
 wrong and it can't be driven). `?track=sanfrancisco` still opens it. To bring it back, drop `parked`
 in `js/tracks.js` and put it back in the Formula stage in `js/career.js`.
