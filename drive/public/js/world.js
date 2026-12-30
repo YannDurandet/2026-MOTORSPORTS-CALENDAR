@@ -940,7 +940,7 @@ function clearCorridor(root, track) {
     }
     const g2 = new THREE.BufferGeometry();
     for (const [name, arr] of Object.entries(attrs)) g2.setAttribute(name, new THREE.Float32BufferAttribute(arr, name === 'position' ? 3 : g.attributes[name].itemSize));
-    g2.setIndex(new (keep.length > 65535 ? Uint32Array : Uint16Array)(keep.map((v) => remap[v])));
+    g2.setIndex(keep.map((v) => remap[v])); // a plain array: three picks the width
     o.geometry.dispose?.();
     o.geometry = g2;
   });
