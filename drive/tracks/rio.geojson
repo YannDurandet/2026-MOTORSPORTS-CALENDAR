@@ -1,1 +1,417 @@
-{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-43.1833929, -22.9706456], [-43.1817293, -22.9694461], [-43.1783998, -22.967413], [-43.1733813, -22.9649209], [-43.1753607, -22.9619024], [-43.1758921, -22.9609063], [-43.1770148, -22.9588854], [-43.1774497, -22.9578845], [-43.1777354, -22.956242], [-43.1783946, -22.9556838], [-43.1803032, -22.9558509], [-43.1815492, -22.9564097], [-43.1823698, -22.954956], [-43.1849246, -22.9560483], [-43.1860295, -22.956291], [-43.1912852, -22.9584105], [-43.1905483, -22.9603629], [-43.1907373, -22.9610201], [-43.1915085, -22.9638606], [-43.190422, -22.9644673], [-43.1864777, -22.9667991], [-43.1833929, -22.9706456]]}, "properties": {"kind": "lap", "radius": [101, 300, 300, 120, 120, 40, 120, 120, 120, 94, 120, 69, 90, 120, 120, 118, 110, 40, 40, 120, 120], "street": ["Avenida Atlântica", "Avenida Atlântica", "Avenida Atlântica", "Avenida Princesa Isabel", "Avenida Princesa Isabel", "Túnel Novo", "Avenida Lauro Sodré", "Avenida Lauro Sodré", "Avenida Lauro Sodré", "Rua General Góis Monteiro", "Rua Álvaro Ramos", "Rua Fernandes Guimarães", "Rua Arnaldo Quintela", "Rua Arnaldo Quintela", "Rua General Polidoro", "Rua Real Grandeza", "Rua Real Grandeza", "Túnel Velho", "Túnel Velho", "Rua Siqueira Campos", "Rua Siqueira Campos"]}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.17458237230456, -22.965517331660894]}, "properties": {"kind": "start"}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1833929, -22.9706456]}, "properties": {"kind": "width", "half": 10.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1805983, -22.9687284]}, "properties": {"kind": "width", "half": 10.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1780719, -22.9672453]}, "properties": {"kind": "width", "half": 10.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1742684, -22.9653533]}, "properties": {"kind": "width", "half": 10.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1734231, -22.9648354]}, "properties": {"kind": "width", "half": 9.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1743451, -22.9631093]}, "properties": {"kind": "width", "half": 9.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1756174, -22.9614242]}, "properties": {"kind": "width", "half": 9.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1775007, -22.9576499]}, "properties": {"kind": "width", "half": 8.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1780519, -22.9557902]}, "properties": {"kind": "width", "half": 6.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1803032, -22.9558509]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.18211, -22.9553983]}, "properties": {"kind": "width", "half": 6.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1835151, -22.955444]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1860295, -22.956291]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1873068, -22.9567291]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1890669, -22.9573429]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1912845, -22.958155]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1905911, -22.9601218]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1908414, -22.9612702]}, "properties": {"kind": "width", "half": 7.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1916245, -22.9634858]}, "properties": {"kind": "width", "half": 7.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1913114, -22.9640965]}, "properties": {"kind": "width", "half": 7.0}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1905245, -22.9645106]}, "properties": {"kind": "width", "half": 6.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1880469, -22.9659353]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1864777, -22.9667991]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1858102, -22.967615]}, "properties": {"kind": "width", "half": 7.5}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-43.1846193, -22.9691333]}, "properties": {"kind": "width", "half": 7.5}}]}
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "lap",
+    "radius": [
+     11,
+     6,
+     13,
+     13,
+     6,
+     10,
+     13,
+     6,
+     13,
+     13,
+     13,
+     13,
+     6,
+     13,
+     13,
+     6,
+     6,
+     11,
+     10
+    ],
+    "street": [
+     "Rua General Polidoro",
+     "Rua General Polidoro",
+     "Rua Dona Mariana",
+     "Rua S\u00e3o Clemente",
+     "Praia de Botafogo",
+     "Praia de Botafogo",
+     "Rua Professor \u00c1lvaro Rodrigues",
+     "Acesso Rua da Passagem",
+     "Rua Professor \u00c1lvaro Rodrigues",
+     "Rua Professor \u00c1lvaro Rodrigues",
+     "Rua Nelson Mandela",
+     "Rua Nelson Mandela",
+     "Rua Professor \u00c1lvaro Rodrigues",
+     "Rua Paulino Fernandes",
+     "Rua Dezenove de Fevereiro",
+     "Rua General Polidoro",
+     "Rua General Polidoro",
+     "Rua Pinheiro Guimar\u00e3es",
+     "Rua Real Grandeza"
+    ]
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -43.1914547,
+      -22.957982
+     ],
+     [
+      -43.190654716397766,
+      -22.95718099225219
+     ],
+     [
+      -43.1872255,
+      -22.956703
+     ],
+     [
+      -43.1897608,
+      -22.9497451
+     ],
+     [
+      -43.18233488240776,
+      -22.94907863967302
+     ],
+     [
+      -43.182221864542576,
+      -22.949098899589497
+     ],
+     [
+      -43.1815433,
+      -22.9507078
+     ],
+     [
+      -43.1817593,
+      -22.9511292
+     ],
+     [
+      -43.1819193,
+      -22.95125626402302
+     ],
+     [
+      -43.1821054,
+      -22.9512087
+     ],
+     [
+      -43.1838182,
+      -22.9520734
+     ],
+     [
+      -43.1839629,
+      -22.9519811
+     ],
+     [
+      -43.1843,
+      -22.9522
+     ],
+     [
+      -43.185387,
+      -22.9532916
+     ],
+     [
+      -43.1840606,
+      -22.9541212
+     ],
+     [
+      -43.1848034,
+      -22.9556165
+     ],
+     [
+      -43.1852553,
+      -22.9560583
+     ],
+     [
+      -43.1925,
+      -22.959
+     ],
+     [
+      -43.1914342,
+      -22.9580952
+     ],
+     [
+      -43.1914547,
+      -22.957982
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "start"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.18849315,
+     -22.953224050000003
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1914547,
+     -22.957982
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.190654716397766,
+     -22.95718099225219
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1872255,
+     -22.956703
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1897608,
+     -22.9497451
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.18233488240776,
+     -22.94907863967302
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.182221864542576,
+     -22.949098899589497
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1815433,
+     -22.9507078
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1817593,
+     -22.9511292
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1819193,
+     -22.95125626402302
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1821054,
+     -22.9512087
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1838182,
+     -22.9520734
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1839629,
+     -22.9519811
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1843,
+     -22.9522
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.185387,
+     -22.9532916
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1840606,
+     -22.9541212
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1848034,
+     -22.9556165
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1852553,
+     -22.9560583
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1925,
+     -22.959
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "width",
+    "half": 11.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.1914342,
+     -22.9580952
+    ]
+   }
+  }
+ ]
+}

@@ -18,7 +18,7 @@ export function createPaceLap(track, cls, line = racingLine(track, { cls })) {
   const car = createCar(track, track.length - 14, 0, cls);
   const timer = createLapTimer(track.length, car.s), recorder = createRecorder();
   let t = 0, laps = 0, best = null;
-  const longest = Math.max(LONGEST, (LAPS * track.length) / 12);
+  const longest = Math.max(LONGEST, (LAPS * track.length) / 5); // slow cars on a twisty lap need the time
   return {
     /** Up to `steps` more: the lap ({time, samples}) once both are driven, else null. */
     run(steps = Infinity) {

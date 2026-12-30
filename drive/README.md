@@ -574,6 +574,25 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-30): queue round 3, job 12, Rio (new Santa Teresa-to-the-beach lap) — job 12 done
+Rio's lap is now 4027 m: down through Santa Teresa (Dona Mariana), along the Botafogo beach
+(Praia de Botafogo) and back up through Polidoro — 18 corners (14 real), longest straight 780 m
+(`drive/checks/job12.mjs rio`, `rio-lap.png`). `build-rio.py` now takes the beach street from
+the lap (Botafogo, not Copacabana), finds the sea in any direction around the beach road, and
+treats the tunnels as optional (the new lap uses none; the `sunk` ground pass is skipped when
+nothing is dug). Fillet radii use the real tangent length (`r·tan(dev/2)` fits the adjacent
+legs), the Real Grandeza kink is spread into three proper corners, and the road is 11 m
+half-width: the sharpest beach-chicane vertex was softened (84° to 53°) because the
+full-pace calibrating pilot spun there and made `pacing.b` negative — with it opened up the
+pace-1.0 pilot laps 75.5 s against 81.6 s at 0.9 (b = +56), no road widening needed. A fillet
+pulls the built line inside a corner towards whatever stands there, so `build-rio.py` now also
+drops footprints whose edge comes within w + runoff of the centre line (29 more than the
+corridor alone). The race
+check now reads 5 wall hits / 2 spins, spread 21.6 s, all 14 car classes lap. `test.mjs`
+Rio fixtures moved with the lap (4040 m ±150, the new street names, no tunnels; the beach
+landmark check stays). `BUILD` raised to `2026-12-30.14`, rio's `rev` to 3, medals and outlines
+re-run. All four cities pass `drive/checks/job12.mjs` and `node drive/test.mjs` ok.
+
 ## Handoff (2026-12-30): queue round 3, job 12, Tokyo (new back-streets lap)
 Tokyo's lap is now 4915 m of back streets — Shiba-koen and Hamamatsucho lanes, Sakurada and
 Shukutamichi, Hibiya-dori, the Diet quarter, one fast run on Daiichi Keihin — 29 corners (26

@@ -100,7 +100,7 @@ The whole right side renders wrong. Likely: mirrored parts in `car.js` (`side * 
 
 Check: a test that each mirrored pair's normals mirror each other.
 
-### [ ] 12. New laps for London, San Francisco, Tokyo and Rio
+### [x] 12. New laps for London, San Francisco, Tokyo and Rio
 
 Yann: "just rectangles and long boring straights". **Lisbon and Nice are the benchmark: don't touch them.** One commit per city. Real streets only, same build tools. Directions to try: London through the lanes of the City; San Francisco with more hills and Lombard Street; Tokyo back streets plus one fast section; Rio down through Santa Teresa to the beach.
 

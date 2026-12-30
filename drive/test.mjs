@@ -712,7 +712,7 @@ const rioMap = JSON.parse(readFileSync(new URL('./public/data/rio.json', import.
 const rio = makeStreetTrack(rioMap);
 {
   closes(rio);
-  assert.ok(Math.abs(rio.length - 5434) < 150, `Rio is ${Math.round(rio.length)} m`);
+  assert.ok(Math.abs(rio.length - 4040) < 150, `Rio is ${Math.round(rio.length)} m`);
   const lap = run(rio, 380);
   console.log('rio', summary(lap, rio), { corners: rio.corners.length, kerbs: rio.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of Rio in 380 s');
@@ -728,17 +728,11 @@ const rio = makeStreetTrack(rioMap);
     assert.ok(rio.frame(at).y > rioMap.water + 1, `the road is in the sea at ${at} m`);
   }
   assert.ok(rioMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
-  for (const name of ['Avenida Atlântica', 'Avenida Princesa Isabel', 'Túnel Novo', 'Avenida Lauro Sodré', 'Rua Real Grandeza', 'Túnel Velho', 'Rua Siqueira Campos']) {
+  for (const name of ['Rua Dona Mariana', 'Praia de Botafogo', 'Rua Paulino Fernandes', 'Rua Dezenove de Fevereiro', 'Rua General Polidoro', 'Rua Pinheiro Guimarães']) {
     assert.ok(rio.places.some((p) => p.name === name), `no ${name} on the lap`);
   }
-  // the lap goes through both tunnels, under a roof, and the road is narrower in them
-  assert.deepEqual(rio.tunnels.map((t) => t.name), ['Túnel Novo', 'Túnel Velho']);
-  for (const tunnel of rio.tunnels) {
-    const mid = (tunnel.from + tunnel.to) / 2;
-    assert.ok(rio.inTunnel(mid), `${tunnel.name} is not roofed at ${mid.toFixed(0)} m`);
-    assert.ok(rio.frame(mid).w <= 7.5, `${tunnel.name} is too wide in the tunnel: ${rio.frame(mid).w}`);
-    assert.ok(!rio.inTunnel(mid - 300) && !rio.inTunnel(mid + 300), `${tunnel.name} is roofed too far out`);
-  }
+  // the Santa Teresa lap uses no tunnels
+  assert.equal(rio.tunnels.length, 0, 'the new lap goes through no tunnel');
   // the beach landmark is there, with its palms
   const beach = rioMap.landmarks.find((l) => l.kind === 'beach');
   assert.ok(beach && beach.ring.length > 100 && beach.pave.length > 100 && beach.at.length > 100, 'no beach along Copacabana');

@@ -252,7 +252,9 @@ def tunnel_mask(points, nodes, ways):
                  for refs, t in ways.values()
                  if t.get('name') == name and t.get('tunnel') and t.get('highway')]
         if not lines:
-            raise SystemExit(f'OpenStreetMap has no tunnel called {name}')
+            # optional now: a lap that never enters the tunnel does not need it mapped
+            print(f'OpenStreetMap has no tunnel called {name} — the lap does not use it')
+            continue
         deck = unary_union(lines).buffer(9)
         out[shapely.distance(deck, shapely.points(points)) < 1] = name
     return out
@@ -268,10 +270,19 @@ def beach_strip(points, width, names, water, terrain):
     right = np.c_[-t[:, 1], t[:, 0]]
     # the sea side: the one with water further out
     side = np.zeros(len(points), int)
-    for s in (-1, 1):
-        probe = points + right * ((s * (width + 190))[:, None])
-        wet = shapely.contains_xy(water, *probe.T)
-        side[wet & (side == 0)] = s
+    # find the sea in any direction (the beach street need not run along the shore), then
+    # call it the side the water lies on, left or right of the road
+    for i in np.nonzero(on_beach)[0]:
+        for reach in (50, 90, 140, 190, 260, 340):
+            for ang in range(0, 360, 15):
+                a = math.radians(ang)
+                p = points[i] + np.array([math.sin(a), math.cos(a)]) * reach
+                if shapely.contains_xy(water, p[0], p[1]):
+                    d = np.array([math.sin(a), math.cos(a)])
+                    side[i] = 1 if d @ right[i] > 0 else -1
+                    break
+            if side[i] != 0:
+                break
     edge = points + right * ((side * (width + 1.5))[:, None])
     far = points + right * ((side * (width + PROMENADE))[:, None])
     keep = on_beach & (side != 0) & terrain.on_land(*edge.T) & ~shapely.contains_xy(water, *edge.T)
@@ -300,7 +311,7 @@ def beach_strip(points, width, names, water, terrain):
     return sand, np.array(pave.exterior.coords)[:-1]
 
 
-def palms(points, width, names, everything, water, terrain, height_at, spacing=17.0):
+def palms(points, width, names, everything, water, terrain, height_at, spacing=10.0):
     """[x, y, z, height] along the beach street, on the promenade side, clear of the walls."""
     out = []
     t, _ = ba.frame(points)
@@ -336,6 +347,9 @@ def main():
     start = spots['start'][0]['at']
     points = np.roll(points, -int(np.linalg.norm(points - start, axis=1).argmin()), axis=0)
     names = [fine_names[i] for i in cKDTree(fine).query(points)[1]]
+    global BEACH  # the sand runs along whichever beach street the lap takes
+    if not any(n == BEACH for n in names):
+        BEACH = next((n for n in names if n.startswith('Praia ')), BEACH)
 
     drawn = np.c_[ba.to_lonlat(*points[::20].T)]
     nodes, ways, rels, node_tags = load_osm(drawn, args.cache)
@@ -357,7 +371,9 @@ def main():
     for name in TUNNELS:
         idx = np.nonzero(covered == name)[0]
         if not len(idx):
-            raise SystemExit(f'the lap does not go through {name}')
+            # optional now: a lap that never enters the tunnel does not dig it
+            print(f'the lap does not go through {name} — no tunnel dug')
+            continue
         a, b = int(idx.min()), int(idx.max())
         height = dip(height, a, b)
         tunnels.append([a, b, name])
@@ -400,9 +416,10 @@ def main():
     # the ground keeps its own height over the tunnels and along the cuttings down to them...
     sunk = depth > CUT
     vertices = np.c_[gx.ravel(), gz.ravel()]
-    dist, i = cKDTree(points[sunk]).query(vertices)
-    natural = np.where(terrain.on_land(gx, gz), np.maximum(terrain(gx, gz), ba.WATER + 0.5), ba.SEABED)
-    y = np.where((dist < width[sunk][i] + ba.GRID * 1.5).reshape(gx.shape), natural, y)
+    if sunk.any():  # no tunnels dug, nothing sunk: skip
+        dist, i = cKDTree(points[sunk]).query(vertices)
+        natural = np.where(terrain.on_land(gx, gz), np.maximum(terrain(gx, gz), ba.WATER + 0.5), ba.SEABED)
+        y = np.where((dist < width[sunk][i] + ba.GRID * 1.5).reshape(gx.shape), natural, y)
     # ...but never comes up through the road where that is still level with the street
     level = ~sunk & (height - terrain(*points.T) < 1.2)
     dist, i = cKDTree(points[level]).query(vertices)
@@ -430,6 +447,28 @@ def main():
         return float(y[r, c])
 
     buildings, dropped, chosen = ba.building_list(everything, terrain, grid, points, width)
+
+    # the barriers stand w + runoff out from the centre line, and a fillet pulls the built line
+    # inside a corner towards whatever stands on the inside: drop anything whose edge comes
+    # within w + runoff of the line (the test's clearOfBuildings flags it at room - 0.3)
+    probe = cKDTree(points)
+    room = width.astype(float).copy()
+    for a, b, side, extra, *rest in runs:
+        span = (b - a) % len(points)
+        for i in range(span + 1):
+            room[(a + i) % len(points)] = max(room[(a + i) % len(points)], extra)
+    kept_b, kept_c = [], []
+    for b, k in zip(buildings, chosen):
+        ring = np.asarray(b[2]).reshape(-1, 2)
+        at = np.vstack([a + (c - a) * t for a, c in zip(ring, np.roll(ring, -1, 0))
+                        for t in np.linspace(0, 1, max(2, int(math.dist(a, c)) + 1), endpoint=False)])
+        d, i = probe.query(at)
+        if (d < room[i] - 0.2).any():
+            dropped.append((np.round(shapely.get_coordinates(everything.polys[k].centroid)[0]).tolist(), b[1]))
+            continue
+        kept_b.append(b)
+        kept_c.append(k)
+    buildings, chosen = kept_b, kept_c
 
     mapped = [(lon, lat, t) for i, t in node_tags.items() if t.get('natural') == 'tree'
               for lon, lat in [nodes[i]]]
