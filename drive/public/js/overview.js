@@ -7,7 +7,7 @@ import { SECTORS } from './timing.js';
 export const SECTOR_COLOURS = ['#ff4d5a', '#35c8ff', '#ffd23f']; // as in style.css
 const ROUND = 5.5; // s circling
 const DROP = 2;    // s coming down to the car
-const WIDE = 8;    // m either side of the middle for the lit ribbon
+const WIDE = 8;    // m either side of the middle for the lit ribbon, more on a long circuit
 const LENS = 40;   // degrees, up and down
 
 const ease = (t) => t * t * (3 - 2 * t);
@@ -40,13 +40,14 @@ export function createOverview(scene, track, { calm = false } = {}) {
 
   // the lap, a sector at a time
   const L = track.length;
+  const half = clamp(L / 480, WIDE, 24);
   for (let k = 0; k < SECTORS; k++) {
     const from = (k * L) / SECTORS, to = ((k + 1) * L) / SECTORS;
     const positions = [];
     const count = Math.ceil((to - from) / 6);
     for (let i = 0; i < count; i++) {
       const a = from + ((to - from) * i) / count, b = from + ((to - from) * (i + 1)) / count;
-      const quad = [point(a, -WIDE, 2), point(a, WIDE, 2), point(b, WIDE, 2), point(b, -WIDE, 2)];
+      const quad = [point(a, -half, 2), point(a, half, 2), point(b, half, 2), point(b, -half, 2)];
       for (const j of [0, 1, 2, 0, 2, 3]) positions.push(...quad[j]);
     }
     mesh(positions, overlay(SECTOR_COLOURS[k], { opacity: 0.85 }), 20);
@@ -104,6 +105,51 @@ export function createOverview(scene, track, { calm = false } = {}) {
   const seen = spots.map((spot) => spot.clone().sub(middle));
   for (let s = 0; s < L; s += 25) seen.push(new THREE.Vector3(...point(s, 0, 2)).sub(middle));
 
+  // Everything further than a few streets from the lap fades into the page's colour: the circuit
+  // sits on its own, with no square edge to the ground, no flat slabs of sea and nothing afloat.
+  // A sheet seen from above, clear inside the lap and beside it, solid beyond.
+  const clear = clamp(radius * 0.22, 70, 220), solid = clear * 2.2;
+  const lap = [];
+  for (let s = 0; s < L; s += 30) lap.push(track.frame(s));
+  const inside = (x, z) => {
+    let odd = false;
+    for (let i = 0, j = lap.length - 1; i < lap.length; j = i++) {
+      const a = lap[i], b = lap[j];
+      if (a.z > z !== b.z > z && x < a.x + ((b.x - a.x) * (z - a.z)) / (b.z - a.z)) odd = !odd;
+    }
+    return odd;
+  };
+  const CELLS = 120;
+  const ticks = (low, high, mid) => [mid - radius * 8, ...Array.from({ length: CELLS + 1 }, (_, i) => low - solid + ((high - low + solid * 2) * i) / CELLS), mid + radius * 8];
+  const xs = ticks(minX, maxX, middle.x), zs = ticks(minZ, maxZ, middle.z);
+  const sheetAt = [], shade = [], index = [];
+  for (const z of zs) {
+    for (const x of xs) {
+      let near = Infinity;
+      for (const f of lap) near = Math.min(near, (f.x - x) ** 2 + (f.z - z) ** 2);
+      const alpha = inside(x, z) ? 0 : ease(clamp((Math.sqrt(near) - clear) / (solid - clear), 0, 1));
+      sheetAt.push(x, middle.y, z);
+      shade.push(1, 1, 1, alpha);
+    }
+  }
+  for (let row = 0; row < zs.length - 1; row++) {
+    for (let col = 0; col < xs.length - 1; col++) {
+      const a = row * xs.length + col, b = a + xs.length;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const sheet = keep(new THREE.BufferGeometry());
+  sheet.setAttribute('position', new THREE.Float32BufferAttribute(sheetAt, 3));
+  sheet.setAttribute('color', new THREE.Float32BufferAttribute(shade, 4));
+  sheet.setIndex(index);
+  const backdrop = keep(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true }));
+  add(new THREE.Mesh(sheet, backdrop), 15).frustumCulled = false; // under the lap, over the world
+  let page = null; // the theme the backdrop is painted for
+  const paint = () => {
+    const theme = document.documentElement.dataset.theme;
+    if (theme !== page) backdrop.color.set((page = theme) === 'light' ? '#f2f5f9' : '#070b12'); // style.css --bg
+  };
+
   let t = 0, end = null, saved = null, hovered = 0; // hovered: s a menu has had it going round
   const spot = new THREE.Vector3(), aim = new THREE.Vector3();
   // where the camera circles: at `angle`, `tilt` radians down from level, just far enough off to
@@ -139,6 +185,8 @@ export function createOverview(scene, track, { calm = false } = {}) {
      */
     hover(dt, camera, room, width, height) {
       remember(camera);
+      paint();
+      backdrop.opacity = 1;
       hovered += dt;
       group.visible = true;
       for (const sprite of numbers) sprite.visible = false; // no corner numbers behind a menu
@@ -148,7 +196,7 @@ export function createOverview(scene, track, { calm = false } = {}) {
       camera.lookAt(aim);
       camera.fov = LENS;
       camera.near = 8;
-      camera.far = Math.max(saved.camFar, away + radius * 4);
+      camera.far = Math.max(saved.camFar, away + radius * 12); // out to the backdrop's edge
       // the middle of the picture goes to the middle of the room (this updates the lens too)
       camera.setViewOffset(width, height, width / 2 - room.left - room.width / 2, height / 2 - room.top - room.height / 2, width, height);
       scene.fog.near = away + radius;
@@ -170,7 +218,9 @@ export function createOverview(scene, track, { calm = false } = {}) {
       camera.up.set(0, 1, 0);
       camera.lookAt(aim);
       const fov = LENS + (end.fov - LENS) * ease(down);
-      const far = Math.max(saved.camFar, radius * 7), near = 0.5 + 6 * (1 - down);
+      const far = Math.max(saved.camFar, radius * 12), near = 0.5 + 6 * (1 - down);
+      paint();
+      backdrop.opacity = 1 - ease(clamp(down * 1.8, 0, 1)); // the town comes back on the way down
       camera.fov = fov;
       camera.near = near;
       camera.far = far;
