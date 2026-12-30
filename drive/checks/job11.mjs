@@ -45,6 +45,14 @@ for (const cls of Object.keys(CARS)) {
       p: paint.getX(i),
     });
   });
+  // and every triangle faces the way its normals say: a mirrored one with its corners in the old
+  // order is inside out, which drew the right side dull and the tyres grey
+  const insideOut = tris.filter(({ v, n }) => {
+    const u = v[1].map((x, k) => x - v[0][k]), w = v[2].map((x, k) => x - v[0][k]);
+    const f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    return f[0] * n[0][0] + f[1] * n[0][1] + f[2] * n[0][2] < 0;
+  });
+  assert.equal(insideOut.length, 0, `${cls}: ${insideOut.length} triangles are inside out`);
   // group triangles into connected parts (sharing a corner); a part built mirrored (`side * x`)
   // appears as two parts whose corner sets are exact x-negations of each other
   const byCorner = new Map();

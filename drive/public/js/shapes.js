@@ -200,7 +200,14 @@ function faced(tris, livery) {
     const position = new Float32Array(mirrored.position), normal = new Float32Array(mirrored.normal);
     for (let i = 0; i < position.length; i += 3) position[i] = -position[i];
     for (let i = 0; i < normal.length; i += 3) normal[i] = -normal[i];
-    part = { position, normal, paint: new Float32Array(mirrored.paint) };
+    const paint = new Float32Array(mirrored.paint);
+    // a mirror turns every triangle inside out: swap two of its corners to face it outwards again
+    for (let t = 0; t < paint.length; t += 3) {
+      for (const [all, n] of [[position, 3], [normal, 3], [paint, 1]]) {
+        for (let k = 0; k < n; k++) [all[(t + 1) * n + k], all[(t + 2) * n + k]] = [all[(t + 2) * n + k], all[(t + 1) * n + k]];
+      }
+    }
+    part = { position, normal, paint };
     worked.set(key, part);
     return part;
   }
