@@ -417,6 +417,10 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## San Francisco
+
+**Parked (31 Dec 2026):** off the menu, the career and seasons until the lap is fixed (the corners are
+wrong and it can't be driven). `?track=sanfrancisco` still opens it. To bring it back, drop `parked`
+in `js/tracks.js` and put it back in the Formula stage in `js/career.js`.
 `?track=sanfrancisco`, 7.9 km. North up the Embarcadero under the palms, west along Jefferson
 Street past the wharf, up Hyde Street over Russian Hill, down the crooked block of Lombard Street,
 Columbus Avenue to the Transamerica Pyramid, up Washington Street through Chinatown to Nob Hill,
