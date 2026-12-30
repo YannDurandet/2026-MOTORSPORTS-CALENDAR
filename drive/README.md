@@ -574,6 +574,22 @@ Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `d
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
 
+## Handoff (2026-12-30): queue round 3, job 13, cross-class races — the queue is done
+A "Classes" choice on race setup (single class, Prototype + GT, Kart + Rental kart, Formula +
+Junior; `MIXES` in `race.js`, stored as `dord-drive.mix`). In a multi-class race the quick half
+of the rivals take the quicker class and grid ahead; every rival drives its own class's car
+(`createCar(track, 0, 0, entry.cls)` — before, every rival got your car), on its own class's
+racing line, at its own class's calibrated pace (`pacings`/`lines` per class, cached in
+`raceday.js` per track and class as before). `mind`/`think`/`slip`/`rescue`/the pits follow
+`entry.line`, and cars keep their own width apart (`apartOf`). The running order and the result
+show each car's class and its place within the class (`entry.classPlace`, set in `step()`)
+alongside the overall place. `drive/checks/job13.mjs` races each pair 10 laps with 40 cars:
+everyone finishes, the quicker class laps the slower (by 104 s on ring against an 81.5 s GT
+lap, 68 s against a 45 s rental lap, 122 s against an 82.8 s junior lap), the quicker class
+grids ahead, class places match the finishing order, and wall hits stay near single-class races
+(5 against 7, 1 against 1, 7 against 5; spins are the track's own mistake rate, not contact —
+20 against a 17-spin single-class baseline on ring). `node drive/test.mjs` ok.
+
 ## Handoff (2026-12-30): queue round 3, job 12, Rio (new Santa Teresa-to-the-beach lap) — job 12 done
 Rio's lap is now 4027 m: down through Santa Teresa (Dona Mariana), along the Botafogo beach
 (Praia de Botafogo) and back up through Polidoro — 18 corners (14 real), longest straight 780 m

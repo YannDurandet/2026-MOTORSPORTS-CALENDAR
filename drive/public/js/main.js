@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
 import { pilot } from './pilot.js';
-import { LAPS, FIELD, FIELDS, SKILLS, COOL, qualifyingTimes, adaptPace } from './race.js';
+import { LAPS, FIELD, FIELDS, SKILLS, COOL, MIXES, qualifyingTimes, adaptPace } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
@@ -180,8 +180,12 @@ const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kin
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
 let grid = stored('dord-drive.grid') ?? 'quali';
 let field = FIELDS.includes(Number(stored('dord-drive.field'))) ? Number(stored('dord-drive.field')) : FIELD;
+let mix = stored('dord-drive.mix') ?? '';
+if (!['', ...Object.keys(MIXES)].includes(mix)) mix = '';
 for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps));
 for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
+$('mix').add(new Option('Single class', '', false, mix === ''));
+for (const [value, pair] of Object.entries(MIXES)) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
 // the places to start from: the first ten, every fifth after them and the back of the grid
 function fillGrid() {
   const places = Array.from({ length: field }, (_, i) => i + 1).filter((n) => n <= 10 || n % 5 === 0 || n === field).map(String);
@@ -192,7 +196,7 @@ fillGrid();
 let skill = stored('dord-drive.skill') ?? 'pro';
 if (!Object.hasOwn(SKILLS, skill)) skill = 'pro';
 for (const value of Object.keys(SKILLS)) $('skill').add(new Option(value[0].toUpperCase() + value.slice(1), value, false, value === skill));
-for (const id of ['laps', 'field', 'grid', 'skill']) {
+for (const id of ['laps', 'field', 'grid', 'skill', 'mix']) {
   $(id).addEventListener('change', () => {
     if (id === 'laps') laps = Number($(id).value);
     else if (id === 'field') {
@@ -200,6 +204,7 @@ for (const id of ['laps', 'field', 'grid', 'skill']) {
       fillGrid();
       for (const row of $('setup-choices').children) row.show(); // the start may have moved
     } else if (id === 'grid') grid = $(id).value;
+    else if (id === 'mix') mix = $(id).value;
     else skill = $(id).value;
     store(`dord-drive.${id}`, $(id).value);
     $(id).blur(); // so the keys go back to driving
@@ -942,7 +947,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel' };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: MIXES[mix] ?? null };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1242,6 +1247,7 @@ const CHOICES = {
   skill: fromSelect('skill', 'Rivals'),
   field: fromSelect('field', 'Cars'),
   grid: fromSelect('grid', 'Start'),
+  mix: fromSelect('mix', 'Classes'),
   codriver: fromSelect('codriver', 'Co-driver'),
   ghost: {
     name: 'Ghost',
@@ -1277,7 +1283,7 @@ const CHOICES = {
   },
 };
 // what there is to set before the off depends on what you are doing
-const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid'], duel: ['weather', 'laps', 'skill', 'field', 'grid'], season: ['weather', 'laps', 'skill', 'field', 'grid'] };
+const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], duel: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], season: ['weather', 'laps', 'skill', 'field', 'grid'] };
 const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
 const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
 // the keys that matter on each screen

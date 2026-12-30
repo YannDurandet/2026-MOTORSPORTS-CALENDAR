@@ -106,7 +106,7 @@ Yann: "just rectangles and long boring straights". **Lisbon and Nice are the ben
 
 Check: each has at least 14 real corners and no straight over 900 m; put a top-down picture of each in `drive/checks/` for Yann.
 
-### [ ] 13. Cross-class races
+### [x] 13. Cross-class races
 
 Last. Pairs: Prototype with GT, Kart with Rental kart, Formula with Junior. A "Multi-class" choice on race setup; you pick your car; faster class grids ahead; positions per class and overall. Each car has its own physics (`race.js` gives every rival the player's car today). The faster class passes cleanly.
 

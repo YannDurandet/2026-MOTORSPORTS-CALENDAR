@@ -2,6 +2,8 @@
 // The race itself is js/race.js.
 import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
+import { CARS } from './cars.js';
+import { racingLine as lineFor } from './line.js';
 import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, tagOf, styleOf } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
@@ -56,17 +58,19 @@ export function createRaceDay({ scene, place, format, elements }) {
     return Math.max(6, Math.floor((space + gap) / (row + gap)));
   }
 
-  function model(name) {
-    let car = cars.get(`${kind} ${name}`);
+  function model(entry) {
+    const cls = entry.car?.cls ?? kind; // a multi-class race: each rival has its own car's shape
+    let car = cars.get(`${cls} ${entry.name}`);
     if (!car) {
-      car = { name, model: buildCar({ cls: kind }), forward: null, up: null, was: null };
+      car = { name: entry.name, model: buildCar({ cls }), forward: null, up: null, was: null };
       car.forward = car.model.group.position.clone();
       car.up = car.forward.clone();
       scene.add(car.model.group);
-      cars.set(`${kind} ${name}`, car);
+      cars.set(`${cls} ${entry.name}`, car);
     }
     return car;
   }
+  const byName = (name) => race?.entries.find((e) => e.name === name);
 
   const rivals = () => (race ? race.entries.filter((e) => !e.you) : []); // everyone but you: P2 too
   const pose = ({ x, z, psi }) => ({ x, z, psi });
@@ -109,14 +113,20 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0 }) {
+    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0, mix = null }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
-      const known = pacing.get(track), weather = `${kind}${track.wet ? ' wet' : ''}`;
-      if (!known.has(weather)) known.set(weather, calibrate(track, racingLine));
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: known.get(weather), grudges, off });
+      const known = pacing.get(track);
+      // a multi-class race needs the pace worked out per class, each cached as its own kind's is
+      const pacings = {};
+      for (const cls of new Set([player.cls, ...(mix ?? [])])) {
+        const key = `${cls}${track.wet ? ' wet' : ''}`;
+        if (!known.has(key)) known.set(key, calibrate(track, cls === player.cls ? racingLine : lineFor(track, { cls })));
+        pacings[cls] = known.get(key);
+      }
+      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
       for (const entry of rivals()) {
-        const car = model(entry.name);
+        const car = model(entry);
         car.was = pose(entry.car);
         car.model.group.visible = !alone; // alone: qualifying, until the timesheet has given the grid
       }
@@ -133,14 +143,14 @@ export function createRaceDay({ scene, place, format, elements }) {
     paint,
     /** The rivals' cars back on screen, after a qualifying lap alone. */
     reveal() {
-      for (const entry of rivals()) model(entry.name).model.group.visible = true;
+      for (const entry of rivals()) model(entry).model.group.visible = true;
     },
     /** Shows or hides what a driver's eye would not see of their own car. */
-    cockpit: (name, on) => model(name).model.setCockpit(on),
+    cockpit: (name, on) => model(byName(name)).model.setCockpit(on),
     /** A rival's car on screen. */
-    group: (name) => model(name).model.group,
+    group: (name) => model(byName(name)).model.group,
     /** All of a rival's car (car.js). */
-    car: (name) => model(name).model,
+    car: (name) => model(byName(name)).model,
 
     /** Starts the lights: one more every second, then out after a moment of the starter's choosing. */
     lights() {
@@ -163,7 +173,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Call before a physics step, so that the cars can be drawn between two of them. */
     remember() {
-      for (const entry of rivals()) model(entry.name).was = pose(entry.car);
+      for (const entry of rivals()) model(entry).was = pose(entry.car);
     },
 
     /** Puts the rivals on screen, `blend` of the way from the last step to this one. `flash`
@@ -171,7 +181,7 @@ export function createRaceDay({ scene, place, format, elements }) {
      *  detail worked out — at that distance none of it can be seen. */
     draw(blend, dt, flash = false, at = null) {
       for (const entry of rivals()) {
-        const { model: car, was, forward, up } = model(entry.name);
+        const { model: car, was, forward, up } = model(entry);
         const now = entry.car;
         const x = was.x + (now.x - was.x) * blend, z = was.z + (now.z - was.z) * blend;
         const psi = was.psi + wrapAngle(now.psi - was.psi) * blend;
@@ -203,7 +213,8 @@ export function createRaceDay({ scene, place, format, elements }) {
         const entry = running[i];
         const gap = i ? race.gap(leader, entry) : null;
         // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
-        const text = live ? (i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
+        const text = (live ? (i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges))
+          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : ''); // a multi-class race: the class and the place in it
         const item = line(entry, i + 1, text, sectors.get(entry.name));
         const style = styleOf(entry);
         if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
@@ -225,7 +236,8 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
-        const text = i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`;
+        const text = (i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`)
+          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : '');
         // a player still out has no pace to guess from: they may be parked
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
