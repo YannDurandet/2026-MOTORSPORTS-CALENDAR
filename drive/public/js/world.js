@@ -371,11 +371,19 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   };
   const posts = [];
   // no post where another part of the lap drives at the same height (a level crossover)
+  // the lap every 6 m, by 40 m cells: asking every post about every metre took 11 s at Eifel
+  const lapCells = new Map(), cellOf = (x, z) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`;
+  for (let t = 0; t < length; t += 6) {
+    const p = track.point(t), key = cellOf(p.x, p.z);
+    if (!lapCells.has(key)) lapCells.set(key, []);
+    lapCells.get(key).push({ t, x: p.x, y: p.y, z: p.z, reach: track.frame(t).w + 3 });
+  }
   const crossed = (x, y, z, s) => {
-    for (let t = 0; t < length; t += 6) {
-      if (Math.abs(((t - s + length * 1.5) % length) - length / 2) < 60) continue;
-      const p = track.point(t);
-      if (Math.abs(p.y - y) < 3 && Math.hypot(p.x - x, p.z - z) < track.frame(t).w + 3) return true;
+    for (let i = -40; i <= 40; i += 40) for (let j = -40; j <= 40; j += 40) {
+      for (const p of lapCells.get(cellOf(x + i, z + j)) ?? []) {
+        if (Math.abs(((p.t - s + length * 1.5) % length) - length / 2) < 60) continue;
+        if (Math.abs(p.y - y) < 3 && Math.hypot(p.x - x, p.z - z) < p.reach) return true;
+      }
     }
     return false;
   };
