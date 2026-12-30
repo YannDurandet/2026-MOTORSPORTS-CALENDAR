@@ -1,0 +1,9 @@
+# drive.dord.racing: the driving game. Plain files on their own Worker, apart from the site.
+#   Try it locally:  npx wrangler dev --config drive/wrangler.toml
+#   Deploy:          a push to main that touches drive/ (.github/workflows/deploy-drive.yml)
+name = "dord-drive"
+compatibility_date = "2024-09-23"
+routes = [{ pattern = "drive.dord.racing", custom_domain = true }]
+
+[assets]
+directory = "./public"

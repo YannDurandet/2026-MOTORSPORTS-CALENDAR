@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DORD Drive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A small driving game from DORD: street circuits in Auckland, Rouen, Paris, Lisbon, Tokyo, Wellington, London and Rio de Janeiro, the Nürburgring Nordschleife in the Eifel forest, DORD Ring in the hills and a banked tri-oval. Cars, a kart, a truck or a motorbike, by day or night, alone or in a race, in the browser.">
+<meta name="theme-color" content="#0c3392">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" } }</script>
+<script>
+  // the theme before the first paint, so there is no flash (js/theme.js keeps it after that)
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('dord-drive.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<noscript><style>#hud, #start { display: none; }</style></noscript>
+</head>
+<body>
+<canvas id="view" aria-label="The track, seen from behind your car"></canvas>
+
+<div id="hud">
+  <p class="fps" id="fps" hidden></p>
+  <div class="pads" id="pads">
+    <button type="button" data-hold="brake" class="half half-brake" aria-label="Brake and reverse"><span aria-hidden="true">Brake</span></button>
+    <button type="button" data-hold="throttle" class="half half-gas" aria-label="Accelerate"><span aria-hidden="true">Go</span></button>
+    <div class="presses arrows">
+      <button type="button" data-hold="left" aria-label="Steer left">◀</button>
+      <button type="button" data-hold="right" aria-label="Steer right">▶</button>
+    </div>
+    <div class="presses pedals">
+      <button type="button" data-hold="brake" aria-label="Brake and reverse">▼</button>
+      <button type="button" data-hold="throttle" aria-label="Accelerate">▲</button>
+    </div>
+    <button type="button" id="box" hidden aria-label="Box this lap, in a race with pit stops">Box</button>
+  </div>
+  <div class="left">
+  <section class="panel timing" aria-label="Lap times">
+    <p class="label">Lap <span id="lap">1</span></p>
+    <p class="label place" id="place" hidden></p>
+    <p class="position" id="position" hidden></p>
+    <p class="now" id="time">0:00.000</p>
+    <p class="label">Last <b id="last">–</b></p>
+    <p class="label">Best <b id="best">–</b></p>
+    <p class="label" id="target" hidden><i class="medal" id="target-medal"></i><b id="target-text"></b></p>
+    <p class="label" id="rewound" hidden>Rewound: lap won’t count</p>
+    <p class="label logging" id="logging" hidden>Laps saved for Claude</p>
+  </section>
+  <div class="panel tower" id="tower" aria-label="Running order" hidden><ol id="order"></ol></div>
+  </div>
+
+  <button type="button" id="pause" class="pause" aria-label="Pause" hidden><i aria-hidden="true"></i><span class="word">Pause</span></button>
+
+  <section class="panel map" id="map-panel" aria-label="Map of the lap"><svg id="minimap" aria-hidden="true"></svg></section>
+
+  <section class="panel cluster" id="cluster" aria-label="Gear, speed and gaps">
+    <div class="revs" id="revs" aria-hidden="true"></div>
+    <div class="dash-row">
+      <div class="side">
+        <p class="solo-only"><span class="label">Delta</span><b class="delta" id="delta" title="Gap to the ghost’s lap">–</b></p>
+        <p class="race-only"><span class="label" id="ahead-name">Ahead</span><b id="ahead-gap">–</b></p>
+      </div>
+      <div class="centre">
+        <b class="gear" id="gear">N</b>
+        <p class="kmh"><b id="speed">0</b><small>km/h</small></p>
+      </div>
+      <div class="side">
+        <p class="solo-only"><span class="label">Predicted</span><b id="predict">–</b></p>
+        <p class="race-only"><span class="label" id="behind-name">Behind</span><b id="behind-gap">–</b></p>
+      </div>
+    </div>
+    <div class="mini">
+      <div class="cells" id="cells"></div>
+      <p class="sectors" id="sectors"><span>S1</span><span>S2</span><span>S3</span></p>
+      <p class="label tyres" id="tyres" hidden>Tyres <b id="tyre-wear">100%</b></p>
+    </div>
+  </section>
+
+  <div class="lights" id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="panel notes" id="notes" aria-hidden="true" hidden>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path id="note-arrow"/></svg>
+    <p><b id="note-call"></b><span class="label" id="note-away"></span></p>
+    <svg class="after" viewBox="0 0 48 48" aria-hidden="true"><path id="note-after"/></svg>
+  </div>
+
+  <div class="watch" id="replay" hidden>
+    <p class="panel watch-tag"><i></i>Replay <b id="replay-lap"></b></p>
+    <div class="panel watch-bar">
+      <p class="watch-car"><i id="replay-chip"></i><b id="replay-name">YOU</b><span id="replay-place"></span><span class="watch-speed"><b id="replay-kmh">0</b> km/h</span></p>
+      <input type="range" id="replay-seek" min="0" max="1000" step="1" value="0" aria-label="Moment of the replay">
+      <div class="watch-keys">
+        <button type="button" id="replay-back" aria-label="Back 5 seconds">−5 s</button>
+        <button type="button" id="replay-play">Pause</button>
+        <button type="button" id="replay-forward" aria-label="Forward 5 seconds">+5 s</button>
+        <button type="button" id="replay-rate" aria-label="Speed of the replay">1×</button>
+        <button type="button" id="replay-camera">Camera: TV</button>
+        <button type="button" id="replay-follow" hidden>Next car</button>
+        <button type="button" id="replay-photo">Photo</button>
+        <button type="button" id="replay-exit">Exit</button>
+      </div>
+      <p class="label watch-hint keys-only">Space pause · ← → 5 s · ↑ ↓ speed · C camera · G next car · F photo · R from the start · P exit</p>
+      <p class="label watch-hint pad-only">A pause · ◀ ▶ 5 s · ▲ ▼ speed · Y camera · X next car · Back photo · B exit</p>
+    </div>
+  </div>
+  <div class="photo" id="photo" hidden>
+    <div class="photo-frame" id="photo-frame"></div>
+    <div class="panel photo-bar" id="photo-bar">
+      <div class="watch-keys">
+        <button type="button" id="photo-format">Post 4:5</button>
+        <button type="button" id="photo-lens">Lens: as shot</button>
+        <button type="button" id="photo-caption" aria-pressed="true">Caption</button>
+        <button type="button" id="photo-blur" aria-pressed="false">Speed blur</button>
+        <button type="button" id="photo-back" aria-label="Back a moment">‹ Frame</button>
+        <button type="button" id="photo-forward" aria-label="On a moment">Frame ›</button>
+        <button type="button" id="photo-save" class="go">Save photo</button>
+        <button type="button" id="photo-exit">Done</button>
+      </div>
+      <p class="label watch-hint keys-only">Drag or arrows to go round the car · scroll or + − to come closer · Enter saves · Esc done</p>
+      <p class="label watch-hint touch-only">Drag to go round the car · pinch to come closer</p>
+      <p class="label watch-hint pad-only">Stick goes round · Y lens · X shape · A saves · B done</p>
+    </div>
+  </div>
+  <p class="credit" id="credit" hidden></p>
+  <div id="duel-hud" hidden>
+    <p class="panel player" aria-label="Player 1"><b>P1</b> <span id="p1-place"></span> <span id="p1-lap"></span> <span class="player-speed"><b id="p1-speed">0</b> km/h</span></p>
+    <p class="panel player two" aria-label="Player 2"><b>P2</b> <span id="p2-place"></span> <span id="p2-lap"></span> <span class="player-speed"><b id="p2-speed">0</b> km/h</span></p>
+    <i class="halves"></i>
+  </div>
+  <p class="toast panel" id="toast" role="status" hidden></p>
+  <div class="drift panel" id="drift" hidden>
+    <p class="label" id="drift-title">Drift</p>
+    <p class="drift-points" id="drift-points">0</p>
+  </div>
+  <p class="wrong panel" id="wrong" hidden>Wrong way</p>
+
+</div>
+
+<div id="garage" class="garage" hidden>
+  <div class="panel garage-bar" id="garage-bar">
+    <div class="swatches" id="swatches" role="group" aria-label="Paint"></div>
+    <div class="options">
+      <label class="label">Body <input type="color" id="paint-body"></label>
+      <label class="label">Trim <input type="color" id="paint-accent"></label>
+      <label class="label">Number <input type="number" id="paint-number" min="0" max="99" inputmode="numeric"></label>
+      <label class="label">Name <select id="paint-team"></select></label>
+    </div>
+    <div class="row">
+      <button type="button" id="garage-done" class="go">Done</button>
+    </div>
+    <p class="label watch-hint keys-only">Drag or ← → to go round the car · Esc done</p>
+    <p class="label watch-hint pad-only">Stick goes round · A or B done</p>
+  </div>
+</div>
+
+<div id="intro" class="panel" hidden>
+  <p class="label">Circuit</p>
+  <h2 id="intro-name"></h2>
+  <p class="label" id="intro-stats"></p>
+  <p class="legend"><span>Sector 1</span><span>Sector 2</span><span>Sector 3</span></p>
+  <p class="label keys-only">Any key to skip</p>
+  <p class="label touch-only">Tap to skip</p>
+</div>
+
+<div id="editor" hidden>
+  <canvas id="sketch" aria-label="Drawing board: draw a loop to make a track, then drag its points to shape it"></canvas>
+  <div class="panel sketch-head">
+    <h2>Draw your track</h2>
+    <p id="sketch-say" aria-live="polite"></p>
+  </div>
+  <div class="panel sketch-bar">
+    <div class="sketch-choice" role="group" aria-label="Where it is">
+      <button type="button" id="sketch-country" aria-pressed="true">Countryside</button>
+      <button type="button" id="sketch-kart" aria-pressed="false">Kart track</button>
+      <button type="button" id="sketch-city" aria-pressed="false">City</button>
+    </div>
+    <div class="sketch-choice" role="group" aria-label="Lap length">
+      <span id="sketch-lap-label">Lap</span>
+      <input type="number" id="sketch-km" min="0.3" max="40" step="0.05" aria-label="Lap length in kilometres">
+      <span>km</span>
+      <button type="button" id="sketch-lap-set">Set</button>
+    </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-hills" aria-pressed="false">Hills</button>
+    </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-undo" disabled>Undo</button>
+      <button type="button" id="sketch-erase" hidden>Delete point</button>
+      <button type="button" id="sketch-clear">Clear</button>
+    </div>
+    <div class="sketch-choice">
+      <button type="button" id="sketch-picture">Trace a map</button>
+      <input type="file" id="sketch-file" accept="image/*" hidden>
+    </div>
+    <div class="sketch-choice" id="sketch-size" role="group" aria-label="How big the picture is" hidden>
+      <button type="button" id="sketch-smaller" aria-label="It covers less ground">−</button>
+      <span id="sketch-across"></span>
+      <button type="button" id="sketch-bigger" aria-label="It covers more ground">+</button>
+    </div>
+    <div class="row">
+      <button type="button" id="sketch-drive" class="go" disabled>Drive it</button>
+      <button type="button" id="sketch-back">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="quali" class="panel" hidden role="dialog" aria-labelledby="quali-title">
+  <h2 id="quali-title">Qualifying</h2>
+  <ol id="quali-list"></ol>
+  <p class="label keys-only">Any key: lights, then the race</p>
+  <p class="label pad-only">Any button: lights, then the race</p>
+  <p class="label touch-only">Tap: lights, then the race</p>
+</div>
+
+<div id="paused" class="panel" hidden role="dialog" aria-labelledby="paused-title">
+  <h2 id="paused-title">Paused</h2>
+  <div class="row">
+    <button type="button" id="resume" class="go">Resume</button>
+    <button type="button" id="paused-restart">Restart</button>
+    <button type="button" id="paused-skip" hidden>Skip qualifying</button>
+    <button type="button" id="paused-quit">Menu</button>
+  </div>
+  <div class="settings" role="group" aria-label="Settings">
+    <button type="button" id="camera">Camera</button>
+    <button type="button" id="line" aria-pressed="true">Racing line</button>
+    <button type="button" id="ghost">Ghost: best</button>
+    <button type="button" id="map-zoom">Map</button>
+    <button type="button" id="sound" aria-pressed="true">Sound</button>
+    <button type="button" id="theme">Theme</button>
+  </div>
+  <div class="settings extras">
+    <button type="button" id="reset">Reset car</button>
+    <button type="button" id="aerial">From the air</button>
+    <button type="button" id="watch" hidden>Replay</button>
+    <button type="button" id="snap">Photo</button>
+  </div>
+  <ul class="keys keys-only" aria-label="Keys">
+    <li><kbd data-keys>W A S D</kbd> or arrows</li>
+    <li data-handbrake hidden><kbd>Space</kbd> handbrake</li>
+    <li data-horn hidden><kbd>H</kbd> horn</li>
+    <li><kbd>C</kbd> camera</li>
+    <li><kbd>B</kbd> look back</li>
+    <li><kbd>L</kbd> racing line</li>
+    <li><kbd>G</kbd> ghost</li>
+    <li><kbd>M</kbd> map</li>
+    <li><kbd>P</kbd> replay</li>
+    <li><kbd>F</kbd> photo</li>
+    <li data-solo><kbd>E</kbd> rewind (hold)</li>
+    <li><kbd>R</kbd> reset car</li>
+    <li><kbd>V</kbd> sound</li>
+    <li><kbd>T</kbd> theme</li>
+    <li><kbd>Esc</kbd> resume</li>
+  </ul>
+  <ul class="keys pad-only" aria-label="Gamepad">
+    <li><kbd>Left stick</kbd> steers</li>
+    <li><kbd>RT</kbd> go</li>
+    <li><kbd>LT</kbd> brake</li>
+    <li data-handbrake hidden><kbd>LB</kbd> handbrake</li>
+    <li data-horn hidden><kbd>L3</kbd> horn</li>
+    <li><kbd>RB</kbd> look back</li>
+    <li><kbd>Y</kbd> camera</li>
+    <li><kbd>X</kbd> reset</li>
+    <li data-solo><kbd>R3</kbd> rewind</li>
+    <li><kbd>Back</kbd> map</li>
+    <li><kbd>A</kbd> resume</li>
+    <li><kbd>B</kbd> menu</li>
+  </ul>
+  <p class="label attribution" id="paused-credit"></p>
+</div>
+
+<div id="results" class="panel" hidden>
+  <h2 id="result-title"></h2>
+  <ol id="result-list"></ol>
+  <h2 id="table-title" hidden></h2>
+  <ol id="table-list" hidden></ol>
+  <div class="row">
+    <button type="button" id="again" class="go">Race again</button>
+    <button type="button" id="watch-race">Replay</button>
+    <button type="button" id="back">Menu</button>
+  </div>
+</div>
+
+<!-- the start menu: one screen at a time (js/menu.js). `.stage` is left clear for the car or the lap -->
+<div id="start" data-screen="home">
+  <nav class="trail" id="trail" aria-label="Where you are" hidden>
+    <button type="button" id="menu-back" aria-label="Back">‹</button>
+    <ol></ol>
+  </nav>
+
+  <section data-screen="home">
+    <div class="column">
+      <h1><span data-logo></span><span class="sub">Drive</span></h1>
+      <div class="modes" role="group" aria-label="What to do">
+        <button type="button" data-mode="drive" data-nav>Time trial</button>
+        <button type="button" data-mode="race" data-nav>Race</button>
+        <button type="button" data-mode="season" data-nav>Season<small id="season-line" hidden></small></button>
+        <button type="button" data-mode="career" data-nav>Career<small id="career-line" hidden></small></button>
+        <button type="button" data-mode="duel" data-nav id="duel">2 players</button>
+      </div>
+      <div class="more">
+        <button type="button" id="medals-open" data-nav>Medals</button>
+        <button type="button" id="settings-open" data-nav>Settings</button>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="track" hidden>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="about">
+      <h2 id="track-name"></h2>
+      <p id="about"></p>
+      <p class="record" id="track-best"></p>
+    </div>
+    <div class="onward"><button type="button" class="go" data-go data-next>Choose car</button></div>
+    <div class="strip" id="tracks" role="group" aria-label="Track">
+      <button type="button" class="track draw" id="draw"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 22v56M22 50h56"/></svg><b id="draw-name">Draw your own</b></button>
+    </div>
+  </section>
+
+  <section data-screen="car" hidden>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="about">
+      <h2 id="car-name"></h2>
+      <p id="car-about"></p>
+    </div>
+    <div class="onward">
+      <button type="button" id="paint-open" class="paint-open" aria-label="Paint your car"><i></i>Paint</button>
+      <button type="button" class="go" data-go data-next>Next</button>
+    </div>
+    <div class="strip" id="cars" role="group" aria-label="Car"></div>
+  </section>
+
+  <section data-screen="setup" hidden>
+    <div class="column">
+      <div class="choices" id="setup-choices"></div>
+      <div class="choices ticks" id="season-tracks" hidden></div>
+      <p class="label targets" id="targets"></p>
+      <button type="button" id="go" class="go" data-nav data-go data-focus disabled>Loading</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="season" hidden>
+    <div class="column">
+      <p class="label" id="season-state"></p>
+      <ol id="season-table"></ol>
+      <button type="button" id="season-go" class="go" data-nav data-go data-focus disabled>Race</button>
+      <button type="button" id="season-new" data-nav>Start over</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="career" hidden>
+    <div class="column">
+      <p class="label" id="career-state"></p>
+      <ol id="career-stages"></ol>
+      <ol id="career-table"></ol>
+      <button type="button" id="career-go" class="go" data-nav data-go data-focus disabled>Race</button>
+      <button type="button" id="career-new" data-nav>Start over</button>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <section data-screen="settings" hidden>
+    <div class="column">
+      <div class="choices" id="settings-choices"></div>
+    </div>
+    <div class="stage" aria-hidden="true"></div>
+  </section>
+
+  <footer class="foot">
+    <p class="hint keys-only" id="menu-keys"></p>
+    <p class="hint touch-only" id="menu-touch" hidden>Tip your phone to steer · left half brakes, right half goes</p>
+    <p class="hint pad-only">D-pad to choose · A select · B back</p>
+    <p class="menu-credit" id="menu-credit"></p>
+  </footer>
+
+  <!-- what the rows of choices read and set -->
+  <select id="weather" hidden><option value="dry">Dry</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="wet">Rain</option></select>
+  <select id="laps" hidden></select>
+  <select id="field" hidden></select>
+  <select id="grid" hidden></select>
+  <select id="skill" hidden></select>
+  <select id="mix" hidden></select>
+  <select id="codriver" hidden><option value="off">Off</option><option value="on">Notes</option><option value="voice">Voice</option></select>
+</div>
+
+<div id="cabinet" class="panel" hidden role="dialog" aria-labelledby="cabinet-title">
+  <h2 id="cabinet-title">Medals</h2>
+  <p class="label" id="daily"></p>
+  <button type="button" id="daily-go">Drive today’s challenge</button>
+  <div class="cabinet-scroll"><table id="cabinet-table"></table></div>
+  <p class="label" id="cabinet-count"></p>
+  <button type="button" id="cabinet-close">Close</button>
+</div>
+
+<div class="rotate" id="rotate">
+  <i aria-hidden="true"></i>
+  <p>Turn your phone sideways</p>
+  <button type="button" id="rotate-anyway">Play it upright</button>
+</div>
+
+<p id="fail" class="panel" hidden>This browser can’t start 3D graphics (WebGL), which the game needs.</p>
+<noscript><p class="panel">The game needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js" onerror="
+  var fail = document.getElementById('fail');
+  fail.textContent = 'The game couldn’t download its 3D library. Check your connection and reload.';
+  fail.hidden = false;
+  document.getElementById('start').hidden = true;
+  document.getElementById('hud').hidden = true;
+"></script>
+</body>
+</html>
