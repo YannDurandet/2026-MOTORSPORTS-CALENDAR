@@ -2030,7 +2030,7 @@
       [
         "PH Sport (Lancia Ypsilon)",
         "Nikolay Gryazin",
-        "TBC",
+        "Konstantin Aleksandrov",
         "TBC"
       ],
       [
@@ -2062,6 +2062,30 @@
         "Romet Jürgenson",
         "Aleks Lesk",
         "Partial"
+      ],
+      [
+        "Toksport WRT (Škoda Fabia)",
+        "Teemu Suninen",
+        "Antti Haapala",
+        "TBC"
+      ],
+      [
+        "Toksport WRT (Škoda Fabia)",
+        "Pablo Sarrazin",
+        "Yannick Roche",
+        "TBC"
+      ],
+      [
+        "Project Rally One",
+        "Léo Rossel",
+        "Guillaume Mercoiret",
+        "Monte-Carlo (rest TBC)"
+      ],
+      [
+        "Project Rally One",
+        "Stéphane Lefebvre",
+        "Vincent Landais",
+        "Monte-Carlo (rest TBC)"
       ]
     ],
     "socials": {
@@ -2070,7 +2094,7 @@
       "x": "https://x.com/OfficialWRC",
       "yt": "https://youtube.com/@wrc"
     },
-    "teamsNote": "Confirmed crews only; anything marked TBC has not been announced for 2027. Hyundai is leaving as a works team (any i20 N will be run by private teams). M-Sport's new Ford Fiesta Rally2 kit car debuts at Monte-Carlo; Siim Oja co-drives Romet Jürgenson there. Sébastien Ogier may share the third Gazoo Racing car."
+    "teamsNote": "Confirmed crews only; anything marked TBC has not been announced for 2027. Hyundai is leaving as a works team (any i20 N will be run by private teams). M-Sport's new Ford Fiesta Rally2 kit car debuts at Monte-Carlo; Siim Oja co-drives Romet Jürgenson there. Sébastien Ogier may share the third Gazoo Racing car. Škoda and Project Rally One are new to the top class; WRT Rally1 Spain has shown its car, targets a debut in Croatia and has not named drivers."
   },
   {
     "slug": "indycar",
