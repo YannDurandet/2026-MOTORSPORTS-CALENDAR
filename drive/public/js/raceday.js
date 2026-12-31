@@ -113,16 +113,70 @@ export function createRaceDay({ scene, place, format, elements }) {
     return item;
   }
 
+  // whole laps down in a gap of `seconds`, a lap of `ref` being its best of the race (0 under a lap)
+  function lapsOf(seconds, ref) {
+    const lap = ref?.best ?? null;
+    return seconds !== null && lap && seconds >= lap ? Math.floor(seconds / lap) : 0;
+  }
+
   // a gap as the screens write it: seconds, or whole laps once the car is a full lap or more
-  // behind the car the gap is measured to, a lap of that car being its best of the race
+  // behind the car the gap is measured to
   function gapText(seconds, ref) {
     if (seconds === null) return '';
-    const lap = ref?.best ?? null;
-    if (lap && seconds >= lap) {
-      const n = Math.floor(seconds / lap);
-      return `+${n} Lap${n > 1 ? 's' : ''}`;
+    const n = lapsOf(seconds, ref);
+    return n ? `+${n} Lap${n > 1 ? 's' : ''}` : `+${seconds.toFixed(1)}`;
+  }
+
+  // a long result opens at your line, between the headline and the buttons, both of which stay put
+  function revealYou() {
+    const you = !found && elements.result.querySelector('.you');
+    if (you) {
+      const panel = elements.result.parentElement, head = elements.title.offsetHeight;
+      const room = panel.clientHeight - head - panel.querySelector('.row').offsetHeight;
+      panel.scrollTop = you.offsetTop + you.offsetHeight > head + room ? you.offsetTop - head - room / 2 : 0;
     }
-    return `+${seconds.toFixed(1)}`;
+    found = true;
+  }
+
+  // a multi-class result: one block per class under its name, in the running order, with real gaps
+  // worked out from where each car is on the track — to the class winner and to the car ahead in
+  // class — so a car still running when you finish is not cut off with an ellipsis
+  function resultByClass() {
+    const running = race.standings();
+    const leader = running[0]; // the overall winner: the result is up, so someone (you) has finished
+    const place = running.indexOf(race.you) + 1;
+    const mate = running.findIndex((entry) => entry.human) + 1; // 0 without a second player
+    if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
+    else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
+    const blocks = new Map(); // class -> its cars, in the running order
+    for (const entry of running) {
+      const cls = entry.car.cls;
+      if (!blocks.has(cls)) blocks.set(cls, []);
+      blocks.get(cls).push(entry);
+    }
+    const rows = [];
+    for (const [cls, entries] of blocks) {
+      const head = document.createElement('li');
+      head.className = 'class';
+      head.textContent = CARS[cls].name;
+      rows.push(head);
+      entries.forEach((entry, i) => {
+        let text;
+        if (i === 0) {
+          // the class winner: their race time, or their laps behind the overall winner
+          const gap = entry === leader ? null : race.gap(leader, entry);
+          const laps = lapsOf(gap, leader);
+          text = laps ? `+${laps} Lap${laps > 1 ? 's' : ''}` : entry.finished !== null ? format(entry.finished) : gapText(gap, leader);
+        } else {
+          // everyone else: the gap to the class winner, and to the car ahead in class
+          text = [gapText(race.gap(entries[0], entry), entries[0]), gapText(race.gap(entries[i - 1], entry), entries[i - 1])].filter(Boolean).join(' · ');
+        }
+        rows.push(line(entry, i + 1, text));
+      });
+    }
+    elements.result.replaceChildren(...rows);
+    revealYou();
+    return running.map((entry) => entry.name);
   }
 
   return {
@@ -304,6 +358,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** The result so far: those still out are placed where their pace puts them. */
     result(time) {
+      if (race.mix) return resultByClass(); // one block per class, with real gaps
       const final = race.entries
         .map((entry) => ({ entry, total: race.expected(entry, time) }))
         .sort((a, b) => a.total - b.total);
@@ -312,20 +367,12 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
-        const text = (i === 0 ? format(total) : gapText(total - final[0].total, final[0].entry))
-          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : '');
+        const text = i === 0 ? format(total) : gapText(total - final[0].total, final[0].entry);
         // a player still out has no pace to guess from: they may be parked
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
       }));
-      // a long result opens at your line, between the headline and the buttons, both of which stay put
-      const you = !found && elements.result.querySelector('.you');
-      if (you) {
-        const panel = elements.result.parentElement, head = elements.title.offsetHeight;
-        const room = panel.clientHeight - head - panel.querySelector('.row').offsetHeight;
-        panel.scrollTop = you.offsetTop + you.offsetHeight > head + room ? you.offsetTop - head - room / 2 : 0;
-      }
-      found = true;
+      revealYou();
       return final.map(({ entry }) => entry.name);
     },
 

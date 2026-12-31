@@ -333,8 +333,8 @@ body.in-menu #hud .credit { display: none; }
 .tower ol.crowd .marks b { width: 6px; height: 8px; }
 .tower li.cut { border-top: 1px solid var(--line); }
 /* a multi-class race: one block per class, under a small header with the class's name */
-.tower li.class { display: block; color: var(--muted); font-size: 0.85em; letter-spacing: 0.06em; text-transform: uppercase; }
-.tower li.class:not(:first-child) { margin-top: 6px; }
+.tower li.class, #result-list li.class { display: block; color: var(--muted); font-size: 0.85em; letter-spacing: 0.06em; text-transform: uppercase; }
+.tower li.class:not(:first-child), #result-list li.class:not(:first-child) { margin-top: 6px; }
 .marks b.purple { background: var(--purple); }
 .marks b.green { background: var(--green); }
 .marks b.yellow { background: var(--yellow); }
