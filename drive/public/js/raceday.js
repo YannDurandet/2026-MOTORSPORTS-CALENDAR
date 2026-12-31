@@ -49,6 +49,7 @@ export function createRaceDay({ scene, place, format, elements }) {
   let gaps = { ahead: null, behind: null };
   let found = false; // whether the result has been scrolled to your line
   const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
+  const sectorCount = new Map(); // name -> how many sectors they had done at the last redraw, so a new one flashes once
 
   // rows of the running order there is room for, above the map
   function room() {
@@ -82,7 +83,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     }
   }
 
-  function line(entry, place, text, marks) {
+  function line(entry, place, text, marks, flash = -1) {
     const item = document.createElement('li');
     if (entry.you || entry.human) item.className = 'you';
     const colour = document.createElement('i');
@@ -93,10 +94,10 @@ export function createRaceDay({ scene, place, format, elements }) {
       return span;
     });
     item.append(parts[0], colour, parts[1]);
-    if (marks) { // a mark for each sector
+    if (marks) { // a mark for each sector; `flash` is the one just completed, blinking twice once
       const row = document.createElement('span');
       row.className = 'marks';
-      row.append(...marks.map((sector) => Object.assign(document.createElement('b'), { className: sector?.colour ?? '' })));
+      row.append(...marks.map((sector, k) => Object.assign(document.createElement('b'), { className: [sector?.colour, k === flash && sector ? 'flash' : ''].filter(Boolean).join(' ') })));
       item.append(row);
     }
     item.append(parts[2]);
@@ -136,6 +137,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       written = 0;
       gaps = { ahead: null, behind: null };
       sectors.clear();
+      sectorCount.clear();
       elements.order.replaceChildren();
       return race;
     },
@@ -204,7 +206,13 @@ export function createRaceDay({ scene, place, format, elements }) {
       written = elements.order.childElementCount ? time + 0.3 : -1;
       const leader = running[0];
       gaps = neighbours(race, gaps);
-      for (const entry of running) sectors.set(entry.name, sectorColours(entry, race.entries));
+      const fresh = new Map(); // name -> the mark of the sector just completed, to flash once, not on every redraw
+      for (const entry of running) {
+        sectors.set(entry.name, sectorColours(entry, race.entries));
+        const count = entry.splits.count, was = sectorCount.get(entry.name) ?? 0;
+        if (count > was) fresh.set(entry.name, (count - 1) % 3);
+        sectorCount.set(entry.name, count);
+      }
       elements.order.classList.toggle('crowd', running.length > 16);
       const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
       const rows = [];
@@ -213,7 +221,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         const gap = place > 1 ? race.gap(ref, entry) : null;
         // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
         const text = live ? (place === 1 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
-        const item = line(entry, place, text, sectors.get(entry.name));
+        const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
         const style = styleOf(entry);
         if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
         if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for

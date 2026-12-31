@@ -335,6 +335,11 @@ body.in-menu #hud .credit { display: none; }
 .marks b.purple { background: var(--purple); }
 .marks b.green { background: var(--green); }
 .marks b.yellow { background: var(--yellow); }
+/* a sector just completed: its new mark flashes twice, then stays steady — 0.28 s, under the
+   tower's 0.3 s redraw, so the flash finishes before the row is drawn steady again */
+@keyframes mark-flash { 50% { opacity: 0.15; } }
+.marks b.flash { animation: mark-flash 0.14s linear 2; }
+@media (prefers-reduced-motion: reduce) { .marks b.flash { animation: none; } }
 .tower li i, #result-list li i, #table-list li i, #season-table li i, #career-table li i { height: 0.9em; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
 .tower li span:last-child, #result-list li span:last-child, #table-list li span:last-child, #season-table li span:last-child, #career-table li span:last-child { text-align: right; color: var(--muted); }
 .tower li.you, #result-list li.you, #table-list li.you, #season-table li.you, #career-table li.you { color: var(--strong); font-weight: 700; }
