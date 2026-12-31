@@ -4,7 +4,7 @@ import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
 import { CARS } from './cars.js';
 import { racingLine as lineFor } from './line.js';
-import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, tagOf, styleOf } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, styleOf } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -235,12 +235,14 @@ export function createRaceDay({ scene, place, format, elements }) {
       // one car's row: its place, the gap to the car the gap is measured to, and its sectors
       const addRow = (entry, place, ref, cut, near) => {
         const gap = place > 1 ? race.gap(ref, entry) : null;
-        // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
-        const text = live ? (place === 1 ? '' : gapText(gap, ref)) : tagOf(entry, race.grudges);
+        // before the lights the rows carry no personality text, on hover either; once racing: the gap
+        const text = live ? (place === 1 ? '' : gapText(gap, ref)) : '';
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
         if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
-        const style = styleOf(entry);
-        if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
+        if (live) { // the character line on hover once racing; the behaviour behind it is race.js's, untouched
+          const style = styleOf(entry);
+          if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
+        }
         if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
         if (cut) item.classList.add('cut'); // some left out above
         rows.push(item);
