@@ -50,6 +50,7 @@ export function createRaceDay({ scene, place, format, elements }) {
   let found = false; // whether the result has been scrolled to your line
   const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
   const sectorCount = new Map(); // name -> how many sectors they had done at the last redraw, so a new one flashes once
+  let classOrder = []; // the classes of a multi-class race, in grid order, so the tower's views keep a steady order
 
   // rows of the running order there is room for. The tower runs down the left side to the bottom
   // of the screen (on a keys screen the map moved to the bottom right), but never into the map —
@@ -146,6 +147,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         pacings[cls] = known.get(key);
       }
       race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
+      classOrder = [...new Set(race.entries.map((entry) => entry.car.cls))]; // grid order: the quicker class first
       for (const entry of rivals()) {
         const car = model(entry);
         car.was = pose(entry.car);
@@ -241,7 +243,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       const rows = [];
       // one car's row: its place, the gap to the car the gap is measured to, and its sectors
       const addRow = (entry, place, ref, cut, near) => {
-        const gap = place > 1 ? race.gap(ref, entry) : null;
+        const gap = place > 1 && ref !== entry ? race.gap(ref, entry) : null;
         // before the lights the rows carry no personality text, on hover either; once racing: the gap
         const text = live ? (place === 1 ? '' : gapText(gap, ref)) : '';
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
@@ -255,23 +257,41 @@ export function createRaceDay({ scene, place, format, elements }) {
         rows.push(item);
       };
       if (race.mix) {
-        // a multi-class race: one block per class, under a small header with the class's name, its
-        // cars in the running order, placed within the class, with the gap to the class's leader
-        const blocks = new Map(); // class -> its cars, in the running order
-        for (const entry of running) {
-          const cls = entry.car.cls;
-          if (!blocks.has(cls)) blocks.set(cls, []);
-          blocks.get(cls).push(entry);
-        }
-        const fit = Math.max(3, Math.floor((room() - blocks.size) / blocks.size)); // rows per block, the headers included in the room
-        for (const [cls, entries] of blocks) {
+        // the view rotates every 30 s of the race: each class alone, then all classes together
+        // with gaps to their own leader, then the same layout with gaps to the overall leader,
+        // and round again. Before the lights the classes sit together as they always did
+        const views = [...classOrder.map((cls) => ({ cls })), { to: 'class' }, { to: 'overall' }];
+        const view = live ? views[Math.floor(time / 30) % views.length] : views[views.length - 2];
+        const label = (text) => {
           const head = document.createElement('li');
           head.className = 'class near';
-          head.textContent = CARS[cls].name;
+          head.textContent = text;
           rows.push(head);
+        };
+        if (view.cls) {
+          // one class alone, the tower's full height, placed within the class, gaps to its leader
+          label(CARS[view.cls].name);
+          const entries = running.filter((entry) => entry.car.cls === view.cls);
           const mine = entries.indexOf(race.you); // -1 in the class you are not in
-          const shown = rowsShown(entries.length, mine, fit);
+          const shown = rowsShown(entries.length, mine, room() - 1);
           shown.forEach((i, k) => addRow(entries[i], i + 1, entries[0], k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+        } else {
+          // all classes together, each an equal share of the height, under the view's label
+          label(view.to === 'class' ? 'Gap to class leader' : 'Gap to overall leader');
+          const blocks = new Map(); // class -> its cars, in the running order
+          for (const entry of running) {
+            const cls = entry.car.cls;
+            if (!blocks.has(cls)) blocks.set(cls, []);
+            blocks.get(cls).push(entry);
+          }
+          const fit = Math.max(3, Math.floor((room() - blocks.size - 1) / blocks.size)); // rows per block, the label and headers included in the room
+          for (const [cls, entries] of blocks) {
+            label(CARS[cls].name);
+            const mine = entries.indexOf(race.you); // -1 in the class you are not in
+            const shown = rowsShown(entries.length, mine, fit);
+            const ref = view.to === 'overall' ? leader : entries[0]; // gaps to the overall leader, or to each class's own
+            shown.forEach((i, k) => addRow(entries[i], i + 1, ref, k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+          }
         }
       } else {
         // with a big grid not everyone fits: the front, and those round you
