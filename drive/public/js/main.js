@@ -2364,14 +2364,23 @@ function hud(speed) {
   const lit = Math.round(through * REVS);
   revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
+  const qualifying = alone(); // the timed qualifying lap: its clock is the drive's own, not the race's
   write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
-  write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
+  write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
   write('best', best === null ? '–' : format(best));
+  // qualifying: no last or best to show and no place yet — the pole to beat instead
+  $('last-line').hidden = $('best-line').hidden = qualifying;
+  $('pole').hidden = !qualifying;
+  if (qualifying) {
+    const pole = Math.min(...quali.times.filter((t) => !t.entry.you && t.time != null).map((t) => t.time));
+    write('pole-time', Number.isFinite(pole) ? format(pole) : '–');
+  }
   write('ghost', `Ghost: ${ghostName()}`); // a medal won moves it on to the next
   if (racing()) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
+    $('position').hidden = qualifying;
     showGaps();
   }
   // tyre condition, in a race long enough to stop for them, and the box button
