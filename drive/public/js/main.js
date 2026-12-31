@@ -2142,6 +2142,7 @@ function race(dt) {
     const began = timer.start;
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
+    if (lap && (running.you.best === null || lap < running.you.best)) running.you.best = lap; // your race laps count for the tower's fastest-lap mark
     if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
     // the result is scored the moment you cross the line — not 2.5 s later at the result screen,

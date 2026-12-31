@@ -93,6 +93,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       span.textContent = value;
       return span;
     });
+    parts[1].className = 'name'; // the driver's name, which the fastest-lap mark colours purple
     item.append(parts[0], colour, parts[1]);
     if (marks) { // a mark for each sector; `flash` is the one just completed, blinking twice once
       const row = document.createElement('span');
@@ -215,6 +216,9 @@ export function createRaceDay({ scene, place, format, elements }) {
       }
       elements.order.classList.toggle('crowd', running.length > 16);
       const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
+      // the race's fastest lap so far, and who holds it: marked purple, the mark moving when beaten
+      let quickest = null;
+      for (const entry of race.entries) if (entry.best !== null && (quickest === null || entry.best < quickest.best)) quickest = entry;
       const rows = [];
       // one car's row: its place, the gap to the car the gap is measured to, and its sectors
       const addRow = (entry, place, ref, cut, near) => {
@@ -222,6 +226,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
         const text = live ? (place === 1 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
+        if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
         const style = styleOf(entry);
         if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
         if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
