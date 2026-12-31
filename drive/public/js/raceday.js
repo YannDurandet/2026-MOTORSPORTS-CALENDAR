@@ -37,8 +37,8 @@ export const chipOf = (name) => LIVERIES[name].chip ?? LIVERIES[name].body;
 
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
- * `elements` are {lights, order, title, result, below}, `below` being what the running order has to
- * stop short of.
+ * `elements` are {lights, order, title, result, below, dash}, `below` and `dash` being what the
+ * running order has to stop short of when they reach across to its column.
  */
 export function createRaceDay({ scene, place, format, elements }) {
   const cars = new Map(); // kind and name -> its model, built once and used in every race
@@ -51,11 +51,18 @@ export function createRaceDay({ scene, place, format, elements }) {
   const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
   const sectorCount = new Map(); // name -> how many sectors they had done at the last redraw, so a new one flashes once
 
-  // rows of the running order there is room for, above the map
+  // rows of the running order there is room for. The tower runs down the left side to the bottom
+  // of the screen (on a keys screen the map moved to the bottom right), but never into the map —
+  // bottom left on touch — or the dash, when either reaches across to the left column
   function room() {
     const list = elements.order, row = (list.querySelector('li:not(.class)') ?? list.firstElementChild)?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const floor = elements.below?.getBoundingClientRect().top || innerHeight;
-    const space = floor - list.getBoundingClientRect().top - 20; // the panel's padding and a margin
+    const at = list.getBoundingClientRect(), panel = list.parentElement.getBoundingClientRect();
+    let floor = innerHeight;
+    for (const el of [elements.below, elements.dash]) {
+      const rect = el?.getBoundingClientRect();
+      if (rect?.top > 0 && rect.left < panel.right) floor = Math.min(floor, rect.top);
+    }
+    const space = floor - at.top - 20; // the panel's padding and a margin
     return Math.max(6, Math.floor((space + gap) / (row + gap)));
   }
 

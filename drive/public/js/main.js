@@ -255,7 +255,7 @@ const dash = createDash(
   { delta: $('delta'), cells: $('cells'), sectors: $('sectors') },
   { read: () => stored(recordKey('splits')), write: (value) => store(recordKey('splits'), value) },
 );
-const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel') } });
+const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel'), dash: $('cluster') } });
 const racing = () => Boolean(raceday.race);
 const alone = () => Boolean(quali && !quali.sheet); // your qualifying lap: the others wait on the grid until the timesheet
 const replayer = createReplayer({

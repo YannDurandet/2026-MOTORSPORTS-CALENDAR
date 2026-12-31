@@ -90,7 +90,10 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .map .rival { stroke: var(--strong); stroke-width: 1; }
 .map .ghost { fill: none; stroke: var(--strong); stroke-width: 1.5; opacity: 0.7; }
 .map .you { fill: var(--accent-bright); stroke: var(--strong); stroke-width: 2; }
-body:not(.touch) #hud .map { pointer-events: auto; cursor: pointer; }
+/* a screen with keys: the map sits bottom right, freeing the left column's height for the tower,
+   and stays clickable. On touch it stays bottom left, clear of the driving controls (bottom right
+   is the gas pedal), so the phone layout is left as it is */
+body:not(.touch) #hud .map { left: auto; right: var(--gap); pointer-events: auto; cursor: pointer; }
 
 /* the dash: the rev lights, gap or delta either side of the gear and the speed, and the sectors */
 .cluster { position: absolute; left: 50%; bottom: var(--gap); transform: translateX(-50%); width: min(400px, calc(100% - 2 * var(--gap))); padding: 8px 14px; display: grid; gap: 6px; }
