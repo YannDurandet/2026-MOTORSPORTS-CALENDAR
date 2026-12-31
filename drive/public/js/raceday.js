@@ -52,7 +52,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
   // rows of the running order there is room for, above the map
   function room() {
-    const list = elements.order, row = list.firstElementChild?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const list = elements.order, row = (list.querySelector('li:not(.class)') ?? list.firstElementChild)?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
     const floor = elements.below?.getBoundingClientRect().top || innerHeight;
     const space = floor - list.getBoundingClientRect().top - 20; // the panel's padding and a margin
     return Math.max(6, Math.floor((space + gap) / (row + gap)));
@@ -206,23 +206,45 @@ export function createRaceDay({ scene, place, format, elements }) {
       gaps = neighbours(race, gaps);
       for (const entry of running) sectors.set(entry.name, sectorColours(entry, race.entries));
       elements.order.classList.toggle('crowd', running.length > 16);
-      // with a big grid not everyone fits: the front, and those round you
-      const shown = rowsShown(running.length, you - 1, room());
       const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
-      elements.order.replaceChildren(...shown.map((i, k) => {
-        const entry = running[i];
-        const gap = i ? race.gap(leader, entry) : null;
+      const rows = [];
+      // one car's row: its place, the gap to the car the gap is measured to, and its sectors
+      const addRow = (entry, place, ref, cut, near) => {
+        const gap = place > 1 ? race.gap(ref, entry) : null;
         // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
-        const text = (live ? (i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges))
-          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : ''); // a multi-class race: the class and the place in it
-        const item = line(entry, i + 1, text, sectors.get(entry.name));
+        const text = live ? (place === 1 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
+        const item = line(entry, place, text, sectors.get(entry.name));
         const style = styleOf(entry);
         if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
-        // the leader and those round you: all a small screen has room for
-        if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
-        if (k && i > shown[k - 1] + 1) item.classList.add('cut'); // some left out above
-        return item;
-      }));
+        if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
+        if (cut) item.classList.add('cut'); // some left out above
+        rows.push(item);
+      };
+      if (race.mix) {
+        // a multi-class race: one block per class, under a small header with the class's name, its
+        // cars in the running order, placed within the class, with the gap to the class's leader
+        const blocks = new Map(); // class -> its cars, in the running order
+        for (const entry of running) {
+          const cls = entry.car.cls;
+          if (!blocks.has(cls)) blocks.set(cls, []);
+          blocks.get(cls).push(entry);
+        }
+        const fit = Math.max(3, Math.floor((room() - blocks.size) / blocks.size)); // rows per block, the headers included in the room
+        for (const [cls, entries] of blocks) {
+          const head = document.createElement('li');
+          head.className = 'class near';
+          head.textContent = CARS[cls].name;
+          rows.push(head);
+          const mine = entries.indexOf(race.you); // -1 in the class you are not in
+          const shown = rowsShown(entries.length, mine, fit);
+          shown.forEach((i, k) => addRow(entries[i], i + 1, entries[0], k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+        }
+      } else {
+        // with a big grid not everyone fits: the front, and those round you
+        const shown = rowsShown(running.length, you - 1, room());
+        shown.forEach((i, k) => addRow(running[i], i + 1, leader, k && i > shown[k - 1] + 1, i === 0 || Math.abs(i + 1 - you) <= 1));
+      }
+      elements.order.replaceChildren(...rows);
       return you;
     },
 
