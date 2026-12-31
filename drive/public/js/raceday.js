@@ -105,6 +105,18 @@ export function createRaceDay({ scene, place, format, elements }) {
     return item;
   }
 
+  // a gap as the screens write it: seconds, or whole laps once the car is a full lap or more
+  // behind the car the gap is measured to, a lap of that car being its best of the race
+  function gapText(seconds, ref) {
+    if (seconds === null) return '';
+    const lap = ref?.best ?? null;
+    if (lap && seconds >= lap) {
+      const n = Math.floor(seconds / lap);
+      return `+${n} Lap${n > 1 ? 's' : ''}`;
+    }
+    return `+${seconds.toFixed(1)}`;
+  }
+
   return {
     get race() { return race; },
     /** The car ahead and behind you, and each driver's sectors, as `order` last saw them. */
@@ -224,7 +236,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       const addRow = (entry, place, ref, cut, near) => {
         const gap = place > 1 ? race.gap(ref, entry) : null;
         // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
-        const text = live ? (place === 1 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges);
+        const text = live ? (place === 1 ? '' : gapText(gap, ref)) : tagOf(entry, race.grudges);
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
         if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
         const style = styleOf(entry);
@@ -271,7 +283,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
-        const text = (i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`)
+        const text = (i === 0 ? format(total) : gapText(total - final[0].total, final[0].entry))
           + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : '');
         // a player still out has no pace to guess from: they may be parked
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
