@@ -575,7 +575,9 @@ the car hits are unchanged.
 
 ## Pit stops (pit lanes parked)
 Pit lanes are cancelled for now, so every track makes the old side-of-the-road stop: a car that boxes
-pulls to the side of the start straight, stands there while the crew works, and leaves on fresh tyres.
+pulls to the side of the start straight, stands there while the crew works, and leaves on fresh tyres. It cannot be hit until it is back up
+to 50 m/s with room round it (becoming solid at a standstill on the straight caused pile-ups), and
+nobody brakes for it: they keep off its side. `drive/checks/pit-exit.mjs` checks it.
 The lane work — `pitlane` in a track's data, the wall with entry/exit gaps, boxes and queueing, on the
 oval, DORD Ring and every other track with room — is parked whole on branch `pit-lanes-parked`
 (known issue parked with it: on a short kart lane, twelve cars stopping on one lap deadlock), ready to

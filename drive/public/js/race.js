@@ -102,6 +102,8 @@ export const PACE_MAX = 1.04;
 const PIT_LAPS = 10; // laps: races this long or longer have stops
 const PIT_TIME = 6.5; // s from the line to leaving the pits
 const PIT_SPEED = 26; // m/s pulling in to the slot
+const PIT_OUT = 50; // m/s back up to, on the pit side, before a car leaving can be hit again
+const PIT_EXIT = 20; // s at the most, after which it is back in the race wherever it is
 const PIT_PACE = 0.12; // how much worn tyres take off a rival's pace, at full wear
 const PIT_WORN = 0.55; // in a timed race, which can run far past one stint, a rival boxes again at this wear
 
@@ -387,7 +389,7 @@ export function createRace(track, line, {
     const here = lineOf(entry).near(car.s), free = Math.min(here.speed, specOf(car).top);
     const seen = [];
     for (const other of order) {
-      if (other === entry) continue;
+      if (other === entry || other.pitting) continue;
       const ahead = gapAlong(entry, other);
       if (ahead > 0 && ahead < 30 + 2 * speed) seen.push({ off: other.car.off, may: (other.car.spin > 0 ? 0 : speedOf(other)) + Math.max(0, ahead - 11) / LOOK });
     }
@@ -423,6 +425,10 @@ export function createRace(track, line, {
       const ahead = gapAlong(entry, other), across = other.car.off - car.off;
       // a slow or spun car has to be seen from far enough back to stop for it
       if (ahead < -20 || ahead > 20 + (speed * speed) / 30) continue;
+      if (other.pitting) { // it cannot be hit, so nobody brakes for it: they only leave it its side
+        if (ahead > -6 && ahead < 30 + speed) hi = Math.min(hi, pitOff - apart);
+        continue;
+      }
       const v = other.car.spin > 0 ? 0 : speedOf(other);
       // never into the back of anyone, stopped or not: neither where they are nor where this car
       // is going, and a car that is slow or sideways takes up far more road
@@ -458,7 +464,7 @@ export function createRace(track, line, {
     let pass = entry.pass;
     if (pass) {
       const ahead = gapAlong(entry, pass.who);
-      if (ahead < -7 || ahead > 45 || time > pass.until) {
+      if (pass.who.pitting || ahead < -7 || ahead > 45 || time > pass.until) {
         pass = null;
         entry.rest = time + REST; // a breather before it goes for anyone
       }
@@ -476,7 +482,7 @@ export function createRace(track, line, {
       const braking = ln.near(car.s).brake;
       const late = braking && (ahead > ALONG || (ahead > 4 && Math.abs(attack.who.car.off - car.off) < apart - 0.3));
       const lost = shut || late || (entry.wide && ahead > 0) || (ahead > ALONG && !braking && !calm(car.s));
-      if (pass || lost || ahead < -6 || ahead > attack.from + 9 || time > attack.until) {
+      if (pass || lost || attack.who.pitting || ahead < -6 || ahead > attack.from + 9 || time > attack.until) {
         attack = null;
         entry.rest = time + REST * 2;
       }
@@ -611,21 +617,38 @@ export function createRace(track, line, {
 
   // A car in the pits: swing to the slot by the start straight, stand on the brakes until its
   // time is up, then leave on fresh tyres. Driven like any other lap, just slower and further over.
+  // It cannot be hit until it is up to speed again and there is room round it: a car that became
+  // solid again at a standstill on the straight was run into by the whole pack.
   function pitKeys(entry, time) {
     const ln = lineOf(entry);
     const car = entry.car, speed = speedOf(entry);
-    if (time >= entry.pitting.until && speed < 1) {
-      entry.pitting = null;
+    if (entry.pitting.out === undefined && time >= entry.pitting.until && speed < 1) {
+      entry.pitting.out = time;
       car.wear = 0; // fresh tyres
-      return pilot(car, track, ln, { pace: 0.95, limit: COOL * 0.9, shift: clamp(ln.near(car.s).off - pitOff, -6, 6) });
+    }
+    const look = car.s + 3 + 0.3 * speed;
+    const aside = pitOff - ln.near(look).off;
+    const out = entry.pitting.out;
+    if (out !== undefined) {
+      const quick = speed > Math.min(PIT_OUT, 0.7 * Math.min(ln.near(car.s).speed, specOf(car).top));
+      // nobody alongside, nor coming up behind faster than they could stop for it
+      const clear = () => order.every((other) => {
+        if (other === entry || other.pitting || Math.abs(other.car.off - car.off) > apartOf(entry) + 1) return true;
+        const ahead = gapAlong(entry, other);
+        return ahead > 25 || ahead < -12 - 2 * Math.max(0, speedOf(other) - speed);
+      });
+      if (time > out + PIT_EXIT || (quick && clear())) {
+        entry.pitting = null;
+        Object.assign(entry, { shift: car.off - ln.near(car.s).off, pass: null, attack: null, lane: null, stuck: 0 });
+      }
+      return pilot(car, track, ln, { pace: 0.95, shift: aside });
     }
     const toSlot = Math.max(0, pitS - car.s);
     const home = car.s >= pitS || time >= entry.pitting.until; // at the slot, or time's up: stop
-    // slow for the slot from whatever speed it crossed the line at, and swing over only once slow
+    // slow for the slot from whatever speed it crossed the line at, and get over, out of the way
     const limit = home ? 0 : Math.min(PIT_SPEED, Math.sqrt(2 * 14 * toSlot) + 4);
-    const blend = (home ? 1 : clamp(toSlot / 120, 0, 1)) * clamp((36 - speed) / 12, 0, 1);
-    const look = car.s + 3 + 0.3 * speed;
-    return pilot(car, track, ln, { pace: 0.5, limit, shift: blend * (pitOff - ln.near(look).off) });
+    const blend = home ? 1 : clamp(time - (entry.pitting.until - PIT_TIME), 0, 1);
+    return pilot(car, track, ln, { pace: 0.5, limit, shift: blend * aside });
   }
 
   // at the line: a car that asked to box pulls in, and a rival whose stop lap it is does the same
