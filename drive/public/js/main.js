@@ -244,9 +244,11 @@ function showSound() {
   $('sound').setAttribute('aria-pressed', sound.on);
   write('sound', `Sound: ${sound.on ? 'on' : 'off'}`);
 }
-// the menu's rows of choices say what is so, however it was changed
+// the menu's rows of choices say what is so, however it was changed. The season's track ticks
+// share the .choice class for their looks but are plain buttons with no show, so call it only
+// where it exists — calling it on a tick threw inside load(), leaving the menu on "Loading"
 function repaint() {
-  for (const row of $('start').querySelectorAll('.choice')) row.show();
+  for (const row of $('start').querySelectorAll('.choice')) row.show?.();
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
