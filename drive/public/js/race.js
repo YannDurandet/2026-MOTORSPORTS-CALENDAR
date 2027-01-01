@@ -623,7 +623,7 @@ export function createRace(track, line, {
     // worn tyres make a rival brake a touch earlier (only a race with stops wears them down)
     const pace = done ? 0.7 : (entry.pace ?? 0.9) * late * (1 - PIT_PACE * (car.wear ?? 0));
     // home, it tours back: no faster than that
-    const keys = pilot(car, track, ln, { pace, shift: entry.shift, speedShift: entry.holdColumn ? 0 : entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
+    const keys = pilot(car, track, ln, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
     entry.wide = speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - ln.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2;
     if (entry.wide) keys.throttle = 0;
