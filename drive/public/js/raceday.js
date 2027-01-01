@@ -53,18 +53,20 @@ export function createRaceDay({ scene, place, format, elements }) {
   let classOrder = []; // the classes of a multi-class race, in grid order, so the tower's views keep a steady order
 
   // rows of the running order there is room for. The tower runs down the left side to the bottom
-  // of the screen (on a keys screen the map moved to the bottom right), but never into the map —
-  // bottom left on touch — or the dash, when either reaches across to the left column
+  // of the screen, keeping the gap every panel keeps from the edge (--gap, measured off the left
+  // column) plus its own bottom padding and border — but never into the map (bottom left on touch)
+  // or the dash, when either reaches across to the left column. Short windows show fewer rows
   function room() {
     const list = elements.order, row = (list.querySelector('li:not(.class)') ?? list.firstElementChild)?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
     const at = list.getBoundingClientRect(), panel = list.parentElement.getBoundingClientRect();
-    let floor = innerHeight;
+    const edge = (list.closest('.left')?.getBoundingClientRect().left || 16) + 9; // --gap, and the panel's padding and border
+    let floor = innerHeight - edge;
     for (const el of [elements.below, elements.dash]) {
       const rect = el?.getBoundingClientRect();
-      if (rect?.top > 0 && rect.left < panel.right) floor = Math.min(floor, rect.top);
+      if (rect?.top > 0 && rect.left < panel.right) floor = Math.min(floor, rect.top - 20); // a margin above the map or the dash
     }
-    const space = floor - at.top - 20; // the panel's padding and a margin
-    return Math.max(6, Math.floor((space + gap) / (row + gap)));
+    const space = floor - at.top;
+    return Math.max(1, Math.floor((space + gap) / (row + gap)));
   }
 
   function model(entry) {
@@ -338,7 +340,7 @@ export function createRaceDay({ scene, place, format, elements }) {
             if (!blocks.has(cls)) blocks.set(cls, []);
             blocks.get(cls).push(entry);
           }
-          const fit = Math.max(3, Math.floor((room() - blocks.size - 1) / blocks.size)); // rows per block, the label and headers included in the room
+          const fit = Math.max(1, Math.floor((room() - blocks.size - 1) / blocks.size)); // rows per block, the label and headers included in the room
           for (const [cls, entries] of blocks) {
             label(CARS[cls].name);
             const mine = entries.indexOf(race.you); // -1 in the class you are not in

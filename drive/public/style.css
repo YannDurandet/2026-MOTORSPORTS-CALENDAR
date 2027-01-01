@@ -332,8 +332,10 @@ body.in-menu #hud .credit { display: none; }
 .tower ol.crowd { gap: 1px; font-size: 0.72rem; line-height: 1.25; }
 .tower ol.crowd .marks b { width: 6px; height: 8px; }
 .tower li.cut { border-top: 1px solid var(--line); }
-/* a multi-class race: one block per class, under a small header with the class's name */
-.tower li.class, #result-list li.class { display: block; color: var(--muted); font-size: 0.85em; letter-spacing: 0.06em; text-transform: uppercase; }
+/* a multi-class race: one block per class, under a header with the class's name. In the tower the
+   header is the view's title as well, so it stands out from the driver rows and stays on one line */
+.tower li.class { display: block; color: var(--strong); font-size: 1em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+#result-list li.class { display: block; color: var(--muted); font-size: 0.85em; letter-spacing: 0.06em; text-transform: uppercase; }
 .tower li.class:not(:first-child), #result-list li.class:not(:first-child) { margin-top: 6px; }
 .marks b.purple { background: var(--purple); }
 .marks b.green { background: var(--green); }
