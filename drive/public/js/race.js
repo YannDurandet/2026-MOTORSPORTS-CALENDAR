@@ -103,6 +103,7 @@ const PIT_LAPS = 10; // laps: races this long or longer have stops
 const PIT_TIME = 6.5; // s from the line to leaving the pits
 const PIT_SPEED = 26; // m/s pulling in to the slot
 const PIT_PACE = 0.12; // how much worn tyres take off a rival's pace, at full wear
+const PIT_WORN = 0.55; // in a timed race, which can run far past one stint, a rival boxes again at this wear
 
 /** One qualifying lap's timesheet, fastest first: you with `yourLap` (null if you skipped — you
  * start last), each rival with one time from the pace it aims for, and a little luck. */
@@ -215,9 +216,14 @@ export function calibrate(track, line) {
  * every rival's aim, so a win by a lot makes the next race harder.
  */
 export function createRace(track, line, {
-  player, best = null, laps = LAPS, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {}, off = 0,
+  player, best = null, laps = LAPS, minutes = 0, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {}, off = 0,
   mix = null, lines = null, pacings = null,
 }) {
+  // a timed race (`minutes`): the last lap is not known at the start. Once the time is up, the
+  // leader's next time over the line begins it (time and a lap)
+  const timed = minutes > 0;
+  if (timed) laps = Infinity;
+  let leadLaps = null;
   // grudges against you, kept through a season or a career (the caller's object, changed in place):
   // contact with a rival adds to theirs, a clean race lets it fade — see settle() below
   const touched = new Set();
@@ -257,7 +263,8 @@ export function createRace(track, line, {
   });
   // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
   // bit a little way past the line, and how far over to stand
-  const pits = laps >= PIT_LAPS;
+  const distance = timed ? Math.round((minutes * 60) / (pacing.a + pacing.b)) + 1 : laps; // laps, as near as can be told
+  const pits = distance >= PIT_LAPS;
   let pitS = 150, pitOff = 4;
   if (pits) {
     let bestScore = -Infinity;
@@ -301,7 +308,7 @@ export function createRace(track, line, {
       turning: false, stuck: 0, steady: 0, place: i + 1, pressure: 0,
       // the pits: `box` asks to stop at the next line, `pitting` is the stop itself, and a rival
       // stops of its own accord on its `stopLap`
-      box: false, pitting: null, stopLap: pits && !entry.you && !entry.human ? 4 + Math.floor(random() * Math.max(1, laps - 5)) : null,
+      box: false, pitting: null, stopLap: pits && !entry.you && !entry.human ? 4 + Math.floor(random() * Math.max(1, distance - 5)) : null,
       // its sectors: how many are done, when the one being driven began, and the times
       splits: { count: 0, from: null, was: timer.progress, last: [null, null, null], best: [null, null, null] },
     });
@@ -624,7 +631,8 @@ export function createRace(track, line, {
   // at the line: a car that asked to box pulls in, and a rival whose stop lap it is does the same
   function crossed(entry, time) {
     if (!pits || entry.pitting || entry.finished !== null) return;
-    if (entry.box || (!driven(entry) && entry.stopLap !== null && entry.timer.laps >= entry.stopLap)) {
+    const due = (entry.stopLap !== null && entry.timer.laps >= entry.stopLap) || (timed && entry.car.wear > PIT_WORN);
+    if (entry.box || (!driven(entry) && due)) {
       entry.box = false;
       entry.stopLap = null; // a rival's one planned stop is made
       entry.pitting = { until: time + PIT_TIME };
@@ -776,7 +784,10 @@ export function createRace(track, line, {
   return {
     entries: order,
     you,
-    laps,
+    get laps() { return laps; }, // Infinity in a timed race until the last lap is called
+    minutes, // the length of a timed race, else 0
+    /** The last lap of a timed race, as it was called before a reload. */
+    finalLap(n) { laps = n; },
     mix, // the [quicker, slower] classes of a multi-class race, or null
     pits, // whether this race stops for tyres
     /** The grudges, as they stand after this race's contact. */
@@ -862,6 +873,11 @@ export function createRace(track, line, {
         const mark = Math.floor(entry.timer.progress / MARK);
         if (mark >= 0 && entry.marks[mark] === undefined) entry.marks[mark] = time;
         if (entry.finished === null && (entry.timer.laps >= laps || entry.timer.start > flag)) { entry.finished = entry.timer.start; entry.done = entry.timer.laps; entry.pitting = null; entry.box = false; } // home, even if mid-stop
+      }
+      if (timed && laps === Infinity) {
+        const lead = Math.max(...order.map((entry) => entry.timer.laps));
+        if (leadLaps !== null && lead > leadLaps && time >= minutes * 60) laps = lead + 1;
+        leadLaps = lead;
       }
       return hit;
     },

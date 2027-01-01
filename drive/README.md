@@ -207,7 +207,12 @@ your best lap, yellow doesn't. The gap is to the lap the ghost drives: your best
 ("Ghost: bronze", then silver and gold) a car tinted like the next medal you have not won, driving
 the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own lap, 1 % quicker.
 
-A race is 3 laps (or what you choose) on a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
+A race runs for a number of laps (3, or up to 20) or for a time and a lap more ("Length": 5, 10,
+15, 20 or 30 minutes, 1 or 24 hours). In a timed race the screen shows the time left; once it is up,
+the leader's next time over the line begins the last lap. Rivals box again whenever their tyres are
+worn. A season can be run either way; the career keeps its laps.
+
+A race has a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
 setup screen, also for a season). A grid of nine is you and eight rivals (FAB, OPU, SON, HAI, AST,
 SOL, TER, LUN), who aim between 0.993 and 1.012 of your best lap, or of the racing line's time when
 you have none. A bigger one adds up to 31 more, each a little slower than the last, in paints from

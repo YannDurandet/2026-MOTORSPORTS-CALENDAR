@@ -178,11 +178,16 @@ let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-d
 const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${car === DEFAULT_CAR ? '' : `.${car}`}${rain ? '.wet' : ''}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
+// or a time and a lap more, in minutes (stored as '30m'); 0 for a number of laps
+const TIMES = [5, 10, 15, 20, 30, 60, 1440];
+let minutes = TIMES.find((m) => stored('dord-drive.laps') === `${m}m`) ?? 0;
+const lengthName = (time, n) => (time ? `${time < 60 ? `${time} min` : `${time / 60} h`} + 1 lap` : `${n} lap${n === 1 ? '' : 's'}`);
 let grid = stored('dord-drive.grid') ?? 'quali';
 let field = FIELDS.includes(Number(stored('dord-drive.field'))) ? Number(stored('dord-drive.field')) : FIELD;
 let mix = stored('dord-drive.mix') ?? '';
 if (!['', ...Object.keys(MIXES)].includes(mix)) mix = '';
-for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps));
+for (let n = 1; n <= 20; n++) $('laps').add(new Option(lengthName(0, n), n, false, !minutes && n === laps));
+for (const m of TIMES) $('laps').add(new Option(lengthName(m), `${m}m`, false, m === minutes));
 for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
 $('mix').add(new Option('Single class', '', false, mix === ''));
 for (const [value, pair] of Object.entries(MIXES)) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
@@ -201,7 +206,11 @@ if (!Object.hasOwn(SKILLS, skill)) skill = 'pro';
 for (const value of Object.keys(SKILLS)) $('skill').add(new Option(value[0].toUpperCase() + value.slice(1), value, false, value === skill));
 for (const id of ['laps', 'field', 'grid', 'skill', 'mix']) {
   $(id).addEventListener('change', () => {
-    if (id === 'laps') laps = Number($(id).value);
+    if (id === 'laps') {
+      const value = $(id).value;
+      minutes = value.endsWith('m') ? parseInt(value, 10) : 0;
+      if (!minutes) laps = Number(value);
+    }
     else if (id === 'field') {
       field = Number($(id).value);
       fillGrid();
@@ -913,7 +922,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, inCareer && `Stage ${career.at + 1} · round ${roundAt + 1} of ${STAGES[career.at].rounds.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, inCareer && `Stage ${career.at + 1} · round ${roundAt + 1} of ${STAGES[career.at].rounds.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && lengthName(raceday.race.minutes, raceday.race.laps), skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -954,7 +963,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), minutes: season.minutes, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, minutes, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1120,7 +1129,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
-    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, wet, field });
+    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, minutes, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -1250,7 +1259,7 @@ const fromSelect = (id, name) => ({
 const onOff = () => [[true, 'On'], [false, 'Off']];
 const CHOICES = {
   weather: fromSelect('weather', 'Weather'),
-  laps: fromSelect('laps', 'Laps'),
+  laps: fromSelect('laps', 'Length'),
   skill: fromSelect('skill', 'Rivals'),
   field: fromSelect('field', 'Cars'),
   grid: fromSelect('grid', 'Start'),
@@ -2170,8 +2179,10 @@ function race(dt) {
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
     if (lap && (running.you.best === null || lap < running.you.best)) running.you.best = lap; // your race laps count for the tower's fastest-lap mark
-    if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
+    // in a timed race the last lap is not counted down to: it is said
+    const last = running.minutes && timer.laps === running.laps - 1 ? ' · last lap' : '';
+    if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}${last}`);
     // the result is scored the moment you cross the line — not 2.5 s later at the result screen,
     // which quitting before that would drop it
     if ((inSeason || inCareer) && running.you.finished !== null && scoredAt === null) {
@@ -2339,13 +2350,20 @@ function showDrift() {
   $('drift').classList.toggle('lost', !live && !shown.kept);
 }
 
+/** Lap `n` of the race, as the screen writes it: out of how many, or the time still to run. */
+function lapOf(race, n) {
+  if (race.laps !== Infinity) return `${Math.min(race.laps, n)}/${race.laps}`;
+  const left = Math.max(0, Math.ceil(race.minutes * 60 - (raceTime ?? 0))), h = Math.floor(left / 3600);
+  const two = (v) => String(v).padStart(2, '0');
+  return `${n} · ${h ? `${h}:${two(Math.floor(left / 60) % 60)}` : Math.floor(left / 60)}:${two(left % 60)} left`;
+}
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 10 < 4 && Math.floor(n / 10) !== 1 ? n % 10 : 0]}`;
 /** Each player's place, lap and speed, in their half of the screen. */
 function showDuel() {
   const { race: running } = raceday, order = running.standings();
   for (const [key, entry, body, laps] of [['p1', running.you, car, timer], ['p2', duel.entry, duel.entry.car, duel.entry.timer]]) {
     write(`${key}-place`, ordinal(order.indexOf(entry) + 1));
-    write(`${key}-lap`, entry.finished === null ? `Lap ${Math.min(running.laps, laps.laps + 1)}/${running.laps}` : 'Finished');
+    write(`${key}-lap`, entry.finished === null ? `Lap ${lapOf(running, laps.laps + 1)}` : 'Finished');
     write(`${key}-speed`, String(Math.round(Math.hypot(body.vx, body.vz) * 3.6)));
   }
 }
@@ -2392,7 +2410,7 @@ function hud(speed) {
   revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
   const qualifying = alone(); // the timed qualifying lap: its clock is the drive's own, not the race's
-  write('lap', race ? `${flag === null ? Math.min(race.laps, timer.laps + 1) : race.you.done ?? race.laps}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
+  write('lap', race ? (flag === null ? lapOf(race, timer.laps + 1) : `${race.you.done ?? race.laps}/${race.laps} · finished`) : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
   const quickest = race ? race.you.best : best; // in a race, the quickest lap of this race; else the track record
@@ -2513,7 +2531,7 @@ function keep() {
   if (mode !== 'drive' && mode !== 'race' && mode !== 'intro') return { v: RESUME };
   const state = { v: RESUME, at: Date.now(), mode: racing() ? 'race' : 'drive', track: id, cls, weather: weather(), clock };
   if (!racing()) return { ...state, car: keepCar(car), timer: keepTimer(timer) };
-  return { ...state, kind: raceKind, raceTime, resultAt, flagged, laps: duel?.laps, field: keepField(raceday.race) };
+  return { ...state, kind: raceKind, raceTime, resultAt, flagged, laps: duel?.laps, field: keepField(raceday.race), flagLap: raceday.race.minutes && raceday.race.laps !== Infinity ? raceday.race.laps : undefined };
 }
 
 // And back to it, paused. Nothing happens if you have got going again before the map is in.
@@ -2529,6 +2547,7 @@ async function resume(kept) {
     endIntro(); // to the lights
     if (kept.raceTime !== null) { // the race was under way: every car back where it was
       restoreField(raceday.race, kept.field);
+      if (kept.flagLap) raceday.race.finalLap(kept.flagLap);
       raceday.hideLights();
       raceday.remember();
       ({ raceTime, resultAt, flagged } = kept);

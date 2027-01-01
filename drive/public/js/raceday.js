@@ -198,7 +198,7 @@ export function createRaceDay({ scene, place, format, elements }) {
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0, mix = null }) {
+    setup(track, racingLine, player, best, palette, { laps, minutes, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0, mix = null }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track);
@@ -209,7 +209,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         if (!known.has(key)) known.set(key, calibrate(track, cls === player.cls ? racingLine : lineFor(track, { cls })));
         pacings[cls] = known.get(key);
       }
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
+      race = createRace(track, racingLine, { player, best, laps, minutes, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
       classOrder = [...new Set(race.entries.map((entry) => entry.car.cls))]; // grid order: the quicker class first
       for (const entry of rivals()) {
         const car = model(entry);
