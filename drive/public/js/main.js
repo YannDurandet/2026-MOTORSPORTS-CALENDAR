@@ -37,7 +37,7 @@ import { createGarage } from './garage.js';
 import { painted } from './livery.js';
 import { solids } from './replay.js';
 import { createDrift } from './drift.js';
-import { createEditor } from './editor.js';
+import { createEditor, savedTracks } from './editor.js';
 import { trace, stamp } from './draw.js';
 import { shape } from './outline.js';
 import { headlights } from './night.js';
@@ -337,7 +337,7 @@ const context = () => ({
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
   // a drawn track is nowhere else to be found: its curve (curve.js lays it out as the line), or
   // for one with no curve the line itself, x z x z …, goes with the lap
-  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills, kart: drawing.kart } }),
+  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills, kart: drawing.kart, fine: Boolean(drawing.fine), swap: Boolean(drawing.swap), ...(drawing.startAt && { startAt: drawing.startAt }) } }),
 });
 
 /* ---- theme ---- */
@@ -445,11 +445,12 @@ let drawing = (() => {
   }
 })();
 /** Puts the drawn track on the list, with a card of its own under the others. */
-function enrol({ line, city, hills, kart, km, d, start }) {
+function enrol(drawn) {
+  const { line, city, hills, kart, km, d, start } = drawn;
   TRACKS.yours = {
     name: 'Your track', short: 'Your track', data: 'yours', parked: true, // not in a season
     about: `Your track · ${km} km · ${city ? 'city streets' : kart ? 'kart track' : 'countryside'}${hills ? ' over hills' : ''}`,
-    fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, { city, hills, kart }), // another line, other records
+    fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, drawn), // another line, other records
   };
   cards.get('yours')?.card.remove();
   const card = makeCard('yours');
@@ -539,7 +540,7 @@ async function load(next) {
     try {
       if (next === 'yours' && !maps.has(next)) {
         await new Promise((done) => setTimeout(done, 30)); // "Loading" shows before the work
-        const made = trace(drawing.line, drawing);
+        const made = trace(drawing.line, { ...drawing, bends: true });
         if (made.error) throw new Error(made.error);
         maps.set(next, made.data);
       }
@@ -644,13 +645,14 @@ function parYours() {
 
 const editor = createEditor({
   onClose: closeEditor,
-  onDrive({ line, city, hills, kart, curve }, { data, length }) {
+  onDrive(drawn, { data, length }) {
     const { d, start } = shape(makeStreetTrack(data));
     const old = TRACKS.yours?.rev;
-    drawing = { line, city, hills, kart, ...(curve && { curve }), km: (length / 1000).toFixed(1), d, start };
+    drawing = { ...drawn, km: (length / 1000).toFixed(1), d, start };
     store(DRAWING, JSON.stringify(drawing));
     enrol(drawing);
-    if (old !== undefined && old !== TRACKS.yours.rev) forget(old);
+    // a track kept by name keeps its records
+    if (old !== undefined && old !== TRACKS.yours.rev && !savedTracks().some((t) => stamp(t.line, t) === old)) forget(old);
     seen.delete('yours'); // another track: from the air first
     maps.set('yours', data);
     delete pars.yours;

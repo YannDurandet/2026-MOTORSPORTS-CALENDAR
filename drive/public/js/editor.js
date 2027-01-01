@@ -13,6 +13,26 @@ const SCENERY = 9000; // m of lap: past this the board leaves out the woods and 
 const GRAB = { mouse: 10, pen: 14, touch: 22 }; // px: how near counts as on it
 const STUB = 28; // px: the least a handle is drawn at, so a short one can be told from its point
 
+const SAVED = 'dord-drive.tracks'; // the tracks you named and kept, in this browser
+
+/** The tracks kept by name: [{name, line, city, hills, kart, curve?, fine?, swap?, startAt?}]. */
+export function savedTracks() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED));
+    return Array.isArray(list) ? list.filter((t) => t?.name && t.line?.length > 2) : [];
+  } catch {
+    return [];
+  }
+}
+function keepTracks(list) {
+  try {
+    localStorage.setItem(SAVED, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createEditor({ onDrive, onClose }) {
   const $ = (id) => document.getElementById(id);
   const root = $('editor'), canvas = $('sketch'), ctx = canvas.getContext('2d'), say = $('sketch-say'), go = $('sketch-drive');
@@ -21,6 +41,12 @@ export function createEditor({ onDrive, onClose }) {
   let line = []; // what the track is built from: the curve laid out, or a saved line not shaped yet
   let own = false; // whether `line` is the curve laid out
   let picked = null; // the point whose handles show
+  let group = []; // several points picked at once (Shift): they move together
+  let fine = false; // `line` is a curve shaped here, for the road to keep close to (draw.js)
+  let swap = false, startAt = null; // the other road over the bridge; where you want the start line [x, z]
+  const built = () => ({ ...options, fine, swap, startAt: startAt ?? undefined, bends: true }); // what trace() is told
+  // the drawing, as it is handed over to be driven or kept
+  const drawn = () => ({ line, city: options.city, hills: options.hills, kart: options.kart, ...(own && { curve: points }), ...(fine && { fine }), ...(swap && { swap }), ...(startAt && { startAt }) });
   let past = []; // what undo goes back to
   let made = null, building = 0, later = 0;
   // where the board is looking: px a metre, and the spot at its middle
@@ -99,7 +125,7 @@ export function createEditor({ onDrive, onClose }) {
 
   /* ---- what is drawn, and undo ---- */
 
-  const state = () => ({ points, line, own, picked });
+  const state = () => ({ points, line, own, picked, group, fine, swap, startAt });
   function remember(was = state()) {
     past.push(was);
     if (past.length > 100) past.shift();
@@ -107,8 +133,8 @@ export function createEditor({ onDrive, onClose }) {
   function undo() {
     const was = past.pop();
     if (!was) return;
-    const rebuild = was.line !== line;
-    ({ points, line, own, picked } = was);
+    const rebuild = was.line !== line || was.swap !== swap || was.startAt !== startAt;
+    ({ points, line, own, picked, group, fine, swap, startAt } = was);
     if (rebuild) update();
     else {
       buttons();
@@ -118,20 +144,32 @@ export function createEditor({ onDrive, onClose }) {
   // the curve has changed shape: the track is built from it anew
   function shaped() {
     line = lay(points);
-    own = true;
+    own = fine = true;
     update();
   }
+  // the points Delete would take, if enough are left to make a loop
+  function doomed() {
+    const gone = group.length ? group : picked === null ? [] : [picked];
+    return points.length - gone.length >= 3 ? gone : [];
+  }
   function erase() {
-    if (picked === null || points.length <= 3 || gesture) return;
+    const gone = doomed();
+    if (!gone.length || gesture) return;
     remember();
-    points = remove(points, picked);
+    for (const i of [...gone].sort((a, b) => b - a)) points = remove(points, i);
     picked = null;
+    group = [];
     shaped();
   }
 
   function buttons() {
     $('sketch-undo').disabled = !past.length;
-    $('sketch-erase').hidden = picked === null || points.length <= 3;
+    $('sketch-erase').hidden = !doomed().length;
+    $('sketch-erase').textContent = group.length ? 'Delete points' : 'Delete point';
+    $('sketch-flip').disabled = line.length < 3;
+    $('sketch-swap').hidden = !made?.bridge;
+    $('sketch-save').disabled = $('sketch-export').disabled = !made || Boolean(made.error);
+    $('sketch-drop').hidden = !$('sketch-saved').value;
   }
 
   /** Builds the circuit of the line as it stands, after a moment for the board to say so. */
@@ -150,16 +188,17 @@ export function createEditor({ onDrive, onClose }) {
     setTimeout(() => {
       if (turn !== building) return;
       // the road first, which is quick, and the woods or the buildings once you leave it be
-      made = trace(line, { ...options, scenery: false });
+      made = trace(line, { ...built(), scenery: false });
       if (made.error) tell(made.error, true);
-      else tell(`${km(made.length)} · ${made.corners ? `${made.corners} ${made.corners === 1 ? 'corner' : 'corners'}` : 'all sweepers'}${made.bridge ? ' · a bridge' : ''}. Drag a point or its handles; click the line to add one.`);
+      else tell(`${km(made.length)} · ${made.corners ? `${made.corners} ${made.corners === 1 ? 'corner' : 'corners'}` : 'all sweepers'}${made.bridge ? ' · a bridge' : ''}. Drag a point, its handles or the start line; click the line to add one; Shift picks several.`);
       if (!made.error) $('sketch-km').value = (made.length / 1000).toFixed(2); // the lap, to set it
       go.disabled = Boolean(made.error);
+      buttons();
       render();
       if (!made.error && made.length < SCENERY) {
         later = setTimeout(() => {
           if (turn !== building || gesture) return;
-          made = trace(line, options);
+          made = trace(line, built());
           render();
         }, 600);
       }
@@ -223,7 +262,7 @@ export function createEditor({ onDrive, onClose }) {
     }
     if (!points.length) return;
 
-    const shaping = gesture?.dragged && (gesture.kind === 'point' || gesture.kind === 'handle');
+    const shaping = gesture?.dragged && ['point', 'handle', 'group'].includes(gesture.kind);
     const curve = lay(points, Math.max(3, 6 / scale));
     if (made && !made.error && !shaping) track(made, { colour, stroke, path, to });
     else stroke(curve, colour(made?.error ? 'brake' : 'muted'), Math.max(4, 13 * scale), true);
@@ -246,7 +285,18 @@ export function createEditor({ onDrive, onClose }) {
       dot(...a, 5, 'bg');
       dot(...b, 5, 'bg');
     }
-    points.forEach((q, i) => dot(q.x, q.z, i === picked ? 6 : 4.5, i === picked ? 'accent-bright' : 'bg'));
+    points.forEach((q, i) => {
+      const on = i === picked || group.includes(i);
+      dot(q.x, q.z, on ? 6 : 4.5, on ? 'accent-bright' : 'bg');
+    });
+    if (gesture?.kind === 'box') {
+      const [x, y] = to(...gesture.at), [x2, y2] = to(...gesture.to);
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = colour('accent-bright');
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, x2 - x, y2 - y);
+      ctx.setLineDash([]);
+    } else if (gesture?.kind === 'start' && gesture.dragged) dot(...onCurve(gesture.to), 8, 'accent');
   }
 
   // the circuit as it was built
@@ -342,15 +392,21 @@ export function createEditor({ onDrive, onClose }) {
     try {
       const bitmap = await createImageBitmap(file);
       map = { bitmap, across: ACROSS };
-      points = [];
-      line = [];
-      picked = null;
+      wipe();
       past = [];
       showMap();
     } catch (error) {
       console.warn(error.message);
       tell('That picture would not open.', true);
     }
+  }
+  // an empty board
+  function wipe() {
+    points = [];
+    line = [];
+    group = [];
+    picked = startAt = null;
+    own = fine = swap = false;
   }
   // the picture covers `k` times as much ground: the line on it grows with it
   function rescale(k) {
@@ -365,6 +421,7 @@ export function createEditor({ onDrive, onClose }) {
     const grown = (v) => Math.round(v * by * 10) / 10;
     points = points.map((p) => ({ ...p, x: grown(p.x), z: grown(p.z), ax: grown(p.ax), az: grown(p.az), bx: grown(p.bx), bz: grown(p.bz) }));
     line = line.map(([x, z]) => [grown(x), grown(z)]);
+    if (startAt) startAt = startAt.map(grown);
   }
   // the lap set to `km` kilometres: the whole drawing scales to it, the saved track included
   function setLap(km) {
@@ -397,8 +454,14 @@ export function createEditor({ onDrive, onClose }) {
     points.forEach((q, i) => offer([q.x, q.z], { kind: 'point', i }));
     if (p) for (const side of ['a', 'b']) offer(handleAt(p, side), { kind: 'handle', side });
     if (hit) return hit;
+    if (made && !made.error && away([made.data.track.points[0][0], made.data.track.points[0][2]]) < reach * 1.5) return { kind: 'start' };
     const spot = nearest(points, x, z);
     return spot.d < reach ? { kind: 'add', ...spot } : { kind: 'pan' };
+  }
+  // the spot on the curve nearest `at`
+  function onCurve([x, z]) {
+    const { i, t } = nearest(points, x, z), p = split(points, i, t)[i + 1];
+    return [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10];
   }
   const spread = () => {
     const [[ax, ay], [bx, by]] = [...pointers.values()];
@@ -406,7 +469,7 @@ export function createEditor({ onDrive, onClose }) {
   };
   // a second finger: whatever the first was doing is taken back
   function cancel() {
-    if (gesture?.was) ({ points, line, own, picked } = gesture.was);
+    if (gesture?.was) ({ points, line, own, picked, group, fine, swap, startAt } = gesture.was);
     const kind = gesture?.kind;
     gesture = null;
     if (kind && kind !== 'pan' && kind !== 'pinch') update();
@@ -432,14 +495,26 @@ export function createEditor({ onDrive, onClose }) {
       tell('Keep going, then let go to close the loop.');
     } else {
       const hit = under(...at, e.pointerType), was = state();
-      if (hit.kind === 'add') {
+      if (e.shiftKey && hit.kind === 'point') { // in or out of the ones picked
+        const set = new Set(group.length ? group : picked === null ? [] : [picked]);
+        if (!set.delete(hit.i)) set.add(hit.i);
+        choosePoints([...set]);
+      } else if (e.shiftKey && hit.kind === 'pan') {
+        gesture = { kind: 'box', at, to: at, ...from };
+      } else if (hit.kind === 'point' && group.includes(hit.i)) {
+        gesture = { kind: 'group', was, at, points, ...from };
+      } else if (hit.kind === 'start') {
+        gesture = { kind: 'start', at, to: at, ...from };
+      } else if (hit.kind === 'add') {
         points = split(points, hit.i, hit.t);
         picked = hit.i + 1;
+        group = [];
         own = false; // the same shape, so the same track: until it is dragged
         const p = points[picked];
         gesture = { kind: 'point', i: picked, was, added: true, off: [p.x - at[0], p.z - at[1]], ...from };
       } else if (hit.kind === 'point') {
         picked = hit.i;
+        group = [];
         const p = points[picked];
         gesture = { kind: 'point', i: picked, was, off: [p.x - at[0], p.z - at[1]], ...from };
       } else if (hit.kind === 'handle') {
@@ -451,10 +526,14 @@ export function createEditor({ onDrive, onClose }) {
     render();
   });
 
+  function choosePoints(list) {
+    [picked, group] = list.length === 1 ? [list[0], []] : [null, list];
+  }
+
   canvas.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) {
       // what a click here would do
-      if (e.pointerType === 'mouse' && !gesture) canvas.style.cursor = !points.length ? 'crosshair' : { handle: 'move', point: 'move', add: 'copy', pan: 'grab' }[under(...toMetres(e.offsetX, e.offsetY), 'mouse').kind];
+      if (e.pointerType === 'mouse' && !gesture) canvas.style.cursor = !points.length ? 'crosshair' : { handle: 'move', point: 'move', start: 'pointer', add: 'copy', pan: 'grab' }[under(...toMetres(e.offsetX, e.offsetY), 'mouse').kind];
       return;
     }
     pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -482,9 +561,13 @@ export function createEditor({ onDrive, onClose }) {
       moved = true;
       hold();
       canvas.style.cursor = 'grabbing';
+    } else if (kind === 'box' || kind === 'start') {
+      gesture.to = at;
     } else {
-      points = kind === 'point' ? move(points, gesture.i, at[0] + gesture.off[0], at[1] + gesture.off[1])
-        : pull(points, picked, gesture.side, at[0] + gesture.off[0], at[1] + gesture.off[1], e.altKey);
+      const dx = at[0] - gesture.at?.[0], dz = at[1] - gesture.at?.[1];
+      points = kind === 'group' ? gesture.points.map((p, i) => (group.includes(i) ? { ...p, x: p.x + dx, z: p.z + dz } : p))
+        : kind === 'point' ? move(points, gesture.i, at[0] + gesture.off[0], at[1] + gesture.off[1])
+          : pull(points, picked, gesture.side, at[0] + gesture.off[0], at[1] + gesture.off[1], e.altKey);
       building++;
       made = null;
       go.disabled = true;
@@ -506,15 +589,28 @@ export function createEditor({ onDrive, onClose }) {
       gesture = null;
       if (done.kind === 'sketch') {
         if (done.list.length < 3 || lengthOf(done.list) < 150) return update(); // a tap, not a drawing
-        remember({ points: [], line: [], own: false, picked: null });
+        remember({ ...state(), points: [], line: [], own: false, picked: null, group: [] });
+        group = [];
+        startAt = null;
+        swap = false;
         const loop = cutTail(done.list.map(([x, z]) => ({ x, z }))).map(({ x, z }) => [x, z]);
         points = fit(loop, Math.min(20, Math.max(5, 4 / view.scale))); // closer the closer you drew
         picked = null;
         shaped();
       } else if (done.kind === 'pan') {
-        if (!done.dragged) picked = null;
+        if (!done.dragged) choosePoints([]);
         buttons();
         render();
+      } else if (done.kind === 'box') {
+        const [x, x2] = [done.at[0], done.to[0]].sort((a, b) => a - b), [z, z2] = [done.at[1], done.to[1]].sort((a, b) => a - b);
+        choosePoints(points.flatMap((p, i) => (p.x >= x && p.x <= x2 && p.z >= z && p.z <= z2 ? [i] : [])));
+        buttons();
+        render();
+      } else if (done.kind === 'start') {
+        if (!done.dragged) return;
+        remember();
+        startAt = onCurve(done.to);
+        update();
       } else if (done.dragged) {
         remember(done.was);
         shaped();
@@ -533,8 +629,8 @@ export function createEditor({ onDrive, onClose }) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault()); // the right button slides the board
 
   addEventListener('keydown', (e) => {
-    if (root.hidden) return;
-    if ((e.code === 'Delete' || e.code === 'Backspace') && picked !== null) {
+    if (root.hidden || e.target.closest?.('input, select')) return;
+    if ((e.code === 'Delete' || e.code === 'Backspace') && doomed().length) {
       e.preventDefault();
       erase();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !gesture) {
@@ -567,12 +663,24 @@ export function createEditor({ onDrive, onClose }) {
   });
   press('sketch-undo', undo);
   press('sketch-erase', erase);
+  press('sketch-flip', () => { // round the other way
+    if (line.length < 3) return;
+    remember();
+    points = [...points].reverse().map((p) => ({ ...p, ax: p.bx, az: p.bz, bx: p.ax, bz: p.az }));
+    choosePoints([]);
+    if (own) return shaped();
+    line = [...line].reverse();
+    update();
+  });
+  press('sketch-swap', () => {
+    remember();
+    swap = !swap;
+    update();
+  });
   press('sketch-clear', () => {
     if (!line.length) return;
     remember();
-    points = [];
-    line = [];
-    picked = null;
+    wipe();
     if (!map) moved = false;
     resize();
     update();
@@ -601,11 +709,73 @@ export function createEditor({ onDrive, onClose }) {
     e.preventDefault();
     useMap(e.dataTransfer?.files[0]);
   });
+  /* ---- kept by name, and saved as a picture ---- */
+
+  // a drawing put on the board: one from before there were curves keeps its own line, and so its
+  // records, until shaped
+  function put(saved) {
+    line = saved.line;
+    own = Boolean(saved.curve);
+    points = saved.curve ?? fit(saved.line, 8);
+    fine = Boolean(saved.fine);
+    swap = Boolean(saved.swap);
+    startAt = saved.startAt ?? null;
+    choosePoints([]);
+    choose(saved.kart ? 'kart' : saved.city ? 'city' : 'country');
+    options.hills = saved.hills;
+    $('sketch-hills').setAttribute('aria-pressed', saved.hills);
+  }
+  function listSaved(chosen = '') {
+    $('sketch-saved').replaceChildren(new Option('Saved tracks', ''), ...savedTracks().map(({ name }) => new Option(name, name, false, name === chosen)));
+    $('sketch-drop').hidden = !chosen;
+  }
+  press('sketch-save', () => {
+    if (!made || made.error) return;
+    const list = savedTracks(), name = $('sketch-name').value.trim() || `Track ${list.length + 1}`;
+    const kept = keepTracks([...list.filter((t) => t.name !== name), { name, ...drawn() }]);
+    $('sketch-name').value = name;
+    listSaved(kept ? name : '');
+    tell(kept ? `Saved “${name}” in this browser.` : 'This browser would not keep it.', !kept);
+  });
+  $('sketch-saved').addEventListener('change', (e) => {
+    e.target.blur();
+    const saved = savedTracks().find((t) => t.name === e.target.value);
+    $('sketch-drop').hidden = !saved;
+    if (!saved) return;
+    remember();
+    put(saved);
+    $('sketch-name').value = saved.name;
+    moved = false;
+    resize();
+    update();
+  });
+  press('sketch-drop', () => {
+    keepTracks(savedTracks().filter((t) => t.name !== $('sketch-saved').value));
+    listSaved();
+  });
+  // the road as built, as an SVG file: a metre to the unit
+  press('sketch-export', () => {
+    if (!made || made.error) return;
+    const road = made.data.track.points, half = road[0][3] - made.data.margin, pad = half * 3;
+    const xs = road.map((p) => p[0]), zs = road.map((p) => p[2]);
+    const box = [Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...zs) - Math.min(...zs) + 2 * pad].map(Math.round);
+    const [a, b] = [road[0], road[4]], d = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, side = [(-(b[2] - a[2]) / d) * half * 2, ((b[0] - a[0]) / d) * half * 2];
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="1600" height="${Math.round((1600 * box[3]) / box[2])}" fill="none" stroke-linejoin="round">`
+      + `<path d="M${road.map((p) => `${p[0]} ${p[2]}`).join('L')}Z" stroke="currentColor" stroke-width="${half * 2}"/>`
+      + `<path d="M${a[0] - side[0]} ${a[2] - side[1]}L${a[0] + side[0]} ${a[2] + side[1]}" stroke="${accent}" stroke-width="${half}"/></svg>`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    link.download = `${$('sketch-name').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-track'}.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
   press('sketch-back', () => onClose());
   const drive = () => {
     if (!made || made.error || go.disabled) return;
-    const drawn = { line, city: options.city, hills: options.hills, kart: options.kart, ...(own && { curve: points }) };
-    if (made.data.ground) return onDrive(drawn, made);
+    const track = drawn();
+    if (made.data.ground) return onDrive(track, made);
     // only the road so far: now all of it, which takes a moment on a long one
     clearTimeout(later);
     go.disabled = true;
@@ -613,9 +783,9 @@ export function createEditor({ onDrive, onClose }) {
     const turn = ++building;
     setTimeout(() => {
       if (turn !== building) return;
-      made = trace(line, options);
+      made = trace(line, built());
       go.disabled = false;
-      onDrive(drawn, made);
+      onDrive(track, made);
     }, 30);
   };
   press('sketch-drive', drive);
@@ -625,15 +795,8 @@ export function createEditor({ onDrive, onClose }) {
     /** Shows the board, with `saved` ({line, city, hills, curve}) on it if it has nothing yet. */
     open(saved) {
       root.hidden = false;
-      if (!line.length && saved && !map) {
-        line = saved.line;
-        // one saved before there were curves keeps its own line, and so its records, until shaped
-        own = Boolean(saved.curve);
-        points = saved.curve ?? fit(saved.line, 8);
-        choose(saved.kart ? 'kart' : saved.city ? 'city' : 'country');
-        options.hills = saved.hills;
-        $('sketch-hills').setAttribute('aria-pressed', saved.hills);
-      }
+      if (!line.length && saved && !map) put(saved);
+      listSaved($('sketch-saved').value);
       moved = false;
       resize();
       update();

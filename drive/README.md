@@ -258,13 +258,18 @@ you leads. The result comes when both are home, or 30 s after the first. Hidden 
 ## Your own track
 "Draw your own", the last tile on the track screen, opens a drawing board: draw a loop with the mouse or a finger,
 choose countryside or city, flat or hills, and drive it (`js/editor.js`, `js/draw.js`). The line
-closes by itself; bends tighter than 18 m (12 m in town) are opened up; crossing it once makes a
-bridge. It starts near the end of the longest straight. A lap is 700 m to 40 km.
+closes by itself; bends tighter than 12 m are opened up (18 m for a line saved before); crossing it
+once makes a bridge, the road underneath dipping 2 m and the one over climbing 4.5 m. It starts
+near the end of the longest straight. A lap is 700 m to 40 km.
 
 The drawing becomes a curve of points with handles (`js/curve.js`), which is what you then shape:
 drag a point or one of its handles (Alt-drag a handle for a sharp corner), click the line to add a
-point, Delete to take one out, Ctrl/Cmd+Z or "Undo" to go back. Drag an empty part of the board to
-slide it, scroll or pinch to zoom, and "Clear" to draw afresh.
+point, Delete to take one out, Ctrl/Cmd+Z or "Undo" to go back. Shift-click or Shift-drag picks
+several points to move or delete together. Drag the start line to move it, "Flip" to go round the
+other way, "Swap bridge" to change which road goes over. Drag an empty part of the board to
+slide it, scroll or pinch to zoom, and "Clear" to draw afresh. "Save" keeps the track under a name
+in the browser (`dord-drive.tracks`), with its records; "SVG" downloads the road as a picture.
+`drive/checks/editor.mjs` checks what these do to the road.
 
 "Trace a map" (or pasting or dropping a screenshot) puts a picture under the board to draw over: set
 how far across it is with − and +. The picture stays in the browser and is not kept. The last track

@@ -16,6 +16,10 @@ const CELL = 8; // m between points of the ground
 const RISE = 6.5; // m of one road over the other where they cross
 const RAMP = 130; // m each side of a crossing to climb and come down
 const SHALLOW = 35 * DEG; // the flattest crossing that makes a bridge
+// a `fine` line is a curve shaped on the board: no hand shake to take out, so the road keeps to it
+const FINE = { tight: { country: 12, city: 12, kart: 6 }, smooth: 1 };
+const SINK = 2, LONGRAMP = 300; // m: on a fine line the lower road dips, and both ease over up to this each side
+const BEND = { radius: 350, angle: 0.5, gap: 30 }; // what counts as a corner: tight, or turning this much; one bend if this close
 
 const lengthOf = (line) => line.reduce((sum, p, i) => sum + hypot(line[(i + 1) % line.length].x - p.x, line[(i + 1) % line.length].z - p.z), 0);
 
@@ -128,12 +132,25 @@ function random(seed) {
 }
 
 /** A number for a line, to tell one drawing's records from another's. */
-export function stamp(raw, { city = false, hills = false, kart = false } = {}) {
+export function stamp(raw, { city = false, hills = false, kart = false, fine = false, swap = false, startAt } = {}) {
   let h = 2166136261;
   // `kart` only ever adds a letter: a drawing saved before there were kart tracks keeps its stamp
-  const text = `${city}${hills}${kart ? 'k' : ''}${raw.map(([x, z]) => `${Math.round(x)},${Math.round(z)}`).join(';')}`;
+  const set = `${fine ? 'f' : ''}${swap ? 's' : ''}${startAt ? `@${startAt.map(Math.round)}` : ''}`;
+  const text = `${city}${hills}${kart ? 'k' : ''}${set}${raw.map(([x, z]) => `${Math.round(x)},${Math.round(z)}`).join(';')}`;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
+}
+
+/** The corners you would name: every tight one, and the gentler ones that turn you far enough. */
+function bendsOf(pts) {
+  const length = pts.length * STEP, joined = [];
+  for (const c of cornersOf(pts, STEP, 1 / BEND.radius)) {
+    const last = joined.at(-1);
+    if (last && last.way === c.way && mod(c.from - last.to, length) < BEND.gap) {
+      Object.assign(last, { to: last.from + mod(c.from - last.from, length) + c.to - c.from, angle: last.angle + c.angle, radius: Math.min(last.radius, c.radius) });
+    } else joined.push({ ...c });
+  }
+  return joined.filter((c) => c.radius < 60 || c.angle >= BEND.angle);
 }
 
 /**
@@ -141,7 +158,7 @@ export function stamp(raw, { city = false, hills = false, kart = false } = {}) {
  * `data` shaped like a track file, or `{ error }`. Without `scenery` it stops at the road: no
  * ground, woods or buildings (`data.ground` is null), which is most of the work and enough to look at.
  */
-export function trace(raw, { city = false, hills = false, kart = false, scenery = true } = {}) {
+export function trace(raw, { city = false, hills = false, kart = false, fine = false, swap = false, startAt, bends: every = false, scenery = true } = {}) {
   const kind = kart ? 'kart' : city ? 'city' : 'country';
   const half = HALF[kind], margin = VERGE[kind], w = half + margin;
   const short = kind === 'kart' ? 300 : LIMITS.short; // a kart track may be little more than a loop of garages
@@ -149,7 +166,7 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
   const points = cutTail(raw.map(([x, z]) => ({ x, z })).filter((p, i, all) => !i || hypot(p.x - all[i - 1].x, p.z - all[i - 1].z) > 0.5));
   if (points.length < 3 || lengthOf(points) < short) return { error: `Too short. Draw at least ${short} m.` };
   if (lengthOf(points) > LIMITS.long) return { error: `Too long. ${LIMITS.long / 1000} km is the most.` };
-  let line = ease(points, TIGHT[kind], SMOOTH[kind]);
+  let line = ease(points, (fine ? FINE.tight : TIGHT)[kind], fine ? Math.min(FINE.smooth, SMOOTH[kind]) : SMOOTH[kind]);
   if (lengthOf(line) < short * 0.8) return { error: 'Too thin or too small to drive. Give the loop more room.' };
 
   /* ---- where it crosses itself, and too close to itself ---- */
@@ -196,6 +213,8 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
     const easy = blur(bend, 20);
     start = easy.indexOf(Math.min(...easy));
   }
+  const auto = start; // the bridge is chosen from here, so moving the line does not swap it
+  if (startAt) start = pts.reduce((best, p, i) => (hypot(p.x - startAt[0], p.z - startAt[1]) < hypot(pts[best].x - startAt[0], pts[best].z - startAt[1]) ? i : best), 0);
   pts = [...pts.slice(start), ...pts.slice(0, start)];
 
   let length = 0;
@@ -216,7 +235,7 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
 
   /* ---- heights, banking, widths ---- */
 
-  const seed = stamp(raw, { city, hills, kart });
+  const seed = stamp(raw, { city, hills, kart, fine, swap, startAt });
   let heights = new Array(n).fill(0);
   if (hills) {
     const count = Math.max(4, Math.round(length / 230));
@@ -231,12 +250,15 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
   }
   let cross = null;
   if (over.length) {
-    // the pass further from the start line goes over
-    const [a, b] = ramps.map((i) => mod(i - start, n));
-    const far = (i) => Math.min(i, n - i);
-    const [up, below] = far(a) >= far(b) ? [a, b] : [b, a];
-    const lift = Math.max(0, heights[below] + RISE - heights[up]);
-    heights = heights.map((y, i) => y + lift * (1 - smooth(20, RAMP, apart(i, up, n) * STEP)));
+    // the pass further from the start line goes over, unless swapped
+    const far = (i) => Math.min(mod(i - auto, n), mod(auto - i, n));
+    const order = (far(ramps[0]) >= far(ramps[1])) !== swap ? ramps : [ramps[1], ramps[0]];
+    const [up, below] = order.map((i) => mod(i - start, n));
+    const sink = fine ? SINK : 0;
+    const climb = fine ? clamp((apart(up, below, n) * STEP) / 2 - 10, RAMP, LONGRAMP) : RAMP;
+    const lift = Math.max(0, heights[below] - sink + RISE - heights[up]);
+    const ramp = (i, at) => 1 - smooth(20, climb, apart(i, at, n) * STEP);
+    heights = heights.map((y, i) => y + lift * ramp(i, up) - sink * ramp(i, below));
     cross = { over: up, under: below };
   }
   const lean = kind === 'country' ? blur(pts.map((p) => clamp(p.kappa * 2.4, -3 * DEG, 3 * DEG)), 8) : new Array(n).fill(0); // a kart track is flat
@@ -283,7 +305,8 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
   // asked a great many times over by the ground: worked out once for each point and side
   const extras = [-1, 1].map((side) => Float64Array.from({ length: n }, (_, i) => extraOn(i, side)));
   const runAt = (i, side) => (side ? extras[side > 0 ? 1 : 0][i] : 0);
-  const places = [['Start straight', 0], ...corners.map((corner, k) => [`Turn ${k + 1}`, indexAt(corner.from - 8)])];
+  const bends = every ? bendsOf(pts) : corners; // `bends`: the board and your own track name the gentler ones too
+  const places = [['Start straight', 0], ...bends.map((corner, k) => [`Turn ${k + 1}`, indexAt(corner.from - 8)])];
   if (run * STEP >= 40) places.push(['Start straight', mod(from - start, n)]); // the grid is on it too
   if (cross) places.push(['DORD Bridge', deck[0]], ['Under the Bridge', mod(cross.under - 30, n)]);
   places.sort((a, b) => a[1] - b[1]);
@@ -352,7 +375,7 @@ export function trace(raw, { city = false, hills = false, kart = false, scenery 
     ground: ground && { x0: ground.x0, z0: ground.z0, step: cell, cols: ground.cols, rows: ground.rows, y: ground.y.map((v) => Math.round(v * 10)) },
     ...(cross ? { crossing: cross } : {}),
   };
-  return { data, length, corners: corners.length, bridge: Boolean(cross) };
+  return { data, length, corners: bends.length, bridge: Boolean(cross) };
 }
 
 /** Blocks along both sides of the road, and a second rank behind them. */

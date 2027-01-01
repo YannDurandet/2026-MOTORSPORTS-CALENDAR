@@ -192,10 +192,19 @@
     <div class="sketch-choice">
       <button type="button" id="sketch-undo" disabled>Undo</button>
       <button type="button" id="sketch-erase" hidden>Delete point</button>
+      <button type="button" id="sketch-flip" disabled>Flip</button>
+      <button type="button" id="sketch-swap" hidden>Swap bridge</button>
       <button type="button" id="sketch-clear">Clear</button>
+    </div>
+    <div class="sketch-choice" role="group" aria-label="Your saved tracks">
+      <input type="text" id="sketch-name" maxlength="24" placeholder="Name" aria-label="Track name" autocomplete="off">
+      <button type="button" id="sketch-save" disabled>Save</button>
+      <select id="sketch-saved" aria-label="Saved tracks"></select>
+      <button type="button" id="sketch-drop" hidden>Delete saved</button>
     </div>
     <div class="sketch-choice">
       <button type="button" id="sketch-picture">Trace a map</button>
+      <button type="button" id="sketch-export" disabled>SVG</button>
       <input type="file" id="sketch-file" accept="image/*" hidden>
     </div>
     <div class="sketch-choice" id="sketch-size" role="group" aria-label="How big the picture is" hidden>
