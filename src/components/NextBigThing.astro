@@ -24,7 +24,7 @@ import { ALL_EVENTS, eventRange } from '../lib/events';
 import { venueFor } from '../lib/venues';
 import { countryName, flagSrc, isoCountry } from '../lib/countries';
 import { isTimeTbc } from '../lib/tbc';
-import { dropFixedSize, stripTrackBackground } from '../lib/trackSvg';
+import { dropFixedSize, hasOwnMap, stripTrackBackground } from '../lib/trackSvg';
 import logoRaw from '../assets/dord-logo.svg?raw';
 
 /** How far ahead an event starts showing. */
@@ -79,7 +79,7 @@ if (current) {
   const venue = venueFor(ev);
   const iso = venue ? String(isoCountry(venue.country)) : '';
   const country = iso ? countryName(iso) : '';
-  const raw = ev.trackSlug ? svgRaw[`/public/assets/tracks/maps/${ev.trackSvg}`] : undefined;
+  const raw = ev.trackSlug || hasOwnMap(ev) ? svgRaw[`/public/assets/tracks/maps/${ev.trackSvg}`] : undefined;
   const map = raw
     ? dropFixedSize(stripTrackBackground(raw)).replace(/<svg\b/, '<svg aria-hidden="true" focusable="false"')
     : null;

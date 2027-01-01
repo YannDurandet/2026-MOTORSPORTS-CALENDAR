@@ -33,6 +33,7 @@ import { ticketLinks } from '../../../lib/tickets';
 import { countryName, isoCountry } from '../../../lib/countries';
 import { countryFlag, winnerName } from '../../../lib/format';
 import { venueFor } from '../../../lib/venues';
+import { hasOwnMap } from '../../../lib/trackSvg';
 import { ogPath } from '../../../lib/ogPaths';
 import { breadcrumbJsonLd, fitDescription, fitTitle } from '../../../lib/seo';
 import { seriesShort } from '../../../lib/seriesShort';
@@ -63,7 +64,7 @@ const track = ev.trackSlug
 // 2.63 km, not the 4.304 km of the F1 circuit).
 const trackLayout = track ? layoutOfSvg(track, ev.trackSvg) : null;
 const trackSpecs = track ? specsFor(track, trackLayout) : null;
-const heroSvg = track ? (trackLayout ? ev.trackSvg : track.browserSvg) : null;
+const heroSvg = track ? (trackLayout ? ev.trackSvg : track.browserSvg) : hasOwnMap(ev) ? ev.trackSvg : null;
 
 const venue = venueFor(ev);
 // Rallies have a base town and stages, not a circuit; their venues carry ISO
@@ -324,7 +325,7 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
   <Banner />
   <header>
     <div class="header--left">
-      <h1>{sharedTitle && `${short} `}{ev.title}{monthTag}<br><span class="ev-year">{ev.year}</span></h1>
+      <h1>{sharedTitle && `${short} `}{ev.title}{monthTag} <br><span class="ev-year">{ev.year}</span></h1>
       <p class="header--page-desc">
         {seriesName}{venue ? ` · ${isRally ? venue.city : venue.name}, ${venueCountry}` : ''}
       </p>
@@ -348,6 +349,16 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
               width="880" height="528" loading="eager" decoding="async"
             />
           </a>
+        )}
+
+        {!track && heroSvg && (
+          <div class="ev-hero">
+            <img
+              src={`${base}/track-svg/${heroSvg}`}
+              alt={`${venue?.name ?? ev.title} temporary track layout`}
+              width="880" height="528" loading="eager" decoding="async"
+            />
+          </div>
         )}
 
         <div class="ev-specs">

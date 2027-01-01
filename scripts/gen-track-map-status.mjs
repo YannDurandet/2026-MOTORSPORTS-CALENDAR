@@ -94,7 +94,9 @@ const placeholders = disk.filter(isPlaceholder);
 const circuits     = disk.filter(f => !isFlag(f) && !isPlaceholder(f));
 const browserMapped = circuits.filter(f => f in browserOf);
 const calendarOnly  = circuits.filter(f => !(f in browserOf));
-const unreferenced  = circuits.filter(f => !(f in browserOf) && !(f in calendarOf));
+// A one-off's temporary track has no tracks.json entry: calendar.json is what refers to it.
+const onCalendar    = new Set([...walkCalendar(calendar)].map(({ ev }) => ev.track));
+const unreferenced  = circuits.filter(f => !(f in browserOf) && !(f in calendarOf) && !onCalendar.has(f));
 
 const missingBrowser = tracks
   .filter(t => !t.browserSvg || !disk.includes(t.browserSvg))
