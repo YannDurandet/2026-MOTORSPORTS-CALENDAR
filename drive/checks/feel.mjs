@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createCar, stepCar, createLapTimer } from '../public/js/physics.js';
 import { racingLine } from '../public/js/line.js';
-import { pilot, assist } from '../public/js/pilot.js';
+import { assist } from '../public/js/pilot.js';
 import { load } from '../tools/pace.mjs';
 
 const DT = 1 / 120, ring = load('ring');
@@ -35,7 +35,7 @@ const lap = (id, helped) => {
   let hits = 0, was = false;
   for (let t = 0; t < 400; t += DT) {
     const keys = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };
-    stepCar(car, helped && Math.hypot(car.vx, car.vz) >= 6 ? assist(keys, pilot(car, track, line, { pace: 0.92 })) : keys, track, DT);
+    stepCar(car, helped && Math.hypot(car.vx, car.vz) >= 6 ? assist(keys, car, track, line) : keys, track, DT);
     if (car.hit > 0 && !was) hits++;
     was = car.hit > 0;
     const done = timer.update(car.s, t, DT);
@@ -49,5 +49,13 @@ for (const id of ['oval', 'ring', 'lisbon', 'nice', 'london', 'rio', 'paris', 't
   out[id] = `${helped.time?.toFixed(1)} s, ${helped.hits} hits`;
   assert.ok(helped.time, `${id}: the help does not get round`);
   assert.ok(helped.hits <= 2, `${id}: ${helped.hits} times into the barrier with the help on`);
+}
+// hands off at speed on the straight, away from the racing line: it leaves you where you are
+{
+  const line = racingLine(ring, { cls: 'prototype' }), s = 100;
+  const off = line.near(s).off > 0 ? -3 : 3, car = createCar(ring, s, off, 'prototype');
+  [car.vx, car.vz] = [Math.sin(car.psi) * 30, Math.cos(car.psi) * 30];
+  for (let i = 0; i < 180; i++) stepCar(car, assist({ throttle: 1, brake: 0, steer: 0 }, car, ring, line), ring, DT);
+  assert.ok(Math.abs(car.off - off) < 1.5, `the help moved the car from ${off} m to ${car.off.toFixed(1)} m across the road`);
 }
 console.log('ok: braking on grass', grass.toFixed(1), 'vs road', road.toFixed(1), 'm/s a second; hands off with the help:', out);

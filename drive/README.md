@@ -86,7 +86,7 @@ again.
 | `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
 | `js/career.js` | The karting career: its stages and their rounds, scored on `season.js`'s points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
-| `js/minimap.js`, `js/outline.js` | The map bottom left (you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |
+| `js/minimap.js`, `js/outline.js` | The map (bottom right with keys, top centre on a phone: you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |
 | `js/ghost.js` | Recording a lap and replaying it for the ghost car |
 | `js/cabinet.js` | The medal page (every track against every car) and the day's challenge: one track, car and weather a day, the same for everyone on that date |
 | `js/resume.js` | Keeps the drive or race over a reload: the viewer of the shared private copy reloads the page when a new version arrives, and `main.js` puts you back, paused, through `window.claude.hot` |
@@ -237,7 +237,7 @@ confetti, with a fanfare, and the result beside them (`js/podium.js`; the cars a
 `drawPodium` in `main.js`). Two players keep their two views instead.
 
 The driving screen has the lap times top left (with the race tower under them), the map bottom
-left (M, or a click: the whole lap or the road round you), the dash bottom centre and one button,
+right, or top centre on a phone (M, or a click: the whole lap or the road round you), the dash bottom centre and one button,
 Pause. The dash is revs, gear and speed, with the gap to the ghost and the lap you are on course
 for, or in a race the gaps to the cars ahead and behind (green while it goes your way). The tower
 gives every car's last three sectors: purple the quickest of the race, green their own quickest,
@@ -254,8 +254,9 @@ motion access on the first tap; the private copy is asked for by Claude's viewer
 own apps can't give it. Where nothing says how the phone is held, there are arrows and pedals to
 press instead. This has only been tried in an emulated phone, never a real one.
 
-Driving help is on by default there (Settings, "Driving help"): the autopilot steers with you,
-less the more you steer, and lifts and brakes where it would (`assist` in `js/pilot.js`). Assisted
+Driving help is on by default there (Settings, "Driving help"): a light hand on the wheel keeps you
+on the road (firmer near the edge, never toward the racing line, less the more you steer), and it lifts
+and brakes for the bends (`assist` in `js/pilot.js`). Assisted
 laps count like any other. Off the road, grass now takes most of the grip from the brakes, the drive
 and the tyres, and steering with a pedal down brings the back round (`SOFT` in `js/physics.js`).
 `drive/checks/feel.mjs` checks both.

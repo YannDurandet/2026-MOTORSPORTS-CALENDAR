@@ -91,8 +91,7 @@ button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 
 .map .ghost { fill: none; stroke: var(--strong); stroke-width: 1.5; opacity: 0.7; }
 .map .you { fill: var(--accent-bright); stroke: var(--strong); stroke-width: 2; }
 /* a screen with keys: the map sits bottom right, freeing the left column's height for the tower,
-   and stays clickable. On touch it stays bottom left, clear of the driving controls (bottom right
-   is the gas pedal), so the phone layout is left as it is */
+   and stays clickable. A phone has it top centre (below), where no thumb covers it */
 body:not(.touch) #hud .map { left: auto; right: var(--gap); pointer-events: auto; cursor: pointer; }
 
 /* the dash: the rev lights, gap or delta either side of the gear and the speed, and the sectors */
@@ -501,7 +500,6 @@ body.touch .pads:not([hidden]) { display: block; position: absolute; inset: 0; }
 .pads .pedals { right: var(--gap); }
 body.no-tilt .pads .half { display: none; }
 body.no-tilt .pads .presses { display: flex; }
-body.touch.no-tilt .map { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); }
 /* a phone: everything smaller */
 body.touch .timing { min-width: 0; padding: 6px 10px; gap: 1px; }
 body.touch .timing .label { font-size: 0.62rem; }
@@ -514,6 +512,11 @@ body.touch .marks b { width: 5px; height: 8px; }
 body.touch .pause { min-height: 36px; padding: 6px 12px; }
 body.touch .pause .word { display: none; }
 body.touch .map { --map-scale: 0.45; padding: 3px; }
+/* the map top centre, and what else was up there moved out of its way */
+body.touch #hud .map { left: 50%; right: auto; bottom: auto; top: max(8px, env(safe-area-inset-top), calc(var(--credit, 0px) + 4px)); transform: translateX(-50%); }
+body.touch .notes { left: auto; right: 72px; top: max(8px, env(safe-area-inset-top)); transform: none; }
+body.touch :is(.lights, .toast) { top: 31%; }
+body.touch .drift { top: 43%; }
 body.touch .cluster { width: 232px; padding: 4px 8px; gap: 3px; bottom: max(8px, env(safe-area-inset-bottom)); }
 body.touch .revs { height: 4px; gap: 2px; }
 body.touch .dash-row { gap: 6px; }
@@ -542,7 +545,7 @@ body.driving .credit { display: none; }
   .rotate p { font-family: var(--font-title); font-weight: 900; font-size: 1.1rem; line-height: 1.5; text-transform: uppercase; color: var(--strong); }
   .rotate i { width: 44px; height: 76px; border: 3px solid var(--accent-bright); border-radius: 8px; animation: turn 2.4s ease-in-out infinite; }
   .rotate button { padding: 8px 14px; }
-  body.touch.upright .map { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 118px); }
+  body.touch.upright .notes { left: 50%; right: auto; top: 24%; transform: translateX(-50%); }
   .pads .half span { margin-bottom: 120px; }
 }
 @keyframes turn { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

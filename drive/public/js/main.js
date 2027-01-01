@@ -2002,7 +2002,7 @@ function keysNow(who) {
 let assists = stored('dord-drive.assists') !== 'off';
 function helped(keys) {
   if (!touch || !assists || Math.hypot(car.vx, car.vz) < 6) return keys; // slow: yours, to turn round or back up
-  return assist(keys, pilot(car, track, world.line, { pace: 0.92 }));
+  return assist(keys, car, track, world.line);
 }
 
 // the first step of a rewind: what this lap has so far is given up

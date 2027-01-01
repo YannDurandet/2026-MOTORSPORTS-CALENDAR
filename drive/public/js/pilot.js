@@ -5,12 +5,31 @@ import { clamp, wrapAngle } from './track.js';
 import { specOf } from './cars.js';
 import { gripOf } from './physics.js';
 
+// the share of the steering the help does mid-road with the wheel let go, and where across the road
+// (0 the middle, 1 the edge) it starts doing more of it, up to all of it
+const HELP = 0.25, NEAR = 0.3, EDGE = 0.9;
+const SWEEP = 300; // m: a bend tighter than this has all of the help
+const APEX = 150, TOWARD = 0.6; // m: in a bend this tight the lane it holds has moved this far to the line
+
 /**
- * Your keys with the driving help on (a phone's): it steers with you, less the more you steer
- * yourself, and lifts and brakes when `guide` (pilot() for the same car) would.
+ * Driving help for a phone: your keys, with a light hand on the wheel that only keeps you on the
+ * road. It follows the bends in the part of the road you are in, never pulling you to the racing
+ * line, firms up toward the edge and lets go the more you steer yourself. It also lifts and brakes
+ * for the bends.
  */
-export function assist(keys, guide) {
-  const steer = clamp(keys.steer + guide.steer * (1 - Math.abs(keys.steer)), -1, 1);
+export function assist(keys, car, track, line, { pace = 0.8 } = {}) {
+  const speed = Math.hypot(car.vx, car.vz);
+  const ahead = line.near(car.s + 3 + 0.3 * speed).off;
+  let tightest = 0; // the most curved bit on or just ahead
+  for (let d = 0; d <= 0.8 * speed; d += 5) tightest = Math.max(tightest, Math.abs(track.frame(car.s + d).kappa));
+  const shift = (car.off - ahead) * (1 - TOWARD * Math.min(1, tightest * APEX));
+  // the speeds of the lane it is in, but for banking, where those come out far too slow (line.js)
+  const banked = Math.abs(track.bankAt(track.frame(car.s), car.off)) > 0.03;
+  const guide = pilot(car, track, line, { pace, shift, speedShift: banked ? 0 : undefined });
+  const room = track.frame(car.s).w - track.margin - (specOf(car).radius - 0.1);
+  const firm = clamp((Math.abs(car.off) / room - NEAR) / (EDGE - NEAR), 0, 1);
+  const help = Math.max(HELP + (1 - HELP) * firm, Math.min(1, tightest * SWEEP)) * (1 - Math.abs(keys.steer));
+  const steer = clamp(keys.steer + guide.steer * help, -1, 1);
   return { ...keys, steer, brake: Math.max(keys.brake, guide.brake), throttle: Math.min(keys.throttle, guide.throttle) };
 }
 
