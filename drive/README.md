@@ -25,6 +25,9 @@ And after any change to the tracks, the cars or the physics, the medal times aga
 node drive/tools/medals.mjs
 ```
 
+After rebuilding a city's map, take the landmark pieces out of the road with
+`node drive/tools/clear-road.mjs` (`drive/checks/road-clear.mjs` says when it was forgotten).
+
 ```
 node drive/test.mjs
 ```
@@ -417,10 +420,6 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## San Francisco
-
-**London and Rio are parked too** (31 Dec 2026): buildings stand on the road. To bring one back, drop
-`parked` in `js/tracks.js` and put it back in the career in `js/career.js` (London was in the GT and
-Formula stages, Rio in Formula).
 
 **Parked (31 Dec 2026):** off the menu, the career and seasons until the lap is fixed (the corners are
 wrong and it can't be driven). `?track=sanfrancisco` still opens it. To bring it back, drop `parked`

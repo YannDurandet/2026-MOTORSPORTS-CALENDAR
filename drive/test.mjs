@@ -1770,7 +1770,7 @@ tokyo.wet = false;
   const kartRounds = [...STAGES[0].rounds, ...STAGES[1].rounds];
   assert.ok(new Set(kartRounds.map((r) => r.track)).size === kartRounds.length, 'every round of both kart stages is a different kart track');
   assert.ok(kartRounds.every((r) => !raceMenu().includes(r.track)), 'no car track in the kart stages');
-  assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'lisbon'], 'stage 3: the oval, DORD Ring and Lisbon');
+  assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
   assert.equal(STAGES[0].car, 'rental');
   assert.equal(STAGES[3].rounds.find((r) => r.track === 'eifel').laps, 1, 'a career round at Eifel is one lap');
