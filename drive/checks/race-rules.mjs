@@ -8,5 +8,5 @@ const mainJs = readFileSync(new URL('../public/js/main.js', import.meta.url), 'u
 /* ---- 1. BEST in a race ---- */
 // main.js needs a page, so this checks its wiring as written (as test.mjs does)
 assert.match(mainJs, /const quickest = race \? race\.you\.best : best;/, 'BEST in a race is not the race\'s own best lap');
-assert.match(mainJs, /running\.you\.best === null \|\| lap < running\.you\.best\) running\.you\.best = lap/, 'your race laps no longer set your best');
+assert.match(mainJs, /running\.you\.best === null \|\| lap < running\.you\.best\)\) running\.you\.best = lap/, 'your race laps no longer set your best');
 console.log('1. BEST: the race\'s quickest lap in a race, the record otherwise');
