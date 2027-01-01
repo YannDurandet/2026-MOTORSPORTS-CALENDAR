@@ -104,6 +104,11 @@ function inspect() {
   const h1 = document.querySelectorAll('h1').length;
   if (h1 !== 1) out.push(`${h1} h1 headings`);
   if (document.title.length > 60) out.push(`title is ${document.title.length} characters`);
+  // Desktop hides the <br> in a title (global.css), so the words either side need their own space.
+  const glued = [...document.querySelectorAll('h1 br')].find((br) => getComputedStyle(br).display === 'none'
+    && /\S$/.test(br.previousSibling?.textContent ?? '') && /^\S/.test(br.nextSibling?.textContent ?? '')
+    && !(br.nextElementSibling && getComputedStyle(br.nextElementSibling).display === 'block'));
+  if (glued) out.push(`title words run together: "${glued.parentElement.textContent.trim()}"`);
   const noAlt = document.querySelectorAll('img:not([alt])').length;
   if (noAlt) out.push(`${noAlt} images without alt`);
   // Other sites' photos (Wikimedia) are skipped: a sandbox often can't reach them.

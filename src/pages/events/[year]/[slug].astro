@@ -325,7 +325,7 @@ const breadcrumb = breadcrumbJsonLd([`${short} ${season}`, seriesPath], [`${ev.t
   <Banner />
   <header>
     <div class="header--left">
-      <h1>{sharedTitle && `${short} `}{ev.title}{monthTag}<br><span class="ev-year">{ev.year}</span></h1>
+      <h1>{sharedTitle && `${short} `}{ev.title}{monthTag} <br><span class="ev-year">{ev.year}</span></h1>
       <p class="header--page-desc">
         {seriesName}{venue ? ` · ${isRally ? venue.city : venue.name}, ${venueCountry}` : ''}
       </p>
