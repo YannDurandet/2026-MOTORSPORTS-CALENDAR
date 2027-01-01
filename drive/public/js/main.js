@@ -2152,7 +2152,7 @@ function race(dt) {
     if ((inSeason || inCareer) && running.you.finished !== null && scoredAt === null) {
       scoredAt = raceTime;
       const rivals = running.entries.filter((e) => !e.you && !e.human && e.finished !== null);
-      if (rivals.length) adaptPace(inCareer ? career : season, (Math.min(...rivals.map((e) => e.finished)) - running.you.finished) / running.laps);
+      if (rivals.length) adaptPace(inCareer ? career : season, Math.min(...rivals.map((e) => e.finished)) / running.laps - running.you.finished / running.you.done); // per lap: you may be flagged a lap short
       score(raceday.result(raceTime));
     }
     if (log && mine) {
@@ -2367,7 +2367,7 @@ function hud(speed) {
   revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
   const qualifying = alone(); // the timed qualifying lap: its clock is the drive's own, not the race's
-  write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
+  write('lap', race ? `${flag === null ? Math.min(race.laps, timer.laps + 1) : race.you.done ?? race.laps}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
   const quickest = race ? race.you.best : best; // in a race, the quickest lap of this race; else the track record

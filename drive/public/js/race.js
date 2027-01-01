@@ -717,10 +717,15 @@ export function createRace(track, line, {
     }
   }
 
+  const doneOf = (entry) => entry.done ?? laps; // the laps a car had done when it took the flag
+
   /** The running order, leader first. */
   function runningOrder() {
     return [...order].sort((a, b) => {
-      if (a.finished !== null || b.finished !== null) return (a.finished ?? Infinity) - (b.finished ?? Infinity);
+      if (a.finished !== null && b.finished !== null) return doneOf(b) - doneOf(a) || a.finished - b.finished;
+      // one is home: the other, still out, can at best add the lap it is on, and takes the flag later
+      if (a.finished !== null) return doneOf(a) > b.timer.laps ? -1 : 1;
+      if (b.finished !== null) return doneOf(b) > a.timer.laps ? 1 : -1;
       return b.timer.progress - a.timer.progress;
     });
   }
@@ -795,6 +800,8 @@ export function createRace(track, line, {
           if (order[i].human || order[j].human) mate.bumped = Math.max(mate.bumped, closing);
         }
       }
+      let flag = Infinity; // when the winner took it: from then on, a car is home at its next line crossing
+      for (const entry of order) if (entry.finished !== null && entry.finished < flag) flag = entry.finished;
       for (const entry of order) {
         if (!entry.you) {
           const lap = entry.timer.update(entry.car.s, time, dt);
@@ -811,7 +818,7 @@ export function createRace(track, line, {
         if (entry.finished === null) clockSectors(entry, time, dt);
         const mark = Math.floor(entry.timer.progress / MARK);
         if (mark >= 0 && entry.marks[mark] === undefined) entry.marks[mark] = time;
-        if (entry.finished === null && entry.timer.laps >= laps) { entry.finished = entry.timer.start; entry.pitting = null; entry.box = false; } // home, even if mid-stop
+        if (entry.finished === null && (entry.timer.laps >= laps || entry.timer.start > flag)) { entry.finished = entry.timer.start; entry.done = entry.timer.laps; entry.pitting = null; entry.box = false; } // home, even if mid-stop
       }
       return hit;
     },
@@ -825,13 +832,16 @@ export function createRace(track, line, {
     },
     /** Seconds `behind` is behind `ahead`, at the last timing point it passed (null if too early). */
     gap(ahead, behind) {
-      if (ahead.finished !== null && behind.finished !== null) return behind.finished - ahead.finished;
+      if (ahead.finished !== null && behind.finished !== null) {
+        const down = doneOf(ahead) - doneOf(behind); // lapped: a hair over that many of the other's laps
+        return down > 0 ? (down + 0.001) * (ahead.best ?? ahead.finished / laps) : behind.finished - ahead.finished;
+      }
       const mark = behind.marks.length - 1;
       return mark >= 0 && ahead.marks[mark] !== undefined ? Math.max(0, behind.marks[mark] - ahead.marks[mark]) : null;
     },
     /** A finishing time for a car still out, if it carries on at the pace it has had. */
     expected(entry, time) {
-      if (entry.finished !== null) return entry.finished;
+      if (entry.finished !== null) return (entry.finished * laps) / doneOf(entry); // over the full distance, so lapped cars sort behind
       const distance = laps * track.length;
       const done = Math.max(1, entry.timer.progress);
       return time + ((distance - entry.timer.progress) * time) / done;
