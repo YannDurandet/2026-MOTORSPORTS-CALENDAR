@@ -19,3 +19,11 @@ export function dropFixedSize(svg: string): string {
     .replace(/(\s)width="\d+"/, '')
     .replace(/(\s)height="\d+"/, '');
 }
+
+/**
+ * A one-off on a temporary track names its own map and has no tracks.json entry
+ * (Race of Champions). Rally flags and the tbc/tbd placeholders are not maps.
+ */
+export function hasOwnMap(ev: { series: string; trackSvg: string }): boolean {
+  return ev.series === 'oneoff' && ev.trackSvg !== 'tbc.svg' && ev.trackSvg !== 'tbd.svg';
+}
