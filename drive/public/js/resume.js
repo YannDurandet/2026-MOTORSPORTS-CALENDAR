@@ -7,7 +7,7 @@ const FRESH = 10 * 60e3; // ms: older than this, it is not a reload any more
 
 const CAR = ['x', 'y', 'z', 'psi', 'vx', 'vz', 'yawRate', 'steer', 's', 'off', 'i', 'kerb', 'slide', 'hit', 'struck', 'spin', 'draft', 'air', 'wear', 'wearOn', 'ride'];
 const TIMER = ['at', 'progress', 'line', 'start', 'laps', 'last'];
-const ENTRY = ['slot', 'side', 'pace', 'basePace', 'baseAir', 'aim', 'share', 'react', 'finished', 'best', 'marks', 'shift', 'aimOff', 'covered', 'braking', 'slipped', 'stuck', 'steady', 'splits', 'box', 'pitting', 'stopLap'];
+const ENTRY = ['slot', 'side', 'pace', 'basePace', 'baseAir', 'aim', 'share', 'react', 'finished', 'done', 'best', 'marks', 'shift', 'aimOff', 'covered', 'braking', 'slipped', 'stuck', 'steady', 'splits', 'box', 'pitting', 'stopLap'];
 
 const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key]]));
 export const keepCar = (car) => pick(car, CAR);

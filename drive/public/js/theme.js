@@ -24,7 +24,7 @@ export const PALETTES = {
   },
   light: {
     sky: '#9dbbff', fog: '#edf2fc', hemiSky: '#ffffff', hemiGround: '#aab8da',
-    ground: '#e4eaf6', grid: '#c6d4ee', bank: '#d3ddef',
+    ground: '#e1ede8', grid: '#c3d9d6', bank: '#d0e3dd',
     asphalt: '#2e3a5c', apron: '#47547d', line: '#ffffff', yellow: '#ffd23f', flat: '#8491b8',
     kerbA: '#ffffff', kerbB: '#1556f2',
     wallA: '#ffffff', wallB: '#dfe6f6', stripe: '#1556f2', fence: '#5b6b94', post: '#7d8db5',
@@ -38,7 +38,7 @@ export const PALETTES = {
     line: { go: '#3fc4ff', stop: '#ff2a3a' },
     runoff: { a: '#1556f2', b: '#f0f4ff' },
     tyres: { wall: '#1b2433', capA: '#1556f2', capB: '#ffffff' },
-    portland: '#eef1f9', portlandShade: '#bac5e0', dome: '#4a7ae8', tree: '#6ea394', trunk: '#66708c', lawn: '#cfe7dd', gravel: '#d8ceb6',
+    portland: '#eef1f9', portlandShade: '#bac5e0', dome: '#4a7ae8', tree: '#6ea394', trunk: '#66708c', lawn: '#c5e6d1', gravel: '#d8ceb6',
     trim: '#ffffff', paints: ['#fbfaf6', '#bcd2fb', '#f3cdb8', '#c5e3d2', '#f4e6ad', '#d9ccef'],
     bridge: '#d9552f', silver: '#c2cbdd', concrete: '#bcc3d4', headland: '#8aa79c', rock: '#a9a596', cream: '#f4efe0', clockface: '#ffffff', hands: '#1b2433',
     brick: '#b4594c', mortar: '#e0cfc6', hedge: '#5c9a72', bloom: '#e06aa8', rail: '#5d6680', cablecar: '#9c2f35', lantern: '#d8343c', gold: '#f0b429',

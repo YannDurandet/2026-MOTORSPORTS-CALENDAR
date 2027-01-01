@@ -4,7 +4,7 @@ import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
 import { CARS } from './cars.js';
 import { racingLine as lineFor } from './line.js';
-import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, styleOf } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -185,13 +185,20 @@ export function createRaceDay({ scene, place, format, elements }) {
     get race() { return race; },
     /** The car ahead and behind you, and each driver's sectors, as `order` last saw them. */
     get gaps() { return gaps; },
+    /** A neighbour's gap as the dash writes it: seconds, or whole laps of the car in front. */
+    gapOf(side) {
+      const near = gaps[side];
+      if (near?.seconds == null) return '–';
+      const n = lapsOf(near.seconds, side === 'ahead' ? race.entries.find((e) => e.name === near.name) : race.you);
+      return n ? `+${n} Lap${n > 1 ? 's' : ''}` : `${near.seconds.toFixed(1)} s`;
+    },
     sectors,
     /** How many start lights are on. */
     get lit() { return lit; },
 
     /** Lines everyone up. `player` is your car, `best` your best lap on this track; `two` puts a
      *  second player on the grid. */
-    setup(track, racingLine, player, best, palette, { laps, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0, mix = null }) {
+    setup(track, racingLine, player, best, palette, { laps, minutes, grid, skill, two, cars: size, alone = false, grudges = {}, off = 0, mix = null }) {
       kind = player.cls;
       if (!pacing.has(track)) pacing.set(track, new Map());
       const known = pacing.get(track);
@@ -202,7 +209,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         if (!known.has(key)) known.set(key, calibrate(track, cls === player.cls ? racingLine : lineFor(track, { cls })));
         pacings[cls] = known.get(key);
       }
-      race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
+      race = createRace(track, racingLine, { player, best, laps, minutes, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
       classOrder = [...new Set(race.entries.map((entry) => entry.car.cls))]; // grid order: the quicker class first
       for (const entry of rivals()) {
         const car = model(entry);
@@ -304,10 +311,6 @@ export function createRaceDay({ scene, place, format, elements }) {
         const text = live ? (place === 1 ? '' : gapText(gap, ref)) : '';
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
         if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
-        if (live) { // the character line on hover once racing; the behaviour behind it is race.js's, untouched
-          const style = styleOf(entry);
-          if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
-        }
         if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
         if (cut) item.classList.add('cut'); // some left out above
         rows.push(item);
@@ -369,7 +372,8 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
-        const text = i === 0 ? format(total) : gapText(total - final[0].total, final[0].entry);
+        const down = entry.finished === null ? 0 : race.laps - (entry.done ?? race.laps); // flagged laps short
+        const text = i === 0 ? format(total) : down ? `+${down} Lap${down > 1 ? 's' : ''}` : gapText(total - final[0].total, final[0].entry);
         // a player still out has no pace to guess from: they may be parked
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);

@@ -30,17 +30,17 @@ import numpy as np
 import rasterio
 import shapely
 from pyproj import Transformer
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, minimum_filter, minimum_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter1d, minimum_filter, minimum_filter1d
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
 
 sys.dont_write_bytecode = True
-_spec = importlib.util.spec_from_file_location('build_sanfrancisco', Path(__file__).with_name('build-sanfrancisco.py'))
-sf = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(sf)  # its parks, hills and roads, moved below to Wellington
-r2, br, ba = sf.r2, sf.br, sf.ba
+_spec = importlib.util.spec_from_file_location('build_rouen2', Path(__file__).with_name('build-rouen2.py'))
+r2 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(r2)  # its layout of straights and corners, moved below to Wellington
+br, ba = r2.br, r2.ba
 
 REPO = br.REPO
 DESIGN = REPO / 'drive/tracks/wellington.geojson'
@@ -57,12 +57,69 @@ QUAY = 2.0                  # the lowest the shore stands above the harbour: the
 HILLS, HILL_STEP = 2800.0, 60.0
 NARROWEST = 5.0             # centre line to barrier
 CREDIT = '© OpenStreetMap contributors · Elevation: LINZ, CC BY 4.0'
+STEEPEST = 0.21             # the real streets reach as much
+SHARPEST = 0.007            # most change of slope per metre, on the summits and in the dips
 # the roads read for the streets' names
 ROADS = ba.ROADS
 
 
 def xz(lon, lat):
     return np.array(ba.to_xz(lon, lat), float)
+
+
+def piers(nodes, ways, water):
+    """The mapped piers that stand out over the water, as rings."""
+    out = []
+    for refs, t in ways.values():
+        if t.get('man_made') == 'pier' and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs):
+            over = Polygon(br.ring_xz(refs, nodes)).buffer(0).intersection(water)
+            out += [np.array(g.simplify(1).exterior.coords)[:-1] for g in getattr(over, 'geoms', [over])
+                    if g.geom_type == 'Polygon' and g.area > 60]
+    return out
+
+
+def gentle(height, step):
+    """Takes the steepest pitches down to STEEPEST and rounds off the sharpest crests and dips,
+    keeping the hills."""
+    h = height.copy()
+    for _ in range(4000):
+        rise = np.roll(h, -1) - h
+        over = np.clip(np.abs(rise) - STEEPEST * step, 0, None) * np.sign(rise)
+        bend = np.roll(h, -1) - 2 * h + np.roll(h, 1)
+        sharp = np.abs(bend) > SHARPEST * step ** 2
+        if not sharp.any() and np.abs(over).max() < 1e-3:
+            break
+        h += 0.25 * over - 0.25 * np.roll(over, 1)
+        near = maximum_filter1d(sharp.astype(float), 9, mode='wrap') > 0
+        h = np.where(near, gaussian_filter1d(h, 2, mode='wrap'), h)
+    return h
+
+
+def greens(nodes, ways, rels, grid):
+    """Mapped parks and grass, as runs of ground vertices for city.js."""
+    x0, z0, cols, rows, _ = grid
+
+    def park(tags):
+        return tags.get('leisure') in ('park', 'garden', 'common') \
+            or tags.get('landuse') in ('grass', 'meadow', 'forest', 'recreation_ground') \
+            or tags.get('natural') in ('wood', 'grassland', 'scrub')
+
+    areas = [Polygon(br.ring_xz(refs, nodes)).buffer(0) for refs, tags in ways.values()
+             if park(tags) and len(refs) > 3 and refs[0] == refs[-1] and all(r in nodes for r in refs)]
+    for members, tags in rels.values():
+        if park(tags) and tags.get('type') == 'multipolygon':
+            lines = [LineString(np.c_[br.to_xz(*np.array([nodes[r] for r in ways[m['ref']][0]]).T)])
+                     for m in members if m['type'] == 'way' and m['ref'] in ways and m.get('role') != 'inner'
+                     and all(r in nodes for r in ways[m['ref']][0])]
+            areas += list(polygonize(unary_union(lines))) if lines else []
+    if not areas:
+        return []
+    gx, gz = np.meshgrid(x0 + np.arange(cols) * ba.GRID, z0 + np.arange(rows) * ba.GRID)
+    green = unary_union(areas)
+    shapely.prepare(green)
+    mask = shapely.contains_xy(green, gx, gz).ravel()
+    edges = np.flatnonzero(np.diff(np.r_[False, mask, False]))
+    return [int(v) for a, b in zip(edges[::2], edges[1::2]) for v in (a, b - a)]
 
 
 class Survey:
@@ -253,7 +310,7 @@ def main():
 
     names = street_names(points, nodes, ways)
     streets = [{'name': name} for name in names]
-    height = sf.gentle(ba.road_heights(points, terrain, streets), ba.STEP)
+    height = gentle(ba.road_heights(points, terrain, streets), ba.STEP)
     width = widths(points, [(w['at'], w['half']) for w in spots['width']])
 
     outline = LineString(np.vstack([points, points[0]]))
@@ -348,7 +405,7 @@ def main():
             {**p, 'r': [ba.number(v) for q in p['r'] for v in q], 'y0': ba.number(p['y0']), 'y1': ba.number(p['y1']),
              **({'h': ba.number(p['h'])} if 'h' in p else {}),
              **({'g': [ba.number(v, 3) for v in p['g']]} if 'g' in p else {})} for p in parts]},
-        {'kind': 'piers', 'x': 0, 'y': 0, 'z': 0, 'rings': [flat(r, closed=False) for r in sf.piers(nodes, ways, water)]},
+        {'kind': 'piers', 'x': 0, 'y': 0, 'z': 0, 'rings': [flat(r, closed=False) for r in piers(nodes, ways, water)]},
         {'kind': 'carter', 'x': ba.number(xz(174.79437, -41.2898)[0]), 'y': 0, 'z': ba.number(xz(174.79437, -41.2898)[1])},
         placed('lookout', 174.79432, -41.29604),
         placed('byrd', 174.79366, -41.29702),
@@ -387,7 +444,7 @@ def main():
         'trees': trees,
         'landmarks': landmarks,
         'ground': {'x0': ba.number(x0), 'z0': ba.number(z0), 'step': ba.number(ba.GRID), 'cols': cols, 'rows': rows,
-                   'y': np.round(y * 10).astype(int).ravel().tolist(), 'holes': [], 'green': sf.greens(nodes, ways, rels, grid)},
+                   'y': np.round(y * 10).astype(int).ravel().tolist(), 'holes': [], 'green': greens(nodes, ways, rels, grid)},
         'river': [[flat(p.exterior.coords)] + [flat(h.coords) for h in p.interiors] for p in pieces],
         'hills': {'x0': -HILLS, 'z0': -HILLS, 'step': HILL_STEP, 'cols': len(hx), 'rows': len(hx),
                   'y': np.round(far).astype(int).ravel().tolist()},

@@ -14,7 +14,7 @@ export const CAR = CARS[DEFAULT_CAR];
 // pressing it into the road, so it holds this much of the rain's grip still.
 export const WET = { grip: 0.76, kerb: 0.16, noAero: 0.95 };
 // Off the road of a circuit with a verge: less to hold on to, and `drag` m/s² more in the way.
-export const SOFT = { grass: { grip: 0.66, drag: 1.5 }, gravel: { grip: 0.55, drag: 4.5 } };
+export const SOFT = { grass: { grip: 0.4, drag: 1.5, loose: 4 }, gravel: { grip: 0.45, drag: 4.5 } };
 export const gripOf = (track, P) => (track.wet ? WET.grip * (P && (P.downforce ?? 0) <= 0 ? WET.noAero : 1) : 1);
 
 // Tyres in a long race (race.js sets `wearOn` on the cars when the race is ten laps or more):
@@ -99,8 +99,8 @@ export function stepCar(car, input, track, dt) {
   const planted = 1 - Math.min(0.3, jolt * 0.9) - (car.kerb ? (track.wet ? WET.kerb : 0.05) : 0);
   const ground = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
   // rally tyres lose less to it (cars.js `loose`)
-  const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose } : ground;
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track, P) * (soft?.grip ?? 1) * tyreGrip(car.wear);
+  const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose, loose: (ground.loose ?? 0) * P.loose } : ground;
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track, P) * (soft?.grip ?? 1) * tyreGrip(car.wear) * (car.boost ?? 1);
   // worn tyres (a long race only, race.js): cornering scrubs them most, and the wear there is
   // quickens the rest, so the back of a no-stop race really is slower
   if (car.wearOn) {
@@ -177,11 +177,12 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
 
   // Pedals. Holding brake at a standstill reverses.
   const was = ahead;
+  const hold = soft?.grip ?? 1; // on grass or gravel the pedals only get what the tyres can
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
   // (a truck's governor cuts the drive at its limit; the others have none)
-  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet * tyres, P.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet * tyres * hold, P.power / Math.max(ahead, 1)) * (car.boost ?? 1) * input.throttle;
   if (input.brake > 0) {
-    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * tyres * input.brake;
+    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * tyres * hold * (car.boost ?? 1) * input.brake;
     else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
   }
   ahead += push * dt;
@@ -209,6 +210,8 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   // knocked this far sideways the tyres are not getting it back
   // (further, while the handbrake holds it there on purpose)
   if (Math.abs(side) > P.spinSide + 0.05 * speed + (hand ? 6 : 0)) loseIt(car, car.yawRate * 0.5 + Math.sign(side) * 1.5);
+  // On grass, steering with a pedal down brings the back round: lift and be gentle, or catch it.
+  if (soft?.loose && speed > 12 && Math.abs(car.steer) > 0.3 && (input.throttle > 0 || input.brake > 0)) car.yawRate += car.steer * soft.loose * dt;
   // In the rain, asking for more turn than the tyres have — flat out through a bend, or power or
   // brakes on top of the ask — breaks the rear loose: the car slides on where it was going, and
   // the steering can take it back (spinning), so it is a slide to catch, not an instant spin.

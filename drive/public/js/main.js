@@ -11,7 +11,7 @@ import { createEffects } from './effects.js';
 import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
-import { pilot } from './pilot.js';
+import { pilot, assist } from './pilot.js';
 import { LAPS, FIELD, FIELDS, SKILLS, COOL, MIXES, qualifyingTimes, adaptPace } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
@@ -37,7 +37,7 @@ import { createGarage } from './garage.js';
 import { painted } from './livery.js';
 import { solids } from './replay.js';
 import { createDrift } from './drift.js';
-import { createEditor } from './editor.js';
+import { createEditor, savedTracks } from './editor.js';
 import { trace, stamp } from './draw.js';
 import { shape } from './outline.js';
 import { headlights } from './night.js';
@@ -178,14 +178,22 @@ let ghostMode = GHOSTS.includes(stored('dord-drive.ghost-car')) ? stored('dord-d
 const recordKey = (kind, track = id, car = cls, rain = wet) => `dord-drive.${kind}.${track}${TRACKS[track].rev ? `.${TRACKS[track].rev}` : ''}${car === DEFAULT_CAR ? '' : `.${car}`}${rain ? '.wet' : ''}`;
 // the next race: how long, and where you start ('quali' is wherever your best lap puts you)
 let laps = clamp(Math.round(Number(stored('dord-drive.laps'))) || LAPS, 1, 20);
+// or a time and a lap more, in minutes (stored as '30m'); 0 for a number of laps
+const TIMES = [5, 10, 15, 20, 30, 60, 1440];
+let minutes = TIMES.find((m) => stored('dord-drive.laps') === `${m}m`) ?? 0;
+const lengthName = (time, n) => (time ? `${time < 60 ? `${time} min` : `${time / 60} h`} + 1 lap` : `${n} lap${n === 1 ? '' : 's'}`);
 let grid = stored('dord-drive.grid') ?? 'quali';
 let field = FIELDS.includes(Number(stored('dord-drive.field'))) ? Number(stored('dord-drive.field')) : FIELD;
 let mix = stored('dord-drive.mix') ?? '';
 if (!['', ...Object.keys(MIXES)].includes(mix)) mix = '';
-for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps));
+for (let n = 1; n <= 20; n++) $('laps').add(new Option(lengthName(0, n), n, false, !minutes && n === laps));
+for (const m of TIMES) $('laps').add(new Option(lengthName(m), `${m}m`, false, m === minutes));
 for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
 $('mix').add(new Option('Single class', '', false, mix === ''));
 for (const [value, pair] of Object.entries(MIXES)) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
+// a pair of classes is only raced from one of its own cars; otherwise it is a single-class race,
+// and your pick is kept for when you are back in one of them
+const mixOf = () => (MIXES[mix]?.includes(cls) ? MIXES[mix] : null);
 // the places to start from: the first ten, every fifth after them and the back of the grid
 function fillGrid() {
   const places = Array.from({ length: field }, (_, i) => i + 1).filter((n) => n <= 10 || n % 5 === 0 || n === field).map(String);
@@ -198,7 +206,11 @@ if (!Object.hasOwn(SKILLS, skill)) skill = 'pro';
 for (const value of Object.keys(SKILLS)) $('skill').add(new Option(value[0].toUpperCase() + value.slice(1), value, false, value === skill));
 for (const id of ['laps', 'field', 'grid', 'skill', 'mix']) {
   $(id).addEventListener('change', () => {
-    if (id === 'laps') laps = Number($(id).value);
+    if (id === 'laps') {
+      const value = $(id).value;
+      minutes = value.endsWith('m') ? parseInt(value, 10) : 0;
+      if (!minutes) laps = Number(value);
+    }
     else if (id === 'field') {
       field = Number($(id).value);
       fillGrid();
@@ -334,7 +346,7 @@ const context = () => ({
   calm, screen: [innerWidth, innerHeight, devicePixelRatio], gpu,
   // a drawn track is nowhere else to be found: its curve (curve.js lays it out as the line), or
   // for one with no curve the line itself, x z x z …, goes with the lap
-  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills, kart: drawing.kart } }),
+  ...(id === 'yours' && { drawn: { ...(drawing.curve ? { curve: drawing.curve } : { line: drawing.line.flat() }), city: drawing.city, hills: drawing.hills, kart: drawing.kart, fine: Boolean(drawing.fine), swap: Boolean(drawing.swap), ...(drawing.startAt && { startAt: drawing.startAt }) } }),
 });
 
 /* ---- theme ---- */
@@ -442,11 +454,12 @@ let drawing = (() => {
   }
 })();
 /** Puts the drawn track on the list, with a card of its own under the others. */
-function enrol({ line, city, hills, kart, km, d, start }) {
+function enrol(drawn) {
+  const { line, city, hills, kart, km, d, start } = drawn;
   TRACKS.yours = {
     name: 'Your track', short: 'Your track', data: 'yours', parked: true, // not in a season
     about: `Your track · ${km} km · ${city ? 'city streets' : kart ? 'kart track' : 'countryside'}${hills ? ' over hills' : ''}`,
-    fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, { city, hills, kart }), // another line, other records
+    fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, drawn), // another line, other records
   };
   cards.get('yours')?.card.remove();
   const card = makeCard('yours');
@@ -536,7 +549,7 @@ async function load(next) {
     try {
       if (next === 'yours' && !maps.has(next)) {
         await new Promise((done) => setTimeout(done, 30)); // "Loading" shows before the work
-        const made = trace(drawing.line, drawing);
+        const made = trace(drawing.line, { ...drawing, bends: true });
         if (made.error) throw new Error(made.error);
         maps.set(next, made.data);
       }
@@ -641,13 +654,14 @@ function parYours() {
 
 const editor = createEditor({
   onClose: closeEditor,
-  onDrive({ line, city, hills, kart, curve }, { data, length }) {
+  onDrive(drawn, { data, length }) {
     const { d, start } = shape(makeStreetTrack(data));
     const old = TRACKS.yours?.rev;
-    drawing = { line, city, hills, kart, ...(curve && { curve }), km: (length / 1000).toFixed(1), d, start };
+    drawing = { ...drawn, km: (length / 1000).toFixed(1), d, start };
     store(DRAWING, JSON.stringify(drawing));
     enrol(drawing);
-    if (old !== undefined && old !== TRACKS.yours.rev) forget(old);
+    // a track kept by name keeps its records
+    if (old !== undefined && old !== TRACKS.yours.rev && !savedTracks().some((t) => stamp(t.line, t) === old)) forget(old);
     seen.delete('yours'); // another track: from the air first
     maps.set('yours', data);
     delete pars.yours;
@@ -908,7 +922,7 @@ function intro(after) {
   overview.start({ position: camera.position, target, fov: camera.fov }, camera);
   const corners = numberedCorners(track).length;
   $('intro-name').textContent = TRACKS[id].name;
-  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, inCareer && `Stage ${career.at + 1} · round ${roundAt + 1} of ${STAGES[career.at].rounds.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && `${raceday.race.laps} lap${raceday.race.laps === 1 ? '' : 's'}`, skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
+  $('intro-stats').textContent = [inSeason && `Round ${roundAt + 1} of ${season.tracks.length}`, inCareer && `Stage ${career.at + 1} · round ${roundAt + 1} of ${STAGES[career.at].rounds.length}`, `${(track.length / 1000).toFixed(1)} km`, corners > 4 && `${corners} corners`, racing() && lengthName(raceday.race.minutes, raceday.race.laps), skyName(), duel && `P1 above on ${keyLayout === 'zqsd' ? 'ZQSD' : 'WASD'} and Space, P2 below on the arrows and right Shift`].filter(Boolean).join(' · ');
   setMode('intro');
 }
 function endIntro() {
@@ -949,7 +963,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: MIXES[mix] ?? null };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), minutes: season.minutes, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, minutes, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1115,7 +1129,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
-    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, wet, field });
+    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, minutes, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -1245,12 +1259,24 @@ const fromSelect = (id, name) => ({
 const onOff = () => [[true, 'On'], [false, 'Off']];
 const CHOICES = {
   weather: fromSelect('weather', 'Weather'),
-  laps: fromSelect('laps', 'Laps'),
+  laps: fromSelect('laps', 'Length'),
   skill: fromSelect('skill', 'Rivals'),
   field: fromSelect('field', 'Cars'),
   grid: fromSelect('grid', 'Start'),
-  mix: fromSelect('mix', 'Classes'),
+  mix: { // only the pairs your car belongs to
+    ...fromSelect('mix', 'Classes'),
+    values: () => fromSelect('mix').values().filter(([value]) => !value || MIXES[value].includes(cls)),
+    get: () => (mixOf() ? mix : ''),
+  },
   codriver: fromSelect('codriver', 'Co-driver'),
+  assists: {
+    name: 'Driving help', values: onOff, get: () => assists,
+    set: (value) => {
+      assists = value;
+      store('dord-drive.assists', value ? 'on' : 'off');
+      showChoices();
+    },
+  },
   ghost: {
     name: 'Ghost',
     values: () => [['best', 'Best lap'], ['last', 'Last lap'], ['medal', 'Medal pace'], ['off', 'Off']],
@@ -1286,7 +1312,7 @@ const CHOICES = {
 };
 // what there is to set before the off depends on what you are doing
 const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], duel: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], season: ['weather', 'laps', 'skill', 'field', 'grid'] };
-const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
+const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver', ...(touch ? ['assists'] : [])];
 const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
 // the keys that matter on each screen
 function hint(screen) {
@@ -1972,6 +1998,13 @@ function keysNow(who) {
   return keys;
 }
 
+// On a phone the driving help steers and brakes along with you, unless turned off in Settings.
+let assists = stored('dord-drive.assists') !== 'off';
+function helped(keys) {
+  if (!touch || !assists || Math.hypot(car.vx, car.vz) < 6) return keys; // slow: yours, to turn round or back up
+  return assist(keys, pilot(car, track, world.line, { pace: 0.92 }));
+}
+
 // the first step of a rewind: what this lap has so far is given up
 function takeBack() {
   rewinding = rewound = true;
@@ -1989,7 +2022,7 @@ function drive(dt) {
   const controls = keysNow();
   pedals = controls;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
-  model.setBrake(controls.brake > 0 || flashing());
+  model.setBrake(pedals.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
     const taken = controls.rewind ? rewinder.back(STEP, car, timer, clock + STEP) : null;
@@ -2006,11 +2039,12 @@ function drive(dt) {
       rewinding = false;
       coDriver?.reset(); // the corners ahead are called again
     }
-    stepCar(car, controls, track, STEP);
+    const keys = (pedals = helped(controls));
+    stepCar(car, keys, track, STEP);
     clock += STEP;
     const slid = drift.step(car, track.surface(car.s, car.off) !== 'road', STEP);
     if (slid) bankDrift(slid);
-    replayer.record(clock, [car], [controls]);
+    replayer.record(clock, [car], [keys]);
     const began = timer.start;
     const lap = timer.update(car.s, clock, STEP);
     if (lap) finishLap(lap);
@@ -2018,7 +2052,7 @@ function drive(dt) {
     if (timer.start !== began) rewound = false; // over the line: a new lap, a clean one
     if (timer.start !== null && !rewound) dash.step(lapDistance(), clock - timer.start);
     if (log) {
-      log.step(car, controls);
+      log.step(car, keys);
       if (lap) log.end(lap);
       if (!log.active && timer.start !== null && !rewound) log.begin(car, context());
     }
@@ -2064,7 +2098,7 @@ function qualiDrive(dt) {
   model.setBrake(held.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
-    stepCar(car, held, track, STEP);
+    stepCar(car, (pedals = helped(held)), track, STEP);
     clock += STEP;
     if (timer.update(car.s, clock, STEP)) { endQualifying(timer.last); break; }
     pending -= STEP;
@@ -2129,7 +2163,7 @@ function race(dt) {
     previous = pose();
     raceday.remember();
     const mine = running.you.finished === null && !running.you.pitting; // your laps are kept until your flag; in the pits the crew drives
-    const keys = mine ? held : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
+    const keys = mine ? helped(held) : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0 || flashing());
@@ -2145,14 +2179,16 @@ function race(dt) {
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
     if (lap && (running.you.best === null || lap < running.you.best)) running.you.best = lap; // your race laps count for the tower's fastest-lap mark
-    if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
+    // in a timed race the last lap is not counted down to: it is said
+    const last = running.minutes && timer.laps === running.laps - 1 ? ' · last lap' : '';
+    if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}${last}`);
     // the result is scored the moment you cross the line — not 2.5 s later at the result screen,
     // which quitting before that would drop it
     if ((inSeason || inCareer) && running.you.finished !== null && scoredAt === null) {
       scoredAt = raceTime;
       const rivals = running.entries.filter((e) => !e.you && !e.human && e.finished !== null);
-      if (rivals.length) adaptPace(inCareer ? career : season, (Math.min(...rivals.map((e) => e.finished)) - running.you.finished) / running.laps);
+      if (rivals.length) adaptPace(inCareer ? career : season, Math.min(...rivals.map((e) => e.finished)) / running.laps - running.you.finished / running.you.done); // per lap: you may be flagged a lap short
       score(raceday.result(raceTime));
     }
     if (log && mine) {
@@ -2314,13 +2350,20 @@ function showDrift() {
   $('drift').classList.toggle('lost', !live && !shown.kept);
 }
 
+/** Lap `n` of the race, as the screen writes it: out of how many, or the time still to run. */
+function lapOf(race, n) {
+  if (race.laps !== Infinity) return `${Math.min(race.laps, n)}/${race.laps}`;
+  const left = Math.max(0, Math.ceil(race.minutes * 60 - (raceTime ?? 0))), h = Math.floor(left / 3600);
+  const two = (v) => String(v).padStart(2, '0');
+  return `${n} · ${h ? `${h}:${two(Math.floor(left / 60) % 60)}` : Math.floor(left / 60)}:${two(left % 60)} left`;
+}
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 10 < 4 && Math.floor(n / 10) !== 1 ? n % 10 : 0]}`;
 /** Each player's place, lap and speed, in their half of the screen. */
 function showDuel() {
   const { race: running } = raceday, order = running.standings();
   for (const [key, entry, body, laps] of [['p1', running.you, car, timer], ['p2', duel.entry, duel.entry.car, duel.entry.timer]]) {
     write(`${key}-place`, ordinal(order.indexOf(entry) + 1));
-    write(`${key}-lap`, entry.finished === null ? `Lap ${Math.min(running.laps, laps.laps + 1)}/${running.laps}` : 'Finished');
+    write(`${key}-lap`, entry.finished === null ? `Lap ${lapOf(running, laps.laps + 1)}` : 'Finished');
     write(`${key}-speed`, String(Math.round(Math.hypot(body.vx, body.vz) * 3.6)));
   }
 }
@@ -2367,10 +2410,11 @@ function hud(speed) {
   revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
   const qualifying = alone(); // the timed qualifying lap: its clock is the drive's own, not the race's
-  write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
+  write('lap', race ? (flag === null ? lapOf(race, timer.laps + 1) : `${race.you.done ?? race.laps}/${race.laps} · finished`) : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
-  write('best', best === null ? '–' : format(best));
+  const quickest = race ? race.you.best : best; // in a race, the quickest lap of this race; else the track record
+  write('best', quickest === null ? '–' : format(quickest));
   // qualifying: no last or best to show and no place yet — the pole to beat instead
   $('last-line').hidden = $('best-line').hidden = qualifying;
   $('pole').hidden = !qualifying;
@@ -2432,7 +2476,7 @@ function showGaps() {
   const { ahead, behind } = raceday.gaps;
   for (const [side, near, last] of [['ahead', ahead, 'Leading'], ['behind', behind, 'Last']]) {
     write(`${side}-name`, near ? near.name : last);
-    write(`${side}-gap`, near?.seconds == null ? '–' : `${near.seconds.toFixed(1)} s`);
+    write(`${side}-gap`, raceday.gapOf(side));
     // green while it goes your way: catching the one ahead, pulling away from the one behind
     $(`${side}-gap`).className = near?.trend ? (near.trend > 0 ? 'green' : 'yellow') : '';
   }
@@ -2487,7 +2531,7 @@ function keep() {
   if (mode !== 'drive' && mode !== 'race' && mode !== 'intro') return { v: RESUME };
   const state = { v: RESUME, at: Date.now(), mode: racing() ? 'race' : 'drive', track: id, cls, weather: weather(), clock };
   if (!racing()) return { ...state, car: keepCar(car), timer: keepTimer(timer) };
-  return { ...state, kind: raceKind, raceTime, resultAt, flagged, laps: duel?.laps, field: keepField(raceday.race) };
+  return { ...state, kind: raceKind, raceTime, resultAt, flagged, laps: duel?.laps, field: keepField(raceday.race), flagLap: raceday.race.minutes && raceday.race.laps !== Infinity ? raceday.race.laps : undefined };
 }
 
 // And back to it, paused. Nothing happens if you have got going again before the map is in.
@@ -2503,6 +2547,7 @@ async function resume(kept) {
     endIntro(); // to the lights
     if (kept.raceTime !== null) { // the race was under way: every car back where it was
       restoreField(raceday.race, kept.field);
+      if (kept.flagLap) raceday.race.finalLap(kept.flagLap);
       raceday.hideLights();
       raceday.remember();
       ({ raceTime, resultAt, flagged } = kept);

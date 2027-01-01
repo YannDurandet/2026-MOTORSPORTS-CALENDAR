@@ -8,7 +8,7 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
@@ -478,35 +478,34 @@ const paris = makeStreetTrack(parisMap);
   }
 }
 
-/* ---- San Francisco: the waterfront, the crooked street and two real hills ---- */
+/* ---- San Francisco: the Golden Gate both ways, the headlands and the Presidio ---- */
 
 const sanfranciscoMap = JSON.parse(readFileSync(new URL('./public/data/sanfrancisco.json', import.meta.url)));
 const sanfrancisco = makeStreetTrack(sanfranciscoMap);
 {
   closes(sanfrancisco);
-  assert.ok(Math.abs(sanfrancisco.length - 2387) < 150, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
-  const lap = run(sanfrancisco, 480);
+  assert.ok(sanfrancisco.length > 8000 && sanfrancisco.length < 12000, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
+  const lap = run(sanfrancisco, 600);
   console.log('sanfrancisco', summary(lap, sanfrancisco), { corners: sanfrancisco.corners.length, kerbs: sanfrancisco.kerbs.length });
-  assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 480 s');
-  assert.ok(lap.laps.every((l) => l > 45 && l < 120), 'San Francisco lap time is off');
+  assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 600 s');
+  assert.ok(lap.laps.every((l) => l > 90 && l < 260), 'San Francisco lap time is off');
   assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
   assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
   barriersHold(sanfrancisco, 131);
-  const altitudes = sanfranciscoMap.track.points.map((p) => p[1]);
-  assert.ok(Math.max(...altitudes) - Math.min(...altitudes) > 75, 'Russian Hill and Nob Hill are missing');
   assert.ok(sanfranciscoMap.credit.includes('OpenStreetMap') && sanfranciscoMap.credit.includes('3DEP'), 'the map and elevation credits are missing');
-  for (const name of ['Lombard Street', 'Columbus Avenue', 'Union Street', 'Jones Street', 'Vallejo Street', 'Hastings Terrace']) {
-    assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
-  }
+  for (const name of ['Golden Gate Bridge', 'Vista Point', 'Presidio']) assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
+  // over the bridge once each way, high above the water
+  const over = [...Array(Math.floor(sanfrancisco.length / 2)).keys()].map((i) => sanfrancisco.frame(2 * i))
+    .filter((f) => Math.hypot(f.x + 2, f.z - 7) < 60 && f.y > 60);
+  assert.ok(over.some((f) => Math.cos(f.psi) < -0.9) && over.some((f) => Math.cos(f.psi) > 0.9), 'the Golden Gate is not crossed both ways');
+  assert.equal(sanfrancisco.decks.length, 2, 'a deck each way over the water');
   for (let at = 0; at < sanfrancisco.length; at += 1) {
     const [a, b, c] = [at - 1, at, at + 1].map((v) => sanfrancisco.frame(v).y);
     assert.ok(Math.abs(a - 2 * b + c) < 0.016, `a step in the road at ${at} m`);
-    assert.ok(Math.abs(sanfrancisco.frame(at).grade) < 0.22, `too steep at ${at} m`);
+    assert.ok(Math.abs(sanfrancisco.frame(at).grade) < 0.12, `too steep at ${at} m`);
     assert.ok(sanfrancisco.frame(at).w - sanfrancisco.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
-    assert.ok(sanfrancisco.frame(at).w >= 6.5, `narrow at ${at} m`);
+    assert.ok(sanfrancisco.frame(at).w >= 5.9, `narrow at ${at} m`);
   }
-  assert.equal(sanfrancisco.decks.length, 0, 'San Francisco has no bridge decks');
-  assert.equal(sanfrancisco.tunnels.length, 0, 'San Francisco has no tunnels');
   const line = racingLine(sanfrancisco);
   for (let i = 0; i < line.n; i++) {
     assert.ok(Math.abs(line.off[i]) <= sanfrancisco.frame(line.s[i]).w - sanfrancisco.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
@@ -1182,6 +1181,7 @@ function raceOn(track, best, laps = LAPS) {
   // The scripted player contests the same reference lap as the field, not a fixed slower pace.
   const reference = best ?? lineTime(track, line);
   race.you.pace = clamp(pacing.b / Math.max(1, reference - pacing.a), 0.6, 1.04);
+  player.boost = BOOST.pro; // and drives the same car the rivals do: a fair match, not a slower one
   assert.equal(race.entries.length, 9);
   assert.equal(race.entries.map((e) => e.slot).join(), '1,2,3,4,5,6,7,8,9');
   assert.deepEqual(race.entries.filter((e) => !e.you).map((e) => e.name).sort(), ['AST', 'FAB', 'HAI', 'LUN', 'OPU', 'SOL', 'SON', 'TER']);
@@ -1324,8 +1324,7 @@ raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);
 raceOn(paris, null);
-// parked (tracks.js): its rivals spin too much to pass. This comes back by itself when it is unparked
-if (!TRACKS.sanfrancisco.parked) raceOn(sanfrancisco, null);
+raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
 raceOn(dordRing, null);
@@ -1392,7 +1391,7 @@ fullGrid(newyork);
     const race = createRace(oval, line, { player: createCar(oval, 0), best: null, random, pacing, cars, grid: 'quali', laps: 1 });
     const ref = lineTime(oval, line);
     assert.equal(race.entries.length, cars);
-    race.grid(qualifyingTimes(race.entries, ref * 0.97, random)); // a quick lap
+    race.grid(qualifyingTimes(race.entries, ref * 0.92, random)); // a quick lap: Pro rivals lap about 3% under you
     assert.equal(race.entries.find((e) => e.you).slot, 1, `a quick lap is pole at ${cars} cars`);
     assert.equal(new Set(race.entries.map((e) => e.slot)).size, cars, 'the slots are all different');
     assert.ok(race.entries.every((e) => Math.abs(e.car.s - (oval.length - 10 - (e.slot - 1) * 7 - ((e.slot - 1) % 2) * 2)) < 2), 'everyone stands on its slot');
@@ -1769,7 +1768,7 @@ tokyo.wet = false;
   const kartRounds = [...STAGES[0].rounds, ...STAGES[1].rounds];
   assert.ok(new Set(kartRounds.map((r) => r.track)).size === kartRounds.length, 'every round of both kart stages is a different kart track');
   assert.ok(kartRounds.every((r) => !raceMenu().includes(r.track)), 'no car track in the kart stages');
-  assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'lisbon'], 'stage 3: the oval, DORD Ring and Lisbon');
+  assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
   assert.equal(STAGES[0].car, 'rental');
   assert.equal(STAGES[3].rounds.find((r) => r.track === 'eifel').laps, 1, 'a career round at Eifel is one lap');

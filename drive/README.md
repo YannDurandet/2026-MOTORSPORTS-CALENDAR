@@ -25,6 +25,9 @@ And after any change to the tracks, the cars or the physics, the medal times aga
 node drive/tools/medals.mjs
 ```
 
+After rebuilding a city's map, take the landmark pieces out of the road with
+`node drive/tools/clear-road.mjs` (`drive/checks/road-clear.mjs` says when it was forgotten).
+
 ```
 node drive/test.mjs
 ```
@@ -93,7 +96,7 @@ again.
 | `js/city.js`, `js/tower.js` | What stands around: a city's ground, water, hills, buildings and landmarks (Sky Tower and Rangitoto, Rouen's cathedral), or the oval's grandstands, infield and floodlights. `tower.js` comes from durandet.studio |
 | `js/domain.js` | The Domain lap's own scenery: the museum, the cenotaph, Grafton Bridge's arch and the trees |
 | `js/paris.js` | The Paris lap's landmarks: the Arc, the Eiffel Tower, the Obelisk, the palaces, the two bridges' statues, the grandstands |
-| `js/sanfrancisco.js` | The San Francisco lap's landmarks: both bridges, Alcatraz, the towers, the crooked bricks and flower beds, cable cars, lanterns, piers and palms |
+| `js/sanfrancisco.js` | The San Francisco lap's landmarks: the Golden Gate Bridge and Alcatraz, and the piers Wellington's lap has too |
 | `js/wellington.js` | The Wellington lap's landmarks: the Carter Fountain, yachts, Norfolk pines, the Embassy's sign, the lookout and the Byrd memorial |
 | `js/london.js` | The London lap's landmarks: the clock, the Eye, the palace and the Victoria Memorial, Admiralty Arch, Nelson's Column, the IMAX, the river bridges, St Paul's and the Shard |
 | `js/ring.js` | What stands round DORD Ring: grandstands, the pits and their tower, the footbridge |
@@ -204,7 +207,12 @@ your best lap, yellow doesn't. The gap is to the lap the ghost drives: your best
 ("Ghost: bronze", then silver and gold) a car tinted like the next medal you have not won, driving
 the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own lap, 1 % quicker.
 
-A race is 3 laps (or what you choose) on a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
+A race runs for a number of laps (3, or up to 20) or for a time and a lap more ("Length": 5, 10,
+15, 20 or 30 minutes, 1 or 24 hours). In a timed race the screen shows the time left; once it is up,
+the leader's next time over the line begins the last lap. Rivals box again whenever their tyres are
+worn. A season can be run either way; the career keeps its laps.
+
+A race has a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
 setup screen, also for a season). A grid of nine is you and eight rivals (FAB, OPU, SON, HAI, AST,
 SOL, TER, LUN), who aim between 0.993 and 1.012 of your best lap, or of the racing line's time when
 you have none. A bigger one adds up to 31 more, each a little slower than the last, in paints from
@@ -246,6 +254,12 @@ motion access on the first tap; the private copy is asked for by Claude's viewer
 own apps can't give it. Where nothing says how the phone is held, there are arrows and pedals to
 press instead. This has only been tried in an emulated phone, never a real one.
 
+Driving help is on by default there (Settings, "Driving help"): the autopilot steers with you,
+less the more you steer, and lifts and brakes where it would (`assist` in `js/pilot.js`). Assisted
+laps count like any other. Off the road, grass now takes most of the grip from the brakes, the drive
+and the tyres, and steering with a pedal down brings the back round (`SOFT` in `js/physics.js`).
+`drive/checks/feel.mjs` checks both.
+
 "2 players" is that race with a friend on the same keyboard, the screen split: player 1 above on
 W A S D (or Z Q S D) and Space, player 2 below in a yellow car on the arrows, with right Shift or
 Enter for Space, / to look back and Backspace to get back on the road. A gamepad drives player 2.
@@ -255,13 +269,18 @@ you leads. The result comes when both are home, or 30 s after the first. Hidden 
 ## Your own track
 "Draw your own", the last tile on the track screen, opens a drawing board: draw a loop with the mouse or a finger,
 choose countryside or city, flat or hills, and drive it (`js/editor.js`, `js/draw.js`). The line
-closes by itself; bends tighter than 18 m (12 m in town) are opened up; crossing it once makes a
-bridge. It starts near the end of the longest straight. A lap is 700 m to 40 km.
+closes by itself; bends tighter than 12 m are opened up (18 m for a line saved before); crossing it
+once makes a bridge, the road underneath dipping 2 m and the one over climbing 4.5 m. It starts
+near the end of the longest straight. A lap is 700 m to 40 km.
 
 The drawing becomes a curve of points with handles (`js/curve.js`), which is what you then shape:
 drag a point or one of its handles (Alt-drag a handle for a sharp corner), click the line to add a
-point, Delete to take one out, Ctrl/Cmd+Z or "Undo" to go back. Drag an empty part of the board to
-slide it, scroll or pinch to zoom, and "Clear" to draw afresh.
+point, Delete to take one out, Ctrl/Cmd+Z or "Undo" to go back. Shift-click or Shift-drag picks
+several points to move or delete together. Drag the start line to move it, "Flip" to go round the
+other way, "Swap bridge" to change which road goes over. Drag an empty part of the board to
+slide it, scroll or pinch to zoom, and "Clear" to draw afresh. "Save" keeps the track under a name
+in the browser (`dord-drive.tracks`), with its records; "SVG" downloads the road as a picture.
+`drive/checks/editor.mjs` checks what these do to the road.
 
 "Trace a map" (or pasting or dropping a screenshot) puts a picture under the board to draw over: set
 how far across it is with − and +. The picture stays in the browser and is not kept. The last track
@@ -418,31 +437,21 @@ a Paris sort of height. The last 90 m of Cours la Reine are one-way the other wa
 
 ## San Francisco
 
-**London and Rio are parked too** (31 Dec 2026): buildings stand on the road. To bring one back, drop
-`parked` in `js/tracks.js` and put it back in the career in `js/career.js` (London was in the GT and
-Formula stages, Rio in Formula).
-
-**Parked (31 Dec 2026):** off the menu, the career and seasons until the lap is fixed (the corners are
-wrong and it can't be driven). `?track=sanfrancisco` still opens it. To bring it back, drop `parked`
-in `js/tracks.js` and put it back in the Formula stage in `js/career.js`.
-`?track=sanfrancisco`, 7.9 km. North up the Embarcadero under the palms, west along Jefferson
-Street past the wharf, up Hyde Street over Russian Hill, down the crooked block of Lombard Street,
-Columbus Avenue to the Transamerica Pyramid, up Washington Street through Chinatown to Nob Hill,
-and down California Street to Market Street and the Ferry Building. Two hills of 88 m. To rebuild
-it after changing `tracks/sanfrancisco.geojson` (straights, corner radii, widths, start and the
-crooked stretch), about 90 MB of downloads the first time, with the same setup as Rouen:
+`?track=sanfrancisco`, 8.3 km. North over the Golden Gate, a squiggle on the Marin headlands, back
+south over the other side of the bridge and a squiggle in the Presidio. To rebuild it after changing
+`tracks/sanfrancisco.geojson` (straights, corner radii, widths, the start and the two ends of the
+bridge), with the same setup as Rouen:
 
 ```
 python drive/tools/build-sanfrancisco.py
 ```
 
-Chosen by hand: it takes one-way streets either way; the crooked block is far wider and gentler
-than the real eight hairpins, which the car could not take; no street is steeper than 21% (the
-real ones reach 25% and more) and the summit on Russian Hill sits some 8 m low; the pastel
-colours are a pick, not a survey; the Golden Gate is nearer and smaller than in life, so that it
-stays in sight; the Bay Bridge's towers are placed by its published spans from the first one.
-The landmarks in `js/sanfrancisco.js` are simple shapes, not survey drawings. Mistral built a
-first, different lap through the Presidio on 2026-12-27; it is in the history.
+Made up: the road is not the streets that are there; the two squiggles stand on banks filled up to
+the height of the deck (57 m and over); the deck is wider than the real one (cables 21 m from its
+middle) so that the two carriageways fit with a wall between them. Real: the shore, the hills,
+the buildings and the woods, and the towers' height and spacing. The bridge and Alcatraz in
+`js/sanfrancisco.js` are simple shapes, not survey drawings. The earlier lap round Russian Hill
+is in the history.
 
 ## Lisbon
 `?track=lisbon`, 8.2 km. Down Avenida da Liberdade from the Marquês de Pombal, through Rossio

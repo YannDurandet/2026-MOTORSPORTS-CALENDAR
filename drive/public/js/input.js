@@ -32,7 +32,7 @@ export function createInput({ onAction, onLayout, onDrive, pad, tilt }) {
 
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest?.('select, input[type=number], input[type=color]')) return; // keys choose there
+    if (e.target.closest?.('select, input[type=number], input[type=color], input[type=text]')) return; // keys choose or type there
     const letter = e.key.toLowerCase();
     if ((e.code === 'KeyW' && letter === 'z') || (e.code === 'KeyA' && letter === 'q')) setLayout('zqsd');
     if ((e.code === 'KeyW' && letter === 'w') || (e.code === 'KeyA' && letter === 'a')) setLayout('wasd');

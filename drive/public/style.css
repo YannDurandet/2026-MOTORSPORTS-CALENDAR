@@ -275,12 +275,15 @@ body.in-menu #hud .credit { display: none; }
 .sketch-head p { color: var(--muted); }
 .sketch-head p.bad { color: var(--brake); }
 .sketch-bar { position: absolute; bottom: max(var(--gap), env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; padding: 10px 14px; }
-.sketch-choice { display: flex; gap: 6px; }
+.sketch-choice { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .sketch-choice button { padding: 8px 12px; }
 .sketch-choice button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 #sketch-size { align-items: center; }
 #sketch-lap-label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
-#sketch-km { width: 5em; min-height: 34px; padding: 4px 8px; font: inherit; font-variant-numeric: tabular-nums; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+#sketch-name { width: 9em; }
+#sketch-saved { max-width: 11em; }
+#sketch-km, #sketch-name, #sketch-saved { min-height: 34px; padding: 4px 8px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+#sketch-km { width: 5em; font-variant-numeric: tabular-nums; }
 #sketch-across { min-width: 11ch; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
 .sketch-bar .row .go { padding-inline: 26px; }
 @media (max-height: 520px) {
