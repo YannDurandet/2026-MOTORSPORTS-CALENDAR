@@ -186,6 +186,9 @@ for (let n = 1; n <= 20; n++) $('laps').add(new Option(n, n, false, n === laps))
 for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
 $('mix').add(new Option('Single class', '', false, mix === ''));
 for (const [value, pair] of Object.entries(MIXES)) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
+// a pair of classes is only raced from one of its own cars; otherwise it is a single-class race,
+// and your pick is kept for when you are back in one of them
+const mixOf = () => (MIXES[mix]?.includes(cls) ? MIXES[mix] : null);
 // the places to start from: the first ten, every fifth after them and the back of the grid
 function fillGrid() {
   const places = Array.from({ length: field }, (_, i) => i + 1).filter((n) => n <= 10 || n % 5 === 0 || n === field).map(String);
@@ -949,7 +952,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: MIXES[mix] ?? null };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1249,7 +1252,11 @@ const CHOICES = {
   skill: fromSelect('skill', 'Rivals'),
   field: fromSelect('field', 'Cars'),
   grid: fromSelect('grid', 'Start'),
-  mix: fromSelect('mix', 'Classes'),
+  mix: { // only the pairs your car belongs to
+    ...fromSelect('mix', 'Classes'),
+    values: () => fromSelect('mix').values().filter(([value]) => !value || MIXES[value].includes(cls)),
+    get: () => (mixOf() ? mix : ''),
+  },
   codriver: fromSelect('codriver', 'Co-driver'),
   ghost: {
     name: 'Ghost',
@@ -2433,7 +2440,7 @@ function showGaps() {
   const { ahead, behind } = raceday.gaps;
   for (const [side, near, last] of [['ahead', ahead, 'Leading'], ['behind', behind, 'Last']]) {
     write(`${side}-name`, near ? near.name : last);
-    write(`${side}-gap`, near?.seconds == null ? '–' : `${near.seconds.toFixed(1)} s`);
+    write(`${side}-gap`, raceday.gapOf(side));
     // green while it goes your way: catching the one ahead, pulling away from the one behind
     $(`${side}-gap`).className = near?.trend ? (near.trend > 0 ? 'green' : 'yellow') : '';
   }

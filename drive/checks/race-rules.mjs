@@ -6,7 +6,7 @@ import { makeOval } from '../public/js/track.js';
 import { createCar, stepCar } from '../public/js/physics.js';
 import { racingLine } from '../public/js/line.js';
 import { pilot } from '../public/js/pilot.js';
-import { createRace, calibrate } from '../public/js/race.js';
+import { createRace, calibrate, MIXES } from '../public/js/race.js';
 
 const mainJs = readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
 
@@ -42,3 +42,15 @@ for (let i = 1; i < order.length; i++) {
 }
 assert.equal(Math.floor(race.gap(winner, you) / winner.best), 4 - you.done, 'laps down do not add up');
 console.log(`2. flag: ${race.entries.length} cars home, winner ${winner.done} laps, you ${you.done}`);
+
+/* ---- 3. two classes: half the field each, you counted in yours ---- */
+for (const cls of ['prototype', 'gt']) {
+  for (const cars of [9, 40]) {
+    const you = createCar(oval, 0, 0, cls);
+    const grid = createRace(oval, racingLine(oval, { cls }), { player: you, random, laps: 2, cars, grid: 'random', mix: MIXES['prototype+gt'], lines: {} });
+    const protos = grid.entries.filter((e) => e.car.cls === 'prototype').length;
+    assert.equal(protos, Math.ceil(cars / 2), `${cls} in ${cars}: ${protos} prototypes`);
+    assert.equal(grid.entries.length, cars);
+  }
+}
+console.log('3. grid: half each, from either car of the pair');

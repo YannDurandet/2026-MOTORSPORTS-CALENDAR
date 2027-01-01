@@ -232,8 +232,12 @@ export function createRace(track, line, {
   // the aim is the pilot's own lap in the car it drives, or yours if you have a quicker one — not
   // the line's time, which the pilot beats by a few per cent
   const baseOf = (cls) => Math.min(cls === player.cls ? best ?? Infinity : Infinity, pacOfCls(cls).a + pacOfCls(cls).b);
-  const field = rivals.slice(0, cars - (two ? 2 : 1)).map((r, i, all) => {
-    const cls = mix ? (i < Math.ceil(all.length / 2) ? mix[0] : mix[1]) : player.cls; // the quick half take the quicker class
+  // half the grid each, you (and a second player) counted in your own class; the quicker rivals
+  // take the quicker class
+  const people = two ? 2 : 1;
+  const quicker = mix ? Math.ceil(cars / 2) - (player.cls === mix[0] ? people : 0) : 0;
+  const field = rivals.slice(0, cars - people).map((r, i) => {
+    const cls = mix ? (i < quicker ? mix[0] : mix[1]) : player.cls;
     const share = r.lap * (SKILLS[skill] ?? 1);
     const aim = Math.max(1, share * baseOf(cls) * (1 + (random() - 0.5) * 0.006) - off); // `off`: the field's adapted pace, s a lap
     const pace = paceFor(cls, aim);
