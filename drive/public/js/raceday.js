@@ -4,7 +4,7 @@ import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
 import { CARS } from './cars.js';
 import { racingLine as lineFor } from './line.js';
-import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, tagOf, styleOf } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS, styleOf } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -37,8 +37,8 @@ export const chipOf = (name) => LIVERIES[name].chip ?? LIVERIES[name].body;
 
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
- * `elements` are {lights, order, title, result, below}, `below` being what the running order has to
- * stop short of.
+ * `elements` are {lights, order, title, result, below, dash}, `below` and `dash` being what the
+ * running order has to stop short of when they reach across to its column.
  */
 export function createRaceDay({ scene, place, format, elements }) {
   const cars = new Map(); // kind and name -> its model, built once and used in every race
@@ -49,13 +49,24 @@ export function createRaceDay({ scene, place, format, elements }) {
   let gaps = { ahead: null, behind: null };
   let found = false; // whether the result has been scrolled to your line
   const sectors = new Map(); // name -> their last three sectors (race.js sectorColours)
+  const sectorCount = new Map(); // name -> how many sectors they had done at the last redraw, so a new one flashes once
+  let classOrder = []; // the classes of a multi-class race, in grid order, so the tower's views keep a steady order
 
-  // rows of the running order there is room for, above the map
+  // rows of the running order there is room for. The tower runs down the left side to the bottom
+  // of the screen, keeping the gap every panel keeps from the edge (--gap, measured off the left
+  // column) plus its own bottom padding and border — but never into the map (bottom left on touch)
+  // or the dash, when either reaches across to the left column. Short windows show fewer rows
   function room() {
-    const list = elements.order, row = list.firstElementChild?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const floor = elements.below?.getBoundingClientRect().top || innerHeight;
-    const space = floor - list.getBoundingClientRect().top - 20; // the panel's padding and a margin
-    return Math.max(6, Math.floor((space + gap) / (row + gap)));
+    const list = elements.order, row = (list.querySelector('li:not(.class)') ?? list.firstElementChild)?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const at = list.getBoundingClientRect(), panel = list.parentElement.getBoundingClientRect();
+    const edge = (list.closest('.left')?.getBoundingClientRect().left || 16) + 9; // --gap, and the panel's padding and border
+    let floor = innerHeight - edge;
+    for (const el of [elements.below, elements.dash]) {
+      const rect = el?.getBoundingClientRect();
+      if (rect?.top > 0 && rect.left < panel.right) floor = Math.min(floor, rect.top - 20); // a margin above the map or the dash
+    }
+    const space = floor - at.top;
+    return Math.max(1, Math.floor((space + gap) / (row + gap)));
   }
 
   function model(entry) {
@@ -82,7 +93,7 @@ export function createRaceDay({ scene, place, format, elements }) {
     }
   }
 
-  function line(entry, place, text, marks) {
+  function line(entry, place, text, marks, flash = -1) {
     const item = document.createElement('li');
     if (entry.you || entry.human) item.className = 'you';
     const colour = document.createElement('i');
@@ -92,15 +103,82 @@ export function createRaceDay({ scene, place, format, elements }) {
       span.textContent = value;
       return span;
     });
+    parts[1].className = 'name'; // the driver's name, which the fastest-lap mark colours purple
     item.append(parts[0], colour, parts[1]);
-    if (marks) { // a mark for each sector
+    if (marks) { // a mark for each sector; `flash` is the one just completed, blinking twice once
       const row = document.createElement('span');
       row.className = 'marks';
-      row.append(...marks.map((sector) => Object.assign(document.createElement('b'), { className: sector?.colour ?? '' })));
+      row.append(...marks.map((sector, k) => Object.assign(document.createElement('b'), { className: [sector?.colour, k === flash && sector ? 'flash' : ''].filter(Boolean).join(' ') })));
       item.append(row);
     }
     item.append(parts[2]);
     return item;
+  }
+
+  // whole laps down in a gap of `seconds`, a lap of `ref` being its best of the race (0 under a lap)
+  function lapsOf(seconds, ref) {
+    const lap = ref?.best ?? null;
+    return seconds !== null && lap && seconds >= lap ? Math.floor(seconds / lap) : 0;
+  }
+
+  // a gap as the screens write it: seconds, or whole laps once the car is a full lap or more
+  // behind the car the gap is measured to
+  function gapText(seconds, ref) {
+    if (seconds === null) return '';
+    const n = lapsOf(seconds, ref);
+    return n ? `+${n} Lap${n > 1 ? 's' : ''}` : `+${seconds.toFixed(1)}`;
+  }
+
+  // a long result opens at your line, between the headline and the buttons, both of which stay put
+  function revealYou() {
+    const you = !found && elements.result.querySelector('.you');
+    if (you) {
+      const panel = elements.result.parentElement, head = elements.title.offsetHeight;
+      const room = panel.clientHeight - head - panel.querySelector('.row').offsetHeight;
+      panel.scrollTop = you.offsetTop + you.offsetHeight > head + room ? you.offsetTop - head - room / 2 : 0;
+    }
+    found = true;
+  }
+
+  // a multi-class result: one block per class under its name, in the running order, with real gaps
+  // worked out from where each car is on the track — to the class winner and to the car ahead in
+  // class — so a car still running when you finish is not cut off with an ellipsis
+  function resultByClass() {
+    const running = race.standings();
+    const leader = running[0]; // the overall winner: the result is up, so someone (you) has finished
+    const place = running.indexOf(race.you) + 1;
+    const mate = running.findIndex((entry) => entry.human) + 1; // 0 without a second player
+    if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
+    else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
+    const blocks = new Map(); // class -> its cars, in the running order
+    for (const entry of running) {
+      const cls = entry.car.cls;
+      if (!blocks.has(cls)) blocks.set(cls, []);
+      blocks.get(cls).push(entry);
+    }
+    const rows = [];
+    for (const [cls, entries] of blocks) {
+      const head = document.createElement('li');
+      head.className = 'class';
+      head.textContent = CARS[cls].name;
+      rows.push(head);
+      entries.forEach((entry, i) => {
+        let text;
+        if (i === 0) {
+          // the class winner: their race time, or their laps behind the overall winner
+          const gap = entry === leader ? null : race.gap(leader, entry);
+          const laps = lapsOf(gap, leader);
+          text = laps ? `+${laps} Lap${laps > 1 ? 's' : ''}` : entry.finished !== null ? format(entry.finished) : gapText(gap, leader);
+        } else {
+          // everyone else: the gap to the class winner, and to the car ahead in class
+          text = [gapText(race.gap(entries[0], entry), entries[0]), gapText(race.gap(entries[i - 1], entry), entries[i - 1])].filter(Boolean).join(' · ');
+        }
+        rows.push(line(entry, i + 1, text));
+      });
+    }
+    elements.result.replaceChildren(...rows);
+    revealYou();
+    return running.map((entry) => entry.name);
   }
 
   return {
@@ -125,6 +203,7 @@ export function createRaceDay({ scene, place, format, elements }) {
         pacings[cls] = known.get(key);
       }
       race = createRace(track, racingLine, { player, best, laps, grid, skill, two, cars: size, pacing: pacings[player.cls], pacings, lines: { [player.cls]: racingLine }, mix, grudges, off });
+      classOrder = [...new Set(race.entries.map((entry) => entry.car.cls))]; // grid order: the quicker class first
       for (const entry of rivals()) {
         const car = model(entry);
         car.was = pose(entry.car);
@@ -136,6 +215,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       written = 0;
       gaps = { ahead: null, behind: null };
       sectors.clear();
+      sectorCount.clear();
       elements.order.replaceChildren();
       return race;
     },
@@ -204,30 +284,83 @@ export function createRaceDay({ scene, place, format, elements }) {
       written = elements.order.childElementCount ? time + 0.3 : -1;
       const leader = running[0];
       gaps = neighbours(race, gaps);
-      for (const entry of running) sectors.set(entry.name, sectorColours(entry, race.entries));
+      const fresh = new Map(); // name -> the mark of the sector just completed, to flash once, not on every redraw
+      for (const entry of running) {
+        sectors.set(entry.name, sectorColours(entry, race.entries));
+        const count = entry.splits.count, was = sectorCount.get(entry.name) ?? 0;
+        if (count > was) fresh.set(entry.name, (count - 1) % 3);
+        sectorCount.set(entry.name, count);
+      }
       elements.order.classList.toggle('crowd', running.length > 16);
-      // with a big grid not everyone fits: the front, and those round you
-      const shown = rowsShown(running.length, you - 1, room());
       const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
-      elements.order.replaceChildren(...shown.map((i, k) => {
-        const entry = running[i];
-        const gap = i ? race.gap(leader, entry) : null;
-        // on the grid before the lights: who they are (and a grudge, if they hold one); once racing: the gap
-        const text = (live ? (i === 0 ? '' : gap === null ? '' : `+${gap.toFixed(1)}`) : tagOf(entry, race.grudges))
-          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : ''); // a multi-class race: the class and the place in it
-        const item = line(entry, i + 1, text, sectors.get(entry.name));
-        const style = styleOf(entry);
-        if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
-        // the leader and those round you: all a small screen has room for
-        if (i === 0 || Math.abs(i + 1 - you) <= 1) item.classList.add('near');
-        if (k && i > shown[k - 1] + 1) item.classList.add('cut'); // some left out above
-        return item;
-      }));
+      // the race's fastest lap so far, and who holds it: marked purple, the mark moving when beaten
+      let quickest = null;
+      for (const entry of race.entries) if (entry.best !== null && (quickest === null || entry.best < quickest.best)) quickest = entry;
+      const rows = [];
+      // one car's row: its place, the gap to the car the gap is measured to, and its sectors
+      const addRow = (entry, place, ref, cut, near) => {
+        const gap = place > 1 && ref !== entry ? race.gap(ref, entry) : null;
+        // before the lights the rows carry no personality text, on hover either; once racing: the gap
+        const text = live ? (place === 1 ? '' : gapText(gap, ref)) : '';
+        const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
+        if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
+        if (live) { // the character line on hover once racing; the behaviour behind it is race.js's, untouched
+          const style = styleOf(entry);
+          if (style) item.title = `${entry.name}: ${style.line}${race.grudges[entry.name] ? ` (grudge ${race.grudges[entry.name]})` : ''}`;
+        }
+        if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
+        if (cut) item.classList.add('cut'); // some left out above
+        rows.push(item);
+      };
+      if (race.mix) {
+        // the view rotates every 30 s of the race: each class alone, then all classes together
+        // with gaps to their own leader, then the same layout with gaps to the overall leader,
+        // and round again. Before the lights the classes sit together as they always did
+        const views = [...classOrder.map((cls) => ({ cls })), { to: 'class' }, { to: 'overall' }];
+        const view = live ? views[Math.floor(time / 30) % views.length] : views[views.length - 2];
+        const label = (text) => {
+          const head = document.createElement('li');
+          head.className = 'class near';
+          head.textContent = text;
+          rows.push(head);
+        };
+        if (view.cls) {
+          // one class alone, the tower's full height, placed within the class, gaps to its leader
+          label(CARS[view.cls].name);
+          const entries = running.filter((entry) => entry.car.cls === view.cls);
+          const mine = entries.indexOf(race.you); // -1 in the class you are not in
+          const shown = rowsShown(entries.length, mine, room() - 1);
+          shown.forEach((i, k) => addRow(entries[i], i + 1, entries[0], k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+        } else {
+          // all classes together, each an equal share of the height, under the view's label
+          label(view.to === 'class' ? 'Gap to class leader' : 'Gap to overall leader');
+          const blocks = new Map(); // class -> its cars, in the running order
+          for (const entry of running) {
+            const cls = entry.car.cls;
+            if (!blocks.has(cls)) blocks.set(cls, []);
+            blocks.get(cls).push(entry);
+          }
+          const fit = Math.max(1, Math.floor((room() - blocks.size - 1) / blocks.size)); // rows per block, the label and headers included in the room
+          for (const [cls, entries] of blocks) {
+            label(CARS[cls].name);
+            const mine = entries.indexOf(race.you); // -1 in the class you are not in
+            const shown = rowsShown(entries.length, mine, fit);
+            const ref = view.to === 'overall' ? leader : entries[0]; // gaps to the overall leader, or to each class's own
+            shown.forEach((i, k) => addRow(entries[i], i + 1, ref, k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+          }
+        }
+      } else {
+        // with a big grid not everyone fits: the front, and those round you
+        const shown = rowsShown(running.length, you - 1, room());
+        shown.forEach((i, k) => addRow(running[i], i + 1, leader, k && i > shown[k - 1] + 1, i === 0 || Math.abs(i + 1 - you) <= 1));
+      }
+      elements.order.replaceChildren(...rows);
       return you;
     },
 
     /** The result so far: those still out are placed where their pace puts them. */
     result(time) {
+      if (race.mix) return resultByClass(); // one block per class, with real gaps
       const final = race.entries
         .map((entry) => ({ entry, total: race.expected(entry, time) }))
         .sort((a, b) => a.total - b.total);
@@ -236,20 +369,12 @@ export function createRaceDay({ scene, place, format, elements }) {
       if (mate) elements.title.textContent = `Player ${place < mate ? 1 : 2} wins`;
       else elements.title.textContent = place === 1 ? 'You win' : `You finished P${place}`;
       elements.result.replaceChildren(...final.map(({ entry, total }, i) => {
-        const text = (i === 0 ? format(total) : `+${(total - final[0].total).toFixed(1)}`)
-          + (race.mix ? ` · ${CARS[entry.car.cls].name} P${entry.classPlace ?? i + 1}` : '');
+        const text = i === 0 ? format(total) : gapText(total - final[0].total, final[0].entry);
         // a player still out has no pace to guess from: they may be parked
         if ((entry.you || entry.human) && entry.finished === null) return line(entry, i + 1, '…');
         return line(entry, i + 1, entry.finished === null ? `${text} …` : text);
       }));
-      // a long result opens at your line, between the headline and the buttons, both of which stay put
-      const you = !found && elements.result.querySelector('.you');
-      if (you) {
-        const panel = elements.result.parentElement, head = elements.title.offsetHeight;
-        const room = panel.clientHeight - head - panel.querySelector('.row').offsetHeight;
-        panel.scrollTop = you.offsetTop + you.offsetHeight > head + room ? you.offsetTop - head - room / 2 : 0;
-      }
-      found = true;
+      revealYou();
       return final.map(({ entry }) => entry.name);
     },
 

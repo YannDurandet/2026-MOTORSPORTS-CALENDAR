@@ -244,9 +244,11 @@ function showSound() {
   $('sound').setAttribute('aria-pressed', sound.on);
   write('sound', `Sound: ${sound.on ? 'on' : 'off'}`);
 }
-// the menu's rows of choices say what is so, however it was changed
+// the menu's rows of choices say what is so, however it was changed. The season's track ticks
+// share the .choice class for their looks but are plain buttons with no show, so call it only
+// where it exists — calling it on a tick threw inside load(), leaving the menu on "Loading"
 function repaint() {
-  for (const row of $('start').querySelectorAll('.choice')) row.show();
+  for (const row of $('start').querySelectorAll('.choice')) row.show?.();
 }
 
 const format = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -255,7 +257,7 @@ const dash = createDash(
   { delta: $('delta'), cells: $('cells'), sectors: $('sectors') },
   { read: () => stored(recordKey('splits')), write: (value) => store(recordKey('splits'), value) },
 );
-const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel') } });
+const raceday = createRaceDay({ scene, place, format, elements: { lights: $('lights'), order: $('order'), title: $('result-title'), result: $('result-list'), below: $('map-panel'), dash: $('cluster') } });
 const racing = () => Boolean(raceday.race);
 const alone = () => Boolean(quali && !quali.sheet); // your qualifying lap: the others wait on the grid until the timesheet
 const replayer = createReplayer({
@@ -2142,6 +2144,7 @@ function race(dt) {
     const began = timer.start;
     const lap = timer.update(car.s, raceTime, STEP);
     if (lap) running.crossed(running.you, raceTime); // the line: a stop begins for whoever asked
+    if (lap && (running.you.best === null || lap < running.you.best)) running.you.best = lap; // your race laps count for the tower's fastest-lap mark
     if (lap && running.you.finished === null) toast(`${duel ? 'P1 lap' : 'Lap'} ${format(lap)}`);
     const bumped = running.step(STEP, raceTime);
     // the result is scored the moment you cross the line — not 2.5 s later at the result screen,
@@ -2363,14 +2366,23 @@ function hud(speed) {
   const lit = Math.round(through * REVS);
   revLights.forEach((light, i) => { light.className = i >= lit ? '' : i >= REVS - 3 ? 'on shift' : i >= REVS - 6 ? 'on high' : 'on'; });
   const race = raceday.race, flag = race?.you.finished ?? null; // your time at the chequered flag
+  const qualifying = alone(); // the timed qualifying lap: its clock is the drive's own, not the race's
   write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
-  write('time', format(flag ?? (timer.start === null ? 0 : (race ? raceTime ?? 0 : clock) - timer.start)));
+  write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
   write('best', best === null ? '–' : format(best));
+  // qualifying: no last or best to show and no place yet — the pole to beat instead
+  $('last-line').hidden = $('best-line').hidden = qualifying;
+  $('pole').hidden = !qualifying;
+  if (qualifying) {
+    const pole = Math.min(...quali.times.filter((t) => !t.entry.you && t.time != null).map((t) => t.time));
+    write('pole-time', Number.isFinite(pole) ? format(pole) : '–');
+  }
   write('ghost', `Ghost: ${ghostName()}`); // a medal won moves it on to the next
   if (racing()) {
     const place = raceday.order(raceTime ?? 0);
     write('position', `P${place} of ${raceday.race.entries.length}`);
+    $('position').hidden = qualifying;
     showGaps();
   }
   // tyre condition, in a race long enough to stop for them, and the box button
