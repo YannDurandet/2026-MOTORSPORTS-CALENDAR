@@ -249,6 +249,12 @@ motion access on the first tap; the private copy is asked for by Claude's viewer
 own apps can't give it. Where nothing says how the phone is held, there are arrows and pedals to
 press instead. This has only been tried in an emulated phone, never a real one.
 
+Driving help is on by default there (Settings, "Driving help"): the autopilot steers with you,
+less the more you steer, and lifts and brakes where it would (`assist` in `js/pilot.js`). Assisted
+laps count like any other. Off the road, grass now takes most of the grip from the brakes, the drive
+and the tyres, and steering with a pedal down brings the back round (`SOFT` in `js/physics.js`).
+`drive/checks/feel.mjs` checks both.
+
 "2 players" is that race with a friend on the same keyboard, the screen split: player 1 above on
 W A S D (or Z Q S D) and Space, player 2 below in a yellow car on the arrows, with right Shift or
 Enter for Space, / to look back and Backspace to get back on the road. A gamepad drives player 2.

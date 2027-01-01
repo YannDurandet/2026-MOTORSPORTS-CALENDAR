@@ -6,6 +6,15 @@ import { specOf } from './cars.js';
 import { gripOf } from './physics.js';
 
 /**
+ * Your keys with the driving help on (a phone's): it steers with you, less the more you steer
+ * yourself, and lifts and brakes when `guide` (pilot() for the same car) would.
+ */
+export function assist(keys, guide) {
+  const steer = clamp(keys.steer + guide.steer * (1 - Math.abs(keys.steer)), -1, 1);
+  return { ...keys, steer, brake: Math.max(keys.brake, guide.brake), throttle: Math.min(keys.throttle, guide.throttle) };
+}
+
+/**
  * The keys to hold this step. `shift` moves it off the line, in metres to the right, `limit` caps
  * its speed and `tow` (0 to 1) is how much it is being towed along by the car in front. `dive` is
  * how much later than usual it brakes, to get by someone. `speedShift`, when given, is the offset

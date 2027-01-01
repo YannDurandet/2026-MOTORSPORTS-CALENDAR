@@ -11,7 +11,7 @@ import { createEffects } from './effects.js';
 import { createInput } from './input.js';
 import { PALETTES, rainy, golden, moonlit, preferredTheme, saveTheme } from './theme.js';
 import { LOGO_BOX, LOGO_PATH } from './logo.js';
-import { pilot } from './pilot.js';
+import { pilot, assist } from './pilot.js';
 import { LAPS, FIELD, FIELDS, SKILLS, COOL, MIXES, qualifyingTimes, adaptPace } from './race.js';
 import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
@@ -1260,6 +1260,14 @@ const CHOICES = {
     get: () => (mixOf() ? mix : ''),
   },
   codriver: fromSelect('codriver', 'Co-driver'),
+  assists: {
+    name: 'Driving help', values: onOff, get: () => assists,
+    set: (value) => {
+      assists = value;
+      store('dord-drive.assists', value ? 'on' : 'off');
+      showChoices();
+    },
+  },
   ghost: {
     name: 'Ghost',
     values: () => [['best', 'Best lap'], ['last', 'Last lap'], ['medal', 'Medal pace'], ['off', 'Off']],
@@ -1295,7 +1303,7 @@ const CHOICES = {
 };
 // what there is to set before the off depends on what you are doing
 const SETUP = { drive: ['weather', 'ghost'], race: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], duel: ['weather', 'laps', 'skill', 'field', 'grid', 'mix'], season: ['weather', 'laps', 'skill', 'field', 'grid'] };
-const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver'];
+const SETTINGS = ['sound', 'theme', 'camera', 'line', 'codriver', ...(touch ? ['assists'] : [])];
 const rows = (element, list) => $(element).replaceChildren(...list.map((key) => createChoice(CHOICES[key])));
 // the keys that matter on each screen
 function hint(screen) {
@@ -1981,6 +1989,13 @@ function keysNow(who) {
   return keys;
 }
 
+// On a phone the driving help steers and brakes along with you, unless turned off in Settings.
+let assists = stored('dord-drive.assists') !== 'off';
+function helped(keys) {
+  if (!touch || !assists || Math.hypot(car.vx, car.vz) < 6) return keys; // slow: yours, to turn round or back up
+  return assist(keys, pilot(car, track, world.line, { pace: 0.92 }));
+}
+
 // the first step of a rewind: what this lap has so far is given up
 function takeBack() {
   rewinding = rewound = true;
@@ -1998,7 +2013,7 @@ function drive(dt) {
   const controls = keysNow();
   pedals = controls;
   model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
-  model.setBrake(controls.brake > 0 || flashing());
+  model.setBrake(pedals.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
     const taken = controls.rewind ? rewinder.back(STEP, car, timer, clock + STEP) : null;
@@ -2015,11 +2030,12 @@ function drive(dt) {
       rewinding = false;
       coDriver?.reset(); // the corners ahead are called again
     }
-    stepCar(car, controls, track, STEP);
+    const keys = (pedals = helped(controls));
+    stepCar(car, keys, track, STEP);
     clock += STEP;
     const slid = drift.step(car, track.surface(car.s, car.off) !== 'road', STEP);
     if (slid) bankDrift(slid);
-    replayer.record(clock, [car], [controls]);
+    replayer.record(clock, [car], [keys]);
     const began = timer.start;
     const lap = timer.update(car.s, clock, STEP);
     if (lap) finishLap(lap);
@@ -2027,7 +2043,7 @@ function drive(dt) {
     if (timer.start !== began) rewound = false; // over the line: a new lap, a clean one
     if (timer.start !== null && !rewound) dash.step(lapDistance(), clock - timer.start);
     if (log) {
-      log.step(car, controls);
+      log.step(car, keys);
       if (lap) log.end(lap);
       if (!log.active && timer.start !== null && !rewound) log.begin(car, context());
     }
@@ -2073,7 +2089,7 @@ function qualiDrive(dt) {
   model.setBrake(held.brake > 0 || flashing());
   while (pending >= STEP) {
     previous = pose();
-    stepCar(car, held, track, STEP);
+    stepCar(car, (pedals = helped(held)), track, STEP);
     clock += STEP;
     if (timer.update(car.s, clock, STEP)) { endQualifying(timer.last); break; }
     pending -= STEP;
@@ -2138,7 +2154,7 @@ function race(dt) {
     previous = pose();
     raceday.remember();
     const mine = running.you.finished === null && !running.you.pitting; // your laps are kept until your flag; in the pits the crew drives
-    const keys = mine ? held : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
+    const keys = mine ? helped(held) : running.you.pitting ? running.auto(running.you, STEP, raceTime) : cruise(car);
     pedals = keys;
     model.setSteer(car.steer, Math.hypot(car.vx, car.vz));
     model.setBrake(keys.brake > 0 || flashing());
