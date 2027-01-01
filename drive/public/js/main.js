@@ -2370,7 +2370,8 @@ function hud(speed) {
   write('lap', race ? `${Math.min(race.laps, timer.laps + 1)}/${race.laps}${flag === null ? '' : ' · finished'}` : String(timer.laps + 1));
   write('time', format(flag ?? (timer.start === null ? 0 : Math.max(0, (qualifying ? clock : race ? raceTime ?? 0 : clock) - timer.start))));
   write('last', timer.last === null ? '–' : format(timer.last));
-  write('best', best === null ? '–' : format(best));
+  const quickest = race ? race.you.best : best; // in a race, the quickest lap of this race; else the track record
+  write('best', quickest === null ? '–' : format(quickest));
   // qualifying: no last or best to show and no place yet — the pole to beat instead
   $('last-line').hidden = $('best-line').hidden = qualifying;
   $('pole').hidden = !qualifying;
