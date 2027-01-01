@@ -478,35 +478,34 @@ const paris = makeStreetTrack(parisMap);
   }
 }
 
-/* ---- San Francisco: the waterfront, the crooked street and two real hills ---- */
+/* ---- San Francisco: the Golden Gate both ways, the headlands and the Presidio ---- */
 
 const sanfranciscoMap = JSON.parse(readFileSync(new URL('./public/data/sanfrancisco.json', import.meta.url)));
 const sanfrancisco = makeStreetTrack(sanfranciscoMap);
 {
   closes(sanfrancisco);
-  assert.ok(Math.abs(sanfrancisco.length - 2387) < 150, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
-  const lap = run(sanfrancisco, 480);
+  assert.ok(sanfrancisco.length > 8000 && sanfrancisco.length < 12000, `San Francisco is ${Math.round(sanfrancisco.length)} m`);
+  const lap = run(sanfrancisco, 600);
   console.log('sanfrancisco', summary(lap, sanfrancisco), { corners: sanfrancisco.corners.length, kerbs: sanfrancisco.kerbs.length });
-  assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 480 s');
-  assert.ok(lap.laps.every((l) => l > 45 && l < 120), 'San Francisco lap time is off');
+  assert.ok(lap.laps.length >= 1, 'no lap of San Francisco in 600 s');
+  assert.ok(lap.laps.every((l) => l > 90 && l < 260), 'San Francisco lap time is off');
   assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
   assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
   barriersHold(sanfrancisco, 131);
-  const altitudes = sanfranciscoMap.track.points.map((p) => p[1]);
-  assert.ok(Math.max(...altitudes) - Math.min(...altitudes) > 75, 'Russian Hill and Nob Hill are missing');
   assert.ok(sanfranciscoMap.credit.includes('OpenStreetMap') && sanfranciscoMap.credit.includes('3DEP'), 'the map and elevation credits are missing');
-  for (const name of ['Lombard Street', 'Columbus Avenue', 'Union Street', 'Jones Street', 'Vallejo Street', 'Hastings Terrace']) {
-    assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
-  }
+  for (const name of ['Golden Gate Bridge', 'Vista Point', 'Presidio']) assert.ok(sanfrancisco.places.some((p) => p.name === name), `no ${name} on the lap`);
+  // over the bridge once each way, high above the water
+  const over = [...Array(Math.floor(sanfrancisco.length / 2)).keys()].map((i) => sanfrancisco.frame(2 * i))
+    .filter((f) => Math.hypot(f.x + 2, f.z - 7) < 60 && f.y > 60);
+  assert.ok(over.some((f) => Math.cos(f.psi) < -0.9) && over.some((f) => Math.cos(f.psi) > 0.9), 'the Golden Gate is not crossed both ways');
+  assert.equal(sanfrancisco.decks.length, 2, 'a deck each way over the water');
   for (let at = 0; at < sanfrancisco.length; at += 1) {
     const [a, b, c] = [at - 1, at, at + 1].map((v) => sanfrancisco.frame(v).y);
     assert.ok(Math.abs(a - 2 * b + c) < 0.016, `a step in the road at ${at} m`);
-    assert.ok(Math.abs(sanfrancisco.frame(at).grade) < 0.22, `too steep at ${at} m`);
+    assert.ok(Math.abs(sanfrancisco.frame(at).grade) < 0.12, `too steep at ${at} m`);
     assert.ok(sanfrancisco.frame(at).w - sanfrancisco.frame(at + 40).w < 1.1, `the road pinches at ${at} m`);
-    assert.ok(sanfrancisco.frame(at).w >= 6.5, `narrow at ${at} m`);
+    assert.ok(sanfrancisco.frame(at).w >= 5.9, `narrow at ${at} m`);
   }
-  assert.equal(sanfrancisco.decks.length, 0, 'San Francisco has no bridge decks');
-  assert.equal(sanfrancisco.tunnels.length, 0, 'San Francisco has no tunnels');
   const line = racingLine(sanfrancisco);
   for (let i = 0; i < line.n; i++) {
     assert.ok(Math.abs(line.off[i]) <= sanfrancisco.frame(line.s[i]).w - sanfrancisco.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
@@ -1325,8 +1324,7 @@ raceOn(domain, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/rouen2.json', import.meta.url)))), null);
 raceOn(oval, 48.5);
 raceOn(paris, null);
-// parked (tracks.js): its rivals spin too much to pass. This comes back by itself when it is unparked
-if (!TRACKS.sanfrancisco.parked) raceOn(sanfrancisco, null);
+raceOn(sanfrancisco, null);
 raceOn(makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/lisbon.json', import.meta.url)))), null);
 raceOn(tokyo, null);
 raceOn(dordRing, null);
