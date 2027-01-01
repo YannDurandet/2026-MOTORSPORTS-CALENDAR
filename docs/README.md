@@ -29,7 +29,7 @@ Checked on 2026-12-24. Delete a line when it is done. Goals being measured are i
 - **2027 race times:** 231 of 281 events still read TBC. They show a time only when an official source publishes one. `npm run times:prompt` / `times:apply`
 - **TCR World Tour:** no 2027 calendar in `calendar.json` (none published when last checked). Every other series with 2026 rounds has its 2027 rounds
 - **ERC 2027, no official base town yet:** "Rally Six Cities North of Portugal" and "Rally d'Italia Sardegna" still show the WRC rally's town (audit F-021, `docs/code-audit-status.md`)
-- **Track maps:** the five one-off events (Race of Champions 9 Jan, Dakar, Isle of Man TT, Pikes Peak, Goodwood) are still on `tbc.svg` (`docs/track-map-status.md`)
+- **Track maps:** four one-off events (Dakar, Isle of Man TT, Pikes Peak, Goodwood) are still on `tbc.svg` (`docs/track-map-status.md`)
 
 ### Content
 - **F1 Academy:** the teams table is still the 2026 one (drivers mostly unannounced)
