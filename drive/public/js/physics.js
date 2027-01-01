@@ -100,7 +100,7 @@ export function stepCar(car, input, track, dt) {
   const ground = SOFT[track.surface(car.s, car.off)]; // grass or gravel under the car
   // rally tyres lose less to it (cars.js `loose`)
   const soft = ground && P.loose ? { grip: 1 - (1 - ground.grip) * P.loose, drag: ground.drag * P.loose } : ground;
-  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track, P) * (soft?.grip ?? 1) * tyreGrip(car.wear);
+  const grip = P.mu * (load + P.downforce * speed * speed) * planted * gripOf(track, P) * (soft?.grip ?? 1) * tyreGrip(car.wear) * (car.boost ?? 1);
   // worn tyres (a long race only, race.js): cornering scrubs them most, and the wear there is
   // quickens the rest, so the back of a no-stop race really is slower
   if (car.wearOn) {
@@ -179,9 +179,9 @@ function rolling(car, input, track, { frame, grip, bank, lean, pullX, pullZ, roa
   const was = ahead;
   let push = pullX * fx + pullZ * fz; // the part of the slope that runs along the car
   // (a truck's governor cuts the drive at its limit; the others have none)
-  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet * tyres, P.power / Math.max(ahead, 1)) * input.throttle;
+  if (input.throttle > 0 && !(ahead >= P.limit)) push += ahead < -0.5 ? P.brake * wet : Math.min(P.maxDrive * wet * tyres, P.power / Math.max(ahead, 1)) * (car.boost ?? 1) * input.throttle;
   if (input.brake > 0) {
-    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * tyres * input.brake;
+    if (ahead > 0.5) push -= (P.brake + P.brakeAero * ahead * ahead) * wet * tyres * (car.boost ?? 1) * input.brake;
     else if (ahead > -P.maxReverse) push -= P.reverse * input.brake;
   }
   ahead += push * dt;

@@ -8,7 +8,7 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { CARS } from './public/js/cars.js';
@@ -1182,6 +1182,7 @@ function raceOn(track, best, laps = LAPS) {
   // The scripted player contests the same reference lap as the field, not a fixed slower pace.
   const reference = best ?? lineTime(track, line);
   race.you.pace = clamp(pacing.b / Math.max(1, reference - pacing.a), 0.6, 1.04);
+  player.boost = BOOST.pro; // and drives the same car the rivals do: a fair match, not a slower one
   assert.equal(race.entries.length, 9);
   assert.equal(race.entries.map((e) => e.slot).join(), '1,2,3,4,5,6,7,8,9');
   assert.deepEqual(race.entries.filter((e) => !e.you).map((e) => e.name).sort(), ['AST', 'FAB', 'HAI', 'LUN', 'OPU', 'SOL', 'SON', 'TER']);
@@ -1392,7 +1393,7 @@ fullGrid(newyork);
     const race = createRace(oval, line, { player: createCar(oval, 0), best: null, random, pacing, cars, grid: 'quali', laps: 1 });
     const ref = lineTime(oval, line);
     assert.equal(race.entries.length, cars);
-    race.grid(qualifyingTimes(race.entries, ref * 0.97, random)); // a quick lap
+    race.grid(qualifyingTimes(race.entries, ref * 0.92, random)); // a quick lap: Pro rivals lap about 3% under you
     assert.equal(race.entries.find((e) => e.you).slot, 1, `a quick lap is pole at ${cars} cars`);
     assert.equal(new Set(race.entries.map((e) => e.slot)).size, cars, 'the slots are all different');
     assert.ok(race.entries.every((e) => Math.abs(e.car.s - (oval.length - 10 - (e.slot - 1) * 7 - ((e.slot - 1) % 2) * 2)) < 2), 'everyone stands on its slot');

@@ -29,6 +29,8 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
     const tyres = P.mu * (load + P.downforce * speed * speed) * Math.cos(bank), banking = load * Math.sin(bank);
     grip = (tyres * grip + banking) / (tyres + banking);
   }
+  const boost = car.boost ?? 1; // a quicker car than the book's (race.js BOOST): more of everything but top speed
+  grip *= boost;
   // (a car that turns further than its tyres hold, as the rally car does, needs less lock for it)
   const sharp = (P.rotate ?? 1.05) / 1.05;
   const yawMax = Math.max(0.05, Math.min(speed / P.minRadius, (sharp * P.mu * grip * (9.81 + P.downforce * speed * speed)) / Math.max(speed, 1)));
@@ -39,7 +41,8 @@ export function pilot(car, track, line, { pace = 1, shift = 0, limit = Infinity,
     // Flat out is flat out, for everyone: a driver's pace shows in the bends and on the brakes.
     if (v >= line.top - 1) continue;
     const share = clamp((line.top - v) / 14, 0.1, 1); // fast sweepers are nearly flat too
-    target = Math.min(target, v * (1 - (1 - pace) * share) + (v > 60 ? 6 * tow : 0));
+    // grip and brakes up by `boost` let every bend and braking point go sqrt(boost) quicker
+    target = Math.min(target, v * Math.sqrt(boost) * (1 - (1 - pace) * share) + (v > 60 ? 6 * tow : 0));
   }
   const steer = clamp((speed * bend) / yawMax, -1, 1);
   // Past the kerbs of a circuit with a verge there is grass, not a wall to lean on: out of

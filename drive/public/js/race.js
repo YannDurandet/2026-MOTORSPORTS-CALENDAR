@@ -12,6 +12,11 @@ export const LAPS = 3; // unless you choose otherwise
 // `edge` how readily they fight for a place (0 to 1) and `slips` how often they get something wrong.
 // how quick they are: a share of the lap each aims for
 export const SKILLS = { rookie: 1.03, pro: 1, legend: 0.985 };
+// Past `pace` the autopilot that drives the rivals hits walls, so the harder two get a quicker
+// car instead: that much more grip, power and brakes than yours (physics.js `car.boost`). A lap
+// comes down by about boost^LAP_GAIN: 3% on Pro, 5.5% on Legend.
+export const BOOST = { rookie: 1, pro: 1.07, legend: 1.13 };
+const LAP_GAIN = 0.45;
 export const FIELDS = [9, 12, 16, 20, 30, 40]; // the grids you can ask for, you included
 export const FIELD = FIELDS[0]; // and the one you get unless you do
 // The multi-class races you can ask for: [the quicker class, the slower one]. Each rival drives
@@ -241,7 +246,9 @@ export function createRace(track, line, {
     const share = r.lap * (SKILLS[skill] ?? 1);
     const aim = Math.max(1, share * baseOf(cls) * (1 + (random() - 0.5) * 0.006) - off); // `off`: the field's adapted pace, s a lap
     const pace = paceFor(cls, aim);
-    return { ...r, you: false, cls, line: classes ? linesOf[cls] : undefined, aim, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
+    // what the timesheet and the grid order show is the lap that car really does
+    const boost = BOOST[skill] ?? 1;
+    return { ...r, you: false, cls, line: classes ? linesOf[cls] : undefined, aim: aim / boost ** LAP_GAIN, boost, share, pace, basePace: pace, react: 0.14 + random() * 0.26 - 0.08 * r.edge };
   });
   // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
   // bit a little way past the line, and how far over to stand
@@ -301,6 +308,7 @@ export function createRace(track, line, {
       // where it is flat out there is no pace to speak of: a slower driver's car has more drag
       entry.baseAir = entry.human ? 1 : 1 + (entry.share - 1) * airOf(entry.cls ?? player.cls);
       entry.car.air = entry.baseAir;
+      if (!entry.human) entry.car.boost = entry.boost;
     }
     gridSlot(entry, i);
   });
