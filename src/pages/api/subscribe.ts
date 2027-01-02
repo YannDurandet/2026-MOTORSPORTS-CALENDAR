@@ -26,94 +26,50 @@ import { Resend } from 'resend';
 import type { APIRoute } from 'astro';
 import { computeUnsubToken, unsubUrl, computeConfirmToken, confirmUrl } from '../../lib/unsub-token';
 import { jsonResponse } from '../../lib/http';
+import { emailShell, button, footerLinkStyle, C, BODY } from '../../lib/emailShell';
 
 const WELCOME_TEXT = `Welcome to From The Pit Wall.
 
-Every week: what's racing, where it is, and why the next three days are going to be chaos. All 26 series, no filler.
-
-First briefing lands before the next race weekend.
+Two emails a week: last weekend's results on Tuesday, this weekend's schedule on Thursday.
 
 — The Department of Racing Drivers
 dord.racing
 
-Unsubscribe: https://dord.racing/api/unsubscribe?email={EMAIL}&token={TOKEN}
+Unsubscribe: {UNSUB}
 (This link is personalised — do not share it.)`;
 
-const WELCOME_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>You're on the grid.</title>
-</head>
-<body style="margin:0;padding:0;background:#0b0f12;font-family:'Courier New',Courier,monospace;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0f12;">
-    <tr>
-      <td align="center" style="padding:48px 24px;">
-        <table width="100%" style="max-width:560px;" cellpadding="0" cellspacing="0">
+const paragraph = (text: string, colour = C.soft) =>
+  `<p style="margin:0 0 16px;${BODY}font-size:15px;line-height:1.65;color:${colour};">${text}</p>`;
 
-          <!-- Wordmark -->
-          <tr>
-            <td style="padding-bottom:40px;border-bottom:1px solid #1e2830;">
-              <span style="font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:0.18em;color:#4a7090;text-transform:uppercase;">DORD RACING</span>
-            </td>
-          </tr>
-
-          <!-- Headline -->
-          <tr>
-            <td style="padding-top:36px;padding-bottom:28px;">
-              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;font-weight:700;letter-spacing:0.14em;color:#4a7090;text-transform:uppercase;">FROM THE PIT WALL</p>
-            </td>
-          </tr>
-
-          <!-- Body -->
-          <tr>
-            <td>
-              <p style="margin:0 0 20px;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.8;color:#c3c6c8;">Welcome to From The Pit Wall.</p>
-              <p style="margin:0 0 20px;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.8;color:#c3c6c8;">Every week: what's racing, where it is, and why the next three days are going to be chaos. All 26 series, no filler.</p>
-              <p style="margin:0 0 40px;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.8;color:#c3c6c8;">First briefing lands before the next race weekend.</p>
-            </td>
-          </tr>
-
-          <!-- Sign-off -->
-          <tr>
-            <td style="border-top:1px solid #1e2830;padding-top:28px;">
-              <p style="margin:0 0 4px;font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.6;color:#8a9aaa;">— The Department of Racing Drivers</p>
-              <a href="https://dord.racing" style="font-family:'Courier New',Courier,monospace;font-size:13px;color:#4a7090;text-decoration:none;">dord.racing</a>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding-top:36px;">
-              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;color:#2a3540;line-height:1.6;">To unsubscribe, reply with "unsubscribe" in the subject line.</p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+const welcomeHtml = (unsubLink: string) => emailShell({
+  title: "You're on the grid.",
+  preheader: 'Results on Tuesday, the weekend schedule on Thursday.',
+  header: 'welcome',
+  footerLink: `<a href="${unsubLink}" style="${footerLinkStyle}">Unsubscribe</a>`,
+  rows: `<tr><td style="padding:28px 4px 24px;">
+    <p style="margin:0 0 16px;${BODY}font-size:22px;font-weight:700;color:${C.strong};">You're on the grid.</p>
+    ${paragraph('Two emails a week: last weekend\'s results on Tuesday, this weekend\'s schedule on Thursday.')}
+    <p style="margin:24px 0 0;">${button('https://dord.racing', 'Open the calendar')}</p>
+  </td></tr>`,
+});
 
 // ── Confirmation (double opt-in) ─────────────────────────────────────────────
 // With UNSUB_SECRET and RESEND_API_KEY set, a sign-up is stored as 'pending'
 // and only becomes 'active' when the address's owner opens the link we email
-// (/api/confirm). The weekly send only reads 'active' rows. Without the secret
+// (/api/confirm). The sends only read 'active' rows. Without the secret
 // the route keeps the old behaviour (active at once, welcome email), so a
 // missing secret never breaks sign-up; it is logged instead.
 //
 // Every success answers with the same message, so the form can't be used to
 // find out whether an address is subscribed. A pending address gets at most
 // one confirmation email per hour.
-const CONFIRM_MESSAGE = "Almost there: check your inbox and confirm your address to start receiving the briefing.";
-const LEGACY_MESSAGE  = "You're in. First briefing lands before the weekend.";
+const CONFIRM_MESSAGE = "Almost there: check your inbox and confirm your address to start receiving the emails.";
+const LEGACY_MESSAGE  = "You're in. Results land on Tuesdays, the weekend schedule on Thursdays.";
 
 function confirmText(link: string): string {
   return `Confirm your subscription to From The Pit Wall.
 
-Someone (hopefully you) asked to receive the weekly DORD racing briefing at this address. To confirm, open this link:
+Someone (hopefully you) asked to receive DORD's racing emails at this address. To confirm, open this link:
 
 ${link}
 
@@ -124,30 +80,16 @@ dord.racing`;
 }
 
 function confirmHtml(link: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Confirm your subscription</title></head>
-<body style="margin:0;padding:0;background:#0b0f12;font-family:'Courier New',Courier,monospace;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0f12;">
-    <tr><td align="center" style="padding:48px 24px;">
-      <table width="100%" style="max-width:560px;" cellpadding="0" cellspacing="0">
-        <tr><td style="padding-bottom:40px;border-bottom:1px solid #1e2830;">
-          <span style="font-size:13px;font-weight:700;letter-spacing:0.18em;color:#4a7090;text-transform:uppercase;">DORD RACING</span>
-        </td></tr>
-        <tr><td style="padding-top:36px;">
-          <p style="margin:0 0 20px;font-size:14px;line-height:1.8;color:#c3c6c8;">Someone (hopefully you) asked to receive From The Pit Wall, the weekly DORD racing briefing, at this address.</p>
-          <p style="margin:0 0 32px;"><a href="${link}" style="display:inline-block;padding:11px 28px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;background:#c41e1e;color:#ffffff;text-decoration:none;">Confirm my subscription</a></p>
-          <p style="margin:0 0 40px;font-size:12px;line-height:1.8;color:#8a9aaa;">If it wasn't you, ignore this email: nothing will be sent to you.</p>
-        </td></tr>
-        <tr><td style="border-top:1px solid #1e2830;padding-top:28px;">
-          <p style="margin:0 0 4px;font-size:13px;line-height:1.6;color:#8a9aaa;">— The Department of Racing Drivers</p>
-          <a href="https://dord.racing" style="font-size:13px;color:#4a7090;text-decoration:none;">dord.racing</a>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+  return emailShell({
+    title: 'Confirm your subscription',
+    preheader: 'One click and you are on the grid.',
+    header: 'welcome',
+    rows: `<tr><td style="padding:28px 4px 24px;">
+    ${paragraph('Someone (hopefully you) asked to receive From The Pit Wall at this address: last weekend\'s results on Tuesday, this weekend\'s schedule on Thursday.')}
+    <p style="margin:8px 0 24px;">${button(link, 'Confirm my subscription')}</p>
+    ${paragraph("If it wasn't you, ignore this email: nothing will be sent to you.", C.meta)}
+  </td></tr>`,
+  });
 }
 
 // GET is not supported — return 405 so browsers/crawlers get a clear signal.
@@ -284,21 +226,13 @@ export const POST: APIRoute = async ({ request }) => {
         const unsubLink   = token
           ? unsubUrl(email, token)
           : `mailto:weekly@dord.racing?subject=unsubscribe`;
-        const welcomeText = WELCOME_TEXT.replace(
-          'Unsubscribe: https://dord.racing/api/unsubscribe?email={EMAIL}&token={TOKEN}\n(This link is personalised — do not share it.)',
-          `Unsubscribe: ${unsubLink}`,
-        );
-        const welcomeHtml = WELCOME_HTML.replace(
-          'To unsubscribe, reply with "unsubscribe" in the subject line.',
-          `<a href="${unsubLink}" style="color:#2a3540;">Unsubscribe</a>`,
-        );
         const resend = new Resend(resendKey);
         const { error: resendError } = await resend.emails.send({
           from:    fromEmail,
           to:      email,
           subject: "You're on the grid.",
-          text:    welcomeText,
-          html:    welcomeHtml,
+          text:    WELCOME_TEXT.replace('{UNSUB}', unsubLink),
+          html:    welcomeHtml(unsubLink),
           headers: token ? {
             'List-Unsubscribe':      `<mailto:weekly@dord.racing?subject=unsubscribe>, <${unsubLink}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

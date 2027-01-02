@@ -45,6 +45,7 @@ export function checkRecaps(cal = readJson('data/calendar.json')) {
         const { ev } = hits[0];
         c.tick(!ev.results?.length ? `${w}: the event has no result in calendar.json yet (npm run results:apply first)` : null);
         c.tick(!item.story?.trim() ? `${w}: "story" is required` : null);
+        c.tick(!item.short?.trim() || item.short.length > 300 ? `${w}: "short" (the Tuesday email's summary) is required, ≤ 300 characters` : null);
         c.tick(!Array.isArray(item.sources) || !item.sources.length || !item.sources.every(s => HTTPS_RE.test(s))
           ? `${w}: "sources" must be a non-empty list of https URLs` : null);
         if (item.podium !== undefined) {

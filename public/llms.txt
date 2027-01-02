@@ -23,7 +23,7 @@ Key features:
 - [Every 2026 event, month by month, across all series](https://dord.racing/events/2026)
 - [Every 2027 event, month by month, across all series](https://dord.racing/events/2027)
 - Event pages, one per race weekend: https://dord.racing/events/{year}/{series}-{event}, e.g. [Monaco GP 2027](https://dord.racing/events/2027/f1-monaco-gp)
-- [Newsletter (weekly motorsport briefing)](https://dord.racing/newsletter)
+- [Newsletter (results on Tuesdays, weekend schedule on Thursdays)](https://dord.racing/newsletter)
 
 ## The 26 Series
 

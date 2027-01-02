@@ -20,6 +20,8 @@ export type RecapItemData = {
   series: string;
   title: string;
   podium?: string[];
+  /** One or two sentences for the Tuesday email. */
+  short: string;
   story: string;
   sources: string[];
 };

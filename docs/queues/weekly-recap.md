@@ -1,7 +1,7 @@
 # Weekly recap: the Monday run
 
 The scheduled task runs this every Monday at 18:00 Pacific/Auckland (after US
-Sunday races, before the newsletter's 08:00 UTC send). It writes the weekly results
+Sunday races, before Tuesday's 08:00 UTC results email). It writes the weekly results
 article (`/results/{season}/week-{n}`) and merges it. Data rules:
 `src/lib/recaps.ts`; validator: `scripts/check-recaps.mjs`.
 
@@ -19,6 +19,8 @@ article (`/results/{season}/week-{n}`) and merges it. Data rules:
    - `podium`: P1–P3 as the official classification gives them. P1 must be the
      calendar's winner. Crews (WEC, IMSA, GT): `"Name / Name / Name"`. Rally: driver only.
      Multi-race weekends: the main race, or leave `podium` out.
+   - `short`: one or two sentences, 300 characters at most, for the Tuesday results email
+     (`workers/newsletterIssues.ts`): who won, how, and what it changed. Only facts the `story` has.
    - `story`: 150 to 250 words in three or four short paragraphs (separate them with `\n\n`),
      facts only: how the race was won, the key moment,
      the championship consequence (title decided, new leader), and what happened behind the podium.

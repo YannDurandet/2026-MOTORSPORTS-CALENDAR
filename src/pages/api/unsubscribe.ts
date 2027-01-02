@@ -38,7 +38,7 @@ import { standalonePage } from '../../lib/standalonePage';
 function confirmPage(email: string, token: string): Response {
   return standalonePage('Unsubscribe', `
   <h1>Unsubscribe</h1>
-  <p>Confirm you'd like to remove <span class="email">${escapeHtml(email)}</span> from the weekly briefing.</p>
+  <p>Confirm you'd like to remove <span class="email">${escapeHtml(email)}</span> from From The Pit Wall.</p>
   <form method="POST" action="/api/unsubscribe?email=${encodeURIComponent(email)}&amp;token=${encodeURIComponent(token)}">
     <button class="btn" type="submit">Confirm unsubscribe</button>
   </form>`);

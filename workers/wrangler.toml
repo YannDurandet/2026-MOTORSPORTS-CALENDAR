@@ -1,4 +1,4 @@
-# Cloudflare Worker — Weekly Newsletter
+# Cloudflare Worker — Newsletter (Tuesday results, Thursday schedule)
 # Deploy: cd workers && wrangler deploy
 # Secrets: wrangler secret put RESEND_API_KEY
 #          wrangler secret put RESEND_FROM_EMAIL
@@ -12,4 +12,4 @@ compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 
 [triggers]
-crons = ["0 8 * * MON"]
+crons = ["0 8 * * TUE", "0 8 * * THU"]
