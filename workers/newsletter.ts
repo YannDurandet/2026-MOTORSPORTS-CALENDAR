@@ -20,7 +20,7 @@ import { sendInBatches, type Outgoing } from './sendBatches';
 import { computeUnsubToken, unsubUrl, computeZoneToken, zoneUrl } from '../src/lib/unsub-token';
 import { loadZones, DEFAULT_ZONE } from '../src/lib/subscriberZones';
 import {
-  resultsIssue, scheduleIssue, UNSUB, ZONE_LINK,
+  resultsIssue, scheduleIssue, withoutZoneLink, UNSUB, ZONE_LINK,
   type Issue, type Kind, type Calendar, type Track, type RecapFeed,
 } from './newsletterIssues';
 
@@ -92,8 +92,10 @@ async function sendNewsletter(env: Env, kind: Kind, testTo?: string): Promise<vo
     // Per-recipient unsubscribe URL (HMAC token tied to email address)
     const token     = env.UNSUB_SECRET ? await computeUnsubToken(to, env.UNSUB_SECRET) : '';
     const unsubLink = token ? unsubUrl(to, token) : `mailto:weekly@dord.racing?subject=unsubscribe`;
-    const zoneLink  = env.UNSUB_SECRET ? zoneUrl(to, await computeZoneToken(to, env.UNSUB_SECRET)) : 'https://dord.racing';
-    const own       = issueFor(zones.get(to) ?? DEFAULT_ZONE)!;
+    const zoneLink  = env.UNSUB_SECRET ? zoneUrl(to, await computeZoneToken(to, env.UNSUB_SECRET)) : '';
+    let own         = issueFor(zones.get(to) ?? DEFAULT_ZONE)!;
+    // No secret, no signed link: leave the "change your time zone" link out.
+    if (!zoneLink) own = withoutZoneLink(own);
     return {
       from:    fromEmail,
       to,

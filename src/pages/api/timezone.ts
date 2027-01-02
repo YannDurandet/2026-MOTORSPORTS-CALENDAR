@@ -45,13 +45,21 @@ export const GET: APIRoute = async ({ url }) => {
   try { saved = (await loadZones(db)).get(email); }
   catch (err: any) { console.error('[timezone] DB error:', err?.message ?? err); }
 
-  const options = ['UTC', ...Intl.supportedValuesOf('timeZone')]
-    .map(z => `<option value="${z}"${z === saved ? ' selected' : ''}>${z.replace(/_/g, ' ')}</option>`)
+  // The list uses one spelling per zone ("Asia/Calcutta", "Europe/Kiev") and a
+  // browser may report the other, so the saved or browser zone is added when
+  // missing: otherwise Save would quietly pick the first entry.
+  const zones = ['UTC', ...Intl.supportedValuesOf('timeZone')];
+  if (saved && !zones.includes(saved)) zones.unshift(saved);
+  const options = zones
+    .map(z => `<option value="${escapeHtml(z)}"${z === saved ? ' selected' : ''}>${escapeHtml(z.replace(/_/g, ' '))}</option>`)
     .join('');
   // Nothing saved yet: start the list on the browser's own zone.
   const preselect = saved ? '' : `<script>
     var s = document.getElementById('tz'), z = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if ([].some.call(s.options, function (o) { return o.value === z; })) s.value = z;
+    if (z) {
+      s.value = z;
+      if (s.value !== z) { s.add(new Option(z.replace(/_/g, ' '), z), 0); s.value = z; }
+    }
   </script>`;
 
   return page('Your time zone', `

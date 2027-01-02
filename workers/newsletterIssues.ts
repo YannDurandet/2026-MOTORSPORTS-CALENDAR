@@ -93,6 +93,13 @@ const colours = (slug: string) => {
 const abbr = (slug: string) =>
   SERIES_ABBR[slug] ?? (seriesContent as { slug: string; name: string }[]).find(s => s.slug === slug)?.name ?? slug.toUpperCase();
 
+/** The issue with its time zone link taken out. */
+export const withoutZoneLink = (issue: Issue): Issue => ({
+  ...issue,
+  html: issue.html.replace(/ <a href="\{\{ZONE\}\}"[^>]*>[^<]*<\/a>/, ''),
+  text: issue.text.replace(/ [^.\n]*: \{\{ZONE\}\}/, ''),
+});
+
 // ── Dates ────────────────────────────────────────────────────────────────────
 
 const DAY = 86_400_000;
@@ -228,14 +235,14 @@ function inZone(ev: CalendarEvent, s: Session, zone: string): Session {
     const paris = inText ?? s.day;
     const ts = parisInstant(ev.date!, paris, hhmm);
     const there = wallClock(ts, zone);
-    // A known day (named, or the race's own) is shown as the reader's day. For
-    // the others only the shift is known, marked as the site does: "+1".
+    // A known day (named, or the race's own) is shown as the reader's day.
     if (paris || /^race$/i.test(s.label ?? '')) {
       if (s.day) { day = there.weekday; return there.time; }
       return `${there.weekday} ${there.time}`;
     }
-    const shift = Math.round((there.date - wallClock(ts, DEFAULT_ZONE).date) / DAY);
-    return shift ? `${there.time} ${shift > 0 ? '+' : ''}${shift}` : there.time;
+    // A qualifying or sprint with no day in the calendar: give the clock time
+    // only. If the clocks change that weekend, even that depends on the day.
+    return wallClock(ts - DAY, zone).time === there.time ? there.time : `${hhmm} Paris`;
   });
   return { ...s, day, time };
 }
