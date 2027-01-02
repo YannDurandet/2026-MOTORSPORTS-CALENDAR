@@ -32,7 +32,7 @@ const EXTRAS = 'KEA TUI MOA WEK RUA ARD BEL CAS DUM ELL FON GIR HOL IVA JAR KOV 
 export const RIVALS = [
   // the eight named rivals each have a character, shown as one line on the grid before a race:
   // clean or dirty (dirty ones dive later and leave you just a car's width) and calm or
-  // hot-headed (hot-headed ones go for moves more often). Their `lap` never changes.
+  // hot-headed (hot-headed ones go for moves more often). Their `lap` is the same every race, give or take FORM.
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3, style: { clean: true, hot: false, line: 'Cool and tidy — never puts a wheel wrong, and never needs to.' } },
   { name: 'OPU', lap: 0.997, edge: 0.6, slips: 0.3, style: { clean: true, hot: true, line: 'Quick and clean, but races like the lead is already his.' } },
   { name: 'SON', lap: 1.001, edge: 0.7, slips: 0.5, style: { clean: false, hot: false, line: 'Gives nothing away — dives in late and leaves no room at all.' } },
@@ -95,6 +95,7 @@ const COVER_REST = 3; // s before another move
 const RIVAL_HARD = 25; // m/s closing, for one rival to spin another
 const RIVAL_RUB = 0.2; // the share of a knock between rivals that turns them
 const VARY = 0.004; // of its pace
+const FORM = 0.01; // a rival's good or bad day: how much quicker or slower it is for a whole race, at most
 const VARY_AIR = 0.015; // and of its car's air
 // How much quicker than the pilot's own lap a rival may be asked to be (paceFor's cap). Measured:
 // past about 1.04 the pilot's driven laps get slower and wall hits climb (wellington's walled
@@ -264,8 +265,8 @@ export function createRace(track, line, {
   const quicker = mix ? Math.ceil(cars / 2) - (player.cls === mix[0] ? people : 0) : 0;
   const field = rivals.slice(0, cars - people).map((r, i) => {
     const cls = mix ? (i < quicker ? mix[0] : mix[1]) : player.cls;
-    const share = r.lap * (SKILLS[skill] ?? 1);
-    const aim = Math.max(1, share * baseOf(cls) * (1 + (random() - 0.5) * 0.006) - off); // `off`: the field's adapted pace, s a lap
+    const share = r.lap * (SKILLS[skill] ?? 1) * (1 + (random() - 0.5) * 2 * FORM);
+    const aim = Math.max(1, share * baseOf(cls) - off); // `off`: the field's adapted pace, s a lap
     const pace = paceFor(cls, aim);
     // what the timesheet and the grid order show is the lap that car really does
     const boost = BOOST[skill] ?? 1;
