@@ -1872,6 +1872,7 @@ function shade(dt) {
   model.setShade(light);
 }
 
+const eyes = () => (split() ? [camera, camera2] : [camera]);
 function draw(dt, blend) {
   const x = previous.x + (car.x - previous.x) * blend;
   const z = previous.z + (car.z - previous.z) * blend;
@@ -1881,7 +1882,7 @@ function draw(dt, blend) {
   model.setLean(psi, Math.hypot(car.vx, car.vz), dt);
   shade(dt);
   drawGhost(blend, dt);
-  if (racing()) raceday.draw(blend, podium.on ? 0 : dt, flashing(), camera.position);
+  if (racing()) raceday.draw(blend, podium.on ? 0 : dt, flashing(), eyes());
   if (podium.on && winners.length) return drawPodium(dt);
   shine();
   const speed = Math.hypot(car.vx, car.vz);
@@ -1918,6 +1919,7 @@ function drawPodium(dt) {
     const { x, y, z, psi } = podium.seat(place);
     shown.group.position.set(x, y, z);
     shown.group.rotation.set(0, psi, 0);
+    shown.setFar(false);
     shown.setRide(AT_REST);
     shown.setLean(psi, 0, 1);
     shown.setSteer(0, 0);
@@ -1983,7 +1985,7 @@ function drawIntro(dt) {
   place(model.group, car.x, car.z, car.psi, car.i, forward, up);
   model.setRide(car.ride);
   phantom.group.visible = false;
-  if (racing()) raceday.draw(1, 0, flashing(), camera.position);
+  if (racing()) raceday.draw(1, 0, flashing(), eyes());
   world.sky.position.copy(camera.position);
   rain.update(dt, camera);
   effects.render(scene, camera, 0, dt);
@@ -2318,7 +2320,7 @@ function replay(dt) {
   model.spin((car.vx * Math.sin(car.psi) + car.vz * Math.cos(car.psi)) * show.ran);
   shade(dt);
   phantom.group.visible = false;
-  if (rivals.length) raceday.draw(1, show.ran, flashing(), camera.position);
+  if (rivals.length) raceday.draw(1, show.ran, flashing(), eyes());
   const { shot } = show;
   shown = { car: show.car, rush: !shot.from };
   const group = show.car ? raceday.group(rivals[show.car - 1].name) : model.group;

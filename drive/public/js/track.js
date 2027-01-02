@@ -59,17 +59,17 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     const u = mod(s, length) / ds;
     const i = Math.floor(u) % count;
     const a = points[i], b = points[(i + 1) % count], t = u - Math.floor(u);
-    const mix = (key) => a[key] + (b[key] - a[key]) * t;
+    // written out: with a full grid this runs thousands of times a frame
     return {
-      x: mix('x'),
-      z: mix('z'),
-      y: mix('y'),
-      w: mix('w'),
+      x: a.x + (b.x - a.x) * t,
+      z: a.z + (b.z - a.z) * t,
+      y: a.y + (b.y - a.y) * t,
+      w: a.w + (b.w - a.w) * t,
       psi: a.psi + wrapAngle(b.psi - a.psi) * t,
-      kappa: mix('kappa'),
-      bank: mix('bank'),
-      grade: mix('grade'),
-      crest: mix('crest'),
+      kappa: a.kappa + (b.kappa - a.kappa) * t,
+      bank: a.bank + (b.bank - a.bank) * t,
+      grade: a.grade + (b.grade - a.grade) * t,
+      crest: a.crest + (b.crest - a.crest) * t,
     };
   }
 
@@ -94,6 +94,9 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     return { x: f.x + rx * off, y: height(f, off), z: f.z + rz * off, psi: f.psi };
   }
 
+  // the middle of the road again, packed tight for the search below
+  const xs = Float64Array.from(points, (p) => p.x), zs = Float64Array.from(points, (p) => p.z);
+
   // Where (x, z) is on the track. `hint` is the last sample index, to search only nearby.
   function locate(x, z, hint) {
     const reach = Math.ceil(60 / ds);
@@ -103,7 +106,7 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
     for (let k = from; k <= to; k++) {
       // as mod(k, count), one step at most out of range either way, without two %
       const i = k < 0 ? k + count : k >= count ? k - count : k;
-      const d = (x - points[i].x) ** 2 + (z - points[i].z) ** 2;
+      const dx = x - xs[i], dz = z - zs[i], d = dx * dx + dz * dz;
       if (d < bestD) { bestD = d; best = i; }
     }
     // How far (x, z) is ahead of a sample, along its heading. It changes sign where (x, z) is
@@ -196,7 +199,9 @@ function loop({ length, curve, bankAt, width, margin, apron, lock }) {
   const mid = (key) => (Math.min(...points.map((p) => p[key])) + Math.max(...points.map((p) => p[key]))) / 2;
   const cx = mid('x'), cz = mid('z');
   points.forEach((p) => { p.x -= cx; p.z -= cz; });
-  return makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+  const track = makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+  track.turned = true; // drawn on its side, the front stretch along the bottom (outline.js)
+  return track;
 }
 
 /**

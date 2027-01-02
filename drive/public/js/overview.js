@@ -167,6 +167,7 @@ export function createOverview(scene, track, { calm = false } = {}) {
   }
   const remember = (camera) => (saved ??= { near: scene.fog.near, far: scene.fog.far, camNear: camera.near, camFar: camera.far });
   const tall = Math.tan((LENS * Math.PI) / 360);
+  const first = 0.6 - (track.turned ? Math.PI / 2 : 0); // where round the lap the camera begins: an oval lies across the view
 
   return {
     group,
@@ -190,7 +191,7 @@ export function createOverview(scene, track, { calm = false } = {}) {
       hovered += dt;
       group.visible = true;
       for (const sprite of numbers) sprite.visible = false; // no corner numbers behind a menu
-      const away = orbit(0.6 + (calm ? 0 : hovered * 0.07), 0.85, tall * camera.aspect * (room.width / width), tall * (room.height / height), spot, aim);
+      const away = orbit(first + (calm ? 0 : hovered * 0.07), 0.85, tall * camera.aspect * (room.width / width), tall * (room.height / height), spot, aim);
       camera.position.copy(spot);
       camera.up.set(0, 1, 0);
       camera.lookAt(aim);
@@ -208,7 +209,7 @@ export function createOverview(scene, track, { calm = false } = {}) {
       const total = calm ? 3.5 : ROUND + DROP;
       const down = calm ? 0 : clamp((t - ROUND) / DROP, 0, 1);
       const u = calm ? 0.4 : Math.min(1, t / ROUND);
-      orbit(0.6 + u * Math.PI * 1.1, 0.9 - 0.25 * ease(u), tall * camera.aspect, tall, spot, aim);
+      orbit(first + u * Math.PI * 1.1, 0.9 - 0.25 * ease(u), tall * camera.aspect, tall, spot, aim);
       if (down > 0) {
         spot.lerp(end.position, ease(down));
         // the eyes get there first, so the car is in view on the way down

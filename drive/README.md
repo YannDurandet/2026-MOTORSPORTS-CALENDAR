@@ -101,7 +101,7 @@ again.
 | `js/london.js` | The London lap's landmarks: the clock, the Eye, the palace and the Victoria Memorial, Admiralty Arch, Nelson's Column, the IMAX, the river bridges, St Paul's and the Shard |
 | `js/ring.js` | What stands round DORD Ring: grandstands, the pits and their tower, the footbridge |
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
-| `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
+| `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork. Past 45 m a rival is one plain shape (`setFar`), which is what keeps a 40-car grid smooth |
 | `js/classic.js` | The 1960s car: its cigar body, open engine, driver, wire wheels and suspension |
 | `js/kart.js` | The kart: a tube frame, side pods, a number panel, and the driver sitting out in the air |
 | `js/closed.js`, `js/shapes.js` | The GT, stock, prototype and rally bodies and insides, and the shapes all cars are lofted from |
