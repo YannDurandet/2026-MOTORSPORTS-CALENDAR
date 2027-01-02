@@ -13,6 +13,7 @@ import { monthYear, weekAnchor } from '../src/lib/season';
 import { MONTHS_SHORT } from '../src/lib/format';
 import { escapeHtml as esc } from '../src/lib/html';
 import { emailShell, button, footerLinkStyle, C, BODY, MONO } from '../src/lib/emailShell';
+import { DEFAULT_ZONE } from '../src/lib/subscriberZones';
 // The same data files the site builds from, so an email can't disagree with it.
 import seriesContent from '../data/seriesContent.json';
 import seriesColors from '../data/seriesColors.json';
@@ -20,6 +21,7 @@ import seriesColors from '../data/seriesColors.json';
 const SITE = 'https://dord.racing';
 /** Replaced per recipient by newsletter.ts. */
 export const UNSUB = '{{UNSUB}}';
+export const ZONE_LINK = '{{ZONE}}';
 
 export type Kind = 'results' | 'schedule';
 
@@ -114,23 +116,53 @@ function allEvents(calendar: Calendar): Dated[] {
     week.events.map(ev => ({ ev, year: monthYear(month), label: week.label }))));
 }
 
-const PARIS_DAY = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Paris', weekday: 'short', hour: 'numeric', hourCycle: 'h23',
-});
-
-type Bucket = 'multi' | 'thu' | 'fri' | 'sat' | 'sun';
+type Bucket = 'multi' | 'thu' | 'fri' | 'sat' | 'sun' | 'mon';
 const BUCKETS: [Bucket, string][] = [
-  ['multi', 'All weekend'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday'],
+  ['multi', 'All weekend'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday'], ['mon', 'Monday'],
 ];
 
-/** The event's race day in Paris; 'multi' for one that spans the weekend. */
-function bucketOf(ev: CalendarEvent): Bucket {
+// Building a formatter is slow and an issue converts many times: one per zone.
+const formats = new Map<string, Intl.DateTimeFormat>();
+function wallClock(ts: number, zone: string) {
+  let format = formats.get(zone);
+  if (!format) formats.set(zone, format = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }));
+  const p = Object.fromEntries(format.formatToParts(ts).map(x => [x.type, x.value]));
+  return {
+    weekday: p.weekday.toUpperCase().slice(0, 3),
+    time: `${p.hour}:${p.minute}`,
+    date: Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)),
+    utc: Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute)),
+  };
+}
+
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+/** The instant of a Paris clock time on the event's day, or on the nearest `day` to it. */
+function parisInstant(eventIso: string, day: string | undefined, hhmm: string): number {
+  let date = wallClock(Date.parse(eventIso), DEFAULT_ZONE).date;
+  if (day) {
+    const ahead = (WEEKDAYS.indexOf(day) - new Date(date).getUTCDay() + 7) % 7;
+    date += (ahead > 3 ? ahead - 7 : ahead) * DAY;
+  }
+  const [h, m] = hhmm.split(':').map(Number);
+  const guess = date + (h * 60 + m) * 60_000;
+  return guess - (wallClock(guess, DEFAULT_ZONE).utc - guess);
+}
+
+/**
+ * The event's day in the reader's zone; 'multi' for one that spans the weekend.
+ * With no published time, `date` holds a placeholder clock, so its Paris day stands.
+ */
+function bucketOf(ev: CalendarEvent, zone: string): Bucket {
   if (/&rsaquo;|›|\s>\s/.test(ev.time ?? '')) return 'multi';   // "THU > SUN", "SAT 15:10 › SUN 03:10"
-  const parts = PARIS_DAY.formatToParts(new Date(ev.date!));
-  const day   = parts.find(p => p.type === 'weekday')?.value ?? '';
-  const hour  = Number(parts.find(p => p.type === 'hour')?.value ?? 0);
-  if (day === 'Mon' && hour < 6) return 'sun';
-  const bucket = day.toLowerCase() as Bucket;
+  const timed = /\d:\d\d/.test(ev.time ?? '') && !/TBC/.test(ev.time ?? '');
+  const at = wallClock(Date.parse(ev.date!), timed ? zone : DEFAULT_ZONE);
+  // Paris readers: a race just after midnight is still Sunday's.
+  if (at.weekday === 'MON' && at.time < '06:00' && (!timed || zone === DEFAULT_ZONE)) return 'sun';
+  const bucket = at.weekday.toLowerCase() as Bucket;
   return BUCKETS.some(([b]) => b === bucket) ? bucket : 'multi';
 }
 
@@ -188,6 +220,26 @@ function sessionsOf(ev: CalendarEvent): Session[] {
     .filter(s => s.time);
 }
 
+/** The same session as the reader's clock shows it. */
+function inZone(ev: CalendarEvent, s: Session, zone: string): Session {
+  if (zone === DEFAULT_ZONE) return s;
+  let day = s.day;
+  const time = s.time.replace(/(?:\b(MON|TUE|WED|THU|FRI|SAT|SUN)\s+)?(\d{1,2}:\d{2})/g, (_, inText, hhmm) => {
+    const paris = inText ?? s.day;
+    const ts = parisInstant(ev.date!, paris, hhmm);
+    const there = wallClock(ts, zone);
+    // A known day (named, or the race's own) is shown as the reader's day. For
+    // the others only the shift is known, marked as the site does: "+1".
+    if (paris || /^race$/i.test(s.label ?? '')) {
+      if (s.day) { day = there.weekday; return there.time; }
+      return `${there.weekday} ${there.time}`;
+    }
+    const shift = Math.round((there.date - wallClock(ts, DEFAULT_ZONE).date) / DAY);
+    return shift ? `${there.time} ${shift > 0 ? '+' : ''}${shift}` : there.time;
+  });
+  return { ...s, day, time };
+}
+
 const sessionText = (s: Session) => [s.day, s.label, s.time].filter(Boolean).join(' ');
 
 const chip = (s: Session) =>
@@ -201,7 +253,7 @@ function trackOf(tracks: Track[], svg: string): Track | undefined {
 
 const isCircuitSvg = (fn: string) => !!fn && !fn.endsWith('-wrc.svg') && fn !== 'tbc.svg' && fn !== 'tbd.svg';
 
-export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date): Issue | null {
+export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date, zone = DEFAULT_ZONE): Issue | null {
   const { fri, sun } = weekendOf(now);
   const from = midnight(now).getTime();
   const to = sun.getTime() + DAY + 6 * 3600_000;   // Sunday night in the Americas
@@ -214,7 +266,8 @@ export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date): I
     if (!starts && !running) return [];
     const track = trackOf(tracks, ev.track);
     return [{
-      ev, label, bucket: running ? 'multi' as const : bucketOf(ev),
+      ev, label, bucket: running ? 'multi' as const : bucketOf(ev, zone),
+      sessions: sessionsOf(ev).map(s => inZone(ev, s, zone)),
       circuit: track?.name ?? ev.venue?.name ?? '',
       country: track?.country ?? ev.venue?.country ?? '',
     }];
@@ -231,7 +284,7 @@ export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date): I
   const sections = BUCKETS.map(([bucket, name]) => {
     const inDay = rows.filter(r => r.bucket === bucket);
     if (!inDay.length) return '';
-    return heading(name) + inDay.map(({ ev, circuit, country }) => {
+    return heading(name) + inDay.map(({ ev, circuit, country, sessions }) => {
       const map = isCircuitSvg(ev.track)
         ? `<td width="64" style="width:64px;vertical-align:middle;padding-left:10px;"><img src="${SITE}/assets/tracks/email/${ev.track.replace('.svg', '')}.png" width="64" height="64" alt="" border="0" style="display:block;opacity:0.85;"></td>`
         : '';
@@ -242,28 +295,32 @@ export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date): I
             ${tag(ev.series)}
             <p style="margin:8px 0 0;${BODY}font-size:16px;font-weight:700;line-height:1.3;color:${C.text};">${esc(ev.title)}</p>
             ${where ? `<p style="margin:2px 0 0;${BODY}font-size:12px;color:${C.meta};">${esc(where)}</p>` : ''}
-            <div>${sessionsOf(ev).map(chip).join('')}</div>
+            <div>${sessions.map(chip).join('')}</div>
           </td>${map}
         </tr></table>`);
     }).join('');
   }).join('');
+
+  const paris = zone === DEFAULT_ZONE;
+  const times = paris ? 'Times are Paris time (CET/CEST).' : `Times are in ${zone.split('/').pop()!.replace(/_/g, ' ')} time.`;
+  const change = paris ? 'Get them in yours' : 'Change';
 
   const html = emailShell({
     title: `This weekend: week ${week}`,
     preheader: esc(top),
     header: 'weekend',
     footerLink: unsubLink,
-    rows: lead(`Week ${week} · ${dates}`, `${count}. Times are Paris time (CET/CEST); the calendar shows them in yours.`)
+    rows: lead(`Week ${week} · ${dates}`, `${count}. ${esc(times)} <a href="${ZONE_LINK}" style="color:${C.link};">${change}</a>`)
       + sections + cta(calendarUrl, 'Open the calendar'),
   });
 
   const text = [
     `THIS WEEKEND · Week ${week} · ${dates}`,
-    'Times are Paris time (CET/CEST).',
+    `${times} ${change}: ${ZONE_LINK}`,
     ...BUCKETS.flatMap(([bucket, name]) => {
       const inDay = rows.filter(r => r.bucket === bucket);
-      return inDay.length ? ['', name.toUpperCase(), ...inDay.map(({ ev }) =>
-        `[${abbr(ev.series)}] ${ev.title} — ${sessionsOf(ev).map(sessionText).join(' · ')}`)] : [];
+      return inDay.length ? ['', name.toUpperCase(), ...inDay.map(({ ev, sessions }) =>
+        `[${abbr(ev.series)}] ${ev.title} — ${sessions.map(sessionText).join(' · ')}`)] : [];
     }),
     '', `Calendar: ${calendarUrl}`, '', `Unsubscribe: ${UNSUB}`,
   ].join('\n');

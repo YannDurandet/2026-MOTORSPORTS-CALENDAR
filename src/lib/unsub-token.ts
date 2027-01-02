@@ -3,7 +3,7 @@
  * HMAC-SHA256 token helpers for the newsletter's unsubscribe and confirm links.
  * Uses the Web Crypto API — works in Cloudflare Workers edge runtime.
  *
- * Both use UNSUB_SECRET. The unsubscribe token signs the bare address (the
+ * All use UNSUB_SECRET. The unsubscribe token signs the bare address (the
  * newsletter worker and scripts/test-unsub-token.mjs import this file, and links
  * already in inboxes depend on the format, so it must not change); the confirm token signs "confirm:<address>", so one
  * can never be used as the other.
@@ -63,4 +63,19 @@ export async function verifyConfirmToken(email: string, token: string, secret: s
 
 export function confirmUrl(email: string, token: string): string {
   return `https://dord.racing/api/confirm?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+}
+
+/** Token for the "change your time zone" link in the schedule email. */
+export async function computeZoneToken(email: string, secret: string): Promise<string> {
+  return sign(`tz:${normalise(email)}`, secret);
+}
+
+export async function verifyZoneToken(email: string, token: string, secret: string): Promise<boolean> {
+  try {
+    return sameToken(await computeZoneToken(email, secret), token);
+  } catch { return false; }
+}
+
+export function zoneUrl(email: string, token: string): string {
+  return `https://dord.racing/api/timezone?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
 }

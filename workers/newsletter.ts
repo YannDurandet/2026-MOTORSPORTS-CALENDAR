@@ -17,9 +17,10 @@ import { createClient } from '@libsql/client';
 import { Resend } from 'resend';
 import { sendInBatches, type Outgoing } from './sendBatches';
 // The same token code the site's /api/unsubscribe verifies with (wrangler bundles it).
-import { computeUnsubToken, unsubUrl } from '../src/lib/unsub-token';
+import { computeUnsubToken, unsubUrl, computeZoneToken, zoneUrl } from '../src/lib/unsub-token';
+import { loadZones, DEFAULT_ZONE } from '../src/lib/subscriberZones';
 import {
-  resultsIssue, scheduleIssue, UNSUB,
+  resultsIssue, scheduleIssue, UNSUB, ZONE_LINK,
   type Issue, type Kind, type Calendar, type Track, type RecapFeed,
 } from './newsletterIssues';
 
@@ -46,15 +47,22 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function buildIssue(kind: Kind, now: Date): Promise<Issue | null> {
+/** The issue as a reader in a given time zone gets it (only the schedule differs). */
+async function buildIssue(kind: Kind, now: Date): Promise<(zone: string) => Issue | null> {
   const calendar = await getJson<Calendar>('https://dord.racing/data/calendar.json');
   if (kind === 'schedule') {
-    return scheduleIssue(calendar, await getJson<Track[]>('https://dord.racing/data/tracks.json'), now);
+    const tracks = await getJson<Track[]>('https://dord.racing/data/tracks.json');
+    const built = new Map<string, Issue | null>();
+    return zone => {
+      if (!built.has(zone)) built.set(zone, scheduleIssue(calendar, tracks, now, zone));
+      return built.get(zone)!;
+    };
   }
   // Without the article the results email still goes out, winners only.
   const recap = await getJson<RecapFeed | null>('https://dord.racing/data/recap.json')
     .catch(err => { console.error(`No recap: ${err?.message ?? err}`); return null; });
-  return resultsIssue(calendar, recap, now);
+  const results = resultsIssue(calendar, recap, now);
+  return () => results;
 }
 
 // =============================================================================
@@ -62,10 +70,19 @@ async function buildIssue(kind: Kind, now: Date): Promise<Issue | null> {
 // =============================================================================
 
 async function sendNewsletter(env: Env, kind: Kind, testTo?: string): Promise<void> {
-  const issue = await buildIssue(kind, new Date());
+  const issueFor = await buildIssue(kind, new Date());
+  // What is in it, its key and its subject don't depend on the zone.
+  const issue = issueFor(DEFAULT_ZONE);
   if (!issue) {
     console.log(`Nothing for the ${kind} email — skipping send.`);
     return;
+  }
+
+  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
+  let zones = new Map<string, string>();
+  if (kind === 'schedule') {
+    try { zones = await loadZones(db); }
+    catch (err: any) { console.error(`Time zones unavailable (${err?.message ?? err}): sending Paris time`); }
   }
 
   const resend    = new Resend(env.RESEND_API_KEY);
@@ -75,13 +92,15 @@ async function sendNewsletter(env: Env, kind: Kind, testTo?: string): Promise<vo
     // Per-recipient unsubscribe URL (HMAC token tied to email address)
     const token     = env.UNSUB_SECRET ? await computeUnsubToken(to, env.UNSUB_SECRET) : '';
     const unsubLink = token ? unsubUrl(to, token) : `mailto:weekly@dord.racing?subject=unsubscribe`;
+    const zoneLink  = env.UNSUB_SECRET ? zoneUrl(to, await computeZoneToken(to, env.UNSUB_SECRET)) : 'https://dord.racing';
+    const own       = issueFor(zones.get(to) ?? DEFAULT_ZONE)!;
     return {
       from:    fromEmail,
       to,
       subject: issue.subject,
       // Personalise footer links in both HTML and plain text
-      html:    issue.html.replaceAll(UNSUB, unsubLink),
-      text:    issue.text.replaceAll(UNSUB, unsubLink),
+      html:    own.html.replaceAll(UNSUB, unsubLink).replaceAll(ZONE_LINK, zoneLink),
+      text:    own.text.replaceAll(UNSUB, unsubLink).replaceAll(ZONE_LINK, zoneLink),
       headers: token ? {
         'List-Unsubscribe':      `<mailto:weekly@dord.racing?subject=unsubscribe>, <${unsubLink}>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -98,7 +117,6 @@ async function sendNewsletter(env: Env, kind: Kind, testTo?: string): Promise<vo
   }
 
   // Fetch subscriber list from Turso
-  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
   const subsResult = await db.execute("SELECT email FROM subscribers WHERE status = 'active'");
   const emails = subsResult.rows.map((r: any) => r.email as string);
 

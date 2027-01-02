@@ -21,3 +21,10 @@ CREATE TABLE IF NOT EXISTS newsletter_sends (
   sent_at DATETIME NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (week, email)
 );
+
+-- Time zone for the Thursday schedule email (src/lib/subscriberZones.ts creates
+-- it if missing). No row means Paris time. Delete it with the subscriber.
+CREATE TABLE IF NOT EXISTS subscriber_zones (
+  email    TEXT NOT NULL PRIMARY KEY,
+  timezone TEXT NOT NULL
+);

@@ -26,6 +26,7 @@ import { Resend } from 'resend';
 import type { APIRoute } from 'astro';
 import { computeUnsubToken, unsubUrl, computeConfirmToken, confirmUrl } from '../../lib/unsub-token';
 import { jsonResponse } from '../../lib/http';
+import { saveZone, isTimeZone } from '../../lib/subscriberZones';
 import { emailShell, button, footerLinkStyle, C, BODY } from '../../lib/emailShell';
 
 const WELCOME_TEXT = `Welcome to From The Pit Wall.
@@ -116,8 +117,10 @@ export const POST: APIRoute = async ({ request }) => {
 
     // ── Parse body ─────────────────────────────────────────────────────────
     let email: string;
+    let timezone: string | null = null;
     try {
-      const body = (await request.json()) as { email?: unknown };
+      const body = (await request.json()) as { email?: unknown; timezone?: unknown };
+      if (isTimeZone(body?.timezone)) timezone = body.timezone;
       email = (typeof body?.email === 'string' ? body.email : '').trim().toLowerCase();
     } catch {
       return json({ error: 'Invalid request body.' }, 400);
@@ -131,6 +134,12 @@ export const POST: APIRoute = async ({ request }) => {
 
     // ── Connect to Turso ───────────────────────────────────────────────────
     const db = createClient({ url: dbUrl, authToken: dbToken });
+    // Never fails a sign-up: without a zone the emails use Paris time.
+    const keepZone = async () => {
+      if (!timezone) return;
+      try { await saveZone(db, email, timezone); }
+      catch (err: any) { console.error('[subscribe] Time zone not saved:', err?.message ?? err); }
+    };
 
     const unsubSecret = ((env as any).UNSUB_SECRET ?? import.meta.env.UNSUB_SECRET ?? '') as string;
 
@@ -179,6 +188,7 @@ export const POST: APIRoute = async ({ request }) => {
           if (!String(err?.message ?? '').includes('UNIQUE')) throw err;
         }
       }
+      await keepZone();
       return json({ ok: true, pending: true, message: CONFIRM_MESSAGE }, 200);
     }
 
@@ -201,6 +211,7 @@ export const POST: APIRoute = async ({ request }) => {
         sql:  `UPDATE subscribers SET status = 'active' WHERE email = ?`,
         args: [email],
       });
+      await keepZone();
       return json({ ok: true, message: LEGACY_MESSAGE }, 200);
     }
 
@@ -218,6 +229,8 @@ export const POST: APIRoute = async ({ request }) => {
       }
       throw err;
     }
+
+    await keepZone();
 
     // ── Welcome email ──────────────────────────────────────────────────────
     if (resendKey) {
