@@ -11,6 +11,7 @@ import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLIT
 import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
+import { shape as outlineOf } from './public/js/outline.js';
 import { CARS, carMenu } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
@@ -2076,6 +2077,12 @@ for (const key of onMenu()) {
 // every track on the menu has a shape for its card, and it is the track's as it is now
 const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));
 assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node drive/tools/outlines.mjs');
+// the ovals lie on their side, the lap setting off to the right along the bottom
+for (const id of ['oval', 'oval2', 'oval3']) {
+  const track = buildTrack(id), { width, height, start, fit } = outlineOf(track);
+  const on = track.frame(40), [x, y] = fit(on.x, on.z);
+  assert.ok(width > height * 1.5 && start[1] > height * 0.8 && x > start[0] && Math.abs(y - start[1]) < 2, `${id} does not lie on its side`);
+}
 
 // Every landmark a track asks for has a drawing, and only one: city.js merges each place's own by
 // name, so a second `stand` would take over the first and leave its tracks unable to load.

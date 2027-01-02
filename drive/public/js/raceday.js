@@ -35,6 +35,9 @@ RIVALS.slice(8).forEach(({ name }, i) => {
 /** A rival's colour where their car is a mark: the running order and the map. */
 export const chipOf = (name) => LIVERIES[name].chip ?? LIVERIES[name].body;
 
+const FAR = 45; // m: past this a rival is drawn as one plain shape (car.js setFar), through a normal lens
+const LENS = Math.tan(Math.PI / 6); // the lens that is for; a longer one brings a car closer
+
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
  * `elements` are {lights, order, title, result, below, dash}, `below` and `dash` being what the
@@ -264,20 +267,25 @@ export function createRaceDay({ scene, place, format, elements }) {
     },
 
     /** Puts the rivals on screen, `blend` of the way from the last step to this one. `flash`
-     *  lights their rain lights. `at` is the camera: a car far off gets its body placed but no
-     *  detail worked out — at that distance none of it can be seen. */
-    draw(blend, dt, flash = false, at = null) {
+     *  lights their rain lights. `eyes` are the cameras: a car far off from all of them gets its
+     *  body placed but no detail worked out — at that distance none of it can be seen. */
+    draw(blend, dt, flash = false, eyes = []) {
       for (const entry of rivals()) {
-        const { model: car, was, forward, up } = model(entry);
+        const shown = model(entry), { model: car, was, forward, up } = shown;
         const now = entry.car;
         const x = was.x + (now.x - was.x) * blend, z = was.z + (now.z - was.z) * blend;
         const psi = was.psi + wrapAngle(now.psi - was.psi) * blend;
         place(car.group, x, z, psi, now.i, forward, up);
-        if (at && (x - at.x) ** 2 + (z - at.z) ** 2 > 500 * 500) continue; // too far off to see any detail
+        let away = Infinity;
+        for (const { position: at, fov } of eyes) away = Math.min(away, Math.hypot(x - at.x, z - at.z) * Math.tan((fov * Math.PI) / 360) / LENS);
+        // a few metres between going and coming back, so it does not flick to and fro
+        shown.far = away > (shown.far ? FAR - 5 : FAR);
+        car.setFar(shown.far);
+        car.setBrake(flash || (entry.keys?.brake ?? 0) > 0);
+        if (shown.far) continue;
         car.setRide(now.ride);
         car.setLean(psi, Math.hypot(now.vx, now.vz), dt);
         car.setSteer(now.steer, Math.hypot(now.vx, now.vz));
-        car.setBrake(flash || (entry.keys?.brake ?? 0) > 0);
         car.spin((now.vx * Math.sin(now.psi) + now.vz * Math.cos(now.psi)) * dt);
       }
     },
