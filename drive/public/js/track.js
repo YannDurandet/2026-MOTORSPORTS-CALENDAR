@@ -320,7 +320,7 @@ export const buildTrack = (id, data) => (data ? makeStreetTrack(data) : OVALS[id
  * barrier), a `verge` and a `kerbRadius` (corners up to it have kerbs) come with a circuit that
  * is not a street.
  */
-export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [], margin: wide = 1.2, verge = null, kerbRadius = 70 }, { margin = wide } = {}) {
+export function makeStreetTrack({ track: { points: raw }, places = [], runoffs = [], bridges = [], tunnels = [], margin: wide = 1.2, verge = null, kerbRadius = 70, runUp }, { margin = wide } = {}) {
   // even spacing: walk the line and take a sample every step
   const n = raw.length;
   const along = [0];
@@ -357,6 +357,7 @@ export function makeStreetTrack({ track: { points: raw }, places = [], runoffs =
     verge,
   });
   track.corners = cornersOf(points, ds);
+  if (runUp) track.runUp = runUp; // physics.js: the longest flying start there is room for
   return track;
 }
 

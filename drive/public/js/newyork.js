@@ -1,66 +1,105 @@
-// The New York lap's landmarks: the two suspension bridges over the East River, the water towers
-// on the roofs, the yellow cabs parked behind the walls, and the skyline's glass towers on the far
-// ground. data/newyork.json says where each stands (tools/build-newyork.py); these are drawn by
-// hand and simplified, they are not survey drawings, and no real names or logos appear on them.
+// The New York lap's landmarks: the Manhattan skyline across the Hudson, the light rail under the
+// deck at the foot of Pershing Road, the ferries on the river and the water towers on the roofs.
+// data/newyork.json says where each stands (tools/build-newyork.py). The skyline's shapes are
+// OpenStreetMap's; the rest is drawn by hand and simplified, with no real names or logos on it.
 import * as THREE from 'three';
-import { seen, lines, frameAt, beam } from './paris.js';
+import { seen, lines, frameAt, beam, pointsOf } from './paris.js';
 
-export const NEWYORK_LANDMARKS = { suspension, watertank, cabs, skyline };
+export const NEWYORK_LANDMARKS = { manhattan, lightrail, ferry, watertank };
 
-/* ---- a suspension bridge: two stone towers, main cables, suspenders and lamps ---- */
+/* ---- Manhattan: every tall building as it stands, in two or three hazes by how far off it is ---- */
 
-function suspension(kit, { a, b, y, half }) {
-  const made = seen(kit, { haze: 0.15 });
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const f = frameAt((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(b[0] - a[0], b[1] - a[1])); // z along the deck
-  const TOWER = 40, T0 = 0.16, T1 = 0.84; // the towers stand near the ends of the span
-  const z0 = -length / 2, z1 = length / 2;
-  const tz0 = z0 + T0 * length, tz1 = z0 + T1 * length;
-  // the cable's height above the deck at z along the span: straight up to each tower top from the
-  // anchorages, then a parabola sagging to 12 m above the deck in the middle
-  const cableY = (z) => {
-    if (z <= tz0) return y + 0.5 + (TOWER - 0.5) * (z - (z0 - 14)) / (tz0 - z0 + 14);
-    if (z >= tz1) return y + 0.5 + (TOWER - 0.5) * (z1 + 14 - z) / (z1 - tz1 + 14);
-    const u = (z - tz0) / (tz1 - tz0);
-    return y + TOWER - (TOWER - 12) * (1 - (2 * u - 1) ** 2);
-  };
-  // the deck's parapets, lamp posts and the truss under them
-  for (const s of [-1, 1]) {
-    const side = s * (half + 1.2);
-    made.into('concrete', f.box(0.8, 1.6, length, side, y - 0.5, 0));
-    made.into('silver', f.box(0.3, 2.6, length, side, y - 2.2, 0));
-    for (let d = z0 + 6; d < z1; d += 18) {
-      made.into('hands', f.box(0.24, 3.4, 0.24, side, y + 1, d));
-      made.into('lit', f.place(new THREE.SphereGeometry(0.3, 8, 6).translate(side, y + 3.6, d)));
-    }
+function manhattan(kit, { ground, list }) {
+  const bands = [[1500, 0.3], [2300, 0.45], [Infinity, 0.6]].map(([to, haze]) => ({ to, made: seen(kit, { fog: false, haze }), lit: [] }));
+  const rnd = kit.random(212);
+  for (const [low, top, pointed, ...ring] of list) {
+    const pts = pointsOf(ring), middle = pts.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(pts.length);
+    const band = bands.find(({ to }) => middle.length() < to);
+    const key = top > 180 || rnd() < 0.35 ? 'glass' : rnd() < 0.5 ? 'brick' : 'stone';
+    const y0 = low ? ground + low : 0, y1 = ground + top;
+    band.made.into(key, raised(pts, middle, y0, y1, pointed));
+    // windows, lit here and there: short dashes on the walls that face the river
+    if (pointed || top - low < 20) continue;
+    const winding = Math.sign(THREE.ShapeUtils.area(pts));
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length], length = a.distanceTo(b);
+      const ox = ((b.y - a.y) / length) * winding, oz = (-(b.x - a.x) / length) * winding;
+      if (length < 10 || ox > 0.3) return; // that wall looks away from New Jersey
+      const dashes = Math.min(60, Math.round((length * (top - low)) / 130));
+      for (let k = 0; k < dashes; k++) {
+        const y = y0 + (Math.floor(rnd() * ((y1 - y0) / 8)) + 0.5) * 8, t = rnd() * (1 - 5 / length);
+        for (const at of [t, t + 5 / length]) band.lit.push(a.x + (b.x - a.x) * at + ox, y, a.y + (b.y - a.y) * at + oz);
+      }
+    });
   }
-  // the two towers: legs either side of the deck, cross beams above and below it
-  for (const tz of [tz0, tz1]) {
-    for (const s of [-1, 1]) {
-      const side = s * (half + 2.2);
-      made.into('concrete', f.box(2.6, TOWER + 6, 2.2, side, y - 3, tz));
+  for (const { made, lit } of bands) {
+    made.build();
+    if (lit.length) lines(kit, 'lit', lit, { fog: false, opacity: 0.55 });
+  }
+}
+
+// An outline raised from y0 to y1, or drawn in to a point there.
+function raised(pts, middle, y0, y1, pointed) {
+  const pos = [], out = Math.sign(THREE.ShapeUtils.area(pts));
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length], [a, b] = out > 0 ? [q, p] : [p, q];
+    if (pointed) pos.push(a.x, y0, a.y, b.x, y0, b.y, middle.x, y1, middle.y);
+    else pos.push(a.x, y0, a.y, b.x, y0, b.y, b.x, y1, b.y, a.x, y0, a.y, b.x, y1, b.y, a.x, y1, a.y);
+  });
+  if (!pointed) for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(pts, [])) for (const i of [a, c, b]) pos.push(pts[i].x, y1, pts[i].y);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ---- the light rail: two rails on a bed of ballast for each track, and a tram on the longest ---- */
+
+function lightrail(kit, { lines: tracks }) {
+  const made = seen(kit);
+  const strip = (key, flat, from, to, lift) => {
+    const pos = [];
+    for (let i = 0; i + 5 < flat.length; i += 3) {
+      const [ax, ay, az, bx, by, bz] = flat.slice(i, i + 6), l = Math.hypot(bx - ax, bz - az);
+      if (!l) continue;
+      const nx = -(bz - az) / l, nz = (bx - ax) / l;
+      const c = (x, y, z, off) => [x + nx * off, y + lift, z + nz * off];
+      const [p, q, r, s] = [c(ax, ay, az, from), c(ax, ay, az, to), c(bx, by, bz, to), c(bx, by, bz, from)];
+      pos.push(...p, ...q, ...r, ...p, ...r, ...s);
     }
-    for (const [by, bh] of [[y + 6, 3], [y + TOWER / 2, 2.4], [y + TOWER - 6, 3]]) {
-      made.into('concrete', f.box(2 * (half + 2.2) + 2.6, bh, 2.6, 0, by, tz));
-    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    made.into(key, g);
+  };
+  for (const flat of tracks) {
+    strip('gravel', flat, -1.7, 1.7, 0.35);
+    for (const side of [-0.72, 0.72]) strip('silver', flat, side - 0.06, side + 0.06, 0.5);
+  }
+  const longest = tracks.reduce((a, b) => (b.length > a.length ? b : a), []);
+  for (let k = 0, i = 3 * Math.floor(longest.length / 6); k < 3 && i + 8 < longest.length; k++, i += 6) {
+    const [ax, ay, az] = longest.slice(i, i + 3), [bx, by, bz] = longest.slice(i + 6, i + 9);
+    const f = frameAt((ax + bx) / 2, (ay + by) / 2 + 0.6, (az + bz) / 2, Math.atan2(bx - ax, bz - az));
+    made.into('panel', f.box(2.6, 3, 11.4, 0, 0.3, 0));
+    made.into('glass', f.box(2.66, 1.1, 10.6, 0, 1.5, 0));
+    made.into('slate', f.box(2.2, 0.4, 10.4, 0, 3.3, 0));
   }
   made.build();
-  // the main cables, one each side, and the suspenders hanging from them
-  const cable = [], hang = [];
-  for (const s of [-1, 1]) {
-    const side = s * (half + 1.6);
-    for (let z = z0 - 14; z < z1 + 14; z += 8) {
-      const p = f.point(side, cableY(z), z);
-      const q = f.point(side, cableY(Math.min(z + 8, z1 + 14)), Math.min(z + 8, z1 + 14));
-      cable.push(p.x, p.y, p.z, q.x, q.y, q.z);
-    }
-    for (let z = z0 + 4; z <= z1 - 4; z += 10) {
-      const top = f.point(side, cableY(z), z), low = f.point(s * (half + 1.2), y + 1.2, z);
-      hang.push(top.x, top.y, top.z, low.x, low.y, low.z);
-    }
-  }
-  lines(kit, 'silver', cable, { opacity: 0.8 });
-  lines(kit, 'silver', hang, { opacity: 0.55 });
+}
+
+/* ---- a river ferry: a white catamaran with a long glass cabin ---- */
+
+function ferry(kit, { x, y, z, yaw }) {
+  const made = seen(kit, { fog: false });
+  const f = frameAt(x, y, z, yaw);
+  for (const side of [-3, 3]) made.into('slate', f.box(2.2, 2, 27, side, -0.4, 0));
+  made.into('panel', f.box(8.6, 1, 28, 0, 1.6, 0));
+  made.into('glass', f.box(7.6, 2.2, 20, 0, 2.6, -2));
+  made.into('panel', f.box(8, 0.5, 21, 0, 4.8, -2));
+  made.into('glass', f.box(4.4, 1.9, 4, 0, 5.3, 5));
+  made.into('panel', f.box(4.8, 0.4, 4.6, 0, 7.2, 5));
+  made.into('post', f.box(0.25, 4, 0.25, 0, 7.6, 4));
+  made.build();
 }
 
 /* ---- a water tower: a wooden tank on legs, with a conical roof, on a rooftop ---- */
@@ -79,52 +118,4 @@ function watertank(kit, { x, y, z, w, h }) {
     made.into('post', beam(f.point(Math.cos(a) * w * 0.48, leg, Math.sin(a) * w * 0.48), f.point(Math.cos(a) * w * 0.48, leg + h, Math.sin(a) * w * 0.48), 0.12));
   }
   made.build();
-}
-
-/* ---- yellow cabs parked behind the barrier, nose to the kerb ---- */
-
-function cabs(kit, { x, y, z, yaw, n }) {
-  const made = seen(kit, { fog: false });
-  const f = frameAt(x, y, z, yaw); // z along the kerb
-  for (let i = 0; i < n; i++) {
-    const oz = -((n - 1) / 2) * 5.2 + i * 5.2;
-    const g = frameAt(x, y, z, yaw).point(0, 0, oz);
-    const c = frameAt(g.x, y, g.z, yaw);
-    made.into('yellow', c.box(4.4, 1.05, 1.9, 0, 0.55, 0));       // the body
-    made.into('glass', c.box(2.2, 0.75, 1.7, -0.2, 1.55, 0));       // the cabin
-    made.into('yellow', c.box(1.1, 0.5, 1.94, 1.75, 0.25, 0));      // the bonnet
-    made.into('yellow', c.box(1.1, 0.5, 1.94, -1.75, 0.25, 0));     // the boot
-    made.into('hands', c.box(4.5, 0.12, 1.0, 0, 0.62, 0));           // the checker band
-    for (const [px, pz] of [[-1.4, -0.95], [1.4, -0.95], [-1.4, 0.95], [1.4, 0.95]]) {
-      made.into('hands', c.place(new THREE.CylinderGeometry(0.34, 0.34, 0.3, 10).rotateX(Math.PI / 2).translate(px, 0.34, pz)));
-    }
-    made.into('lit', c.box(0.3, 0.24, 0.1, 2.21, 0.85, -0.6));       // the headlights
-    made.into('lit', c.box(0.3, 0.24, 0.1, 2.21, 0.85, 0.6));
-  }
-  made.build();
-}
-
-/* ---- the skyline: a glass tower on the far ground, its crown lit ---- */
-
-function skyline(kit, { x, y, z, w, d, h, yaw }) {
-  const made = seen(kit, { fog: false, haze: 0.5 });
-  const f = frameAt(x, y, z, yaw);
-  made.into('glass', f.box(w, h, d, 0, 0, 0));
-  made.into('silver', f.box(w + 1.5, 2.2, d + 1.5, 0, h - 1, 0)); // the crown
-  if (h > 200) { // a setback near the top, like the older towers
-    made.into('glass', f.box(w * 0.62, h * 0.22, d * 0.62, 0, h + 1, 0));
-    made.into('lit', f.box(w * 0.62 + 1, 1.6, d * 0.62 + 1, 0, h + h * 0.11, 0));
-  } else {
-    made.into('lit', f.box(w * 0.8, 1.6, d * 0.8, 0, h * 0.5, 0));
-  }
-  made.build();
-  // the lit window lines, thin, so they read at 2 km
-  const win = [];
-  for (let fy = 8; fy < h - 6; fy += 7) {
-    for (const s of [-1, 1]) {
-      const a = f.point(s * w / 2, fy, -d / 2), b = f.point(s * w / 2, fy, d / 2);
-      win.push(a.x, a.y, a.z, b.x, b.y, b.z);
-    }
-  }
-  lines(kit, 'lit', win, { fog: false, opacity: 0.4 });
 }

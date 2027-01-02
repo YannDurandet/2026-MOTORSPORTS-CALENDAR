@@ -711,11 +711,11 @@ const newyorkMap = JSON.parse(readFileSync(new URL('./public/data/newyork.json',
 const newyork = makeStreetTrack(newyorkMap);
 {
   closes(newyork);
-  assert.ok(Math.abs(newyork.length - 6590) < 150, `New York is ${Math.round(newyork.length)} m`);
+  assert.ok(Math.abs(newyork.length - 5006) < 100, `New York is ${Math.round(newyork.length)} m`);
   const lap = run(newyork, 380);
   console.log('newyork', summary(lap, newyork), { corners: newyork.corners.length, kerbs: newyork.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of New York in 380 s');
-  assert.ok(lap.laps.every((l) => l > 90 && l < 190), 'New York lap time is off');
+  assert.ok(lap.laps.every((l) => l > 80 && l < 180), 'New York lap time is off');
   assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
   assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
   barriersHold(newyork, 131);
@@ -727,17 +727,21 @@ const newyork = makeStreetTrack(newyorkMap);
     assert.ok(newyork.frame(at).y > (newyorkMap.water ?? 0) + 3, `the road is in the river at ${at} m`);
   }
   assert.ok(newyorkMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
-  for (const name of ['Manhattan Bridge', 'Brooklyn Bridge', 'Pearl Street', 'Water Street']) {
+  for (const name of ['Avenue at Port Imperial', 'Pershing Road', 'Boulevard East', 'Anthony Defino Way', 'Port Imperial Boulevard']) {
     assert.ok(newyork.places.some((p) => p.name === name), `no ${name} on the lap`);
   }
-  assert.equal(newyorkMap.bridges.length, 2, 'expected the two bridge decks');
-  for (const [a, b] of newyorkMap.bridges) {
-    const span = ((b - a + newyorkMap.track.points.length) % newyorkMap.track.points.length) * 2;
-    const mid = newyorkMap.track.points[(a + Math.round(span / 4)) % newyorkMap.track.points.length];
-    assert.ok(span > 400, `a bridge deck only ${span} m long`);
-    assert.ok(mid[1] > (newyorkMap.water ?? 0) + 8, 'the deck is not up over the river');
-  }
+  const heights = newyorkMap.track.points.map((p) => p[1]);
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 40, 'the lap does not climb the cliff');
+  assert.equal(newyorkMap.bridges.length, 1, 'expected the one deck, over the light rail');
+  const sights = new Map(newyorkMap.landmarks.map((l) => [l.kind, l]));
+  assert.ok(sights.get('lightrail')?.lines.length > 1, 'no light rail under the deck');
+  assert.ok(sights.get('manhattan')?.list.length > 1000, 'no Manhattan across the river');
   const line = racingLine(newyork);
+  for (const cls of ['formula', 'gt', 'kart']) { // the last corner is 230 m before the line: no flying start in it
+    const car = createCar(newyork, 0, 0, cls);
+    flyingStart(car, newyork, racingLine(newyork, { cls }));
+    for (const on of [0, 20]) assert.ok(Math.abs(newyork.frame(car.s + on).kappa) < 0.005, `the ${cls} starts its lap in a corner`);
+  }
   for (let i = 0; i < line.n; i++) {
     assert.ok(Math.abs(line.off[i]) <= newyork.frame(line.s[i]).w - newyork.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
   }
