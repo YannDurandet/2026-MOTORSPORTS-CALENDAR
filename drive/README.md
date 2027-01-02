@@ -1,7 +1,7 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris, Lisbon, San Francisco, Wellington or London, through Tokyo at night, round DORD Ring in the
+through Rouen, Paris, Lisbon, Wellington or London, through Tokyo at night, round DORD Ring in the
 hills, of a banked tri-oval or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
@@ -12,8 +12,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
-`?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
+`?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps and San Francisco are off the menu but still open with `?track=auckland`, `rouen` and `sanfrancisco`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -441,6 +441,9 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## San Francisco
+**Parked on 2 January 2027** (`parked: true` in `js/tracks.js`): the bridge both ways is too long, and a
+real loop round the bay is 65 km. Bringing it back into the career means another step in `restoreCareer`.
+
 
 `?track=sanfrancisco`, 8.3 km. North over the Golden Gate, a squiggle on the Marin headlands, back
 south over the other side of the bridge and a squiggle in the Presidio. To rebuild it after changing

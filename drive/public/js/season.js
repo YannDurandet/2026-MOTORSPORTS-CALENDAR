@@ -35,16 +35,18 @@ export function standings(season) {
   return [...table.values()].sort(better);
 }
 
-/** A stored season, if it still makes sense here, or null. */
-export function restore(text, { tracks, cars, skills, fields }) {
+/** A stored season, if it still makes sense here, or null. Rounds still to run on a track since
+ * `parked` are dropped; ones already run there keep their points. */
+export function restore(text, { tracks, cars, skills, fields, parked = [] }) {
   let season;
   try { season = JSON.parse(text); } catch { return null; }
-  const ok = season && Array.isArray(season.tracks) && season.tracks.length > 0 && season.tracks.every((id) => tracks.includes(id))
+  const ok = season && Array.isArray(season.tracks) && season.tracks.length > 0 && season.tracks.every((id) => tracks.includes(id) || parked.includes(id))
     && cars.includes(season.car) && skills.includes(season.skill) && season.laps >= 1 && (season.minutes === undefined || Number.isFinite(season.minutes)) // timed races came later
     && [undefined, false, true].includes(season.wet)
     && (season.field === undefined || fields.includes(season.field)) // one from before there was a choice has nine
     && (season.pace === undefined || (typeof season.pace === 'number' && Number.isFinite(season.pace))) // the field's adapted pace, from round 3 job 2
     && Array.isArray(season.results) && season.results.length <= season.tracks.length && season.results.every(Array.isArray);
   if (ok && season.pace === undefined) season.pace = 0;
-  return ok ? season : null;
+  if (ok) season.tracks = season.tracks.filter((id, i) => i < season.results.length || !parked.includes(id));
+  return ok && season.tracks.length ? season : null;
 }
