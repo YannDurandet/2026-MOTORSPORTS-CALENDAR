@@ -1012,7 +1012,7 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
 
 /* ---- for now: no tyre wear or stops, and some cars parked ---- */
 {
-  assert.deepEqual(carMenu().map((cls) => CARS[cls].name), ['Formula Sr', 'Prototype', 'GT', 'Stock', 'Kart', 'Formula Jr']);
+  assert.deepEqual(carMenu().map((cls) => CARS[cls].name), ['Formula Sr', 'Formula Jr', 'Prototype', 'GT', 'Stock', 'Kart']);
   const line = racingLine(oval, { cls: 'gt' }), pacing = calibrate(oval, line);
   for (const length of [{ laps: 20 }, { minutes: 60 }]) {
     const race = createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), pacing, ...length });
