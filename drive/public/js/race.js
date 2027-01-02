@@ -173,24 +173,13 @@ export function neighbours(race, was = {}) {
   };
 }
 
-/**
- * Which of `count` rows of the running order to show when only `room` fit: all of them, or the
- * first three and as many as fit round row `at`, yours. With very little room, fewer still: your
- * row above all, then the front, then the rows either side of you. Indexes, in order.
- */
-export function rowsShown(count, at, room) {
-  if (count <= room) return Array.from({ length: count }, (_, i) => i);
-  if (room >= 6) {
-    const block = room - 3, from = Math.min(count - block, Math.max(3, at - Math.floor(block / 2)));
-    return [0, 1, 2, ...Array.from({ length: block }, (_, i) => from + i)];
-  }
-  const picked = new Set();
-  if (at >= 0 && at < count) picked.add(at); // your row, always
-  for (let i = 0; i < Math.min(3, count) && picked.size < room; i++) picked.add(i); // then the front
-  for (let d = 1; picked.size < room && d <= count; d++) { // then the rows either side of yours
-    for (const i of [at - d, at + d]) if (i >= 0 && i < count && picked.size < room) picked.add(i);
-  }
-  return [...picked].sort((a, b) => a - b);
+/** Seconds the tower keeps one view: a third still at the top, a third scrolling, a third at the bottom. */
+export const TOWER_VIEW = 30;
+
+/** How far down its list the tower has scrolled at `time`: 0 the top, 1 the bottom. */
+export function towerRoll(time) {
+  const third = TOWER_VIEW / 3;
+  return Math.min(1, Math.max(0, ((time % TOWER_VIEW) - third) / third));
 }
 
 /**

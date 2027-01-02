@@ -8,7 +8,7 @@ import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, towerRoll, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
 import { shape as outlineOf } from './public/js/outline.js';
@@ -2597,11 +2597,8 @@ for (const id of ['oval', 'oval2', 'oval3']) {
 
 /* ---- the race tower and the dash ---- */
 {
-  // the running order of a big field, in the room there is: the front, then the cars round you
-  assert.deepEqual(rowsShown(9, 8, 12), [0, 1, 2, 3, 4, 5, 6, 7, 8], 'all of them when they fit');
-  assert.deepEqual(rowsShown(40, 20, 9), [0, 1, 2, 17, 18, 19, 20, 21, 22]);
-  assert.deepEqual(rowsShown(40, 39, 9), [0, 1, 2, 34, 35, 36, 37, 38, 39]);
-  assert.deepEqual(rowsShown(40, 1, 9), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  // a list too long for the screen: still for 10 s, scrolling for 10, still at the bottom for 10
+  assert.deepEqual([0, 10, 15, 20, 29.9, 30, 45].map(towerRoll), [0, 0, 0.5, 1, 1, 0, 0.5]);
   // purple: the best anyone has done; green: your own best; yellow: neither
   const car = (last, best) => ({ splits: { last, best } });
   const a = car([10, 20, 30], [10, 19.5, 30]), b = car([11, 19.5, null], [9.5, 19.5, null]);

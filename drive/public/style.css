@@ -323,16 +323,22 @@ body.in-menu #hud .credit { display: none; }
 /* a race: the order, the lights and the result */
 .position { font-family: var(--font-title); font-weight: 900; font-size: 1.1rem; color: var(--strong); }
 .tower { padding: 8px 12px; }
-.tower ol, #result-list, #table-list, #season-table, #career-table { list-style: none; display: grid; gap: 3px; }
+.tower, .tower ol { display: flex; flex-direction: column; gap: 3px; list-style: none; }
+.tower li { flex: none; }
+/* what does not fit under the first three scrolls by (js/raceday.js), your own row held at the edge */
+.roll { overflow: hidden; }
+.tower.rolling #order-top { box-shadow: 0 1px var(--line); }
+.tower.rolling .roll li.you { position: sticky; top: 0; bottom: 0; background: var(--bg); }
+#result-list, #table-list, #season-table, #career-table { list-style: none; display: grid; gap: 3px; }
 .tower li, #result-list li, #table-list li, #season-table li, #career-table li { display: grid; grid-template-columns: 1.2em 4px 3em 1fr; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
 /* each driver's last three sectors, as the timing screens colour them */
 .tower li { grid-template-columns: 1.2em 4px 3em auto minmax(3em, 1fr); }
 .marks { display: flex; gap: 2px; }
 .marks b { width: 8px; height: 10px; border-radius: 1px; background: var(--line); }
-/* a big grid: closer lines, and a rule where some are left out */
-.tower ol.crowd { gap: 1px; font-size: 0.72rem; line-height: 1.25; }
-.tower ol.crowd .marks b { width: 6px; height: 8px; }
-.tower li.cut { border-top: 1px solid var(--line); }
+/* a big grid: closer lines */
+.tower.crowd, .tower.crowd ol { gap: 1px; }
+.tower.crowd ol { font-size: 0.72rem; line-height: 1.25; }
+.tower.crowd .marks b { width: 6px; height: 8px; }
 /* a multi-class race: one block per class, under a header with the class's name. In the tower the
    header is the view's title as well, so it stands out from the driver rows and stays on one line */
 .tower li.class { display: block; color: var(--strong); font-size: 1em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
@@ -597,7 +603,7 @@ body.driving .credit { display: none; }
   .watch-keys button { min-height: 30px; padding: 4px 8px; }
   .map { --map-scale: 0.5; padding: 3px; }
   .tower { font-size: 0.65rem; padding: 6px 10px; }
-  .tower ol { gap: 1px; }
+  .tower, .tower ol { gap: 1px; }
   .tower li:not(.near) { display: none; }
   .notes { top: var(--gap); }
   .notes svg { width: 34px; height: 34px; }

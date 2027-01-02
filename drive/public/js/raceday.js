@@ -4,7 +4,7 @@ import { buildCar } from './car.js';
 import { wrapAngle } from './track.js';
 import { CARS } from './cars.js';
 import { racingLine as lineFor } from './line.js';
-import { createRace, calibrate, sectorColours, neighbours, rowsShown, RIVALS } from './race.js';
+import { createRace, calibrate, sectorColours, neighbours, towerRoll, TOWER_VIEW, RIVALS } from './race.js';
 
 // `team` puts another name than DORD's on the sides and the rear wing; `chip` is its colour in
 // the running order, where the body's would not show; `number` is painted on the car
@@ -40,8 +40,9 @@ const LENS = Math.tan(Math.PI / 6); // the lens that is for; a longer one brings
 
 /**
  * `place` sits a car flat on the road (main.js does it for yours), `format` writes a lap time and
- * `elements` are {lights, order, title, result, below, dash}, `below` and `dash` being what the
- * running order has to stop short of when they reach across to its column.
+ * `elements` are {lights, top, roll, order, title, result, below, dash}: `top` is the part of the
+ * running order that stays put and `order` the rest, scrolling inside `roll`; `below` and `dash`
+ * are what it has to stop short of when they reach across to its column.
  */
 export function createRaceDay({ scene, place, format, elements }) {
   const cars = new Map(); // kind and name -> its model, built once and used in every race
@@ -55,21 +56,46 @@ export function createRaceDay({ scene, place, format, elements }) {
   const sectorCount = new Map(); // name -> how many sectors they had done at the last redraw, so a new one flashes once
   let classOrder = []; // the classes of a multi-class race, in grid order, so the tower's views keep a steady order
 
-  // rows of the running order there is room for. The tower runs down the left side to the bottom
+  let turn = -1; // which of the tower's views is up, counted from the start
+  let travel = 0, rolled = 0; // px: how far the tower's list scrolls in all, and where it is
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Gives the running order the room there is. The tower runs down the left side to the bottom
   // of the screen, keeping the gap every panel keeps from the edge (--gap, measured off the left
-  // column) plus its own bottom padding and border — but never into the map (bottom left on touch)
-  // or the dash, when either reaches across to the left column. Short windows show fewer rows
-  function room() {
-    const list = elements.order, row = (list.querySelector('li:not(.class)') ?? list.firstElementChild)?.offsetHeight || 15, gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const at = list.getBoundingClientRect(), panel = list.parentElement.getBoundingClientRect();
-    const edge = (list.closest('.left')?.getBoundingClientRect().left || 16) + 9; // --gap, and the panel's padding and border
+  // column) plus its own bottom padding and border, but never into the map or the dash, when
+  // either reaches across to the left column. Measured, not counted in rows: a row is a fraction
+  // of a pixel taller than it says and class names have a margin, which over 40 cars adds up
+  function fit() {
+    const { top, roll, order: list, below, dash } = elements, tower = roll.parentElement;
+    const at = roll.getBoundingClientRect(), panel = tower.getBoundingClientRect();
+    const edge = (roll.closest('.left')?.getBoundingClientRect().left || 16) + 9; // --gap, and the panel's padding and border
     let floor = innerHeight - edge;
-    for (const el of [elements.below, elements.dash]) {
+    for (const el of [below, dash]) {
       const rect = el?.getBoundingClientRect();
       if (rect?.top > 0 && rect.left < panel.right) floor = Math.min(floor, rect.top - 20); // a margin above the map or the dash
     }
-    const space = floor - at.top;
-    return Math.max(1, Math.floor((space + gap) / (row + gap)));
+    const space = Math.max(floor - at.top, top.lastElementChild?.offsetHeight || 15); // a row at the very least
+    const box = list.getBoundingClientRect(), all = box.height - (parseFloat(list.style.paddingBottom) || 0);
+    let height = all, rest = 0;
+    travel = 0;
+    if (all > space) { // whole rows only, at the top of the list and at its bottom
+      const rows = [...list.children].filter((li) => !li.classList.contains('you')).map((li) => li.getBoundingClientRect()).filter((r) => r.height);
+      height = Math.max(0, ...rows.map((r) => r.bottom - box.top).filter((y) => y <= space)) || space;
+      travel = rows.map((r) => r.top - box.top).find((y) => y >= all - height - 0.5) ?? all - height;
+      rest = Math.max(0, travel + height - all);
+    }
+    const set = (el, name, value) => { if (el.style[name] !== value) el.style[name] = value; };
+    set(roll, 'maxHeight', travel ? `${height.toFixed(2)}px` : '');
+    set(list, 'paddingBottom', rest ? `${rest.toFixed(2)}px` : '');
+    tower.classList.toggle('rolling', travel > 0);
+    rolled = -1; // place the list again
+  }
+
+  // scrolls the running order to where it should be by now, a whole screen pixel at a time
+  function scroll(time) {
+    const share = travel && towerRoll(time), px = devicePixelRatio || 1;
+    const to = Math.round((still.matches ? Math.round(share) : share) * travel * px) / px;
+    if (to !== rolled) elements.roll.scrollTop = rolled = to;
   }
 
   function model(entry) {
@@ -226,6 +252,7 @@ export function createRaceDay({ scene, place, format, elements }) {
       gaps = { ahead: null, behind: null };
       sectors.clear();
       sectorCount.clear();
+      elements.top.replaceChildren();
       elements.order.replaceChildren();
       return race;
     },
@@ -294,9 +321,16 @@ export function createRaceDay({ scene, place, format, elements }) {
     order(time) {
       const running = race.standings();
       const you = running.indexOf(race.you) + 1;
-      if (time < written && elements.order.childElementCount) return you;
+      const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
+      const next = Math.floor(time / TOWER_VIEW);
+      const drawn = elements.top.childElementCount > 0;
+      if (time < written && next === turn && drawn) {
+        if (live) scroll(time);
+        return you;
+      }
       // the first draw is before the rest of the dash is in place: once more straight after it
-      written = elements.order.childElementCount ? time + 0.3 : -1;
+      written = drawn ? time + 0.3 : -1;
+      turn = next;
       const leader = running[0];
       gaps = neighbours(race, gaps);
       const fresh = new Map(); // name -> the mark of the sector just completed, to flash once, not on every redraw
@@ -306,29 +340,33 @@ export function createRaceDay({ scene, place, format, elements }) {
         if (count > was) fresh.set(entry.name, (count - 1) % 3);
         sectorCount.set(entry.name, count);
       }
-      elements.order.classList.toggle('crowd', running.length > 16);
-      const live = race.entries[0]?.timer?.start !== null; // the lights are out once the leader is timed
+      elements.roll.parentElement.classList.toggle('crowd', running.length > 16);
       // the race's fastest lap so far, and who holds it: marked purple, the mark moving when beaten
       let quickest = null;
       for (const entry of race.entries) if (entry.best !== null && (quickest === null || entry.best < quickest.best)) quickest = entry;
       const rows = [];
       // one car's row: its place, the gap to the car the gap is measured to, and its sectors
-      const addRow = (entry, place, ref, cut, near) => {
-        const gap = place > 1 && ref !== entry ? race.gap(ref, entry) : null;
+      const addRow = (entry, place, ref, near) => {
+        const gap = ref !== entry ? race.gap(ref, entry) : null;
         // before the lights the rows carry no personality text, on hover either; once racing: the gap
-        const text = live ? (place === 1 ? '' : gapText(gap, ref)) : '';
+        const text = live ? gapText(gap, ref) : '';
         const item = line(entry, place, text, sectors.get(entry.name), fresh.get(entry.name) ?? -1);
         if (entry === quickest) item.classList.add('fastest'); // holding the race's fastest lap
         if (near) item.classList.add('near'); // the leader and those round you: all a small screen has room for
-        if (cut) item.classList.add('cut'); // some left out above
         rows.push(item);
       };
+      // `entries` in order, with their gaps to `ref`
+      const addRows = (entries, ref) => {
+        const mine = entries.indexOf(race.you); // -1 in a class you are not in
+        entries.forEach((entry, i) => addRow(entry, i + 1, ref, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+      };
+      let pinned = 3; // rows that stay put: the first three, and any title above them
       if (race.mix) {
         // the view rotates every 30 s of the race: each class alone, then all classes together
         // with gaps to their own leader, then the same layout with gaps to the overall leader,
         // and round again. Before the lights the classes sit together as they always did
         const views = [...classOrder.map((cls) => ({ cls })), { to: 'class' }, { to: 'overall' }];
-        const view = live ? views[Math.floor(time / 30) % views.length] : views[views.length - 2];
+        const view = live ? views[turn % views.length] : views[views.length - 2];
         const label = (text) => {
           const head = document.createElement('li');
           head.className = 'class near';
@@ -336,14 +374,13 @@ export function createRaceDay({ scene, place, format, elements }) {
           rows.push(head);
         };
         if (view.cls) {
-          // one class alone, the tower's full height, placed within the class, gaps to its leader
+          // one class alone, placed within the class, gaps to its leader
           label(CARS[view.cls].name);
           const entries = running.filter((entry) => entry.car.cls === view.cls);
-          const mine = entries.indexOf(race.you); // -1 in the class you are not in
-          const shown = rowsShown(entries.length, mine, room() - 1);
-          shown.forEach((i, k) => addRow(entries[i], i + 1, entries[0], k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+          addRows(entries, entries[0]);
+          pinned = 1 + Math.min(3, entries.length);
         } else {
-          // all classes together, each an equal share of the height, under the view's label
+          // all classes together, one after the other under the view's label
           label(view.to === 'class' ? 'Gap to class leader' : 'Gap to overall leader');
           const blocks = new Map(); // class -> its cars, in the running order
           for (const entry of running) {
@@ -351,21 +388,17 @@ export function createRaceDay({ scene, place, format, elements }) {
             if (!blocks.has(cls)) blocks.set(cls, []);
             blocks.get(cls).push(entry);
           }
-          const fit = Math.max(1, Math.floor((room() - blocks.size - 1) / blocks.size)); // rows per block, the label and headers included in the room
           for (const [cls, entries] of blocks) {
             label(CARS[cls].name);
-            const mine = entries.indexOf(race.you); // -1 in the class you are not in
-            const shown = rowsShown(entries.length, mine, fit);
-            const ref = view.to === 'overall' ? leader : entries[0]; // gaps to the overall leader, or to each class's own
-            shown.forEach((i, k) => addRow(entries[i], i + 1, ref, k && i > shown[k - 1] + 1, i === 0 || (mine >= 0 && Math.abs(i - mine) <= 1)));
+            addRows(entries, view.to === 'overall' ? leader : entries[0]);
           }
+          pinned = 2 + Math.min(3, blocks.values().next().value.length);
         }
-      } else {
-        // with a big grid not everyone fits: the front, and those round you
-        const shown = rowsShown(running.length, you - 1, room());
-        shown.forEach((i, k) => addRow(running[i], i + 1, leader, k && i > shown[k - 1] + 1, i === 0 || Math.abs(i + 1 - you) <= 1));
-      }
-      elements.order.replaceChildren(...rows);
+      } else addRows(running, leader);
+      elements.top.replaceChildren(...rows.slice(0, pinned));
+      elements.order.replaceChildren(...rows.slice(pinned));
+      fit();
+      scroll(live ? time : 0);
       return you;
     },
 
