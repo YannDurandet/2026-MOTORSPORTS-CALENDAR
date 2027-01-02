@@ -1,4 +1,4 @@
-// The medal cabinet: every track against every car, with the medal your best lap has in each,
+// The medal cabinet: every track against every car that races there, with the medal your best lap has in each,
 // and a challenge for each day. The day's challenge is plain (drive/test.mjs picks a few).
 
 /** A date as the day it is where you are: 2027-01-31. */
@@ -22,7 +22,8 @@ export function challengeFor(day, tracks, cars) {
 
 /**
  * Fills the table: a row for each of `tracks` and a column for each of `cars`, both [id, name].
- * `cell(track, car)` says what is there, {medal, time} (either may be null); `pick(track, car)`
+ * `cell(track, car)` says what is there, {medal, time} (either may be null), or is null where
+ * that car doesn't race; `pick(track, car)`
  * is called for the one pressed. Returns how many of each medal there are.
  */
 export function fill(table, { tracks, cars, cell, pick, format, dot }) {
@@ -45,7 +46,10 @@ export function fill(table, { tracks, cars, cell, pick, format, dot }) {
     th.textContent = trackName;
     row.append(th);
     for (const [car, carName] of cars) {
-      const { medal, time } = cell(track, car);
+      const td = document.createElement('td'), lap = cell(track, car);
+      row.append(td);
+      if (!lap) continue;
+      const { medal, time } = lap;
       if (medal) count[medal]++;
       const button = document.createElement('button');
       button.type = 'button';
@@ -57,9 +61,7 @@ export function fill(table, { tracks, cars, cell, pick, format, dot }) {
       button.append(dot(medal));
       if (time && !medal) button.firstChild.classList.add('driven');
       button.addEventListener('click', () => pick(track, car));
-      const td = document.createElement('td');
       td.append(button);
-      row.append(td);
     }
     table.append(row);
   }

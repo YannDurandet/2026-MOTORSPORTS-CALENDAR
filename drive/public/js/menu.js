@@ -1,4 +1,4 @@
-// The start menu, a screen at a time, as a game has it: what to do, then where, in what and how.
+// The start menu, a screen at a time, as a game has it: what to do, then in what, where and how.
 // Which screens follow the title depends on what you picked; main.js fills each one in. Nothing
 // here touches the page until it is called, so the order of the screens is tested in
 // drive/test.mjs.
@@ -9,7 +9,7 @@ export const MODES = { drive: 'Time trial', race: 'Race', season: 'Season', care
  * a career's stages say their own track and car, so it goes straight to its table. */
 export function flowOf(mode, underway = false) {
   if (mode === 'career') return ['career'];
-  if (mode !== 'season') return ['track', 'car', 'setup'];
+  if (mode !== 'season') return ['car', 'track', 'setup']; // the car first: it decides the tracks
   return underway ? ['season'] : ['car', 'setup'];
 }
 

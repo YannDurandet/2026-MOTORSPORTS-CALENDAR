@@ -17,7 +17,7 @@ import { createDash } from './dash.js';
 import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './notes.js';
-import { TRACKS, HOME, onMenu, raceMenu, kartMenu } from './tracks.js';
+import { TRACKS, HOME, onMenu, raceMenu, fits, tracksFor } from './tracks.js';
 import { CARS, DEFAULT_CAR, carMenu } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
@@ -412,6 +412,7 @@ function makeCard(key) {
   card.className = 'track';
   card.dataset.track = key;
   card.setAttribute('aria-pressed', 'false');
+  card.hidden = !fits(key, cls); // showCar keeps it so
   const picture = document.createElementNS(SVG, 'svg');
   picture.setAttribute('viewBox', '0 0 100 100');
   picture.setAttribute('aria-hidden', 'true');
@@ -431,15 +432,7 @@ function picture({ shape: svg }, d, start) {
   dot.setAttribute('r', 5);
   svg.append(path, dot);
 }
-for (const key of onMenu()) {
-  if (TRACKS[key].kart && !$('tracks').querySelector('.group')) { // the kart tracks sit together, under a heading
-    const group = document.createElement('div');
-    group.className = 'group';
-    group.textContent = 'Kart tracks';
-    $('draw').before(group);
-  }
-  $('draw').before(makeCard(key));
-}
+for (const key of onMenu()) $('draw').before(makeCard(key));
 
 /* ---- the track you draw ---- */
 
@@ -458,7 +451,7 @@ let drawing = (() => {
 function enrol(drawn) {
   const { line, city, hills, kart, km, d, start } = drawn;
   TRACKS.yours = {
-    name: 'Your track', short: 'Your track', data: 'yours', parked: true, // not in a season
+    name: 'Your track', short: 'Your track', data: 'yours', parked: true, kart: Boolean(kart), // parked: not in a season
     about: `Your track · ${km} km · ${city ? 'city streets' : kart ? 'kart track' : 'countryside'}${hills ? ' over hills' : ''}`,
     fog: city ? [260, 1700] : kart ? [200, 1200] : [320, 2000], rev: stamp(line, drawn), // another line, other records
   };
@@ -471,7 +464,7 @@ function enrol(drawn) {
   $('draw-name').textContent = 'Draw another';
 }
 if (drawing) enrol(drawing);
-const listed = () => [...onMenu(), ...(TRACKS.yours ? ['yours'] : [])];
+const listed = () => [...tracksFor(cls), ...(TRACKS.yours && fits('yours', cls) ? ['yours'] : [])];
 // what the medals are measured against, per track and car (drive/tools/medals.mjs)
 let pars = {};
 fetch('data/medals.json').then((response) => response.json()).then((all) => {
@@ -535,6 +528,21 @@ function choose(step) {
 
 /* ---- tracks ---- */
 
+// the last track and car you picked among the karts' and among the others', to go back to
+const kindOf = (kart) => (kart ? 'kart' : 'car');
+const trackFor = (kind) => {
+  const last = stored(`dord-drive.track.${kindOf(CARS[kind].kart)}`);
+  return Object.hasOwn(TRACKS, last) && (!TRACKS[last].parked || last === 'yours') && fits(last, kind) ? last : tracksFor(kind)[0];
+};
+const carFor = (key) => {
+  const last = stored(`dord-drive.car.${kindOf(TRACKS[key].kart)}`), kinds = carMenu().filter((kind) => fits(key, kind));
+  return kinds.includes(last) ? last : kinds[0];
+};
+/** Off a track your car doesn't race on, to one it does. */
+function matchTrack() {
+  if (!fits(asking, cls)) load(trackFor(cls));
+}
+
 let loading = 0, asking = HOME; // the track last asked for
 async function load(next) {
   const turn = ++loading; // a second choice made while the first downloads wins
@@ -563,9 +571,12 @@ async function load(next) {
     } catch (error) {
       console.error(error);
       if (turn !== loading) return;
-      await load('oval');
+      // the oval needs no map; a kart stays where it is, and only leaves the kart if that is no kart track
+      const back = !fits('oval', cls) && id && fits(id, cls) ? id : 'oval';
+      if (!fits(back, cls)) useCar(carFor(back));
+      await load(back);
       store('dord-drive.track', next); // still what they asked for: try it again next visit
-      $('about').textContent = next === 'yours' ? 'Your track no longer builds. Draw it again.' : `Couldn’t download the ${spec.name} map. Check your connection, or drive the oval.`;
+      $('about').textContent = next === 'yours' ? 'Your track no longer builds. Draw it again.' : `Couldn’t download the ${spec.name} map. Check your connection, or ${back === 'oval' ? 'drive the oval' : 'pick another track'}.`;
       return;
     }
   }
@@ -593,6 +604,7 @@ async function load(next) {
     $('credit').hidden = !data;
     $('credit').textContent = $('paused-credit').textContent = $('menu-credit').textContent = data?.credit ?? '';
     store('dord-drive.track', id);
+    store(`dord-drive.track.${kindOf(spec.kart)}`, id);
   }
   $('go').disabled = $('season-go').disabled = $('career-go').disabled = false;
   $('go').textContent = goName();
@@ -668,6 +680,7 @@ const editor = createEditor({
     delete pars.yours;
     if (id === 'yours') id = null; // the same name, another road
     closeEditor();
+    if (!fits('yours', cls)) useCar(carFor('yours')); // a kart track drawn from a car, or the other way
     load('yours').then(() => begin('drive'));
   },
 });
@@ -695,7 +708,7 @@ $('draw').addEventListener('click', () => {
 
 /* ---- the medal cabinet, and the day's challenge ---- */
 
-const today = () => challengeFor(dayOf(new Date()), raceMenu(), carMenu());
+const today = () => challengeFor(dayOf(new Date()), raceMenu(), carMenu().filter((kind) => !CARS[kind].kart));
 // your best lap on the day's challenge, kept for that day alone
 function dailyBest(day) {
   try {
@@ -720,6 +733,7 @@ function openCabinet() {
   const count = fill($('cabinet-table'), {
     tracks, cars, format, dot: medalDot,
     cell(track, car) {
+      if (!fits(track, car)) return null;
       const time = Number(stored(recordKey('best', track, car, false))) || null;
       return { time, medal: medalFor(time, parOf(track, car, false)) };
     },
@@ -730,7 +744,7 @@ function openCabinet() {
       menu.open('setup', 'drive');
     },
   });
-  $('cabinet-count').textContent = `${count.gold} gold · ${count.silver} silver · ${count.bronze} bronze of ${tracks.length * cars.length}, in the dry`;
+  $('cabinet-count').textContent = `${count.gold} gold · ${count.silver} silver · ${count.bronze} bronze of ${cars.reduce((n, [car]) => n + tracksFor(car).length, 0)}, in the dry`;
   $('start').hidden = true;
   $('cabinet').hidden = false;
   $('cabinet').scrollTop = 0;
@@ -767,6 +781,7 @@ for (const kind of carMenu()) {
 }
 function showCar() {
   for (const [kind, button] of garage) button.setAttribute('aria-pressed', kind === cls);
+  for (const [key, { card }] of cards) card.hidden = !fits(key, cls);
   $('car-name').textContent = CARS[cls].name;
   $('car-about').textContent = CARS[cls].about;
   const hand = Boolean(CARS[cls].handbrake);
@@ -781,6 +796,7 @@ function useCar(next) {
   model.group.visible = phantom.group.visible = false;
   cls = next;
   store('dord-drive.car', cls);
+  store(`dord-drive.car.${kindOf(CARS[cls].kart)}`, cls);
   ({ model, phantom } = modelsFor(cls));
   model.group.visible = true;
   const p = paletteFor(theme);
@@ -1102,15 +1118,18 @@ const keepGrudges = () => store('dord-drive.grudges', JSON.stringify(grudges));
 // a season begun in a car since parked can still be finished in it, so every car counts here
 let season = restore(stored(SEASON), { tracks: onMenu(), parked: Object.keys(TRACKS).filter((id) => TRACKS[id].parked && id !== 'yours'), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
-// the tracks a new season runs, ticked on the setup screen and kept between visits; null: the
-// default for the car — the kart tracks in a kart, the others in anything else
+// the tracks ticked for a season on the setup screen, karts' and cars' alike, kept between visits;
+// a new season runs the ones its car races on, or all the menu has for it if none is ticked
 let seasonTracks = (() => {
   try {
     const list = JSON.parse(stored('dord-drive.season-tracks') ?? 'null')?.filter((id) => !TRACKS[id]?.parked); // one parked since goes, the other ticks stay
     return list?.length && new Set(list).size === list.length && list.every((id) => TRACKS[id]) ? list : null;
   } catch { return null; }
 })();
-const seasonDefaults = () => (CARS[cls]?.kart ? kartMenu() : raceMenu());
+const ticked = () => {
+  const mine = seasonTracks?.filter((key) => fits(key, cls));
+  return mine?.length ? mine : tracksFor(cls);
+};
 
 function keepSeason() {
   store(SEASON, season ? JSON.stringify(season) : '');
@@ -1137,7 +1156,7 @@ async function seasonRound() {
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
     leaveParked();
-    season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, minutes, wet, field });
+    season = createSeason({ tracks: ticked(), car: cls, skill, laps, minutes, wet, field });
     keepSeason();
   }
   const where = nextTrack(season);
@@ -1270,7 +1289,10 @@ const CHOICES = {
   laps: fromSelect('laps', 'Length'),
   skill: fromSelect('skill', 'Rivals'),
   field: fromSelect('field', 'Cars'),
-  grid: fromSelect('grid', 'Start'),
+  grid: { // no qualifying with two players
+    ...fromSelect('grid', 'Start'),
+    values: () => fromSelect('grid').values().filter(([value]) => value !== 'qualifying' || menu.mode !== 'duel'),
+  },
   mix: { // only the pairs your car belongs to
     ...fromSelect('mix', 'Classes'),
     values: () => fromSelect('mix').values().filter(([value]) => !value || MIXES[value].includes(cls)),
@@ -1342,14 +1364,19 @@ const menu = createMenu({
   label: (step, picked) => (step === 'track' ? (picked ? TRACKS[asking].short : 'Track')
     : step === 'car' ? (picked ? CARS[cls].name : 'Car') : step === 'setup' ? 'Setup' : step === 'career' ? 'Career' : 'Standings'),
   entered(screen, what) {
-    if (screen === 'car') leaveParked();
+    if (screen === 'car') {
+      leaveParked();
+      $('car-next').textContent = what === 'season' ? 'Next' : 'Choose track';
+    }
+    if (screen === 'track' || (screen === 'setup' && what !== 'season')) matchTrack();
     if (screen === 'setup') {
-      rows('setup-choices', SETUP[what]);
+      if (what === 'duel' && grid === 'qualifying') { grid = 'quali'; store('dord-drive.grid', grid); $('grid').value = grid; }
+      rows('setup-choices', SETUP[what].filter((key) => key !== 'mix' || CHOICES.mix.values().length > 1)); // no classes to mix, no row
       const ticks = $('season-tracks');
       if (what === 'season') {
         ticks.hidden = false;
-        const on = new Set(seasonTracks ?? seasonDefaults());
-        ticks.replaceChildren(...onMenu().map((id) => {
+        const on = new Set(ticked());
+        ticks.replaceChildren(...tracksFor(cls).map((id) => {
           const tick = document.createElement('button');
           tick.type = 'button';
           tick.className = 'choice tick';
@@ -1360,9 +1387,10 @@ const menu = createMenu({
             tick.textContent = `${inList ? '☑' : '☐'} ${TRACKS[id].short}`;
           };
           const flip = () => {
-            const now = new Set(seasonTracks ?? seasonDefaults());
+            const now = new Set(ticked());
+            if (now.has(id) && now.size === 1) return; // a season needs a track
             if (now.has(id)) now.delete(id); else now.add(id);
-            seasonTracks = [...now];
+            seasonTracks = [...(seasonTracks ?? []).filter((key) => !fits(key, cls)), ...now];
             store('dord-drive.season-tracks', JSON.stringify(seasonTracks));
             draw(now.has(id));
             tick.focus({ preventScroll: true });
@@ -1373,10 +1401,6 @@ const menu = createMenu({
           return tick;
         }));
       } else ticks.hidden = true;
-      // qualifying is not offered with two players
-      const option = [...$('grid').options].find((o) => o.value === 'qualifying');
-      if (option) option.disabled = what === 'duel';
-      if (what === 'duel' && grid === 'qualifying') { grid = 'quali'; store('dord-drive.grid', grid); $('grid').value = grid; }
       if (!$('go').disabled) $('go').textContent = goName();
       showTargets();
     }
@@ -2624,7 +2648,13 @@ const frame = (now) => {
 
 renderer.setAnimationLoop(frame); // draws nothing until a track is in
 const asked = new URLSearchParams(location.search).get('track'), kept = stored('dord-drive.track');
-load(Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && (!TRACKS[kept].parked || kept === 'yours') ? kept : HOME).then(() => {
+let first = Object.hasOwn(TRACKS, asked) ? asked : Object.hasOwn(TRACKS, kept) && (!TRACKS[kept].parked || kept === 'yours') ? kept : HOME;
+// a car and a track from last time that don't go together: the track gives way, unless a link asked for it
+if (!fits(first, cls)) {
+  if (first !== asked) first = trackFor(cls);
+  else if (!linked) useCar(carFor(first));
+}
+load(first).then(() => {
   window.claude?.hot?.snapshot?.(keep);
   const back = (kept) => resume(kept).catch((error) => console.error(error));
   if (window.claude?.hot?.ready) window.claude.hot.ready(back);
