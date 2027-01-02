@@ -67,11 +67,12 @@ export function placeCar(car, track, s, off = 0) {
 /**
  * A flying start: the car `back` metres before the line (by default a few seconds' run at the speed
  * a good lap carries over it), already doing that speed and on the line, so the first timed lap
- * counts. `line` is the racing line (line.js) for the car being driven.
+ * counts. `line` is the racing line (line.js) for the car being driven. `track.runUp` is the
+ * longest it may be, in metres, where a corner comes too soon before the line (New York).
  */
 export function flyingStart(car, track, line, back) {
   const v = line.near(0).speed;
-  const s = track.length - (back ?? clamp(v * 3.5, 80, 600));
+  const s = track.length - (back ?? clamp(v * 3.5, 80, track.runUp ?? 600));
   placeCar(car, track, s, line.near(s).off);
   car.vx = Math.sin(car.psi) * v;
   car.vz = Math.cos(car.psi) * v;
