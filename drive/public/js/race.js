@@ -100,6 +100,8 @@ const VARY_AIR = 0.015; // and of its car's air
 // hairpin), so the cap stays here — the headroom comes from aiming at the pilot's lap, not the
 // line's time (base below).
 export const PACE_MAX = 1.04;
+// Tyre wear and pit stops are off for now, for everyone: make this true to bring both back.
+export const STOPS = false;
 // Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). There is no pit
 // lane: a car that boxes pulls to the side of the start straight, stops a few seconds and leaves
 // on fresh tyres. A car in the pits cannot be hit, and the others drive round it.
@@ -219,11 +221,12 @@ export function calibrate(track, line) {
  * lap puts you, last without one), 'random' or a place from 1. With `two`, a second driver on
  * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
  * `off` is the field's adapted pace in seconds a lap (career and season races): that much comes off
- * every rival's aim, so a win by a lot makes the next race harder.
+ * every rival's aim, so a win by a lot makes the next race harder. `stops`: a long race wears its
+ * tyres and stops for new ones.
  */
 export function createRace(track, line, {
   player, best = null, laps = LAPS, minutes = 0, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {}, off = 0,
-  mix = null, lines = null, pacings = null,
+  mix = null, lines = null, pacings = null, stops = STOPS,
 }) {
   // a timed race (`minutes`): the last lap is not known at the start. Once the time is up, the
   // leader's next time over the line begins it (time and a lap)
@@ -270,7 +273,7 @@ export function createRace(track, line, {
   // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
   // bit a little way past the line, and how far over to stand
   const distance = timed ? Math.round((minutes * 60) / (pacing.a + pacing.b)) + 1 : laps; // laps, as near as can be told
-  const pits = distance >= PIT_LAPS;
+  const pits = stops && distance >= PIT_LAPS;
   let pitS = 150, pitOff = 4;
   if (pits) {
     let bestScore = -Infinity;

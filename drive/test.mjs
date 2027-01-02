@@ -11,7 +11,7 @@ import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLIT
 import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
-import { CARS } from './public/js/cars.js';
+import { CARS, carMenu } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
@@ -958,7 +958,7 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
   let seed = 3;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const player = createCar(oval, 0, 0, 'gt');
-  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 12, cars: 9, grid: 'quali' });
+  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 12, cars: 9, grid: 'quali', stops: true });
   const stops = new Map(), was = new Map();
   for (let time = 0; time < 1500 && race.entries.some((e) => e.finished === null); time += DT) {
     stepCar(player, race.auto(race.you, DT, time), oval, DT);
@@ -971,6 +971,18 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
   }
   const counts = race.entries.filter((e) => e !== race.you).map((e) => stops.get(e) ?? 0);
   assert.ok(counts.every((n) => n === 1), `rivals should stop once each in 12 laps: ${counts}`);
+}
+
+/* ---- for now: no tyre wear or stops, and some cars parked ---- */
+{
+  assert.deepEqual(carMenu().map((cls) => CARS[cls].name), ['Formula Sr', 'Prototype', 'GT', 'Stock', 'Kart', 'Formula Jr']);
+  const line = racingLine(oval, { cls: 'gt' }), pacing = calibrate(oval, line);
+  for (const length of [{ laps: 20 }, { minutes: 60 }]) {
+    const race = createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), pacing, ...length });
+    assert.ok(!race.pits && race.entries.every((e) => !e.car.wearOn && e.stopLap === null), 'a long race still wears its tyres or stops');
+    race.box(race.you);
+    assert.equal(race.you.box, false, 'you can still ask for a stop');
+  }
 }
 
 /* ---- every track's landmarks draw by their own names ---- */
@@ -1752,7 +1764,8 @@ tokyo.wet = false;
 {
   const ctx = { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS };
   assert.equal(STAGES.length, 4);
-  assert.deepEqual(STAGES.map((s) => s.name), ['Rental karts', 'Karts', 'GT', 'Formula']);
+  assert.deepEqual(STAGES.map((s) => s.name), ['Rookie karts', 'Karts', 'GT', 'Formula Sr']);
+  assert.ok(STAGES.every((s) => carMenu().includes(s.car)), 'a career stage needs a parked car');
   const cities = onMenu().filter((id) => !['ring', 'oval'].includes(id) && !TRACKS[id].kart);
   for (const stage of STAGES) {
     assert.ok(ctx.cars.includes(stage.car) && ctx.skills.includes(stage.skill) && ctx.fields.includes(stage.field), stage.name);
@@ -1764,13 +1777,13 @@ tokyo.wet = false;
   }
   assert.ok(STAGES[0].rounds.length >= 3 && STAGES[0].rounds.every((r) => TRACKS[r.track].kart && r.laps <= 5), 'stage 1: a few short races on kart tracks');
   assert.equal(STAGES[0].rounds.filter((r) => r.wet).length, 1, 'and one of them wet');
-  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10 && TRACKS[r.track].kart), 'stage 2: 10 laps or more on kart tracks, so pit stops count');
+  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10 && TRACKS[r.track].kart), 'stage 2: 10 laps or more on kart tracks');
   const kartRounds = [...STAGES[0].rounds, ...STAGES[1].rounds];
   assert.ok(new Set(kartRounds.map((r) => r.track)).size === kartRounds.length, 'every round of both kart stages is a different kart track');
   assert.ok(kartRounds.every((r) => !raceMenu().includes(r.track)), 'no car track in the kart stages');
   assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
-  assert.equal(STAGES[0].car, 'rental');
+  assert.equal(STAGES[0].car, 'kart');
   assert.equal(STAGES[3].rounds.find((r) => r.track === 'eifel').laps, 1, 'a career round at Eifel is one lap');
   assert.equal(lapsAt('eifel', 10), 1, 'a season round at Eifel is one lap');
   assert.equal(lapsAt('london', 10), 10);
@@ -1817,12 +1830,12 @@ tokyo.wet = false;
   assert.equal(careerNext(career), null, 'nothing left to race');
   assert.ok(restoreCareer(JSON.stringify(career), ctx), 'a finished career is still a career');
 
-  // a career race runs: stage 1, round 1 — three laps of the kart track in a rental kart
+  // a career race runs: stage 1, round 1 — three laps of the kart track in a kart
   const rules = careerRules(createCareer(), 'quali');
   const kart = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/sotteville.json', import.meta.url))));
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const line = racingLine(kart, { cls: 'rental' }), player = createCar(kart, 0, 0, 'rental');
+  const line = racingLine(kart, { cls: 'kart' }), player = createCar(kart, 0, 0, 'kart');
   const race = createRace(kart, line, { player, best: null, random, pacing: calibrate(kart, line), ...rules });
   race.you.pace = 0.95;
   let time = 0;
@@ -1832,7 +1845,7 @@ tokyo.wet = false;
     race.step(DT, time);
     time += DT;
   }
-  assert.ok(race.entries.every((e) => e.finished !== null), 'a career race does not finish: 3 laps of the kart track in a rental kart');
+  assert.ok(race.entries.every((e) => e.finished !== null), 'a career race does not finish: 3 laps of the kart track in a kart');
   console.log('career race', { laps: rules.laps, cars: rules.cars, track: 'sotteville', seconds: +time.toFixed(1) });
 
   // and the menu has it

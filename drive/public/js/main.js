@@ -18,7 +18,7 @@ import { createRaceDay, chipOf } from './raceday.js';
 import { createOverview, numberedCorners } from './overview.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './notes.js';
 import { TRACKS, HOME, onMenu, raceMenu, kartMenu } from './tracks.js';
-import { CARS, DEFAULT_CAR } from './cars.js';
+import { CARS, DEFAULT_CAR, carMenu } from './cars.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createGovernor } from './governor.js';
@@ -74,8 +74,8 @@ const store = (key, value) => {
   try { localStorage.setItem(key, value); } catch { /* storage off */ }
 };
 // the car you are in (cars.js)
-const wanted = new URLSearchParams(location.search).get('car') ?? stored('dord-drive.car');
-let cls = Object.hasOwn(CARS, wanted) ? wanted : DEFAULT_CAR;
+const linked = new URLSearchParams(location.search).get('car'), wanted = linked ?? stored('dord-drive.car');
+let cls = Object.hasOwn(CARS, wanted) && (!CARS[wanted].parked || wanted === linked) ? wanted : DEFAULT_CAR;
 // dry, the same at sunset or at night, or in the rain: less grip (physics.js), spray and a darker sky
 const forecast = new URLSearchParams(location.search).get('weather') ?? stored('dord-drive.weather');
 let wet = forecast === 'wet', sunset = forecast === 'sunset', night = forecast === 'night';
@@ -185,12 +185,13 @@ const lengthName = (time, n) => (time ? `${time < 60 ? `${time} min` : `${time /
 let grid = stored('dord-drive.grid') ?? 'quali';
 let field = FIELDS.includes(Number(stored('dord-drive.field'))) ? Number(stored('dord-drive.field')) : FIELD;
 let mix = stored('dord-drive.mix') ?? '';
-if (!['', ...Object.keys(MIXES)].includes(mix)) mix = '';
+const mixMenu = Object.entries(MIXES).filter(([, pair]) => pair.every((c) => !CARS[c].parked)); // both classes on the menu
+if (!['', ...mixMenu.map(([value]) => value)].includes(mix)) mix = '';
 for (let n = 1; n <= 20; n++) $('laps').add(new Option(lengthName(0, n), n, false, !minutes && n === laps));
 for (const m of TIMES) $('laps').add(new Option(lengthName(m), `${m}m`, false, m === minutes));
 for (const n of FIELDS) $('field').add(new Option(n, n, false, n === field));
 $('mix').add(new Option('Single class', '', false, mix === ''));
-for (const [value, pair] of Object.entries(MIXES)) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
+for (const [value, pair] of mixMenu) $('mix').add(new Option(pair.map((c) => CARS[c].name).join(' + '), value, false, value === mix));
 // a pair of classes is only raced from one of its own cars; otherwise it is a single-class race,
 // and your pick is kept for when you are back in one of them
 const mixOf = () => (MIXES[mix]?.includes(cls) ? MIXES[mix] : null);
@@ -694,7 +695,7 @@ $('draw').addEventListener('click', () => {
 
 /* ---- the medal cabinet, and the day's challenge ---- */
 
-const today = () => challengeFor(dayOf(new Date()), raceMenu(), Object.keys(CARS));
+const today = () => challengeFor(dayOf(new Date()), raceMenu(), carMenu());
 // your best lap on the day's challenge, kept for that day alone
 function dailyBest(day) {
   try {
@@ -715,7 +716,7 @@ function openCabinet() {
   const c = today(), par = parOf(c.track, c.cls, c.weather === 'wet'), best = dailyBest(c.day), medal = medalFor(best, par);
   const sky = c.weather === 'wet' ? 'rain' : c.weather;
   $('daily').textContent = `Today: ${TRACKS[c.track].short} · ${CARS[c.cls].name} · ${sky}${par ? ` · gold ${formatShort(targets(par)[0].time)}` : ''}${best ? ` · your best ${format(best)}${medal ? ` (${medal})` : ''}` : ''}`;
-  const tracks = onMenu().map((key) => [key, TRACKS[key].short]), cars = Object.entries(CARS).map(([key, car]) => [key, car.name]);
+  const tracks = onMenu().map((key) => [key, TRACKS[key].short]), cars = carMenu().map((key) => [key, CARS[key].name]);
   const count = fill($('cabinet-table'), {
     tracks, cars, format, dot: medalDot,
     cell(track, car) {
@@ -756,10 +757,10 @@ $('daily-go').addEventListener('click', async () => {
 /* ---- cars ---- */
 
 const garage = new Map(); // kind -> its button on the menu
-for (const [kind, spec] of Object.entries(CARS)) {
+for (const kind of carMenu()) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = spec.name;
+  button.textContent = CARS[kind].name;
   button.addEventListener('click', () => (kind === cls ? menu.next() : useCar(kind))); // a second press goes on
   $('cars').append(button);
   garage.set(kind, button);
@@ -794,6 +795,11 @@ function useCar(next) {
   loadRecords();
   showChoices();
   restart();
+}
+
+/** Out of a parked car, left over from a season begun in one, unless a link asked for it. */
+function leaveParked() {
+  if (CARS[cls].parked && cls !== linked) useCar(DEFAULT_CAR);
 }
 
 /** Puts the car back before the line, already rolling at the speed a good lap carries over it
@@ -1093,6 +1099,7 @@ let grudges = (() => {
   } catch { return {}; }
 })();
 const keepGrudges = () => store('dord-drive.grudges', JSON.stringify(grudges));
+// a season begun in a car since parked can still be finished in it, so every car counts here
 let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
 // the tracks a new season runs, ticked on the setup screen and kept between visits; null: the
@@ -1129,6 +1136,7 @@ async function seasonRound() {
   if (mode !== 'menu') return;
   // one not started yet takes what is picked now: car, weather, laps and rivals
   if (!season?.results.length || !nextTrack(season)) {
+    leaveParked();
     season = createSeason({ tracks: seasonTracks?.length ? seasonTracks : seasonDefaults(), car: cls, skill, laps, minutes, wet, field });
     keepSeason();
   }
@@ -1196,7 +1204,7 @@ function showCareer() {
   $('career-line').hidden = !(career && next);
   $('career-line').textContent = career && next ? `Stage ${at + 1} of ${STAGES.length}` : '';
   $('career-state').textContent = !career || !next
-    ? 'Four stages, from a rental kart to a formula car · top three in a stage opens the next'
+    ? 'Four stages, from karts to Formula Sr · top three in a stage opens the next'
     : `Stage ${at + 1} of ${STAGES.length} · ${STAGES[at].name} · round ${career.results[at].length + 1} of ${STAGES[at].rounds.length} · ${TRACKS[next.track].short}${next.wet ? ' in the rain' : ''} · ${next.laps} laps`;
   $('career-stages').replaceChildren(...STAGES.map((stage, i) => {
     const li = document.createElement('li');
@@ -1334,6 +1342,7 @@ const menu = createMenu({
   label: (step, picked) => (step === 'track' ? (picked ? TRACKS[asking].short : 'Track')
     : step === 'car' ? (picked ? CARS[cls].name : 'Car') : step === 'setup' ? 'Setup' : step === 'career' ? 'Career' : 'Standings'),
   entered(screen, what) {
+    if (screen === 'car') leaveParked();
     if (screen === 'setup') {
       rows('setup-choices', SETUP[what]);
       const ticks = $('season-tracks');
@@ -1492,7 +1501,7 @@ const actions = {
 };
 const gamepad = createGamepad(padPress);
 const nextCar = (step) => {
-  const kinds = Object.keys(CARS);
+  const kinds = carMenu();
   useCar(kinds[(kinds.indexOf(cls) + step + kinds.length) % kinds.length]);
   menu.focus();
 };

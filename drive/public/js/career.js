@@ -10,7 +10,7 @@ import { lapsAt } from './season.js';
  * harder (quicker and more of them) from one stage to the next. */
 export const STAGES = [
   {
-    name: 'Rental karts', car: 'rental', skill: 'rookie', field: 9,
+    name: 'Rookie karts', car: 'kart', skill: 'rookie', field: 9,
     rounds: [
       { track: 'sotteville', laps: 3 },
       { track: 'lonato', laps: 3, wet: true },
@@ -33,7 +33,7 @@ export const STAGES = [
     ],
   },
   {
-    name: 'Formula', car: 'formula', skill: 'legend', field: 20,
+    name: 'Formula Sr', car: 'formula', skill: 'legend', field: 20,
     rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london', 'nice', 'newyork', 'rio', 'eifel'].map((track) => ({ track, laps: lapsAt(track, 3) })),
   },
 ];

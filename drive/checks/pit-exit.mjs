@@ -1,4 +1,4 @@
-// A 40-car oval race with its pit stops: no car comes back at a standstill, and the straight after
+// A 40-car oval race with its pit stops (switched off in the game for now, race.js STOPS): no car comes back at a standstill, and the straight after
 // the line does not pile up. `node drive/checks/pit-exit.mjs`, about a minute.
 import assert from 'node:assert/strict';
 import { makeOval } from '../public/js/track.js';
@@ -11,7 +11,7 @@ let seed = 5;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const player = createCar(oval, 0, 0, 'prototype');
 const mix = Object.values(MIXES).find((pair) => pair.includes('gt'));
-const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 16, cars: 40, grid: 20, skill: 'pro', mix });
+const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 16, cars: 40, grid: 20, skill: 'pro', mix, stops: true });
 const pitting = new Set(), was = new Set();
 let stops = 0, slowest = Infinity, trouble = 0;
 for (let t = 0; t < 2000 && race.entries.some((e) => e.finished === null); t += DT) {

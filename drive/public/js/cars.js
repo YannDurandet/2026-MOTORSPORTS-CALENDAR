@@ -3,13 +3,16 @@
 //
 // `formula` is the original: its driving numbers must not change without raising BUILD
 // (telemetry.js), or old laps replay wrong.
+//
+// A `parked` car is off the menus for now but whole: take the flag away to bring it back. Like a
+// parked track it still opens by link (?car=truck).
 
 // where the tyres touch, [metres left of the middle, metres ahead]: fl, fr, rl, rr
 const wheels = (x, front, rear) => [[x, front], [-x, front], [x, rear], [-x, rear]];
 
 export const CARS = {
   formula: {
-    name: 'Formula',
+    name: 'Formula Sr',
     about: 'Open wheels and big wings: the sharpest of the lot.',
     power: 780,        // W per kg
     maxDrive: 13,      // m/s² the rear tyres can put down
@@ -94,6 +97,7 @@ export const CARS = {
     },
   },
   rally: {
+    parked: true,
     name: 'Rally',
     about: 'A turbo hatchback on four driven wheels, with a handbrake: Space.',
     power: 600, maxDrive: 12.5, drag: 0.00165, rolling: 0.42, engineBrake: 2.6, runoffDrag: 1.5,
@@ -115,6 +119,7 @@ export const CARS = {
     },
   },
   classic: {
+    parked: true,
     name: 'Classic',
     about: 'Nineteen-sixties and no wings: it wants patience, and drifts if you have it.',
     line: { grip: 0.88, braking: 0.8 }, // no wings: the pilot keeps more in hand
@@ -150,6 +155,7 @@ export const CARS = {
     },
   },
   rental: {
+    parked: true,
     kart: true,
     name: 'Rental kart',
     about: 'The kart with the governor on: flat out at 70, and the same manners as the other.',
@@ -168,6 +174,7 @@ export const CARS = {
     },
   },
   truck: {
+    parked: true,
     name: 'Truck',
     about: 'Five tonnes of shove, slow to turn, flat out at 160. H honks.',
     size: 1.45, high: 1.4,
@@ -190,6 +197,7 @@ export const CARS = {
     },
   },
   bike: {
+    parked: true,
     name: 'Bike',
     about: 'Two wheels: all go out of a bend, patient going in.',
     size: 0.6, high: 0.66, // the garage camera looks higher: the rider sits up for such a short thing
@@ -211,6 +219,7 @@ export const CARS = {
     },
   },
   drift: {
+    parked: true,
     name: 'Drift',
     about: 'Rear-drive and tail-happy: full lock, or Space, holds a slide — not a spin.',
     power: 700, maxDrive: 12, drag: 0.0013, rolling: 0.38, engineBrake: 2.6, runoffDrag: 3,
@@ -232,6 +241,7 @@ export const CARS = {
     },
   },
   prewar: {
+    parked: true,
     name: 'Thirties',
     about: 'A nineteen-thirties Grand Prix car: skinny tyres, drum brakes, no wings. Brake early.',
     size: 1.12, // longer than the others, so the garage camera stands back
@@ -250,6 +260,7 @@ export const CARS = {
     },
   },
   buggy: {
+    parked: true,
     name: 'Buggy',
     about: 'An off-road buggy on knobbly tyres: grass and gravel barely slow it down.',
     power: 480, maxDrive: 10.5, drag: 0.0021, rolling: 0.55, engineBrake: 2.4, runoffDrag: 0.6,
@@ -267,8 +278,8 @@ export const CARS = {
     },
   },
   junior: {
-    name: 'Junior',
-    about: 'A small single-seater with modest wings: slower than the formula, quicker than a GT through the bends.',
+    name: 'Formula Jr',
+    about: 'A small single-seater with modest wings: slower than the Formula Sr, quicker than a GT through the bends.',
     size: 0.92, // a little smaller than the formula, so the garage camera comes in close
     power: 400, maxDrive: 9, drag: 0.0013, rolling: 0.38, engineBrake: 2.4, runoffDrag: 3,
     brake: 24, brakeAero: 0.0015, reverse: 6, maxReverse: 10, mu: 1.34, downforce: 0.001,
@@ -286,5 +297,7 @@ export const CARS = {
 };
 
 export const DEFAULT_CAR = 'formula';
+/** The cars you can pick, in the menu's order. */
+export const carMenu = () => Object.keys(CARS).filter((cls) => !CARS[cls].parked);
 /** The numbers of a car (the formula's if it has none, or one we no longer make). */
 export const specOf = (car) => CARS[car?.cls] ?? CARS[DEFAULT_CAR];

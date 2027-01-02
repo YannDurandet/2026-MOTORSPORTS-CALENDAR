@@ -47,8 +47,8 @@ players, Medals and Settings, and what you pick decides the screens after it:
 | Career | The stages, with Race and Start over |
 
 The career (`js/career.js`) goes up in four stages, each a championship of its own on the season's
-points: rental karts on Sotteville, Lonato (in the rain) and Le Mans, karts on Mariembourg and
-Hampton Downs (10 laps each, so pit stops count), GT on the oval, DORD Ring and London, and a
+points: karts on Sotteville, Lonato (in the rain) and Le Mans, karts on Mariembourg and
+Hampton Downs (10 laps each), GT on the oval, DORD Ring and London, and a
 formula car on the city tracks. Finish a stage in the top three to open the next; the rivals get harder each
 stage. Qualifying works as in a season, progress is kept between visits, and "Start over" asks
 first. Single races and seasons are as they were.
@@ -152,11 +152,16 @@ than it did on the first, smaller oval. All of it is in `makeOval()`.
 
 ## The cars
 Pick one on the menu's car screen (or with `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All nine are original shapes.
+best laps and ghosts are kept per car. All are original shapes.
+
+**Parked for now** (2 January 2027): Rally, Classic, Rental kart, Truck, Bike, Drift, Thirties and Buggy
+have `parked: true` in `js/cars.js`, which takes them off the car screen, the medals, the day's
+challenge and the class pairs. Nothing else is gone: `?car=truck` still opens one, and without the flag
+it is back. On the menu: Formula Sr (`formula`), Formula Jr (`junior`), Prototype, GT, Stock and Kart.
 
 | Car | Top | Feel |
 |---|---|---|
-| Formula | 305 km/h | The original: the most grip and the sharpest |
+| Formula Sr | 305 km/h | The original: the most grip and the sharpest |
 | Prototype | 335 km/h | An endurance racer: fastest on the straights, calm |
 | GT | 255 km/h | Softer, less grip from the air, happy to slide |
 | Stock | 300 km/h | Heavy V8: slides, brakes early, drafts hard (the oval's car) |
@@ -209,8 +214,7 @@ the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own
 
 A race runs for a number of laps (3, or up to 20) or for a time and a lap more ("Length": 5, 10,
 15, 20 or 30 minutes, 1 or 24 hours). In a timed race the screen shows the time left; once it is up,
-the leader's next time over the line begins the last lap. Rivals box again whenever their tyres are
-worn. A season can be run either way; the career keeps its laps.
+the leader's next time over the line begins the last lap. A season can be run either way; the career keeps its laps.
 
 A race has a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
 setup screen, also for a season). A grid of nine is you and eight rivals (FAB, OPU, SON, HAI, AST,
@@ -573,7 +577,10 @@ behind, and no 3 m catch fence or grill; the grandstand and pits that `trace` pu
 scaled down and low. Every other track is drawn exactly as before. The road, the lap and the walls
 the car hits are unchanged.
 
-## Pit stops (pit lanes parked)
+## Pit stops (off for now, pit lanes parked)
+**Off since 2 January 2027**, tyre wear with them, for you and the rivals: `STOPS` in `race.js` is false.
+Make it true and the rest of this section holds again. The tests pass `stops: true` to keep it working.
+
 Pit lanes are cancelled for now, so every track makes the old side-of-the-road stop: a car that boxes
 pulls to the side of the start straight, stands there while the crew works, and leaves on fresh tyres. It cannot be hit until it is back up
 to 50 m/s with room round it (becoming solid at a standstill on the straight caused pile-ups), and
