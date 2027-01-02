@@ -163,7 +163,7 @@ best laps and ghosts are kept per car. All nine are original shapes.
 | Rally | 250 km/h | A four-wheel-drive turbo hatchback: drifts, pops, loses little on grass and gravel; Space (left bumper) is its handbrake |
 | Classic | 290 km/h | A 1960s Grand Prix car: no wings, weak brakes, drifts on skinny tyres. The slowest of the full-size cars round most laps |
 | Kart | 140 km/h | Tiny and pin-sharp: it turns in a few metres and feels faster than it is. Laps are 35% to 70% longer than the formula's, twice as long on the oval |
-| Truck | 160 km/h | A racing truck (`js/truck.js`): five tonnes of shove, slow to turn, long to stop, and an air horn on H (left stick pressed in). Its governor holds it at 160 km/h, the limit in the European championship |
+| Truck | 160 km/h | A racing truck (`js/truck.js`): five tonnes of shove, slow to turn, long to stop, and an air horn on H (left stick pressed in). Its governor cuts the power at 160 km/h, the limit in the European championship (a hill or a tow can carry it a little past) |
 | Bike | 310 km/h | A motorbike (`js/bike.js`): it leans into its corners and the rider hangs off. All go out of a bend, patient going in, with nothing to press it down at speed |
 
 To add one: an entry in `js/cars.js` and its shape (a design in `js/closed.js`, or a kit of its own like
@@ -593,6 +593,15 @@ hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) 
 Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `dord-drive.grudges`
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
+
+## Handoff (2027-01-02): where the game is
+Everything below this note is history. `main` is live at drive.dord.racing and `drive/QUEUE.md`
+is done. Still open: on the oval the Pro rivals are about 10% off the best human race time (the
+time goes in traffic and in their pit stop); the first hairpin at Tokyo still jams for a few
+seconds on lap one of a 40-car race; very narrow spikes drawn in the editor round off (no bend
+is tighter than 12 m); pit lanes are parked on branch `drive-pit-lanes`, with a known deadlock.
+`checks/job2.mjs`, `job3.mjs` and `job13.mjs` fail on a target each and are not part of
+`test.mjs`; `job10` and `job11` need three.js installed.
 
 ## Handoff (2026-12-30): queue round 3, job 13, cross-class races — the queue is done
 A "Classes" choice on race setup (single class, Prototype + GT, Kart + Rental kart, Formula +

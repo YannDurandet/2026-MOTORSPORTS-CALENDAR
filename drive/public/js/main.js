@@ -448,7 +448,7 @@ const DRAWING = 'dord-drive.drawing';
 let drawing = (() => {
   try {
     const saved = JSON.parse(stored(DRAWING));
-    return saved?.line?.length > 2 && saved.d ? saved : null;
+    return saved?.line?.length > 2 && saved.d && Array.isArray(saved.start) ? saved : null; // its card is drawn from `d` and `start`
   } catch {
     return null;
   }
@@ -963,7 +963,7 @@ function begin(kind) {
     log?.stop();
     // a season round is run by the season's rules, a career round by its stage's, gridded by
     // pace unless qualifying was picked
-    const rules = inSeason ? { laps: lapsAt(id, season.laps), minutes: season.minutes, skill: season.skill, cars: season.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali', off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, minutes, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
+    const rules = inSeason ? { laps: lapsAt(id, season.laps), minutes: season.minutes, skill: season.skill, cars: season.field, grid: Number(grid) || grid, off: season.pace ?? 0 } : inCareer ? { ...(careerRules(career, grid) ?? { laps, skill, cars: field, grid: Number(grid) || grid }), off: career.pace ?? 0 } : { laps, minutes, skill, cars: field, grid: Number(grid) || grid, two: kind === 'duel', mix: mixOf() };
     const wantQuali = rules.grid === 'qualifying' && !rules.two;
     const race = raceday.setup(track, world.line, car, best, paletteFor(theme), wantQuali ? { ...rules, grid: 'quali', alone: true, grudges } : { ...rules, grudges });
     const mate = race.entries.find((e) => e.human);
@@ -1481,7 +1481,7 @@ const actions = {
   },
   replay: () => (paused ? null : photo.on ? closePhoto() : mode === 'replay' ? leaveReplay() : watch()),
   photo: () => (paused ? null : photo.on ? closePhoto() : openPhoto()),
-  exit: () => (cabinetOpen() ? closeCabinet() : mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : mode === 'menu' ? menu.back() : pause()),
+  exit: () => (cabinetOpen() ? closeCabinet() : mode === 'draw' ? closeEditor() : photo.on ? closePhoto() : mode === 'garage' ? closeGarage() : mode === 'replay' ? leaveReplay() : mode === 'menu' ? menu.back() : mode === 'result' ? actions.menu() : pause()),
   menu() {
     closeGarage();
     leaveReplay();

@@ -49,7 +49,7 @@ export const packLap = ({ time, samples }) => JSON.stringify({ time, samples: sa
 export function unpackLap(text) {
   try {
     const lap = JSON.parse(text);
-    return lap?.time > 0 && Array.isArray(lap.samples) && lap.samples.length > 1 ? lap : null;
+    return lap?.time > 0 && Array.isArray(lap.samples) && lap.samples.length > 1 && lap.samples.every((row) => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite)) ? lap : null;
   } catch {
     return null;
   }
