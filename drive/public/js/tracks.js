@@ -1,5 +1,5 @@
 // The tracks, in the order the menu shows them. To add one: an entry here and its data file in
-// public/data/, then `node drive/tools/outlines.mjs` for the shape on its menu card.
+// public/data/ (an oval is built by track.js instead), then `node drive/tools/outlines.mjs` for the shape on its menu card.
 //
 // `name` is the circuit's, `short` the card's. `rev` goes up when a layout changes, so that times
 // set on the old one don't count. `fog` is where it starts and ends, in metres. A `parked` track
@@ -24,7 +24,9 @@ export const TRACKS = {
   rio: { name: 'Rio de Janeiro', short: 'Rio', about: 'Rio · 4.0 km · down through Santa Teresa, along Botafogo beach and back up through Polidoro', data: 'data/rio.json', fog: [260, 1700], rev: 3, palette: RIO_PALETTE }, // rev 3: new lap through Santa Teresa to the Botafogo beach
   eifel: { name: 'Eifel', short: 'Eifel', about: 'Eifel · 20.8 km · the Nürburgring Nordschleife through the forest, from OpenStreetMap, with the banked Karussell', data: 'data/eifel.json', fog: [360, 2200], rev: 2, palette: EIFEL_PALETTE },
   ring: { name: 'DORD Ring', short: 'DORD Ring', about: 'DORD Ring · 4.6 km · our own circuit in the hills: a bridge over itself, a plunge and a banked bowl', data: 'data/ring.json', fog: [320, 2000], rev: 1 },
-  oval: { name: 'Oval 01', short: 'Oval', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
+  oval: { name: 'Oval 01', short: 'Oval 01', about: 'Oval 01 · 4 km tri-oval · 31° banking · stay above the yellow line', fog: [280, 1900], rev: 1 },
+  oval2: { name: 'Oval 02', short: 'Oval 02', about: 'Oval 02 · 0.9 km paperclip · two short straights, two tight turns, brake for both', fog: [280, 1900], rev: 1 },
+  oval3: { name: 'Oval 03', short: 'Oval 03', about: 'Oval 03 · 4 km triangle · three turns, no two alike', fog: [280, 1900], rev: 1 },
   // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the
   // end of the menu; seasons and the day's challenge draw on the tracks above them (raceMenu)
   sotteville: { name: 'Circuit de l\'Europe', short: 'Sotteville', about: 'Sotteville-sous-le-Val · 1.1 km · Circuit de l\'Europe, the kart track, from OpenStreetMap', data: 'data/sotteville.json', fog: [200, 1200], rev: 2, kart: true }, // rev 2: the outline is depinched where it ran into itself

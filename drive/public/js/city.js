@@ -50,22 +50,37 @@ function groundTexture({ painters, canvasTexture }) {
 /* ---- the oval ---- */
 
 export function ovalScenery(kit) {
-  const { add, random } = kit;
-  const grid = groundTexture(kit);
+  const { add, random, track } = kit;
+  const country = Boolean(track.look); // the other two ovals stand in fields, with trees round them
+  const grid = country ? grassTexture(kit) : groundTexture(kit);
   grid.repeat.set(4000 / 16, 4000 / 16);
   add(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2).translate(0, -0.03, 0), new THREE.MeshBasicMaterial({ map: grid }));
-  grandstands(kit);
+  for (const stretch of track.stands ?? [track.front]) grandstands(kit, stretch);
   floodlights(kit);
+  if (country) trees(kit, woods(track, random(2029)));
   const city = solids();
   infield(kit, city, random(2027));
-  skyline(kit, city, random(2028));
+  if (!country) skyline(kit, city, random(2028));
   add(city.geometry(), facade(kit));
 }
 
 const TIERS = 14, DEEP = 1.5, RISE = 0.95; // m, of each row of seats
 
-// Full stands along the front stretch, outside the wall, rising and falling with its banking.
-function grandstands({ add, group, painters, canvasTexture, track, random }) {
+// Trees outside the wall, thicker further out, and none where the stands and floodlights are.
+function woods(track, rnd) {
+  const list = [], out = -track.apron.side, { length } = track;
+  const wide = 420, tries = Math.round(length * 1.1);
+  for (let i = 0; i < tries; i++) {
+    const s = rnd() * length, far = 75 + Math.sqrt(rnd()) * wide;
+    const { x, z } = track.point(s, out * (track.frame(s).w + far));
+    const height = 9 + rnd() * 9;
+    if (Math.abs(track.locate(x, z).off) > 70) list.push([x, 0, z, height, height * 0.32]);
+  }
+  return list;
+}
+
+// Full stands along a straight, outside the wall, rising and falling with its banking.
+function grandstands({ add, group, painters, canvasTexture, track, random }, { from, to }) {
   const crowd = canvasTexture(512, 32, true); // 16 m of one row, with an aisle
   painters.push((p) => {
     const { ctx, texture } = crowd;
@@ -89,7 +104,6 @@ function grandstands({ add, group, painters, canvasTexture, track, random }) {
   const uv = [];
   const quad = (into, a, b, c, d) => into.push(...a, ...b, ...c, ...a, ...c, ...d);
   const out = -track.apron.side; // the stands look in from the outside of the oval
-  const { from, to } = track.front;
   const long = (to - from + track.length) % track.length;
   const slices = Math.ceil(long / 8);
   // the cross-section at `s`: a point `d` metres out from the middle of the road and `y` up
@@ -166,13 +180,14 @@ function grandstands({ add, group, painters, canvasTexture, track, random }) {
 function infield({ group, painters, track }, city, rnd) {
   const { from } = track.front;
   const inward = (s, far) => track.point(s, track.apron.side * (track.frame(s).w + track.apron.width + far));
-  for (let i = 0; i < 6; i++) {
-    const s = from + 180 + i * 140;
-    const p = inward(s, 34);
-    city.box(14, 7, 96, p.x, 3.5, p.z, p.psi, rnd());
-    city.box(5, 2.4, 96, p.x, 8.2, p.z, p.psi, rnd());
+  const short = track.look === 'paperclip'; // no room in there for more than one small garage
+  for (let i = 0; i < (short ? 1 : 6); i++) {
+    const s = short ? 0 : from + 180 + i * 140, deep = short ? 60 : 96;
+    const p = inward(s, short ? 24 : 34);
+    city.box(14, 7, deep, p.x, 3.5, p.z, p.psi, rnd());
+    city.box(5, 2.4, deep, p.x, 8.2, p.z, p.psi, rnd());
   }
-  const pylon = inward(0, 12);
+  const pylon = inward(short ? 50 : 0, 12);
   city.box(3, 30, 3, pylon.x, 15, pylon.z, pylon.psi, 0.9);
   city.box(1.2, 16, 7, pylon.x, 24, pylon.z, pylon.psi, 0.95);
 
@@ -223,7 +238,8 @@ function floodlights({ group, painters, track }) {
   const { from, to } = track.front;
   const long = (to - from + track.length) % track.length;
   const out = -track.apron.side;
-  for (let s = to + 60; s < from - 60; s += 150) places.push(track.point(s, out * (track.frame(s).w + 24)));
+  const behind = (s) => (track.stands ?? []).some((st) => (s - st.from + track.length) % track.length < (st.to - st.from + track.length) % track.length);
+  for (let s = to + 60; s < from - 60; s += track.look === 'paperclip' ? 75 : 150) places.push(track.point(s, out * (track.frame(s).w + (behind(s) ? 62 : 24))));
   for (let s = from + 100; s < from + long - 60; s += 180) places.push(track.point(s, out * (track.frame(s).w + 62))); // behind the stands
   const stand = (geometry, material) => {
     const set = new THREE.InstancedMesh(geometry, material, places.length);

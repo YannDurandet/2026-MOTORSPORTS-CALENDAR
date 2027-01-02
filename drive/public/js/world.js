@@ -158,7 +158,9 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     return [x / 16, z / 16];
   };
   const country = data?.country;
-  band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
+  // up to the white line's outer edge, or beside an apron, which has no white line, right up to it
+  const [left, right] = [-1, 1].map((side) => inset(side, track.apron?.side === side ? 0 : 0.25));
+  band(road, [left, 0], [right, 0], { uv: tiled(left, right) });
   for (const side of [-1, 1]) {
     const edge = (s) => side * faceAt(s, side);
     const flat = track.apron?.side === side; // the banking stops here: more points across the bend

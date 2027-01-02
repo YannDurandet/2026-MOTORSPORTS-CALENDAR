@@ -4,7 +4,7 @@
 // Run: node drive/tools/sweep.mjs [track] [car] [wet]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { makeOval, makeStreetTrack } from '../public/js/track.js';
+import { buildTrack } from '../public/js/track.js';
 import { createCar, stepCar } from '../public/js/physics.js';
 import { racingLine } from '../public/js/line.js';
 import { createRace, calibrate } from '../public/js/race.js';
@@ -16,8 +16,8 @@ const only = process.argv.slice(2);
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 function loadTrack(key) {
-  if (key === 'oval') return makeOval();
-  return makeStreetTrack(JSON.parse(readFileSync(here(`../public/${TRACKS[key].data}`))));
+  const { data } = TRACKS[key];
+  return buildTrack(key, data && JSON.parse(readFileSync(here(`../public/${data}`))));
 }
 
 function sweep(key, cls, wet) {

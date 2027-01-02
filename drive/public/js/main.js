@@ -1,6 +1,6 @@
 // DORD Drive: sets up the scene, loads a track, runs the loop, moves the camera and writes the HUD.
 import * as THREE from 'three';
-import { clamp, wrapAngle, forwardOf, rightOf, makeOval, makeStreetTrack } from './track.js';
+import { clamp, wrapAngle, forwardOf, rightOf, buildTrack } from './track.js';
 import { createCar, placeCar, stepCar, createLapTimer, flyingStart } from './physics.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './ghost.js';
 import { createPaceLap, stretched } from './pacelap.js';
@@ -573,7 +573,7 @@ async function load(next) {
   if (next !== id) {
     if (mode === 'intro') endIntro(); // M pressed while this was downloading: it was showing the old track
     id = next;
-    track = data ? makeStreetTrack(data) : makeOval();
+    track = buildTrack(id, data);
     world?.dispose();
     overview?.stop(camera);
     overview?.dispose();

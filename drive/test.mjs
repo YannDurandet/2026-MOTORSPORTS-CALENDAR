@@ -1,7 +1,7 @@
 // Drives the tracks without a browser and checks the basics: `node drive/test.mjs`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB, rightOf } from './public/js/track.js';
+import { buildTrack, makeOval, makeStreetTrack, wrapAngle, clamp, KERB, rightOf } from './public/js/track.js';
 import { CAR, createCar, placeCar, stepCar, createLapTimer, flyingStart } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
@@ -143,6 +143,43 @@ barriersHold(oval, 97);
     return Math.hypot(car.vx, car.vz);
   };
   assert.ok(coast(0) - coast(-14) > 2, 'the apron should cost speed');
+}
+
+// The other two ovals: a paperclip after Martinsville and a triangle after Pocono, for the stock cars.
+for (const [id, metres, turns, slowest, lap] of [['oval2', 880, [12, 12], [27, 32], [18.5, 20.5]], ['oval3', 4020, [14, 8, 6], [55, 65], [51, 55]]]) {
+  const track = buildTrack(id);
+  closes(track);
+  barriersHold(track, 97);
+  assert.ok(Math.abs(track.length - metres) < 15, `${id} is ${Math.round(track.length)} m`);
+  const tops = [];
+  for (let s = 0; s < track.length; s++) {
+    const [a, b, c] = [s - 1, s, s + 1].map((at) => (track.frame(at).bank * 180) / Math.PI);
+    if (b > 5.5 && b > a + 1e-9 && b >= c - 1e-9) tops.push(Math.round(b));
+    for (const off of [-12, -8, 0, 6, 8]) {
+      const [p, q, r] = [s - 1, s, s + 1].map((at) => track.height(track.frame(at), off));
+      assert.ok(Math.abs(p - 2 * q + r) < 0.012, `a step in ${id} at ${s} m, ${off} m across`);
+    }
+  }
+  assert.deepEqual(tops, turns, `${id}: the banking of its turns`);
+  const line = racingLine(track, { cls: 'stock' }), low = Math.min(...line.speed), time = flyingLap(track, 'stock');
+  assert.ok(low > slowest[0] && low < slowest[1], `${id}: a stock car slows to ${low.toFixed(0)} m/s`);
+  assert.ok(time > lap[0] && time < lap[1], `${id}: a stock car laps in ${time} s`);
+  // a full race of stock cars: everyone home, and nobody gets away for good
+  const player = createCar(track, 0, 0, 'stock');
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), laps: id === 'oval2' ? 10 : 3, cars: 20, grid: 20, skill: 'pro' });
+  let spins = 0;
+  for (let t = 0; t < 400 && race.entries.some((e) => e.finished === null && !e.you); t += DT) {
+    const spun = race.entries.filter((e) => e.car.spin > 0).length;
+    stepCar(player, race.auto(race.you, DT, t), track, DT);
+    race.step(DT, t);
+    spins += Math.max(0, race.entries.filter((e) => e.car.spin > 0).length - spun);
+  }
+  const home = race.entries.filter((e) => !e.you).map((e) => e.finished);
+  assert.ok(home.every((t) => t !== null), `${id}: a rival never finished`);
+  assert.ok(spins <= 12, `${id}: ${spins} spins in a short race`);
+  console.log(id, { metres: Math.round(track.length), stockLap: time, slowest: +low.toFixed(1), spins });
 }
 
 // What the camera sits on never steps, anywhere across the road or round the lap.
@@ -868,7 +905,7 @@ const dordRing = makeStreetTrack(ringMap);
 // Pit lanes are cancelled for now (the work is parked on the pit-lanes-parked branch), so every
 // track uses the old side-of-the-road stop: no track has a `pitlane`, and `track.pitlane` is null.
 for (const id of onMenu()) {
-  if (id === 'oval') { assert.ok(!makeOval().pitlane, 'the oval has a pit lane'); continue; }
+  if (!TRACKS[id].data) { assert.ok(!buildTrack(id).pitlane, `${id} has a pit lane`); continue; }
   const data = JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url)));
   assert.ok(!data.pitlane, `${id} still has a pitlane in its data`);
   assert.ok(!makeStreetTrack(data).pitlane, `${id} has a pit lane`);
@@ -1724,7 +1761,7 @@ tokyo.wet = false;
       // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some
       // cars, the kart is flat out for much of a long lap, the truck spends much of it on its governor,
       // and the rental kart is held to 70 km/h, where the rain has little to take from it
-      assert.ok(wet[cls] > time * (id === 'oval' || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+      assert.ok(wet[cls] > time * (!TRACKS[id].data || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
   }
   // the junior formula car is slower than the formula car on every track on the menu, dry and wet
@@ -1766,7 +1803,7 @@ tokyo.wet = false;
   assert.equal(STAGES.length, 4);
   assert.deepEqual(STAGES.map((s) => s.name), ['Rookie karts', 'Karts', 'GT', 'Formula Sr']);
   assert.ok(STAGES.every((s) => carMenu().includes(s.car)), 'a career stage needs a parked car');
-  const cities = onMenu().filter((id) => !['ring', 'oval'].includes(id) && !TRACKS[id].kart);
+  const cities = onMenu().filter((id) => id !== 'ring' && TRACKS[id].data && !TRACKS[id].kart);
   for (const stage of STAGES) {
     assert.ok(ctx.cars.includes(stage.car) && ctx.skills.includes(stage.skill) && ctx.fields.includes(stage.field), stage.name);
     for (const round of stage.rounds) assert.ok(ctx.tracks.includes(round.track) && round.laps >= 1, `${stage.name}: ${JSON.stringify(round)}`);
@@ -1938,7 +1975,7 @@ tokyo.wet = false;
 
   for (const key of onMenu()) {
     const map = TRACKS[key].data && JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
-    const track = map ? makeStreetTrack(map) : makeOval();
+    const track = buildTrack(key, map);
     const trees = solids(map);
     const spots = cameraSpots(track, { trees });
     assert.equal(spots[0].from, 0);

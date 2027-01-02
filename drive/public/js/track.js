@@ -175,6 +175,31 @@ export function makeTrack({ points, length, margin, kerbs = [], places = [], run
 }
 
 /**
+ * A level loop of left-handers from its curvature and banking along the lap (`s` metres from the
+ * line), with a flat apron on the inside, centred on the origin.
+ */
+function loop({ length, curve, bankAt, width, margin, apron, lock }) {
+  const count = Math.round(length);
+  const ds = length / count;
+  const points = [];
+  let x = 0, z = 0, psi = 0;
+  for (let i = 0; i < count; i++) {
+    const s = i * ds;
+    points.push({ x, z, y: 0, w: width / 2 + margin, psi: wrapAngle(psi), kappa: curve(s), bank: bankAt(s) });
+    const turned = curve(s + ds / 2) * ds;
+    x += Math.sin(psi + turned / 2) * ds;
+    z += Math.cos(psi + turned / 2) * ds;
+    psi += turned;
+  }
+  // close the few centimetres of rounding error, then centre the loop on the origin
+  points.forEach((p, i) => { p.x -= (x * i) / count; p.z -= (z * i) / count; });
+  const mid = (key) => (Math.min(...points.map((p) => p[key])) + Math.max(...points.map((p) => p[key]))) / 2;
+  const cx = mid('x'), cz = mid('z');
+  points.forEach((p) => { p.x -= cx; p.z -= cz; });
+  return makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+}
+
+/**
  * The first track, in the American style: a tri-oval of 2.5 miles with two long left-handers
  * banked 31°, a dogleg banked 18° on the front stretch, 3° on the straights, no kerbs, and a flat
  * apron inside the double yellow line. Bends ease in and out, so the steering and the banking
@@ -213,28 +238,75 @@ export function makeOval({
     return (straightBank + (turnBank - straightBank) * turning + (doglegBank - straightBank) * kinked) * DEG;
   };
 
-  const count = Math.round(length);
-  const ds = length / count;
-  const points = [];
-  let x = 0, z = 0, psi = 0;
-  for (let i = 0; i < count; i++) {
-    const s = i * ds;
-    points.push({ x, z, y: 0, w: width / 2 + margin, psi: wrapAngle(psi), kappa: curve(fromLine(s)), bank: bankAt(s) });
-    const turned = curve(fromLine(s + ds / 2)) * ds;
-    x += Math.sin(psi + turned / 2) * ds;
-    z += Math.cos(psi + turned / 2) * ds;
-    psi += turned;
-  }
-  // close the few centimetres of rounding error, then centre the oval on the origin
-  points.forEach((p, i) => { p.x -= (x * i) / count; p.z -= (z * i) / count; });
-  const mid = (key) => (Math.min(...points.map((p) => p[key])) + Math.max(...points.map((p) => p[key]))) / 2;
-  const cx = mid('x'), cz = mid('z');
-  points.forEach((p) => { p.x -= cx; p.z -= cz; });
-
-  const track = makeTrack({ points, length, margin, apron: { side: -1, width: apron }, lock });
+  const track = loop({ length, curve: (s) => curve(fromLine(s)), bankAt, width, margin, apron, lock });
   track.front = { from: length - kink / 2 - leg, to: kink / 2 + leg }; // where the grandstands are
   return track;
 }
+
+/**
+ * An oval you have to brake for: a front stretch of `front` metres, then `turns`, each
+ * {angle, radius, ease, bank} (degrees and metres, the easing at both ends) with a straight after
+ * it. The last two straights are as long as it takes to close the loop. `line` is how far along the
+ * front stretch the lap starts, and `stands` is which straights have grandstands (0 the front).
+ */
+function makeSpeedway({ front, turns, line, width, apron, straightBank = 1, lead = 40, stands = [0], look, margin = 1.6, lock = 1 }) {
+  const arcs = turns.map(({ angle, radius, ease, bank }) => ({ radius, ease, bank, long: angle * DEG * radius + ease }));
+  const bend = (arc, u) => clamp(Math.min(u, arc.long - u) / arc.ease, 0, 1) / arc.radius;
+  // drive the turns with no road between them: what is left over is for the last two straights
+  let psi = 0, x = 0, z = front;
+  const ways = arcs.map((arc) => {
+    for (let u = 0; u < arc.long; u += 0.25) {
+      const step = Math.min(0.25, arc.long - u), turned = bend(arc, u + step / 2) * step;
+      x += Math.sin(psi + turned / 2) * step;
+      z += Math.cos(psi + turned / 2) * step;
+      psi += turned;
+    }
+    return forwardOf(psi);
+  });
+  let straights;
+  if (arcs.length === 2) straights = [front, -z / ways[0][1]]; // straight back, parallel to the front
+  else {
+    const [[ax, az], [bx, bz]] = ways, det = ax * bz - bx * az;
+    straights = [front, (bx * z - x * bz) / det, (x * az - ax * z) / det];
+  }
+  const starts = []; // where each turn begins
+  let length = -line;
+  arcs.forEach((arc, i) => { starts.push(length += straights[i]); length += arc.long; });
+  length += line;
+
+  const curve = (s) => arcs.reduce((sum, arc, i) => (s > starts[i] && s < starts[i] + arc.long ? bend(arc, s - starts[i]) : sum), 0);
+  const bankAt = (s) => arcs.reduce((sum, arc, i) => {
+    const t = s - starts[i];
+    return sum + (arc.bank - straightBank) * ramp(t, -lead, arc.ease) * (1 - ramp(t, arc.long - arc.ease, arc.long + lead));
+  }, straightBank) * DEG;
+
+  const track = loop({ length, curve, bankAt, width, margin, apron, lock });
+  const stretch = (i) => ({ from: i ? starts[i - 1] + arcs[i - 1].long : length - line, to: starts[i] });
+  track.front = stretch(0);
+  track.stands = stands.map(stretch);
+  track.look = look;
+  return track;
+}
+
+/** Oval 02, after Martinsville: a short, flat paperclip. Two straights and two tight turns. */
+export const makePaperclip = () => makeSpeedway({
+  front: 210, line: 120, width: 16, apron: 5, lead: 35, stands: [0, 1], look: 'paperclip',
+  turns: [{ angle: 180, radius: 58, ease: 48, bank: 12 }, { angle: 180, radius: 58, ease: 48, bank: 12 }],
+});
+
+/** Oval 03, after Pocono: a triangle, its three turns all different. */
+export const makeTriangle = () => makeSpeedway({
+  front: 1010, line: 560, width: 18, apron: 9, straightBank: 2, lead: 70, look: 'triangle',
+  turns: [
+    { angle: 148, radius: 205, ease: 110, bank: 14 },
+    { angle: 83, radius: 225, ease: 110, bank: 8 },
+    { angle: 129, radius: 250, ease: 120, bank: 6 },
+  ],
+});
+
+const OVALS = { oval: makeOval, oval2: makePaperclip, oval3: makeTriangle };
+/** The track of a menu entry (tracks.js): from its map `data`, or without any, one of the ovals. */
+export const buildTrack = (id, data) => (data ? makeStreetTrack(data) : OVALS[id]());
 
 /**
  * A circuit from map data (drive/public/data/*.json): points of [x, y, z, halfWidth, bank]

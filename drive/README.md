@@ -2,7 +2,7 @@
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
 through Rouen, Paris, Lisbon, San Francisco, Wellington or London, through Tokyo at night, round DORD Ring in the
-hills, of a banked tri-oval or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
+hills, of three ovals or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -12,7 +12,7 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `oval2`, `oval3`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
 `?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
 
 ```
@@ -67,7 +67,7 @@ again.
 | File | What it holds |
 |---|---|
 | `js/menu.js` | The start menu: which screens follow which mode, the trail, the rows of choices and the keys on them |
-| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB`; a `pitlane` in the data puts a walled lane beyond the barrier, with entry/exit gaps |
+| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()`, `makeSpeedway()` (the other two ovals) and `makeStreetTrack()` build them, and `buildTrack()` picks; the kerb shape is `KERB`; a `pitlane` in the data puts a walled lane beyond the barrier, with entry/exit gaps |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
@@ -149,6 +149,13 @@ run-off, and the rivals stay off it. Beyond the apron's wall is the pit lane (se
 exit gaps in the wall on the inside of the front straight, a 32 m/s limiter, a box per car. The oval also
 takes away some steering at speed (`lock`), so that holding a key drifts down the track no faster
 than it did on the first, smaller oval. All of it is in `makeOval()`.
+
+## Ovals 02 and 03
+For the stock cars, and unlike Oval 01 you brake for both (`makeSpeedway()`). Their scenery is grass
+and trees (`look` on the track). `oval2` is a short, flat paperclip after Martinsville: 880 m, two
+tight turns banked 12°, down to about 105 km/h in them, a lap in 19.5 s. `oval3` is a triangle after
+Pocono: 4 km, three turns banked 14°, 8° and 6°, none like another, a lap in 53 s. They keep all of
+the steering at speed (`lock` 1).
 
 ## The cars
 Pick one on the menu's car screen (or with `?car=gt`). The rivals drive the same car as you, and
