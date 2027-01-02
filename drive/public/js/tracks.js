@@ -4,6 +4,7 @@
 // `name` is the circuit's, `short` the card's. `rev` goes up when a layout changes, so that times
 // set on the old one don't count. `fog` is where it starts and ends, in metres. A `parked` track
 // is off the menu but still opens at ?track=… `palette` lays colours over theme.js's, by theme.
+import { CARS } from './cars.js';
 import { TOKYO_PALETTE } from './tokyo-palette.js';
 import { NICE_PALETTE } from './nice-palette.js';
 import { NEWYORK_PALETTE } from './newyork-palette.js';
@@ -27,7 +28,7 @@ export const TRACKS = {
   oval2: { name: 'Oval 02', short: 'Oval 02', about: 'Oval 02 · 0.9 km paperclip · two short straights, two tight turns, brake for both', fog: [280, 1900], rev: 1 },
   oval3: { name: 'Oval 03', short: 'Oval 03', about: 'Oval 03 · 4 km triangle · three turns, no two alike', fog: [280, 1900], rev: 1 },
   // the kart tracks, built from OpenStreetMap outlines (tools/build-kart.mjs), in one group at the
-  // end of the menu; seasons and the day's challenge draw on the tracks above them (raceMenu)
+  // end; only karts race on them (fits), and the day's challenge draws on the tracks above (raceMenu)
   sotteville: { name: 'Circuit de l\'Europe', short: 'Sotteville', about: 'Sotteville-sous-le-Val · 1.1 km · Circuit de l\'Europe, the kart track, from OpenStreetMap', data: 'data/sotteville.json', fog: [200, 1200], rev: 2, kart: true }, // rev 2: the outline is depinched where it ran into itself
   lonato: { name: 'South Garda Karting', short: 'Lonato', about: 'Lonato del Garda, Italy · 1.0 km · the South Garda kart track, from OpenStreetMap', data: 'data/lonato.json', fog: [170, 1000], rev: 1, kart: true },
   lemans: { name: 'Circuit Alain Prost', short: 'Le Mans', about: 'Le Mans, France · 1.1 km · Circuit Alain Prost, the kart track, from OpenStreetMap', data: 'data/lemans.json', fog: [180, 1050], rev: 1, kart: true },
@@ -42,7 +43,10 @@ export const TRACKS = {
 };
 export const HOME = 'domain';
 export const onMenu = () => Object.keys(TRACKS).filter((id) => !TRACKS[id].parked);
-/** The menu's car tracks: the default for a season and the day's challenge, and what a kart season
- *  leaves out (the kart tracks, kartMenu below, are its default, and any track can be ticked in). */
+/** Whether the menu offers this car on this track: karts on the kart tracks, and nothing else there. */
+export const fits = (track, cls) => Boolean(TRACKS[track].kart) === Boolean(CARS[cls].kart);
+/** The tracks on the menu for a car. */
+export const tracksFor = (cls) => onMenu().filter((id) => fits(id, cls));
+/** The menu's car tracks, which the day's challenge draws on. */
 export const raceMenu = () => onMenu().filter((id) => !TRACKS[id].kart);
-export const kartMenu = () => onMenu().filter((id) => TRACKS[id].kart); // the kart tracks, for a season in a kart
+export const kartMenu = () => onMenu().filter((id) => TRACKS[id].kart);

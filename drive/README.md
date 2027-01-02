@@ -41,8 +41,8 @@ players, Medals and Settings, and what you pick decides the screens after it:
 
 | Picked | Then |
 |---|---|
-| Time trial, Race, 2 players | Track, car, setup |
-| Season, not started | Car, setup — tick which tracks are in, car and kart tracks alike (all of them by default; the kart tracks in a kart) |
+| Time trial, Race, 2 players | Car, track, setup |
+| Season, not started | Car, setup — tick which of the car's tracks are in (all of them by default) |
 | Season, under way | The standings, with Race and Start over |
 | Career | The stages, with Race and Start over |
 
@@ -53,7 +53,13 @@ formula car on the city tracks. Finish a stage in the top three to open the next
 stage. Qualifying works as in a season, progress is kept between visits, and "Start over" asks
 first. Single races and seasons are as they were.
 
-The track screen shows the lap from the air, with every track and "Draw your own" along the foot.
+The car comes first because it decides the rest (`fits` in `js/tracks.js`): karts race on the kart
+tracks and nothing else does, in the track list, a season's ticks, the medals, your own drawn track
+and what is remembered from last time. Each of the two kinds remembers its last track and car. The
+Classes row only shows for a car that has a partner. A link can still ask for any pair
+(`?car=kart&track=paris`).
+
+The track screen shows the lap from the air, with the car's tracks and "Draw your own" along the foot.
 The car screen has the car in the middle and Paint. Setup has only the rows that mode needs
 (weather, ghost, laps, rivals, cars, start) and one big button. Settings holds sound, theme, camera,
 racing line and co-driver.

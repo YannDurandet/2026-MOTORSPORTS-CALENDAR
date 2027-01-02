@@ -19,7 +19,7 @@ import { createSeason, nextTrack, standings, restore, POINTS, lapsAt } from './p
 import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, scoreOnce, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
-import { TRACKS, onMenu, raceMenu } from './public/js/tracks.js';
+import { TRACKS, onMenu, raceMenu, fits, tracksFor } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
 import { sotteville } from './tools/build-sotteville.mjs';
 import { KARTS, kartTrack } from './tools/build-kart.mjs';
@@ -2514,6 +2514,20 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.ok(poor.scale >= 0.55 - 1e-9 && poor.scale < 0.6, `${poor.scale}`);
 }
 
+/* ---- what the menu offers together ---- */
+{
+  for (const cls of carMenu()) {
+    const tracks = tracksFor(cls);
+    assert.ok(tracks.length > 1 && tracks.every((id) => Boolean(TRACKS[id].kart) === (cls === 'kart')), `${cls}: karts on the kart tracks, the others off them`);
+  }
+  for (const stage of STAGES) for (const { track } of stage.rounds) assert.ok(fits(track, stage.car), `career: ${stage.car} at ${track}`);
+  // a season from before the rule: the kart round still to run goes, one already run keeps its points
+  const rules = { tracks: onMenu(), cars: Object.keys(CARS), skills: ['pro'], fields: FIELDS };
+  const mixed = createSeason({ tracks: ['lonato', 'domain', 'lemans', 'oval'], car: 'gt', skill: 'pro', laps: 1 });
+  mixed.results = [['YOU', 'FAB']];
+  assert.deepEqual(restore(JSON.stringify(mixed), rules).tracks, ['lonato', 'domain', 'oval']);
+}
+
 /* ---- the day's challenge ---- */
 {
   assert.equal(dayOf(new Date(2027, 0, 5, 23, 59)), '2027-01-05', 'the day where you are');
@@ -2640,7 +2654,7 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     while (screenAfter(seen.at(-1), mode, underway)) seen.push(screenAfter(seen.at(-1), mode, underway));
     return seen.join(' ');
   };
-  for (const mode of ['drive', 'race', 'duel']) assert.equal(way(mode), 'track car setup');
+  for (const mode of ['drive', 'race', 'duel']) assert.equal(way(mode), 'car track setup', 'the car first: it decides the tracks');
   assert.equal(way('season'), 'car setup', 'a season has its own tracks');
   assert.equal(way('season', true), 'season', 'and under way it has its car too');
   for (const mode of Object.keys(MODES)) {

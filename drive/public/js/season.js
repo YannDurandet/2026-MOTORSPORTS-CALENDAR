@@ -1,5 +1,7 @@
+import { fits } from './tracks.js';
+
 // A season: a race on each track of its list, one after the other, for points — the tracks ticked
-// on the setup screen (all the menu's by default, the kart tracks in a kart). It is plain data,
+// on the setup screen (by default all the menu has for the car). It is plain data,
 // so it can be kept between visits and tested (drive/test.mjs).
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];
@@ -36,7 +38,7 @@ export function standings(season) {
 }
 
 /** A stored season, if it still makes sense here, or null. Rounds still to run on a track since
- * `parked` are dropped; ones already run there keep their points. */
+ * `parked`, or that the car no longer races on, are dropped; ones already run there keep their points. */
 export function restore(text, { tracks, cars, skills, fields, parked = [] }) {
   let season;
   try { season = JSON.parse(text); } catch { return null; }
@@ -47,6 +49,6 @@ export function restore(text, { tracks, cars, skills, fields, parked = [] }) {
     && (season.pace === undefined || (typeof season.pace === 'number' && Number.isFinite(season.pace))) // the field's adapted pace, from round 3 job 2
     && Array.isArray(season.results) && season.results.length <= season.tracks.length && season.results.every(Array.isArray);
   if (ok && season.pace === undefined) season.pace = 0;
-  if (ok) season.tracks = season.tracks.filter((id, i) => i < season.results.length || !parked.includes(id));
+  if (ok) season.tracks = season.tracks.filter((id, i) => i < season.results.length || (!parked.includes(id) && fits(id, season.car)));
   return ok && season.tracks.length ? season : null;
 }
