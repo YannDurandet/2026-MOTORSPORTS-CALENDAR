@@ -10,6 +10,7 @@ import { racingLine, brakeAt } from './line.js';
 import { tyreGrip } from './physics.js';
 import { specOf } from './cars.js';
 import { streetLamps } from './night.js';
+import { edgesOf } from './edges.js';
 
 const STRETCH = 240; // the lap is drawn in stretches this long, so what's behind you costs nothing
 const CEILING = 4.8; // m of air in a tunnel
@@ -99,12 +100,18 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
 
   /* ---- ribbons along the track ---- */
 
-  // A point across the road at distance `s`: `off` is metres or a function of s.
+  // A point across the road at distance `s`: `off` is metres or a function of s. A function is a line
+  // all along the road, and doesn't fold over itself inside a tight bend (edges.js). Its folds are
+  // worked out once for each function, so make one and keep it rather than one per call.
+  const edges = edgesOf(track);
   const at = (s, off, lift = 0) => {
-    const f = track.frame(s);
-    const o = typeof off === 'function' ? off(s) : off;
-    const [rx, rz] = rightOf(f.psi);
-    return [f.x + rx * o, track.height(f, o) + lift, f.z + rz * o];
+    if (typeof off === 'function') {
+      const p = edges.at(s, off);
+      p[1] += lift;
+      return p;
+    }
+    const f = track.frame(s), [rx, rz] = rightOf(f.psi);
+    return [f.x + rx * off, track.height(f, off) + lift, f.z + rz * off];
   };
   const ribbon = () => [];
   const chunk = (into, s) => (into[Math.floor(s / STRETCH)] ??= { pos: [], uv: [] });
@@ -115,13 +122,18 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       if (uvs) part.uv.push(...uvs[i]);
     }
   };
-  // A band between two edges, each [off, lift] or a function of s giving a point.
+  // A band between two edges, each [off, lift] or a function of s giving a point. Tight bends take
+  // shorter steps, or the outside of one is all corners.
   const band = (into, a, b, { from = 0, to = length, step = 2, uv } = {}) => {
     const corner = (e, s) => (typeof e === 'function' ? e(s) : at(s, e[0], e[1]));
     const count = Math.max(1, Math.ceil((to - from) / step));
     for (let k = 0; k < count; k++) {
-      const s0 = from + ((to - from) * k) / count, s1 = from + ((to - from) * (k + 1)) / count;
-      quad(into, s0, [corner(a, s0), corner(b, s0), corner(b, s1), corner(a, s1)], uv && [uv(s0, 0), uv(s0, 1), uv(s1, 1), uv(s1, 0)]);
+      const start = from + ((to - from) * k) / count, long = (to - from) / count;
+      const parts = clamp(Math.ceil((Math.abs(track.frame(start + long / 2).kappa) * long) / 0.1), 1, 4);
+      for (let i = 0; i < parts; i++) {
+        const s0 = start + (long * i) / parts, s1 = start + (long * (i + 1)) / parts;
+        quad(into, start, [corner(a, s0), corner(b, s0), corner(b, s1), corner(a, s1)], uv && [uv(s0, 0), uv(s0, 1), uv(s1, 1), uv(s1, 0)]);
+      }
     }
   };
   // one mesh a stretch (the parts are a sparse list, one slot per stretch)
@@ -154,11 +166,13 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   const tiled = (a, b) => (s, k) => [(k ? b : a)(s) / 8, s / 16];
   // grass takes its stripes from the map, so they line up with the fields beyond
   const mown = (a, b) => (s, k) => {
-    const [x, , z] = at(s, (k ? b : a)(s));
+    const [x, , z] = at(s, k ? b : a);
     return [x / 16, z / 16];
   };
   const country = data?.country;
-  band(road, [inset(-1, 0.25), 0], [inset(1, 0.25), 0], { uv: tiled(inset(-1, 0.25), inset(1, 0.25)) });
+  // up to the white line's outer edge, or beside an apron, which has no white line, right up to it
+  const [left, right] = [-1, 1].map((side) => inset(side, track.apron?.side === side ? 0 : 0.25));
+  band(road, [left, 0], [right, 0], { uv: tiled(left, right) });
   for (const side of [-1, 1]) {
     const edge = (s) => side * faceAt(s, side);
     const flat = track.apron?.side === side; // the banking stops here: more points across the bend
@@ -184,21 +198,29 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   /* ---- kerbs: the same saw-toothed ramp the physics rides over ---- */
 
   const kerbA = ribbon(), kerbB = ribbon();
+  const STRIPE = 2.8; // m of one colour, along the kerb itself
+  const { pitch, inner: overlap, width: wide, crown } = KERB;
+  const rows = [-1, 1].map((side) => [0, crown, 0.999, 1, 0.5].map((u) => (s) => side * (halfAt(s) - overlap + u * wide)));
+  const kerbMetres = rows.map((row) => edges.ruler(row[4]));
   for (const k of track.kerbs) {
-    const { pitch, inner, width, crown } = KERB;
+    const [foot, top, rim, drop] = rows[k.side > 0 ? 1 : 0], metres = kerbMetres[k.side > 0 ? 1 : 0];
     const stations = [k.from];
     for (let s = Math.floor(k.from / pitch) * pitch; s < k.to; s += pitch) {
       for (const tooth of [s, s + pitch * 0.7]) if (tooth > k.from && tooth < k.to) stations.push(tooth);
     }
     stations.push(k.to);
+    const long = metres(k.to) - metres(k.from), stripe = long / Math.max(3, Math.round(long / STRIPE)); // three at least, so a short one still reads as a kerb
+    stations.push(...edges.spaced(metres, k.from, k.to, stripe));
+    stations.sort((a, b) => a - b);
     const row = (s) => {
       const ends = clamp(Math.min(s - k.from, k.to - s) / 2, 0, 1);
-      const point = (u, lift) => at(s, k.side * (halfAt(s) - inner + u * width), lift);
-      return [point(0, 0.014), point(crown, 0.014 + ends * kerbProfile(crown, s)), point(0.999, 0.014 + ends * kerbProfile(0.999, s)), point(1, 0)];
+      return [at(s, foot, 0.014), at(s, top, 0.014 + ends * kerbProfile(crown, s)), at(s, rim, 0.014 + ends * kerbProfile(0.999, s)), at(s, drop)];
     };
     for (let i = 1; i < stations.length; i++) {
+      if (stations[i] - stations[i - 1] < 1e-6) continue;
       const a = row(stations[i - 1]), b = row(stations[i]);
-      const into = Math.floor((stations[i - 1] - k.from) / (pitch * 2)) % 2 ? kerbB : kerbA;
+      const along = metres((stations[i - 1] + stations[i]) / 2) - metres(k.from);
+      const into = Math.floor(along / stripe) % 2 ? kerbB : kerbA;
       for (let j = 0; j < 3; j++) quad(into, stations[i - 1] % length, [a[j], a[j + 1], b[j + 1], b[j]]);
     }
   }
@@ -231,30 +253,39 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   for (const side of [-1, 1]) {
     const from = (by) => (s) => side * (faceAt(s, side) + by);
     const inner = from(0), outer = from(0.45);
+    const face = from(kart ? -0.07 : 0), light = from(-0.02), blue = from(0.47), post = from(0.2), lip = from(-0.35);
+    const [coping, rail, kept] = [0.45, 0.7, 1.6].map(from);
+    const metres = edges.ruler(inner); // along the barrier, not the road: names are as wide in a bend as on a straight
+    // a sponsor's stretch holds a whole number of names
+    const shift = side > 0 ? RUN / 2 : 0;
+    const named = (s, t) => {
+      const first = Math.floor((s + shift) / RUN) * RUN - shift;
+      const a = metres(Math.max(0, first)), long = metres(Math.min(length, first + RUN)) - a;
+      return ((metres(t) - a) / long) * (long < UNIT ? long / UNIT : Math.round(long / UNIT));
+    };
     // one set of stations (every 4 m) for everything on the face, so no layer pokes through another in a bend
     for (let s = 0, i = 0; s < length; s += 4, i++) {
       const block = { from: s, to: Math.min(s + 4, length) };
       const deck = track.onDeck(s + 2) || low;
       const top = deck ? 0.75 : kart ? 0.85 : 1.1; // a low parapet on a bridge, a tyre wall on a kart track, to see over
       // the name reads left to right from the track, on either side; on a kart track it stands proud of the tyres
-      const face = kart ? -0.07 : 0;
-      if (kart) band(tyreWall, [inner, 0], [inner, top], { ...block, uv: (t, k) => [t / 0.5, k * 2] });
-      band(panel(s + 2, side), [from(face), 0], [from(face), top], { ...block, uv: (t, k) => [(side > 0 ? -t : t) / UNIT, k] });
+      if (kart) band(tyreWall, [inner, 0], [inner, top], { ...block, uv: (t, k) => [metres(t) / 0.5, k * 2] });
+      band(panel(s + 2, side), [face, 0], [face, top], { ...block, uv: (t, k) => [side > 0 ? -named(s + 2, t) : named(s + 2, t), k] });
       if (track.inTunnel(s + 2)) { // the wall goes on up to the roof, with a line of light along it
         band(inside, [inner, top], [inner, CEILING], block);
-        band(strip, [from(-0.02), 3], [from(-0.02), 3.12], block);
+        band(strip, [light, 3], [light, 3.12], block);
         continue;
       }
       band(wallA, [inner, top], [outer, top], block);
       if (sunk(s + 2, side) > CUT) { // below the street: a wall up to it, a coping and a rail
         const street = (by, lift) => (t) => {
-          const [x, , z] = at(t, side * (faceAt(t, side) + by));
-          const [gx, , gz] = at(t, side * (faceAt(t, side) + 1.6));
+          const [x, , z] = at(t, by);
+          const [gx, , gz] = at(t, kept);
           return [x, ground(gx, gz) + lift, z];
         };
-        band(retaining, [outer, top], street(0.45, 0.12), block);
-        band(wallA, street(0.45, 0.12), street(1.6, 0.12), block);
-        band(cable, street(0.7, 0.9), street(0.7, 1.02), block);
+        band(retaining, [outer, top], street(coping, 0.12), block);
+        band(wallA, street(coping, 0.12), street(kept, 0.12), block);
+        band(cable, street(rail, 0.9), street(rail, 1.02), block);
         continue;
       }
       if (!deck) {
@@ -262,23 +293,22 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       } else if (clearance(s + 2) < 2) {
         // the ramp: solid down to the ground
         band(wallB, [outer, top], (at0) => {
-          const [x, y, z] = at(at0, outer(at0));
+          const [x, y, z] = at(at0, outer);
           return [x, Math.min(y - 1.1, ground(x, z) - 0.5), z];
         }, block);
       } else {
         // the edge of the deck, with a blue line along it
         band(wallB, [outer, top], [outer, -1.1], block);
-        band(stripe, [from(0.47), -0.12], [from(0.47), -0.45], block);
+        band(stripe, [blue, -0.12], [blue, -0.45], block);
       }
 
-      const post = from(0.2), lip = from(-0.35);
       if (deck) {
         band(cable, [post, 1.3], [post, 1.42], block);
       } else if (kart) {
         // no catch fence on a kart track: the tyre wall is the edge, low concrete behind it
       } else {
-        band(mesh, [post, 1.1], [post, 3.2], { ...block, uv: (t, k) => [t / 0.5, k ? 4.2 : 0] });
-        band(mesh, [post, 3.2], [lip, 3.8], { ...block, uv: (t, k) => [t / 0.5, k ? 5.9 : 4.2] });
+        band(mesh, [post, 1.1], [post, 3.2], { ...block, uv: (t, k) => [metres(t) / 0.5, k ? 4.2 : 0] });
+        band(mesh, [post, 3.2], [lip, 3.8], { ...block, uv: (t, k) => [metres(t) / 0.5, k ? 5.9 : 4.2] });
         band(cable, [post, 3.17], [post, 3.25], block);
         band(cable, [lip, 3.76], [lip, 3.86], block);
       }
@@ -353,7 +383,7 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
   painters.push((p) => fence.color.set(p.fence));
   meshes(mesh, fence);
 
-  // fence posts every 4 m; on a bridge, short ones every 2 m under the rail
+  // fence posts every 4 m along the fence; on a bridge, short ones every 2 m under the rail
   const dummy = new THREE.Object3D();
   const stand = (geometry, material, places) => {
     const set = new THREE.InstancedMesh(geometry, material, places.length);
@@ -388,11 +418,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
     return false;
   };
   for (const side of [-1, 1]) {
-    for (let s = 0; s + 2 <= length; s += 2) {
+    const foot = (s) => side * (faceAt(s, side) + 0.24);
+    for (const [i, s] of edges.spaced(edges.ruler(foot), 0, length - 2, 2).entries()) {
       const deck = track.onDeck(s) || low;
-      if ((!deck && s % 4) || track.inTunnel(s) || sunk(s, side) > CUT) continue;
+      if ((!deck && i % 2) || track.inTunnel(s) || sunk(s, side) > CUT) continue;
       const lift = deck ? 0.75 : 1.1;
-      const [x, y, z] = at(s, side * (faceAt(s, side) + 0.24), lift);
+      const [x, y, z] = at(s, foot, lift);
       if (crossed(x, y, z, s)) continue;
       posts.push([x, y, z, track.frame(s).psi, deck ? 0.24 : 1]);
     }
@@ -454,10 +485,12 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       const gravel = r.kind === 'gravel'; // it starts past a strip of grass
       const start = gravel ? 2.5 : 1;
       const near = (s) => r.side * (halfAt(s) + start), far = (s) => r.side * Math.max(halfAt(s) + start, faceAt(s, r.side) - 0.05);
-      band(gravel ? trap : paint, [near, 0.008], [far, 0.008], { from, to, uv: (s, k) => [(k ? far : near)(s) / 9, s / 9] });
-      for (let s = from, i = 0; s <= to; s += 0.78, i++) {
+      band(gravel ? trap : paint, [near, 0.008], [far, 0.008], { from, to, uv: gravel
+        ? (s, k) => { const [x, , z] = at(s, k ? far : near); return [x / 9, z / 9]; } // stones lie as they fall, whichever way the road goes
+        : (s, k) => [(k ? far : near)(s) / 9, s / 9] });
+      const off = (s) => r.side * (edgeAt(s) + track.run(s, r.side) + 0.4);
+      for (const [i, s] of edges.spaced(edges.ruler(off), from, to, 0.78).entries()) {
         if (track.run(s, r.side) < 6) continue;
-        const off = r.side * (edgeAt(s) + track.run(s, r.side) + 0.4);
         stacks.push(at(s, off));
         caps.push([...at(s, off, 0.88), Math.floor(i / 4) % 2]);
       }
@@ -501,9 +534,10 @@ export function buildWorld(scene, track, { anisotropy = 4, data, cls } = {}) {
       return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 6.5;
     });
     const arched = (x, z) => data.landmarks?.some((l) => l.noPiers && Math.hypot(x - l.x, z - l.z) < l.noPiers);
+    const [port, starboard] = [-1, 1].map((side) => (t) => side * (faceAt(t, side) + 0.45));
     for (let d = 0; d < span; d += 4) {
       const s = deck.from + d;
-      if (clearance(s + 2) >= 2) band(under, [(t) => -faceAt(t, -1) - 0.45, -1.1], [(t) => faceAt(t, 1) + 0.45, -1.1], { from: s, to: deck.from + Math.min(span, d + 4) });
+      if (clearance(s + 2) >= 2) band(under, [port, -1.1], [starboard, -1.1], { from: s, to: deck.from + Math.min(span, d + 4) });
     }
     for (let d = 0, i = 0; d <= span; d += 18, i++) {
       const s = deck.from + d, f = track.frame(s);

@@ -38,7 +38,10 @@ function places(track) {
     const s = (i / count) * track.length, side = i % 2 ? 1 : -1;
     if (track.inTunnel(s)) continue;
     const off = side * (track.frame(s).w + track.run(s, side) + 1.2); // behind any tyre wall
-    if (!roofed(track.point(s, off), s)) found.push({ s, side, off });
+    const at = track.point(s, off);
+    // inside a very tight bend that is past the corner and out over the road again
+    if (Math.abs(track.locate(at.x, at.z, track.indexAt(s)).off) < Math.abs(off) - 0.5) continue;
+    if (!roofed(at, s)) found.push({ s, side, off });
   }
   return found;
 }

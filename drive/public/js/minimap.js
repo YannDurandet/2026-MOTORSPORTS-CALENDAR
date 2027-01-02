@@ -1,7 +1,7 @@
 // The map in the corner while you drive: the lap from above with you, your rivals and the ghost
 // on it, either the whole lap north up, or close up round your car with the way you are going up.
 // An SVG that style.css colours, so it follows the theme by itself.
-import { shape } from './outline.js';
+import { laid, shape } from './outline.js';
 import { rightOf } from './track.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -23,12 +23,12 @@ export function createMinimap(svg) {
   sheet.append(road, line, ghostDot, others, youDot);
   svg.append(sheet);
   const dots = new Map(); // a rival's name -> its dot
-  let map = null, near = false, zoom = 1, across = null;
+  let map = null, near = false, zoom = 1, across = null, turned = 0; // degrees the drawing is turned
 
   // the whole lap, or a square round your car
   function frame() {
     if (!map) return;
-    zoom = near ? NEAR / (map.fit(1, 0)[0] - map.fit(0, 0)[0]) : 1;
+    zoom = near ? NEAR / Math.hypot(...map.fit(1, 0).map((v, i) => v - map.fit(0, 0)[i])) : 1;
     const [width, height] = near ? [SIZE, SIZE] : [map.width, map.height];
     svg.setAttribute('viewBox', `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`);
     svg.style.setProperty('--w', width.toFixed(1));
@@ -55,7 +55,8 @@ export function createMinimap(svg) {
     load(track) {
       map = shape(track, { points: Math.ceil(track.length / 8), size: SIZE, pad: 8 });
       road.setAttribute('d', map.d);
-      across = rightOf(track.frame(0).psi);
+      across = laid(track, ...rightOf(track.frame(0).psi));
+      turned = track.turned ? 90 : 0;
       frame();
     },
 
@@ -83,7 +84,7 @@ export function createMinimap(svg) {
       else ghostDot.setAttribute('display', 'none');
       if (near) { // your car a little below the middle, so more of what is coming shows
         const [x, y] = map.fit(you.x, you.z);
-        sheet.setAttribute('transform', `translate(${SIZE / 2} ${SIZE * 0.66}) rotate(${((you.psi * 180) / Math.PI - 180).toFixed(1)}) scale(${zoom.toFixed(3)}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})`);
+        sheet.setAttribute('transform', `translate(${SIZE / 2} ${SIZE * 0.66}) rotate(${((you.psi * 180) / Math.PI - 180 + turned).toFixed(1)}) scale(${zoom.toFixed(3)}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})`);
       }
     },
   };

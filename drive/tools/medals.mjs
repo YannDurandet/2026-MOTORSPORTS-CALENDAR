@@ -3,7 +3,7 @@
 // checks it, so run it again after any change to the physics, the cars or a track.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { makeOval, makeStreetTrack } from '../public/js/track.js';
+import { buildTrack } from '../public/js/track.js';
 import { createPaceLap } from '../public/js/pacelap.js';
 import { CARS } from '../public/js/cars.js';
 import { TRACKS, onMenu } from '../public/js/tracks.js';
@@ -17,7 +17,7 @@ export function medals(ids = onMenu()) {
   const cars = (track) => Object.fromEntries(Object.keys(CARS).map((cls) => [cls, flyingLap(track, cls)]));
   return Object.fromEntries(ids.map((id) => {
     const { data } = TRACKS[id];
-    const track = data ? makeStreetTrack(JSON.parse(readFileSync(file(data)))) : makeOval();
+    const track = buildTrack(id, data && JSON.parse(readFileSync(file(data))));
     const dry = cars(track);
     track.wet = true;
     return [id, { ...dry, wet: cars(track) }];

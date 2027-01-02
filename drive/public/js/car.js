@@ -533,6 +533,50 @@ function formulaKit({ material, seeThrough, sticker }) {
 
 /* ---- a car ---- */
 
+// Cars of one kind share their shapes, so a full grid is not forty copies of the same bodywork to
+// send to the graphics card: kind of car -> its meshes' geometries, in the order they are made.
+const shapes = new Map();
+function shareShapes(key, meshes) {
+  const known = shapes.get(key);
+  if (!known) shapes.set(key, meshes.map((mesh) => mesh.geometry));
+  else meshes.forEach((mesh, i) => { mesh.geometry = known[i]; });
+}
+
+const COARSE = 0.04; // m: what a car far off loses, well under a pixel there
+const distant = new Map(); // kind of car -> its far-off shape
+// The whole car as one shape, wheels and all, without the detail too small to see from afar: corners
+// are pulled onto a grid, and the triangles that leaves with no area are dropped.
+function distantShape(cls, root, material) {
+  if (distant.has(cls)) return distant.get(cls);
+  const out = { position: [], normal: [], paint: [] };
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3(), into = new THREE.Matrix4();
+  root.updateMatrixWorld(true);
+  const home = root.matrixWorld.clone().invert();
+  root.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material !== material || !mesh.visible) return;
+    const { position, normal, paint } = mesh.geometry.attributes;
+    into.multiplyMatrices(home, mesh.matrixWorld);
+    turn.getNormalMatrix(into);
+    for (let i = 0; i < position.count; i += 3) {
+      const at = [], facing = [];
+      for (let k = i; k < i + 3; k++) {
+        p.fromBufferAttribute(position, k).applyMatrix4(into);
+        at.push(...p.toArray().map((v) => Math.round(v / COARSE) * COARSE));
+        facing.push(...n.fromBufferAttribute(normal, k).applyMatrix3(turn).normalize().toArray());
+      }
+      const same = (a, b) => at[a * 3] === at[b * 3] && at[a * 3 + 1] === at[b * 3 + 1] && at[a * 3 + 2] === at[b * 3 + 2];
+      if (same(0, 1) || same(1, 2) || same(0, 2)) continue;
+      out.position.push(...at);
+      out.normal.push(...facing);
+      out.paint.push(paint.getX(i), paint.getX(i + 1), paint.getX(i + 2));
+    }
+  });
+  const shape = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]]) shape.setAttribute(name, new THREE.Float32BufferAttribute(out[name], size));
+  distant.set(cls, shape);
+  return shape;
+}
+
 /**
  * A car of kind `cls` (cars.js). `ghost` makes the see-through one that replays a lap: tinted,
  * with no shadow or stickers.
@@ -554,6 +598,8 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   seeThrough.transparent = true;
 
   const group = new THREE.Group();
+  const near = new THREE.Group(); // the car in full, swapped for `far` a good way off (setFar)
+  group.add(near);
   const chassis = new THREE.Group(); // everything the springs carry
   const sticker = decals();
   const kit = cls === 'formula' ? formulaKit({ material, seeThrough, sticker })
@@ -566,9 +612,10 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
           : cls === 'bike' ? bikeKit({ material, sticker }) : closedKit(cls, { material, sticker });
   chassis.add(...kit.parts);
   // a bike leans, wheels and all, about the line where its tyres touch the road
-  const body = kit.lean ? new THREE.Group() : group;
+  const body = kit.lean ? new THREE.Group() : near;
   const lights = kit.lamps.map(glow);
-  if (!ghost) chassis.add(sticker.mesh(), ...lights);
+  const extras = ghost ? [] : [sticker.mesh(), ...lights]; // these go with whichever is showing
+  if (!ghost) chassis.add(...extras);
 
   const corners = kit.wheels.map((wheel) => {
     const hub = new THREE.Group(), pivot = new THREE.Group();
@@ -582,9 +629,12 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   });
   const arms = kit.suspension ? suspension(kit.wheels, ...kit.suspension) : null;
   body.add(chassis);
-  if (body !== group) group.add(body);
+  if (body !== near) near.add(body);
   let lean = 0, bend = 0, last = null; // how far over, how sharp the line is, where it was
-  if (arms) group.add(new THREE.Mesh(arms.geometry, material));
+  const solid = [];
+  near.traverse((mesh) => { if (mesh.isMesh && (mesh.material === material || mesh.material === seeThrough)) solid.push(mesh); });
+  shareShapes(cls, solid);
+  if (arms) near.add(new THREE.Mesh(arms.geometry, material)); // bent as it rides: each car's own
   if (!ghost) group.add(shadow(kit.shadow, kit.wheels, kit.shadowSize));
 
   let braking = false, dark = false; // dark: at night the tail lamps glow all the time
@@ -598,8 +648,17 @@ export function buildCar({ ghost = false, cls = 'formula' } = {}) {
   };
   paintLamp();
 
+  let far = null;
   return {
     group,
+    /** A car far off is one plain shape: the same paint and lights, but nothing on it moves. */
+    setFar(on) {
+      if (ghost || kit.lean || on === Boolean(far?.parent)) return;
+      far ??= new THREE.Mesh(distantShape(cls, near, material), material);
+      group.remove(on ? near : far);
+      group.add(on ? far : near);
+      (on ? far : chassis).add(...extras);
+    },
     setSteer(amount, speed = 0) {
       // Show less lock as speed rises: full at rest, about a fifth at 300 km/h.
       const shown = amount / (1 + Math.max(0, speed) / 20);

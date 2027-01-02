@@ -1,7 +1,7 @@
 // How quick the rivals are: `node drive/tools/pace.mjs [track ...] [--cls=prototype] [--solo]`.
 // Per track: the racing line's own time, the autopilot's flying lap, and a race's rival laps.
 import { readFileSync } from 'node:fs';
-import { makeOval, makeStreetTrack } from '../public/js/track.js';
+import { buildTrack } from '../public/js/track.js';
 import { createCar, stepCar } from '../public/js/physics.js';
 import { racingLine } from '../public/js/line.js';
 import { pilot } from '../public/js/pilot.js';
@@ -10,7 +10,7 @@ import { TRACKS } from '../public/js/tracks.js';
 import { flyingLap } from './medals.mjs';
 
 const DT = 1 / 120;
-export const load = (id) => (TRACKS[id].data ? makeStreetTrack(JSON.parse(readFileSync(new URL(`../public/${TRACKS[id].data}`, import.meta.url)))) : makeOval());
+export const load = (id) => buildTrack(id, TRACKS[id].data && JSON.parse(readFileSync(new URL(`../public/${TRACKS[id].data}`, import.meta.url))));
 
 export const seeded = (seed = 5) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 

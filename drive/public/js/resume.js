@@ -26,6 +26,8 @@ export function restoreField(race, field) {
     Object.assign(entry.car, kept.car);
     Object.assign(entry.timer, kept.timer);
     Object.assign(entry, pick(kept, ENTRY), { pass: null, attack: null, cover: null, late: null });
+    // kept from before tyre wear and stops were switched off (race.js STOPS)
+    if (!race.pits) { Object.assign(entry.car, { wear: 0, wearOn: false }); Object.assign(entry, { box: false, pitting: null, stopLap: null }); }
     // JSON has no infinity: these two come back as null
     entry.slipped ??= -Infinity;
     entry.aim ??= Infinity;

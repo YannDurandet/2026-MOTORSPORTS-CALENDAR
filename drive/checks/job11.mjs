@@ -45,6 +45,13 @@ for (const cls of Object.keys(CARS)) {
       p: paint.getX(i),
     });
   });
+  // far off it is one plain shape and its lights, and back near it is all there again
+  const meshes = () => { let n = 0; car.group.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const full = meshes();
+  car.setFar(true);
+  assert.ok(cls === 'bike' ? meshes() === full : meshes() <= 3, `${cls}: ${meshes()} meshes far off`);
+  car.setFar(false);
+  assert.equal(meshes(), full, `${cls}: something went missing far off`);
   // and every triangle faces the way its normals say: a mirrored one with its corners in the old
   // order is inside out, which drew the right side dull and the tyres grey
   const insideOut = tris.filter(({ v, n }) => {

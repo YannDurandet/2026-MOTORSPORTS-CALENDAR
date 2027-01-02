@@ -1,8 +1,8 @@
 # DORD Drive
 
 A small browser driving game, built for fun: laps of a street circuit round the Auckland Domain,
-through Rouen, Paris, Lisbon, San Francisco, Wellington or London, through Tokyo at night, round DORD Ring in the
-hills, of a banked tri-oval or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
+through Rouen, Paris, Lisbon, Wellington or London, through Tokyo at night, round DORD Ring in the
+hills, of three ovals or of the kart track at Sotteville-sous-le-Val, against your own ghost or in a race, dry or in the rain. It goes to
 drive.dord.racing from its own Worker and shares nothing with the calendar site's build.
 
 ## Run it
@@ -12,8 +12,8 @@ Once:
 npm ci
 ```
 
-Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `sanfrancisco`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
-`?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps are off the menu but still open with `?track=auckland` and `rouen`):
+Then the game, on http://localhost:8787 (`?track=domain`, `rouen2`, `paris`, `lisbon`, `tokyo`, `wellington`, `london`, `ring`, `oval`, `oval2`, `oval3`, `sotteville`, `lonato`, `lemans`, `mariembourg`, `hamptondowns`, `trackhouse`, `orlando` or `newcastle` picks a track,
+`?car=` a car and `?weather=wet` the rain; the first Auckland and Rouen laps and San Francisco are off the menu but still open with `?track=auckland`, `rouen` and `sanfrancisco`):
 
 ```
 npx wrangler dev --config drive/wrangler.toml
@@ -41,19 +41,25 @@ players, Medals and Settings, and what you pick decides the screens after it:
 
 | Picked | Then |
 |---|---|
-| Time trial, Race, 2 players | Track, car, setup |
-| Season, not started | Car, setup — tick which tracks are in, car and kart tracks alike (all of them by default; the kart tracks in a kart) |
+| Time trial, Race, 2 players | Car, track, setup |
+| Season, not started | Car, setup — tick which of the car's tracks are in (all of them by default) |
 | Season, under way | The standings, with Race and Start over |
 | Career | The stages, with Race and Start over |
 
 The career (`js/career.js`) goes up in four stages, each a championship of its own on the season's
-points: rental karts on Sotteville, Lonato (in the rain) and Le Mans, karts on Mariembourg and
-Hampton Downs (10 laps each, so pit stops count), GT on the oval, DORD Ring and London, and a
+points: karts on Sotteville, Lonato (in the rain) and Le Mans, karts on Mariembourg and
+Hampton Downs (10 laps each), GT on the oval, DORD Ring and London, and a
 formula car on the city tracks. Finish a stage in the top three to open the next; the rivals get harder each
 stage. Qualifying works as in a season, progress is kept between visits, and "Start over" asks
 first. Single races and seasons are as they were.
 
-The track screen shows the lap from the air, with every track and "Draw your own" along the foot.
+The car comes first because it decides the rest (`fits` in `js/tracks.js`): karts race on the kart
+tracks and nothing else does, in the track list, a season's ticks, the medals, your own drawn track
+and what is remembered from last time. Each of the two kinds remembers its last track and car. The
+Classes row only shows for a car that has a partner. A link can still ask for any pair
+(`?car=kart&track=paris`).
+
+The track screen shows the lap from the air, with the car's tracks and "Draw your own" along the foot.
 The car screen has the car in the middle and Paint. Setup has only the rows that mode needs
 (weather, ghost, laps, rivals, cars, start) and one big button. Settings holds sound, theme, camera,
 racing line and co-driver.
@@ -67,7 +73,7 @@ again.
 | File | What it holds |
 |---|---|
 | `js/menu.js` | The start menu: which screens follow which mode, the trail, the rows of choices and the keys on them |
-| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()` and `makeStreetTrack()` build them; the kerb shape is `KERB`; a `pitlane` in the data puts a walled lane beyond the barrier, with entry/exit gaps |
+| `js/track.js` | A track is a closed list of points a couple of metres apart. `makeOval()`, `makeSpeedway()` (the other two ovals) and `makeStreetTrack()` build them, and `buildTrack()` picks; the kerb shape is `KERB`; a `pitlane` in the data puts a walled lane beyond the barrier, with entry/exit gaps |
 | `js/physics.js` | The car: hills, crests, banking, kerbs on springs, walls and spins |
 | `js/cars.js` | The cars to pick from: the numbers that decide how each drives, its gears, engine sound and camera seats |
 | `js/truck.js` | The truck: cab, chassis, tanks and twin rear tyres |
@@ -75,6 +81,7 @@ again.
 | `js/governor.js` | Draws fewer pixels on a machine that can't keep its frame rate, and more again once it can |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
+| `js/edges.js` | Lines beside the road (white line, kerb, barrier) through bends tighter than they are far out: they stop where they would cross themselves, and posts, names and kerb stripes are spaced along them rather than along the middle of the road |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line (its colours are repainted into the mesh's own colour buffer each frame — three's `Float32BufferAttribute` copies the array it is given), the pit lane's surface and lines, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
@@ -83,7 +90,7 @@ again.
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
-| `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
+| `js/season.js` | A season: every track on the menu, a race each, points by grid size (5 places of 9 up to 15 of 40, a win worth 10 to 25; twenty cars have Formula 1's), kept between visits |
 | `js/career.js` | The karting career: its stages and their rounds, scored on `season.js`'s points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map (bottom right with keys, top centre on a phone: you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |
@@ -101,7 +108,7 @@ again.
 | `js/london.js` | The London lap's landmarks: the clock, the Eye, the palace and the Victoria Memorial, Admiralty Arch, Nelson's Column, the IMAX, the river bridges, St Paul's and the Shard |
 | `js/ring.js` | What stands round DORD Ring: grandstands, the pits and their tower, the footbridge |
 | `js/tokyo.js`, `js/tokyo-palette.js` | The Tokyo lap's night: its lit buildings and signs, the temple gates, Tokyo Tower, the palace gates, the viaducts and train, cherry trees, and the colours it lays over the theme's |
-| `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork |
+| `js/car.js` | How a car is put together (its shader, wheels, lights, shadow and see-through ghost) and the formula car's bodywork. Past 45 m a rival is one plain shape (`setFar`), which is what keeps a 40-car grid smooth |
 | `js/classic.js` | The 1960s car: its cigar body, open engine, driver, wire wheels and suspension |
 | `js/kart.js` | The kart: a tube frame, side pods, a number panel, and the driver sitting out in the air |
 | `js/closed.js`, `js/shapes.js` | The GT, stock, prototype and rally bodies and insides, and the shapes all cars are lofted from |
@@ -150,13 +157,25 @@ exit gaps in the wall on the inside of the front straight, a 32 m/s limiter, a b
 takes away some steering at speed (`lock`), so that holding a key drifts down the track no faster
 than it did on the first, smaller oval. All of it is in `makeOval()`.
 
+## Ovals 02 and 03
+For the stock cars, and unlike Oval 01 you brake for both (`makeSpeedway()`). Their scenery is grass
+and trees (`look` on the track). `oval2` is a short, flat paperclip after Martinsville: 880 m, two
+tight turns banked 12°, down to about 105 km/h in them, a lap in 19.5 s. `oval3` is a triangle after
+Pocono: 4 km, three turns banked 14°, 8° and 6°, none like another, a lap in 53 s. They keep all of
+the steering at speed (`lock` 1).
+
 ## The cars
 Pick one on the menu's car screen (or with `?car=gt`). The rivals drive the same car as you, and
-best laps and ghosts are kept per car. All nine are original shapes.
+best laps and ghosts are kept per car. All are original shapes.
+
+**Parked for now** (2 January 2027): Rally, Classic, Rental kart, Truck, Bike, Drift, Thirties and Buggy
+have `parked: true` in `js/cars.js`, which takes them off the car screen, the medals, the day's
+challenge and the class pairs. Nothing else is gone: `?car=truck` still opens one, and without the flag
+it is back. On the menu: Formula Sr (`formula`), Formula Jr (`junior`), Prototype, GT, Stock and Kart.
 
 | Car | Top | Feel |
 |---|---|---|
-| Formula | 305 km/h | The original: the most grip and the sharpest |
+| Formula Sr | 305 km/h | The original: the most grip and the sharpest |
 | Prototype | 335 km/h | An endurance racer: fastest on the straights, calm |
 | GT | 255 km/h | Softer, less grip from the air, happy to slide |
 | Stock | 300 km/h | Heavy V8: slides, brakes early, drafts hard (the oval's car) |
@@ -209,8 +228,7 @@ the pilot's lap in exactly that time. With gold won it is "ace": the pilot's own
 
 A race runs for a number of laps (3, or up to 20) or for a time and a lap more ("Length": 5, 10,
 15, 20 or 30 minutes, 1 or 24 hours). In a timed race the screen shows the time left; once it is up,
-the leader's next time over the line begins the last lap. Rivals box again whenever their tyres are
-worn. A season can be run either way; the career keeps its laps.
+the leader's next time over the line begins the last lap. A season can be run either way; the career keeps its laps.
 
 A race has a grid of 9 cars, or 12, 16, 20, 30 or 40 ("Cars" on the
 setup screen, also for a season). A grid of nine is you and eight rivals (FAB, OPU, SON, HAI, AST,
@@ -224,7 +242,9 @@ at the top of `race.js`; the truck, on its governor, only goes round slower cars
 alongside its road, give you a bit more, are careful behind you, and crawl round a car that has
 stopped. They make one defensive move
 and now and then brake late or spin. One that is at full lock and still running wide comes off the
-power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in
+power until it is back, and one whose back steps out of a bend in the dry takes off up to two thirds
+of its lock (`UNWIND`) before it goes round: a spin at a corner's exit is what used to stop half the
+field behind it on the first lap (`drive/checks/start.mjs`). A car spins after a hard hit on a wall or from another car (`SPIN` in
 `physics.js`); an attacking rival has to hit you very hard to do it.
 A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
 a touch more drag (`car.air`). "Rivals" on the setup screen (Rookie, Pro, Legend) scales all of it
@@ -241,7 +261,9 @@ right, or top centre on a phone (M, or a click: the whole lap or the road round 
 Pause. The dash is revs, gear and speed, with the gap to the ghost and the lap you are on course
 for, or in a race the gaps to the cars ahead and behind (green while it goes your way). The tower
 gives every car's last three sectors: purple the quickest of the race, green their own quickest,
-yellow neither.
+yellow neither. When the list is longer than the screen the first three stay put and the rest scrolls:
+10 s at the top, 10 s on the way, 10 s at the bottom (`towerRoll` in `race.js`), your own row always
+in sight.
 
 Esc (Start on a gamepad) or Pause stops a drive or a race: resume, start it again or go to the
 menu, with the settings (camera, racing line, ghost, map, sound, theme, reset, from the air,
@@ -437,6 +459,9 @@ the edge of it; the grandstands on the start straight, which are made up. The la
 a Paris sort of height. The last 90 m of Cours la Reine are one-way the other way in real life.
 
 ## San Francisco
+**Parked on 2 January 2027** (`parked: true` in `js/tracks.js`): the bridge both ways is too long, and a
+real loop round the bay is 65 km. Bringing it back into the career means another step in `restoreCareer`.
+
 
 `?track=sanfrancisco`, 8.3 km. North over the Golden Gate, a squiggle on the Marin headlands, back
 south over the other side of the bridge and a squiggle in the Presidio. To rebuild it after changing
@@ -573,7 +598,10 @@ behind, and no 3 m catch fence or grill; the grandstand and pits that `trace` pu
 scaled down and low. Every other track is drawn exactly as before. The road, the lap and the walls
 the car hits are unchanged.
 
-## Pit stops (pit lanes parked)
+## Pit stops (off for now, pit lanes parked)
+**Off since 2 January 2027**, tyre wear with them, for you and the rivals: `STOPS` in `race.js` is false.
+Make it true and the rest of this section holds again. The tests pass `stops: true` to keep it working.
+
 Pit lanes are cancelled for now, so every track makes the old side-of-the-road stop: a car that boxes
 pulls to the side of the start straight, stands there while the crew works, and leaves on fresh tyres. It cannot be hit until it is back up
 to 50 m/s with room round it (becoming solid at a standstill on the straight caused pile-ups), and
@@ -589,7 +617,8 @@ or hot-headed, with a one-line read on them shown as the row's title, and a tag 
 the lights (`clean · hot-headed`, say). Extras stay plain. A dirty rival dives later (`diveOf`) and,
 alongside you, leaves just a car's width rather than the usual extra room (the lean) — but nobody
 swerves into you once alongside or brakes to block; the road alongside is always left to you. A
-hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) never changes.
+hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) stays the same,
+but for a good or bad day: up to 1% quicker or slower, drawn anew for every race (`FORM`).
 Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `dord-drive.grudges`
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
@@ -597,8 +626,8 @@ with one fights harder, and the tag on the grid says `holds a grudge`.
 ## Handoff (2027-01-02): where the game is
 Everything below this note is history. `main` is live at drive.dord.racing and `drive/QUEUE.md`
 is done. Still open: on the oval the Pro rivals are about 10% off the best human race time (the
-time goes in traffic and in their pit stop); the first hairpin at Tokyo still jams for a few
-seconds on lap one of a 40-car race; very narrow spikes drawn in the editor round off (no bend
+time goes in traffic and in their pit stop); a few cars still stop on lap one of a 40-car
+race at Tokyo (3 a start, from 12; Lisbon under 1, from 13); very narrow spikes drawn in the editor round off (no bend
 is tighter than 12 m); pit lanes are parked on branch `drive-pit-lanes`, with a known deadlock.
 `checks/job2.mjs`, `job3.mjs` and `job13.mjs` fail on a target each and are not part of
 `test.mjs`; `job10` and `job11` need three.js installed.

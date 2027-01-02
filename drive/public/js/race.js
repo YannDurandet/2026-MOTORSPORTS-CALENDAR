@@ -32,7 +32,7 @@ const EXTRAS = 'KEA TUI MOA WEK RUA ARD BEL CAS DUM ELL FON GIR HOL IVA JAR KOV 
 export const RIVALS = [
   // the eight named rivals each have a character, shown as one line on the grid before a race:
   // clean or dirty (dirty ones dive later and leave you just a car's width) and calm or
-  // hot-headed (hot-headed ones go for moves more often). Their `lap` never changes.
+  // hot-headed (hot-headed ones go for moves more often). Their `lap` is the same every race, give or take FORM.
   { name: 'FAB', lap: 0.993, edge: 0.7, slips: 0.3, style: { clean: true, hot: false, line: 'Cool and tidy — never puts a wheel wrong, and never needs to.' } },
   { name: 'OPU', lap: 0.997, edge: 0.6, slips: 0.3, style: { clean: true, hot: true, line: 'Quick and clean, but races like the lead is already his.' } },
   { name: 'SON', lap: 1.001, edge: 0.7, slips: 0.5, style: { clean: false, hot: false, line: 'Gives nothing away — dives in late and leaves no room at all.' } },
@@ -61,6 +61,7 @@ export function tagOf(entry, grudges = {}) {
 const MARK = 100; // m between timing points, for the gaps
 const CATCH = 0.6; // of the slide that would spin it, where a rival lifts
 const CATCH_UNDER = 35; // m/s, the slow corners
+const UNWIND = 0.65; // of the lock a rival takes off as the back steps out
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
@@ -94,12 +95,15 @@ const COVER_REST = 3; // s before another move
 const RIVAL_HARD = 25; // m/s closing, for one rival to spin another
 const RIVAL_RUB = 0.2; // the share of a knock between rivals that turns them
 const VARY = 0.004; // of its pace
+const FORM = 0.01; // a rival's good or bad day: how much quicker or slower it is for a whole race, at most
 const VARY_AIR = 0.015; // and of its car's air
 // How much quicker than the pilot's own lap a rival may be asked to be (paceFor's cap). Measured:
 // past about 1.04 the pilot's driven laps get slower and wall hits climb (wellington's walled
 // hairpin), so the cap stays here — the headroom comes from aiming at the pilot's lap, not the
 // line's time (base below).
 export const PACE_MAX = 1.04;
+// Tyre wear and pit stops are off for now, for everyone: make this true to bring both back.
+export const STOPS = false;
 // Pit stops, in races of ten laps or more, where tyres wear (physics.js TYRES). There is no pit
 // lane: a car that boxes pulls to the side of the start straight, stops a few seconds and leaves
 // on fresh tyres. A car in the pits cannot be hit, and the others drive round it.
@@ -170,24 +174,13 @@ export function neighbours(race, was = {}) {
   };
 }
 
-/**
- * Which of `count` rows of the running order to show when only `room` fit: all of them, or the
- * first three and as many as fit round row `at`, yours. With very little room, fewer still: your
- * row above all, then the front, then the rows either side of you. Indexes, in order.
- */
-export function rowsShown(count, at, room) {
-  if (count <= room) return Array.from({ length: count }, (_, i) => i);
-  if (room >= 6) {
-    const block = room - 3, from = Math.min(count - block, Math.max(3, at - Math.floor(block / 2)));
-    return [0, 1, 2, ...Array.from({ length: block }, (_, i) => from + i)];
-  }
-  const picked = new Set();
-  if (at >= 0 && at < count) picked.add(at); // your row, always
-  for (let i = 0; i < Math.min(3, count) && picked.size < room; i++) picked.add(i); // then the front
-  for (let d = 1; picked.size < room && d <= count; d++) { // then the rows either side of yours
-    for (const i of [at - d, at + d]) if (i >= 0 && i < count && picked.size < room) picked.add(i);
-  }
-  return [...picked].sort((a, b) => a - b);
+/** Seconds the tower keeps one view: a third still at the top, a third scrolling, a third at the bottom. */
+export const TOWER_VIEW = 30;
+
+/** How far down its list the tower has scrolled at `time`: 0 the top, 1 the bottom. */
+export function towerRoll(time) {
+  const third = TOWER_VIEW / 3;
+  return Math.min(1, Math.max(0, ((time % TOWER_VIEW) - third) / third));
 }
 
 /**
@@ -219,11 +212,12 @@ export function calibrate(track, line) {
  * lap puts you, last without one), 'random' or a place from 1. With `two`, a second driver on
  * the same keyboard starts beside you and takes a rival's place; the caller steps their car too.
  * `off` is the field's adapted pace in seconds a lap (career and season races): that much comes off
- * every rival's aim, so a win by a lot makes the next race harder.
+ * every rival's aim, so a win by a lot makes the next race harder. `stops`: a long race wears its
+ * tyres and stops for new ones.
  */
 export function createRace(track, line, {
   player, best = null, laps = LAPS, minutes = 0, grid = 'quali', cars = FIELD, rivals = RIVALS, random = Math.random, pacing = calibrate(track, line), skill = 'pro', two = false, grudges = {}, off = 0,
-  mix = null, lines = null, pacings = null,
+  mix = null, lines = null, pacings = null, stops = STOPS,
 }) {
   // a timed race (`minutes`): the last lap is not known at the start. Once the time is up, the
   // leader's next time over the line begins it (time and a lap)
@@ -260,8 +254,8 @@ export function createRace(track, line, {
   const quicker = mix ? Math.ceil(cars / 2) - (player.cls === mix[0] ? people : 0) : 0;
   const field = rivals.slice(0, cars - people).map((r, i) => {
     const cls = mix ? (i < quicker ? mix[0] : mix[1]) : player.cls;
-    const share = r.lap * (SKILLS[skill] ?? 1);
-    const aim = Math.max(1, share * baseOf(cls) * (1 + (random() - 0.5) * 0.006) - off); // `off`: the field's adapted pace, s a lap
+    const share = r.lap * (SKILLS[skill] ?? 1) * (1 + (random() - 0.5) * 2 * FORM);
+    const aim = Math.max(1, share * baseOf(cls) - off); // `off`: the field's adapted pace, s a lap
     const pace = paceFor(cls, aim);
     // what the timesheet and the grid order show is the lap that car really does
     const boost = BOOST[skill] ?? 1;
@@ -270,7 +264,7 @@ export function createRace(track, line, {
   // races of ten laps or more stop for tyres; where on the start straight, the widest straightest
   // bit a little way past the line, and how far over to stand
   const distance = timed ? Math.round((minutes * 60) / (pacing.a + pacing.b)) + 1 : laps; // laps, as near as can be told
-  const pits = distance >= PIT_LAPS;
+  const pits = stops && distance >= PIT_LAPS;
   let pitS = 150, pitOff = 4;
   if (pits) {
     let bestScore = -Infinity;
@@ -671,6 +665,15 @@ export function createRace(track, line, {
     }
   }
 
+  // How much of the lock to keep while the back is stepping out of the bend. Full lock asks for a
+  // little more than the tyres hold, so a car kept on it by the ones around it slides further and
+  // further until it goes round, usually at the exit, and the field stops behind it.
+  function unwind(car, speed, steer) {
+    const [fx, fz] = forwardOf(car.psi), side = car.vz * fx - car.vx * fz;
+    if (side * steer <= 0) return 1;
+    return 1 - UNWIND * clamp((Math.abs(side) / (specOf(car).spinSide + 0.05 * speed) - 0.15) / 0.3, 0, 1);
+  }
+
   // the keys a driver holds this step, given where everyone is
   function think(entry, dt, time) {
     const ln = lineOf(entry), apart = apartOf(entry);
@@ -700,6 +703,7 @@ export function createRace(track, line, {
     // and with the back stepping out of a slow corner it lifts, before it goes all the way round
     // (in the dry: in the rain the cars slide all the time, and lifting for it only lost them laps)
     if (entry.wide || !track.wet && speed < CATCH_UNDER && (car.slide ?? 0) > CATCH * (specOf(car).spinSide + 0.05 * speed)) keys.throttle = 0;
+    if (!track.wet && !specOf(car).rotate) keys.steer *= unwind(car, speed, keys.steer);
     return keys;
   }
 

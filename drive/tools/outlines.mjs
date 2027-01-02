@@ -2,7 +2,7 @@
 // `node drive/tools/outlines.mjs` writes drive/public/data/outlines.json. drive/test.mjs checks it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { makeOval, makeStreetTrack } from '../public/js/track.js';
+import { buildTrack } from '../public/js/track.js';
 import { TRACKS, onMenu } from '../public/js/tracks.js';
 import { shape } from '../public/js/outline.js';
 
@@ -18,7 +18,7 @@ export function outlines() {
   const all = {};
   for (const id of onMenu()) {
     const { data } = TRACKS[id];
-    all[id] = outline(data ? makeStreetTrack(JSON.parse(readFileSync(file(data)))) : makeOval());
+    all[id] = outline(buildTrack(id, data && JSON.parse(readFileSync(file(data)))));
   }
   return all;
 }

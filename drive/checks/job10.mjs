@@ -10,7 +10,7 @@
 //      footprint sits inside another (doubled OSM outlines are dropped)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeStreetTrack, makeOval } from '../public/js/track.js';
+import { buildTrack, makeStreetTrack } from '../public/js/track.js';
 import { TRACKS, onMenu } from '../public/js/tracks.js';
 
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -65,7 +65,7 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url
   for (const id of onMenu()) {
     const spec = TRACKS[id];
     const data = spec.data ? readJson(`../public/${spec.data}`) : null;
-    const track = data ? makeStreetTrack(data) : makeOval();
+    const track = buildTrack(id, data);
     const scene = new THREE.Scene();
     const world = worldMod.buildWorld(scene, track, { anisotropy: 1, data, cls: 'gt' });
     const cl = centreline(track);

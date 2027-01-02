@@ -10,7 +10,7 @@ import { lapsAt } from './season.js';
  * harder (quicker and more of them) from one stage to the next. */
 export const STAGES = [
   {
-    name: 'Rental karts', car: 'rental', skill: 'rookie', field: 9,
+    name: 'Rookie karts', car: 'kart', skill: 'rookie', field: 9,
     rounds: [
       { track: 'sotteville', laps: 3 },
       { track: 'lonato', laps: 3, wet: true },
@@ -33,8 +33,8 @@ export const STAGES = [
     ],
   },
   {
-    name: 'Formula', car: 'formula', skill: 'legend', field: 20,
-    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'sanfrancisco', 'tokyo', 'wellington', 'london', 'nice', 'newyork', 'rio', 'eifel'].map((track) => ({ track, laps: lapsAt(track, 3) })),
+    name: 'Formula Sr', car: 'formula', skill: 'legend', field: 20,
+    rounds: ['domain', 'rouen2', 'paris', 'lisbon', 'tokyo', 'wellington', 'london', 'nice', 'newyork', 'rio', 'eifel'].map((track) => ({ track, laps: lapsAt(track, 3) })),
   },
 ];
 
@@ -42,7 +42,7 @@ export const TOP = 3; // finish a stage in the top three to open the next
 
 /** A career not begun: stage one, no results anywhere, the field at its unadapted pace. */
 export function createCareer() {
-  return { v: 1, at: 0, results: STAGES.map(() => []), pace: 0 };
+  return { v: 2, at: 0, results: STAGES.map(() => []), pace: 0 };
 }
 
 /** The stage being driven. */
@@ -106,7 +106,13 @@ export function scoreOnce(career, race, order) {
 export function restoreCareer(text, { tracks, cars, skills, fields }) {
   let career;
   try { career = JSON.parse(text); } catch { return null; }
-  const ok = career && career.v === 1
+  // version 1 had San Francisco (parked since) as the last stage's fifth round: its result goes, so
+  // the ones after it stay with their own tracks
+  if (career?.v === 1) {
+    if (Array.isArray(career.results?.[3])) career.results[3].splice(4, 1);
+    career.v = 2;
+  }
+  const ok = career && career.v === 2
     && Number.isInteger(career.at) && career.at >= 0 && career.at < STAGES.length
     && Array.isArray(career.results) && career.results.length === STAGES.length
     && career.results.every((list, i) => Array.isArray(list) && list.length <= STAGES[i].rounds.length && list.every(Array.isArray) && (i <= career.at || list.length === 0))

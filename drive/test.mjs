@@ -1,25 +1,26 @@
 // Drives the tracks without a browser and checks the basics: `node drive/test.mjs`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeOval, makeStreetTrack, wrapAngle, clamp, KERB, rightOf } from './public/js/track.js';
+import { buildTrack, makeOval, makeStreetTrack, wrapAngle, clamp, KERB, rightOf } from './public/js/track.js';
 import { CAR, createCar, placeCar, stepCar, createLapTimer, flyingStart } from './public/js/physics.js';
 import { racingLine } from './public/js/line.js';
 import { createRecorder, poseAt, packLap, unpackLap } from './public/js/ghost.js';
 import { createTelemetry, replay as driveAgain } from './public/js/telemetry.js';
 import { pilot } from './public/js/pilot.js';
 import { profileOf, timeAt, partsOf, sectorOf, createSplitClock, colourOf, SPLITS } from './public/js/timing.js';
-import { createRace, calibrate, lineTime, sectorColours, neighbours, rowsShown, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
+import { createRace, calibrate, lineTime, sectorColours, neighbours, towerRoll, LAPS, FIELDS, RIVALS, qualifyingTimes, SKILLS, BOOST, styleOf, gustoOf, diveOf, tagOf } from './public/js/race.js';
 import { tiltSteer, createTilt } from './public/js/tilt.js';
 import { outlines } from './tools/outlines.mjs';
-import { CARS } from './public/js/cars.js';
+import { shape as outlineOf } from './public/js/outline.js';
+import { CARS, carMenu } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
-import { createSeason, nextTrack, standings, restore, POINTS, lapsAt } from './public/js/season.js';
+import { createSeason, nextTrack, standings, restore, POINTS, pointsFor, lapsAt } from './public/js/season.js';
 import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, scoreOnce, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
-import { TRACKS, onMenu, raceMenu } from './public/js/tracks.js';
+import { TRACKS, onMenu, raceMenu, fits, tracksFor } from './public/js/tracks.js';
 import { ring } from './tools/build-ring.mjs';
 import { sotteville } from './tools/build-sotteville.mjs';
 import { KARTS, kartTrack } from './tools/build-kart.mjs';
@@ -32,6 +33,7 @@ import { dayOf, challengeFor } from './public/js/cabinet.js';
 import { RESUME, keepField, resumable, restoreField } from './public/js/resume.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
+import { edgesOf } from './public/js/edges.js';
 import { fit, lay, nearest, split, remove, move, pull } from './public/js/curve.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 import { MODES, flowOf, screenBefore, screenAfter } from './public/js/menu.js';
@@ -143,6 +145,43 @@ barriersHold(oval, 97);
     return Math.hypot(car.vx, car.vz);
   };
   assert.ok(coast(0) - coast(-14) > 2, 'the apron should cost speed');
+}
+
+// The other two ovals: a paperclip after Martinsville and a triangle after Pocono, for the stock cars.
+for (const [id, metres, turns, slowest, lap] of [['oval2', 880, [12, 12], [27, 32], [18.5, 20.5]], ['oval3', 4020, [14, 8, 6], [55, 65], [51, 55]]]) {
+  const track = buildTrack(id);
+  closes(track);
+  barriersHold(track, 97);
+  assert.ok(Math.abs(track.length - metres) < 15, `${id} is ${Math.round(track.length)} m`);
+  const tops = [];
+  for (let s = 0; s < track.length; s++) {
+    const [a, b, c] = [s - 1, s, s + 1].map((at) => (track.frame(at).bank * 180) / Math.PI);
+    if (b > 5.5 && b > a + 1e-9 && b >= c - 1e-9) tops.push(Math.round(b));
+    for (const off of [-12, -8, 0, 6, 8]) {
+      const [p, q, r] = [s - 1, s, s + 1].map((at) => track.height(track.frame(at), off));
+      assert.ok(Math.abs(p - 2 * q + r) < 0.012, `a step in ${id} at ${s} m, ${off} m across`);
+    }
+  }
+  assert.deepEqual(tops, turns, `${id}: the banking of its turns`);
+  const line = racingLine(track, { cls: 'stock' }), low = Math.min(...line.speed), time = flyingLap(track, 'stock');
+  assert.ok(low > slowest[0] && low < slowest[1], `${id}: a stock car slows to ${low.toFixed(0)} m/s`);
+  assert.ok(time > lap[0] && time < lap[1], `${id}: a stock car laps in ${time} s`);
+  // a full race of stock cars: everyone home, and nobody gets away for good
+  const player = createCar(track, 0, 0, 'stock');
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const race = createRace(track, line, { player, best: null, random, pacing: calibrate(track, line), laps: id === 'oval2' ? 10 : 3, cars: 20, grid: 20, skill: 'pro' });
+  let spins = 0;
+  for (let t = 0; t < 400 && race.entries.some((e) => e.finished === null && !e.you); t += DT) {
+    const spun = race.entries.filter((e) => e.car.spin > 0).length;
+    stepCar(player, race.auto(race.you, DT, t), track, DT);
+    race.step(DT, t);
+    spins += Math.max(0, race.entries.filter((e) => e.car.spin > 0).length - spun);
+  }
+  const home = race.entries.filter((e) => !e.you).map((e) => e.finished);
+  assert.ok(home.every((t) => t !== null), `${id}: a rival never finished`);
+  assert.ok(spins <= 12, `${id}: ${spins} spins in a short race`);
+  console.log(id, { metres: Math.round(track.length), stockLap: time, slowest: +low.toFixed(1), spins });
 }
 
 // What the camera sits on never steps, anywhere across the road or round the lap.
@@ -672,11 +711,11 @@ const newyorkMap = JSON.parse(readFileSync(new URL('./public/data/newyork.json',
 const newyork = makeStreetTrack(newyorkMap);
 {
   closes(newyork);
-  assert.ok(Math.abs(newyork.length - 6590) < 150, `New York is ${Math.round(newyork.length)} m`);
+  assert.ok(Math.abs(newyork.length - 5006) < 100, `New York is ${Math.round(newyork.length)} m`);
   const lap = run(newyork, 380);
   console.log('newyork', summary(lap, newyork), { corners: newyork.corners.length, kerbs: newyork.kerbs.length });
   assert.ok(lap.laps.length >= 1, 'no lap of New York in 380 s');
-  assert.ok(lap.laps.every((l) => l > 90 && l < 190), 'New York lap time is off');
+  assert.ok(lap.laps.every((l) => l > 80 && l < 180), 'New York lap time is off');
   assert.ok(lap.hits < 40, `a careful driver should mostly miss the walls: ${lap.hits} hit steps`);
   assert.ok(lap.heave < 0.2, `the body bounced ${lap.heave} m`);
   barriersHold(newyork, 131);
@@ -688,17 +727,21 @@ const newyork = makeStreetTrack(newyorkMap);
     assert.ok(newyork.frame(at).y > (newyorkMap.water ?? 0) + 3, `the road is in the river at ${at} m`);
   }
   assert.ok(newyorkMap.credit.includes('OpenStreetMap'), 'the map credit is missing');
-  for (const name of ['Manhattan Bridge', 'Brooklyn Bridge', 'Pearl Street', 'Water Street']) {
+  for (const name of ['Avenue at Port Imperial', 'Pershing Road', 'Boulevard East', 'Anthony Defino Way', 'Port Imperial Boulevard']) {
     assert.ok(newyork.places.some((p) => p.name === name), `no ${name} on the lap`);
   }
-  assert.equal(newyorkMap.bridges.length, 2, 'expected the two bridge decks');
-  for (const [a, b] of newyorkMap.bridges) {
-    const span = ((b - a + newyorkMap.track.points.length) % newyorkMap.track.points.length) * 2;
-    const mid = newyorkMap.track.points[(a + Math.round(span / 4)) % newyorkMap.track.points.length];
-    assert.ok(span > 400, `a bridge deck only ${span} m long`);
-    assert.ok(mid[1] > (newyorkMap.water ?? 0) + 8, 'the deck is not up over the river');
-  }
+  const heights = newyorkMap.track.points.map((p) => p[1]);
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 40, 'the lap does not climb the cliff');
+  assert.equal(newyorkMap.bridges.length, 1, 'expected the one deck, over the light rail');
+  const sights = new Map(newyorkMap.landmarks.map((l) => [l.kind, l]));
+  assert.ok(sights.get('lightrail')?.lines.length > 1, 'no light rail under the deck');
+  assert.ok(sights.get('manhattan')?.list.length > 1000, 'no Manhattan across the river');
   const line = racingLine(newyork);
+  for (const cls of ['formula', 'gt', 'kart']) { // the last corner is 230 m before the line: no flying start in it
+    const car = createCar(newyork, 0, 0, cls);
+    flyingStart(car, newyork, racingLine(newyork, { cls }));
+    for (const on of [0, 20]) assert.ok(Math.abs(newyork.frame(car.s + on).kappa) < 0.005, `the ${cls} starts its lap in a corner`);
+  }
   for (let i = 0; i < line.n; i++) {
     assert.ok(Math.abs(line.off[i]) <= newyork.frame(line.s[i]).w - newyork.margin, `the line leaves the road at ${line.s[i].toFixed(0)} m`);
   }
@@ -868,7 +911,7 @@ const dordRing = makeStreetTrack(ringMap);
 // Pit lanes are cancelled for now (the work is parked on the pit-lanes-parked branch), so every
 // track uses the old side-of-the-road stop: no track has a `pitlane`, and `track.pitlane` is null.
 for (const id of onMenu()) {
-  if (id === 'oval') { assert.ok(!makeOval().pitlane, 'the oval has a pit lane'); continue; }
+  if (!TRACKS[id].data) { assert.ok(!buildTrack(id).pitlane, `${id} has a pit lane`); continue; }
   const data = JSON.parse(readFileSync(new URL(`./public/data/${id}.json`, import.meta.url)));
   assert.ok(!data.pitlane, `${id} still has a pitlane in its data`);
   assert.ok(!makeStreetTrack(data).pitlane, `${id} has a pit lane`);
@@ -958,7 +1001,7 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
   let seed = 3;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const player = createCar(oval, 0, 0, 'gt');
-  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 12, cars: 9, grid: 'quali' });
+  const race = createRace(oval, line, { player, best: null, random, pacing: calibrate(oval, line), laps: 12, cars: 9, grid: 'quali', stops: true });
   const stops = new Map(), was = new Map();
   for (let time = 0; time < 1500 && race.entries.some((e) => e.finished === null); time += DT) {
     stepCar(player, race.auto(race.you, DT, time), oval, DT);
@@ -971,6 +1014,18 @@ console.log('pit stops', { everyTrack: 'the old side-of-the-road stop, no lanes 
   }
   const counts = race.entries.filter((e) => e !== race.you).map((e) => stops.get(e) ?? 0);
   assert.ok(counts.every((n) => n === 1), `rivals should stop once each in 12 laps: ${counts}`);
+}
+
+/* ---- for now: no tyre wear or stops, and some cars parked ---- */
+{
+  assert.deepEqual(carMenu().map((cls) => CARS[cls].name), ['Formula Sr', 'Formula Jr', 'Prototype', 'GT', 'Stock', 'Kart']);
+  const line = racingLine(oval, { cls: 'gt' }), pacing = calibrate(oval, line);
+  for (const length of [{ laps: 20 }, { minutes: 60 }]) {
+    const race = createRace(oval, line, { player: createCar(oval, 0, 0, 'gt'), pacing, ...length });
+    assert.ok(!race.pits && race.entries.every((e) => !e.car.wearOn && e.stopLap === null), 'a long race still wears its tyres or stops');
+    race.box(race.you);
+    assert.equal(race.you.box, false, 'you can still ask for a stop');
+  }
 }
 
 /* ---- every track's landmarks draw by their own names ---- */
@@ -1125,6 +1180,44 @@ for (const [name, track] of [['oval', oval], ['paris', paris], ['sotteville', ma
   }
 }
 
+/* ---- nothing beside the road folds over itself in a tight bend ---- */
+
+{
+  const spiky = [[0, 0], [300, -20], [600, 0], [350, 60], [620, 300], [320, 130], [300, 420], [240, 130], [-60, 300], [200, 60]];
+  const drawn = (options) => makeStreetTrack(trace(spiky, { fine: true, scenery: false, ...options }).data);
+  const tracks = Object.entries(TRACKS).map(([id, { data }]) => [id, buildTrack(id, data && JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))))]);
+  tracks.push(['spiky', drawn()], ['spiky city', drawn({ city: true })]);
+  const folded = {};
+  for (const [id, track] of tracks) {
+    const edges = edgesOf(track);
+    for (const side of [-1, 1]) {
+      // the white line, the kerb, and the barrier from front to back
+      const lines = [-track.margin, 1.15 - track.margin].map((by) => (s) => side * (track.frame(s).w + by));
+      lines.push(...[-0.35, 0, 0.45].map((by) => (s) => side * (track.frame(s).w + track.run(s, side) + by)));
+      for (const off of lines) {
+        const raw = (s) => { const p = track.point(s, off(s)); return [p.x, p.y, p.z]; };
+        const backwards = (at) => {
+          let metres = 0;
+          for (let s = 1, a = at(0); s < track.length; s++) {
+            const b = at(s), psi = track.frame(s - 0.5).psi;
+            if ((b[0] - a[0]) * Math.sin(psi) + (b[2] - a[2]) * Math.cos(psi) < -0.15) metres++; // less is the map's own jitter
+            a = b;
+          }
+          return metres;
+        };
+        folded[id] = (folded[id] ?? 0) + backwards(raw);
+        const left = backwards((s) => edges.at(s, off));
+        assert.equal(left, 0, `${id}: ${left} m beside the road still runs backwards`);
+      }
+      // things spaced along the barrier really are that far apart, but for the corner they turn
+      const metres = edges.ruler(lines[3]), places = edges.spaced(metres, 0, track.length, 4);
+      places.forEach((s, i) => { if (i) assert.ok(Math.abs(metres(s) - metres(places[i - 1]) - 4) < 0.01, `${id}: uneven spacing at ${s}`); });
+    }
+  }
+  for (const id of ['spiky', 'tokyo', 'orlando']) assert.ok(folded[id] > 0, `${id} no longer tests anything here`);
+  console.log('folds taken out', Object.fromEntries(Object.entries(folded).filter(([, m]) => m)));
+}
+
 /* ---- sectors and the gap to the ghost ---- */
 
 {
@@ -1218,32 +1311,38 @@ function raceOn(track, best, laps = LAPS) {
   }
   const spread = order.at(-1).finished - order[0].finished;
   console.log('race', { line: +lineTime(track, line).toFixed(1), order: order.map((e) => e.name).join(' '), wallHits: hits, spins, spread: +spread.toFixed(1) });
-  assert.ok(spread < 30, `the field is ${spread.toFixed(1)} s apart at the flag`);
+  // a rival on a bad day drops back a little more, and a wet lap is longer: 26 to 30 s over six wet races at Tokyo
+  assert.ok(spread < (track.wet ? 33 : 30), `the field is ${spread.toFixed(1)} s apart at the flag`);
   // rivals that run wide lift (race.js): without that these were three to ten times higher
   assert.ok(hits < 20, `${hits} times into the walls`);
   assert.ok(spins < 6, `${spins} spins`);
 }
 
 // A full-throttle player from the back must earn the lead, not inherit it from a slow first field.
+// Five starts, as one can go wrong by itself: about 1 in 30 has a rival lean on it on the first banking.
 function quickOvalStart() {
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const line = racingLine(oval), pacing = calibrate(oval, line), player = createCar(oval, 0);
-  const race = createRace(oval, line, { player, best: null, random, pacing });
-  assert.equal(race.you.slot, 9, 'the quick driver starts at the back');
-  let time = 0, place = race.you.slot;
-  while (time < 40 && race.you.timer.progress < oval.length / 4) {
-    stepCar(player, flatOut(player, oval), oval, DT);
-    race.you.timer.update(player.s, time, DT);
-    race.step(DT, time);
-    time += DT;
-    place = race.standings().findIndex((e) => e.you) + 1;
+  const line = racingLine(oval), pacing = calibrate(oval, line), starts = [];
+  for (const first of [7, 8, 9, 10, 11]) {
+    let seed = first;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const player = createCar(oval, 0);
+    const race = createRace(oval, line, { player, best: null, random, pacing });
+    assert.equal(race.you.slot, 9, 'the quick driver starts at the back');
+    let time = 0, place = race.you.slot;
+    while (time < 40 && race.you.timer.progress < oval.length / 4) {
+      stepCar(player, flatOut(player, oval), oval, DT);
+      race.you.timer.update(player.s, time, DT);
+      race.step(DT, time);
+      time += DT;
+      place = race.standings().findIndex((e) => e.you) + 1;
+    }
+    assert.ok(race.you.timer.progress >= oval.length / 4, 'the quick driver reached a quarter lap');
+    assert.ok(place >= 3, `a quarter lap from P9 should not already be the front row: P${place}`);
+    starts.push({ quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(Math.hypot(player.vx, player.vz) * 3.6) });
   }
-  const kmh = Math.hypot(player.vx, player.vz) * 3.6;
-  assert.ok(race.you.timer.progress >= oval.length / 4, 'the quick driver reached a quarter lap');
-  assert.ok(kmh > 250, `the quick driver is really quick: ${kmh.toFixed(0)} km/h`);
-  assert.ok(place >= 3, `a quarter lap from P9 should not already be the front row: P${place}`);
-  console.log('oval start', { quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(kmh) });
+  const quick = starts.filter((s) => s.kmh > 250).length;
+  assert.ok(quick >= 4, `the quick driver is really quick in ${quick} starts of 5: ${starts.map((s) => s.kmh).join(', ')} km/h`);
+  console.log('oval start', starts);
 }
 
 // The rivals attack from behind: start on pole, a shade slower than they are, never move for
@@ -1298,8 +1397,9 @@ function parked(track) {
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const player = createCar(track, 0);
   const race = createRace(track, line, { player, best: null, random, pacing, grid: 1 });
+  // quick enough that a rival on a good day is not past already, before you stop
   for (let time = 0; time < 20; time += DT) {
-    stepCar(player, pilot(player, track, line, { pace: 0.9 }), track, DT);
+    stepCar(player, pilot(player, track, line, { pace: 0.95 }), track, DT);
     race.you.timer.update(player.s, time, DT);
     race.step(DT, time);
   }
@@ -1712,7 +1812,7 @@ tokyo.wet = false;
       // never quicker in the rain, and on the streets clearly slower: the oval's banking hides it for some
       // cars, the kart is flat out for much of a long lap, the truck spends much of it on its governor,
       // and the rental kart is held to 70 km/h, where the rain has little to take from it
-      assert.ok(wet[cls] > time * (id === 'oval' || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
+      assert.ok(wet[cls] > time * (!TRACKS[id].data || cls === 'rental' ? 0.99 : cls === 'kart' || cls === 'truck' ? 1.02 : 1.05) && wet[cls] < time * 1.25, `${id}, ${cls}: ${wet[cls]} s wet against ${time} s dry`);
     }
   }
   // the junior formula car is slower than the formula car on every track on the menu, dry and wet
@@ -1726,7 +1826,7 @@ tokyo.wet = false;
   season.results[1] = ['YOU', 'FAB', 'OPU'];
   assert.equal(nextTrack(season), null, 'two rounds, both run');
   const table = standings(season);
-  assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 43], ['YOU', 43], ['OPU', 30]], 'level on points and places: by name');
+  assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 17], ['YOU', 17], ['OPU', 10]], 'level on points and places: by name');
   season.results[1] = ['YOU', 'OPU', 'FAB'];
   assert.equal(standings(season)[0].name, 'YOU');
   const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'], fields: FIELDS };
@@ -1736,12 +1836,30 @@ tokyo.wet = false;
   assert.ok(restore(JSON.stringify(before), where) && !wet, 'an old season is dry');
   assert.equal(createSeason({ ...season, wet: true }).wet, true);
   assert.equal(restore('', where), null);
+  // a track parked since: its round still to run goes, one already run keeps its points
+  const old = createSeason({ tracks: ['domain', 'sanfrancisco', 'oval'], car: 'gt', skill: 'pro', laps: 1 }), parked = ['sanfrancisco'];
+  assert.ok(!onMenu().includes('sanfrancisco') && !raceMenu().includes('sanfrancisco'), 'San Francisco is parked');
+  old.results = [['YOU', 'FAB']];
+  assert.deepEqual(restore(JSON.stringify(old), { ...where, parked }).tracks, ['domain', 'oval']);
+  old.results.push(['FAB', 'YOU']);
+  assert.deepEqual(restore(JSON.stringify(old), { ...where, parked }), old);
+  assert.equal(restore(JSON.stringify({ ...old, tracks: ['sanfrancisco'], results: [] }), { ...where, parked }), null, 'nothing left to race');
   // a season against a big field: every car counted, one from before there was a choice kept, and
   // a size that is not on offer is not taken back
   const big = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 1, field: 40 });
   big.results[0] = ['YOU', ...RIVALS.map((r) => r.name)];
   assert.equal(standings(big).length, 40);
   assert.equal(standings(big)[0].name, 'YOU');
+  assert.equal(standings(big).filter((e) => e.points > 0).length, 15, 'fifteen of forty score');
+  // the points fit the grid: every size on offer has its own, tenth of twenty gets one, and a
+  // bigger grid never pays fewer places or less for the win
+  assert.deepEqual(Object.keys(POINTS).map(Number), FIELDS);
+  assert.deepEqual([pointsFor(20).length, pointsFor(20)[9]], [10, 1]);
+  FIELDS.forEach((cars, k) => {
+    const points = pointsFor(cars), less = k ? pointsFor(FIELDS[k - 1]) : [];
+    assert.ok(points.every((p, i) => i === 0 || p < points[i - 1]) && points.at(-1) === 1, `${cars} cars: each place is worth less, the last one a point`);
+    assert.ok(points[0] <= 25 && points[0] >= (less[0] ?? 0) && points.length > less.length, `${cars} cars against a smaller grid`);
+  });
   assert.ok(restore(JSON.stringify(big), where));
   assert.equal(restore(JSON.stringify({ ...big, field: 37 }), where), null);
   const { field, ...nine } = season;
@@ -1752,8 +1870,9 @@ tokyo.wet = false;
 {
   const ctx = { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS };
   assert.equal(STAGES.length, 4);
-  assert.deepEqual(STAGES.map((s) => s.name), ['Rental karts', 'Karts', 'GT', 'Formula']);
-  const cities = onMenu().filter((id) => !['ring', 'oval'].includes(id) && !TRACKS[id].kart);
+  assert.deepEqual(STAGES.map((s) => s.name), ['Rookie karts', 'Karts', 'GT', 'Formula Sr']);
+  assert.ok(STAGES.every((s) => carMenu().includes(s.car)), 'a career stage needs a parked car');
+  const cities = onMenu().filter((id) => id !== 'ring' && TRACKS[id].data && !TRACKS[id].kart);
   for (const stage of STAGES) {
     assert.ok(ctx.cars.includes(stage.car) && ctx.skills.includes(stage.skill) && ctx.fields.includes(stage.field), stage.name);
     for (const round of stage.rounds) assert.ok(ctx.tracks.includes(round.track) && round.laps >= 1, `${stage.name}: ${JSON.stringify(round)}`);
@@ -1764,13 +1883,13 @@ tokyo.wet = false;
   }
   assert.ok(STAGES[0].rounds.length >= 3 && STAGES[0].rounds.every((r) => TRACKS[r.track].kart && r.laps <= 5), 'stage 1: a few short races on kart tracks');
   assert.equal(STAGES[0].rounds.filter((r) => r.wet).length, 1, 'and one of them wet');
-  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10 && TRACKS[r.track].kart), 'stage 2: 10 laps or more on kart tracks, so pit stops count');
+  assert.ok(STAGES[1].rounds.every((r) => r.laps >= 10 && TRACKS[r.track].kart), 'stage 2: 10 laps or more on kart tracks');
   const kartRounds = [...STAGES[0].rounds, ...STAGES[1].rounds];
   assert.ok(new Set(kartRounds.map((r) => r.track)).size === kartRounds.length, 'every round of both kart stages is a different kart track');
   assert.ok(kartRounds.every((r) => !raceMenu().includes(r.track)), 'no car track in the kart stages');
   assert.deepEqual(STAGES[2].rounds.map((r) => r.track), ['oval', 'ring', 'london'], 'stage 3: the oval, DORD Ring and London');
   assert.deepEqual(STAGES[3].rounds.map((r) => r.track), cities, 'stage 4: the city tracks');
-  assert.equal(STAGES[0].car, 'rental');
+  assert.equal(STAGES[0].car, 'kart');
   assert.equal(STAGES[3].rounds.find((r) => r.track === 'eifel').laps, 1, 'a career round at Eifel is one lap');
   assert.equal(lapsAt('eifel', 10), 1, 'a season round at Eifel is one lap');
   assert.equal(lapsAt('london', 10), 10);
@@ -1787,6 +1906,14 @@ tokyo.wet = false;
   assert.equal(restoreCareer(JSON.stringify({ ...fresh, results: fresh.results.map((r, i) => (i === 1 ? [['YOU']] : r)) }), ctx), null, 'a stage not yet open has results');
   assert.equal(restoreCareer(JSON.stringify(fresh), { ...ctx, tracks: ctx.tracks.filter((t) => t !== 'sotteville') }), null, 'a stage track has gone');
 
+  // one from when San Francisco was the last stage's fifth round: only that result goes
+  const was = (n) => restoreCareer(JSON.stringify({ v: 1, at: 3, pace: 0, results: [[], [], [], Array.from({ length: n }, (_, i) => [`R${i + 1}`])] }), ctx);
+  assert.equal(careerNext(was(4)).track, 'tokyo', 'San Francisco was next: Tokyo is now');
+  assert.deepEqual(was(6).results[3].flat(), ['R1', 'R2', 'R3', 'R4', 'R6']);
+  assert.equal(careerNext(was(6)).track, 'wellington');
+  assert.equal(careerNext(was(12)), null, 'a finished career stays finished');
+  assert.deepEqual(restoreCareer(JSON.stringify(was(6)), ctx), was(6), 'and it happens once');
+
   // the rounds come in order, the rules follow the stage, and a top three opens the next stage
   const career = createCareer();
   assert.equal(careerNext(career).track, 'sotteville');
@@ -1800,7 +1927,7 @@ tokyo.wet = false;
   assert.equal(r.what, 'unlocked');
   assert.equal(career.at, 1);
   assert.equal(r.place, 2);
-  assert.equal(r.table.find((e) => e.name === 'YOU').points, 3 * POINTS[1], 'the stage is scored on season.js’s points');
+  assert.equal(r.table.find((e) => e.name === 'YOU').points, 3 * POINTS[9][1], 'the stage is scored on season.js’s points');
   assert.equal(careerPlace(career), 0, 'the new stage has nothing run yet');
   // a miss starts the same stage over
   assert.equal(scoreRound(career, order(8)).what, 'round');
@@ -1817,12 +1944,12 @@ tokyo.wet = false;
   assert.equal(careerNext(career), null, 'nothing left to race');
   assert.ok(restoreCareer(JSON.stringify(career), ctx), 'a finished career is still a career');
 
-  // a career race runs: stage 1, round 1 — three laps of the kart track in a rental kart
+  // a career race runs: stage 1, round 1 — three laps of the kart track in a kart
   const rules = careerRules(createCareer(), 'quali');
   const kart = makeStreetTrack(JSON.parse(readFileSync(new URL('./public/data/sotteville.json', import.meta.url))));
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const line = racingLine(kart, { cls: 'rental' }), player = createCar(kart, 0, 0, 'rental');
+  const line = racingLine(kart, { cls: 'kart' }), player = createCar(kart, 0, 0, 'kart');
   const race = createRace(kart, line, { player, best: null, random, pacing: calibrate(kart, line), ...rules });
   race.you.pace = 0.95;
   let time = 0;
@@ -1832,7 +1959,7 @@ tokyo.wet = false;
     race.step(DT, time);
     time += DT;
   }
-  assert.ok(race.entries.every((e) => e.finished !== null), 'a career race does not finish: 3 laps of the kart track in a rental kart');
+  assert.ok(race.entries.every((e) => e.finished !== null), 'a career race does not finish: 3 laps of the kart track in a kart');
   console.log('career race', { laps: rules.laps, cars: rules.cars, track: 'sotteville', seconds: +time.toFixed(1) });
 
   // and the menu has it
@@ -1925,7 +2052,7 @@ tokyo.wet = false;
 
   for (const key of onMenu()) {
     const map = TRACKS[key].data && JSON.parse(readFileSync(new URL(`./public/${TRACKS[key].data}`, import.meta.url)));
-    const track = map ? makeStreetTrack(map) : makeOval();
+    const track = buildTrack(key, map);
     const trees = solids(map);
     const spots = cameraSpots(track, { trees });
     assert.equal(spots[0].from, 0);
@@ -2010,6 +2137,12 @@ for (const key of onMenu()) {
 // every track on the menu has a shape for its card, and it is the track's as it is now
 const shapes = JSON.parse(readFileSync(new URL('./public/data/outlines.json', import.meta.url)));
 assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node drive/tools/outlines.mjs');
+// the ovals lie on their side, the lap setting off to the right along the bottom
+for (const id of ['oval', 'oval2', 'oval3']) {
+  const track = buildTrack(id), { width, height, start, fit } = outlineOf(track);
+  const on = track.frame(40), [x, y] = fit(on.x, on.z);
+  assert.ok(width > height * 1.5 && start[1] > height * 0.8 && x > start[0] && Math.abs(y - start[1]) < 2, `${id} does not lie on its side`);
+}
 
 // Every landmark a track asks for has a drawing, and only one: city.js merges each place's own by
 // name, so a second `stand` would take over the first and leave its tracks unable to load.
@@ -2448,6 +2581,20 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
   assert.ok(poor.scale >= 0.55 - 1e-9 && poor.scale < 0.6, `${poor.scale}`);
 }
 
+/* ---- what the menu offers together ---- */
+{
+  for (const cls of carMenu()) {
+    const tracks = tracksFor(cls);
+    assert.ok(tracks.length > 1 && tracks.every((id) => Boolean(TRACKS[id].kart) === (cls === 'kart')), `${cls}: karts on the kart tracks, the others off them`);
+  }
+  for (const stage of STAGES) for (const { track } of stage.rounds) assert.ok(fits(track, stage.car), `career: ${stage.car} at ${track}`);
+  // a season from before the rule: the kart round still to run goes, one already run keeps its points
+  const rules = { tracks: onMenu(), cars: Object.keys(CARS), skills: ['pro'], fields: FIELDS };
+  const mixed = createSeason({ tracks: ['lonato', 'domain', 'lemans', 'oval'], car: 'gt', skill: 'pro', laps: 1 });
+  mixed.results = [['YOU', 'FAB']];
+  assert.deepEqual(restore(JSON.stringify(mixed), rules).tracks, ['lonato', 'domain', 'oval']);
+}
+
 /* ---- the day's challenge ---- */
 {
   assert.equal(dayOf(new Date(2027, 0, 5, 23, 59)), '2027-01-05', 'the day where you are');
@@ -2466,11 +2613,8 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
 
 /* ---- the race tower and the dash ---- */
 {
-  // the running order of a big field, in the room there is: the front, then the cars round you
-  assert.deepEqual(rowsShown(9, 8, 12), [0, 1, 2, 3, 4, 5, 6, 7, 8], 'all of them when they fit');
-  assert.deepEqual(rowsShown(40, 20, 9), [0, 1, 2, 17, 18, 19, 20, 21, 22]);
-  assert.deepEqual(rowsShown(40, 39, 9), [0, 1, 2, 34, 35, 36, 37, 38, 39]);
-  assert.deepEqual(rowsShown(40, 1, 9), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  // a list too long for the screen: still for 10 s, scrolling for 10, still at the bottom for 10
+  assert.deepEqual([0, 10, 15, 20, 29.9, 30, 45].map(towerRoll), [0, 0, 0.5, 1, 1, 0, 0.5]);
   // purple: the best anyone has done; green: your own best; yellow: neither
   const car = (last, best) => ({ splits: { last, best } });
   const a = car([10, 20, 30], [10, 19.5, 30]), b = car([11, 19.5, null], [9.5, 19.5, null]);
@@ -2574,7 +2718,7 @@ assert.deepEqual(shapes, outlines(), 'outlines.json is out of date: run node dri
     while (screenAfter(seen.at(-1), mode, underway)) seen.push(screenAfter(seen.at(-1), mode, underway));
     return seen.join(' ');
   };
-  for (const mode of ['drive', 'race', 'duel']) assert.equal(way(mode), 'track car setup');
+  for (const mode of ['drive', 'race', 'duel']) assert.equal(way(mode), 'car track setup', 'the car first: it decides the tracks');
   assert.equal(way('season'), 'car setup', 'a season has its own tracks');
   assert.equal(way('season', true), 'season', 'and under way it has its car too');
   for (const mode of Object.keys(MODES)) {
