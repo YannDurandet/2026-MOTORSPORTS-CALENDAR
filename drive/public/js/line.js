@@ -6,6 +6,7 @@ import { gripOf } from './physics.js';
 
 const G = 9.81;
 const LANE = 3; // m off the line, the other two paths speeds are worked out for
+const ROUND = 30; // m either side, what those paths are smoothed over
 
 /**
  * The line as evenly spaced stations: where it runs (`off` from the centreline), the speed to be
@@ -21,11 +22,27 @@ export function racingLine(track, { cls = DEFAULT_CAR, inset, grip, braking } = 
   const { speed, step, slope } = speeds(track, x, z, s, n, grip, braking, car);
   // The same road driven a few metres to either side of the line, as a car going by another must:
   // tighter or edge-bound paths are slower, and a driver off the line has to know it.
+  // Where the line already runs by an edge, the road beside it stops there, and a path cut off like
+  // that has corners in it that no car would drive: they are rounded off before speeds are read.
   const lanes = [-LANE, LANE].map((shift) => {
+    let across = Float64Array.from(off, (at, i) => {
+      const room = track.frame(s[i]).w - track.margin - 0.9;
+      return clamp(at + shift, -room, room);
+    });
+    const span = Math.round((ROUND * n) / track.length);
+    for (let pass = 0; pass < 2; pass++) {
+      const from = across;
+      across = new Float64Array(n);
+      let sum = 0;
+      for (let k = -span; k <= span; k++) sum += from[(k + n) % n];
+      for (let i = 0; i < n; i++) {
+        across[i] = sum / (2 * span + 1);
+        sum += from[(i + span + 1) % n] - from[(i - span + n) % n];
+      }
+    }
     const px = new Float64Array(n), pz = new Float64Array(n);
     for (let i = 0; i < n; i++) {
-      const room = track.frame(s[i]).w - track.margin - 0.9;
-      const p = track.point(s[i], clamp(off[i] + shift, -room, room));
+      const p = track.point(s[i], across[i]);
       [px[i], pz[i]] = [p.x, p.z];
     }
     return speeds(track, px, pz, s, n, grip, braking, car).speed;

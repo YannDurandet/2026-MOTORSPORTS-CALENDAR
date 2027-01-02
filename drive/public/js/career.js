@@ -59,7 +59,7 @@ export function rulesOf(career, grid = 'quali') {
   const round = nextRound(career);
   if (!round) return null;
   const stage = stageOf(career);
-  return { laps: round.laps, skill: stage.skill, cars: stage.field, grid: grid === 'qualifying' ? 'qualifying' : 'quali' };
+  return { laps: round.laps, skill: stage.skill, cars: stage.field, grid: Number(grid) || grid };
 }
 
 /** The current stage's table, on season.js's points. */

@@ -14,8 +14,8 @@ export const LAPS = 3; // unless you choose otherwise
 export const SKILLS = { rookie: 1.03, pro: 1, legend: 0.985 };
 // Past `pace` the autopilot that drives the rivals hits walls, so the harder two get a quicker
 // car instead: that much more grip, power and brakes than yours (physics.js `car.boost`). A lap
-// comes down by about boost^LAP_GAIN: 3% on Pro, 5.5% on Legend.
-export const BOOST = { rookie: 1, pro: 1.07, legend: 1.13 };
+// comes down by about boost^LAP_GAIN: 4% on Pro, 6.5% on Legend.
+export const BOOST = { rookie: 1, pro: 1.09, legend: 1.15 };
 const LAP_GAIN = 0.45;
 export const FIELDS = [9, 12, 16, 20, 30, 40]; // the grids you can ask for, you included
 export const FIELD = FIELDS[0]; // and the one you get unless you do
@@ -59,6 +59,8 @@ export function tagOf(entry, grudges = {}) {
   return `${s.clean ? 'clean' : 'dirty'} · ${s.hot ? 'hot-headed' : 'calm'}${grudge}`;
 }
 const MARK = 100; // m between timing points, for the gaps
+const CATCH = 0.6; // of the slide that would spin it, where a rival lifts
+const CATCH_UNDER = 35; // m/s, the slow corners
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
@@ -89,6 +91,8 @@ const COVER_DROP = 25; // m behind: they have dropped back, the move is over
 const COVER_BY = 2; // m ahead: they are by, the move is over
 const COVER_REST = 3; // s before another move
 // A rival's pace is steady all race, with a small lap-to-lap variation either way.
+const RIVAL_HARD = 25; // m/s closing, for one rival to spin another
+const RIVAL_RUB = 0.2; // the share of a knock between rivals that turns them
 const VARY = 0.004; // of its pace
 const VARY_AIR = 0.015; // and of its car's air
 // How much quicker than the pilot's own lap a rival may be asked to be (paceFor's cap). Measured:
@@ -353,7 +357,10 @@ export function createRace(track, line, {
 
   // somewhere to go for it: the racing line stays put for the next 80 m, with no braking yet
   const steady = new Map();
+  // on a lap that is flat out all the way round (the oval) there is a way by anywhere, bankings too
+  const flat = !line.speed.some((v) => v < line.top - 1);
   function calm(s) {
+    if (flat) return true;
     const i = Math.floor((((s % track.length) + track.length) % track.length) / 6);
     if (!steady.has(i)) {
       const at = line.near(i * 6).off;
@@ -417,6 +424,8 @@ export function createRace(track, line, {
     // until it is passed, braking earlier the further back in the queue, rejoining the line only
     // when there is room ahead — and every car ahead is followed while the columns hold
     entry.holdColumn = Boolean(zone && order.length >= 16 && entry.finished === null && entry.timer.progress < zoneEnd); // large grids only: a small field starts as it always did
+    // not behind a car that has lost it in there, or the whole field queues up behind it: drive round
+    if (entry.holdColumn && time > OFF_THE_LINE && order.some((o) => o !== entry && (o.car.spin > 0 || speedOf(o) < 8) && gapAlong(entry, o) > 0 && gapAlong(entry, o) < 30 + speed)) entry.holdColumn = false;
     // a car on a governor (the truck) has nothing to attack with: it goes round the slower one
     const governed = specOf(car).limit !== undefined;
     let limit = Infinity, lo = -half, hi = half, blocker = null, prey = null, chaser = null, beside = Infinity;
@@ -688,7 +697,9 @@ export function createRace(track, line, {
     const keys = pilot(car, track, ln, { pace, shift: entry.shift, limit: done ? Math.min(limit, COOL) : limit, tow: done ? 0 : car.draft, dive: attack ? diveOf(entry) : 0 });
     // out of lock and still running wide of where it meant to be: off the power until it is back
     entry.wide = speed > 15 && Math.abs(keys.steer) > 0.9 && (car.off - ln.near(car.s).off - entry.shift) * Math.sign(keys.steer) > 1.2;
-    if (entry.wide) keys.throttle = 0;
+    // and with the back stepping out of a slow corner it lifts, before it goes all the way round
+    // (in the dry: in the rain the cars slide all the time, and lifting for it only lost them laps)
+    if (entry.wide || !track.wet && speed < CATCH_UNDER && (car.slide ?? 0) > CATCH * (specOf(car).spinSide + 0.05 * speed)) keys.throttle = 0;
     return keys;
   }
 
@@ -761,9 +772,13 @@ export function createRace(track, line, {
     // Your mistake spins at less than a rival's: one running into the back of you has to hit hard.
     const rammed = (driven(a) && gapAlong(a, b) < -2) || (driven(b) && gapAlong(b, a) < -2);
     const dived = (a.attack && driven(b)) || (b.attack && driven(a)); // theirs to answer for
-    const hard = rammed || dived ? 13 : driven(a) || driven(b) ? 7 : 10; // and the rivals are used to each other
-    twist(a, x, z, -nx * push, -nz * push, closing, time, hard);
-    twist(b, x, z, nx * push, nz * push, closing, time, hard);
+    // and the rivals are used to each other: between themselves it takes a real crash to turn one
+    // round, and a rub hardly moves the nose (a pack that spun itself lost seconds a lap to you)
+    const rivals = !driven(a) && !driven(b);
+    const hard = rammed || dived ? 13 : rivals ? RIVAL_HARD : 7;
+    const give = rivals ? RIVAL_RUB : 1;
+    twist(a, x, z, -nx * push * give, -nz * push * give, closing, time, hard);
+    twist(b, x, z, nx * push * give, nz * push * give, closing, time, hard);
     // contact with you is remembered: the rival's grudge grows (a hard hit more than a tap)
     const rival = driven(a) ? b : driven(b) ? a : null; // the rival in a clash with a person
     if (rival && !rival.you && !rival.human && closing > 3) {

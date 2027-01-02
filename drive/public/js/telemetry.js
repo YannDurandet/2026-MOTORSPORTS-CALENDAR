@@ -103,6 +103,7 @@ export function createTelemetry(save, session = Math.random().toString(36).slice
 
 /** Drives a stored lap again, calling `seen(car, step, keys)` after every physics step. */
 export function replay(lap, track, seen) {
+  if (lap.build && lap.build !== BUILD) throw new Error(`lap driven on build ${lap.build}, this is ${BUILD}`);
   const was = track.wet;
   track.wet = Boolean(lap.wet);
   const car = structuredClone(lap.start);
