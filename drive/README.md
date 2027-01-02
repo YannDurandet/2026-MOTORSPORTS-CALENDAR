@@ -90,7 +90,7 @@ again.
 | `js/drift.js` | Drift points: what counts as a slide, how chains grow and what loses them |
 | `js/rewind.js` | The last 20 s of your driving on your own, to go back over |
 | `js/medals.js`, `data/medals.json` | Lap medals: gold, silver and bronze are 1 %, 4 % and 10 % off the pilot's best lap, per track, car and weather. The JSON is **generated** by `tools/medals.mjs` |
-| `js/season.js` | A season: every track on the menu, a race each, points, kept between visits |
+| `js/season.js` | A season: every track on the menu, a race each, points by grid size (5 places of 9 up to 15 of 40, a win worth 10 to 25; twenty cars have Formula 1's), kept between visits |
 | `js/career.js` | The karting career: its stages and their rounds, scored on `season.js`'s points, kept between visits |
 | `js/overview.js` | The circuit from the air before you start: three sectors lit, corners numbered |
 | `js/minimap.js`, `js/outline.js` | The map (bottom right with keys, top centre on a phone: you, rivals, ghost), the whole lap or the road round you, and a track's shape from above that it shares with the menu cards |

@@ -16,7 +16,7 @@ import { CARS, carMenu } from './public/js/cars.js';
 import { medals, flyingLap } from './tools/medals.mjs';
 import { createPaceLap, stretched } from './public/js/pacelap.js';
 import { targets, medalFor, nextTarget } from './public/js/medals.js';
-import { createSeason, nextTrack, standings, restore, POINTS, lapsAt } from './public/js/season.js';
+import { createSeason, nextTrack, standings, restore, POINTS, pointsFor, lapsAt } from './public/js/season.js';
 import { STAGES, TOP, createCareer, nextRound as careerNext, rulesOf as careerRules, tableOf as careerTable, placeOf as careerPlace, scoreRound, scoreOnce, restoreCareer } from './public/js/career.js';
 import { createTape, cameraSpots, spotAt, zoomFor, solids, EVERY, KEEP } from './public/js/replay.js';
 import { createReplayer } from './public/js/replayer.js';
@@ -1820,7 +1820,7 @@ tokyo.wet = false;
   season.results[1] = ['YOU', 'FAB', 'OPU'];
   assert.equal(nextTrack(season), null, 'two rounds, both run');
   const table = standings(season);
-  assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 43], ['YOU', 43], ['OPU', 30]], 'level on points and places: by name');
+  assert.deepEqual(table.map((e) => [e.name, e.points]), [['FAB', 17], ['YOU', 17], ['OPU', 10]], 'level on points and places: by name');
   season.results[1] = ['YOU', 'OPU', 'FAB'];
   assert.equal(standings(season)[0].name, 'YOU');
   const where = { tracks: ['domain', 'oval'], cars: Object.keys(CARS), skills: ['pro'], fields: FIELDS };
@@ -1844,6 +1844,16 @@ tokyo.wet = false;
   big.results[0] = ['YOU', ...RIVALS.map((r) => r.name)];
   assert.equal(standings(big).length, 40);
   assert.equal(standings(big)[0].name, 'YOU');
+  assert.equal(standings(big).filter((e) => e.points > 0).length, 15, 'fifteen of forty score');
+  // the points fit the grid: every size on offer has its own, tenth of twenty gets one, and a
+  // bigger grid never pays fewer places or less for the win
+  assert.deepEqual(Object.keys(POINTS).map(Number), FIELDS);
+  assert.deepEqual([pointsFor(20).length, pointsFor(20)[9]], [10, 1]);
+  FIELDS.forEach((cars, k) => {
+    const points = pointsFor(cars), less = k ? pointsFor(FIELDS[k - 1]) : [];
+    assert.ok(points.every((p, i) => i === 0 || p < points[i - 1]) && points.at(-1) === 1, `${cars} cars: each place is worth less, the last one a point`);
+    assert.ok(points[0] <= 25 && points[0] >= (less[0] ?? 0) && points.length > less.length, `${cars} cars against a smaller grid`);
+  });
   assert.ok(restore(JSON.stringify(big), where));
   assert.equal(restore(JSON.stringify({ ...big, field: 37 }), where), null);
   const { field, ...nine } = season;
@@ -1911,7 +1921,7 @@ tokyo.wet = false;
   assert.equal(r.what, 'unlocked');
   assert.equal(career.at, 1);
   assert.equal(r.place, 2);
-  assert.equal(r.table.find((e) => e.name === 'YOU').points, 3 * POINTS[1], 'the stage is scored on season.js’s points');
+  assert.equal(r.table.find((e) => e.name === 'YOU').points, 3 * POINTS[9][1], 'the stage is scored on season.js’s points');
   assert.equal(careerPlace(career), 0, 'the new stage has nothing run yet');
   // a miss starts the same stage over
   assert.equal(scoreRound(career, order(8)).what, 'round');

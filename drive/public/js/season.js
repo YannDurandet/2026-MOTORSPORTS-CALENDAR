@@ -4,7 +4,18 @@ import { fits } from './tracks.js';
 // on the setup screen (by default all the menu has for the car). It is plain data,
 // so it can be kept between visits and tested (drive/test.mjs).
 
-export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2];
+// Points by grid size: about half the grid scores up to twenty cars, which have Formula 1's own
+// points, and a bigger grid pays a few places more but never more for the win.
+export const POINTS = {
+  9: [10, 7, 5, 3, 1],
+  12: [15, 11, 8, 5, 3, 1],
+  16: [20, 15, 12, 9, 6, 4, 2, 1],
+  20: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+  30: [25, 20, 17, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1],
+  40: [25, 21, 18, 16, 14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
+};
+/** What each place is worth in a race of `cars`, the winner first. */
+export const pointsFor = (cars) => POINTS[Object.keys(POINTS).find((size) => cars <= size) ?? 40];
 
 /** A season about to start over `tracks`, in one car, against `field` cars of one level, dry or wet. */
 /** A lap of Eifel is over eight minutes, so a career or season round there is one lap. */
@@ -22,10 +33,11 @@ export const nextTrack = (season) => season.tracks[season.results.length] ?? nul
 export function standings(season) {
   const table = new Map();
   for (const order of season.results) {
+    const points = pointsFor(order.length);
     order.forEach((name, i) => {
       if (!table.has(name)) table.set(name, { name, points: 0, places: [] });
       const entry = table.get(name);
-      entry.points += POINTS[i] ?? 0;
+      entry.points += points[i] ?? 0;
       entry.places[i] = (entry.places[i] ?? 0) + 1;
     });
   }
