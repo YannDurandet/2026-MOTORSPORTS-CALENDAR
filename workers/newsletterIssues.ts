@@ -278,6 +278,12 @@ export function scheduleIssue(calendar: Calendar, tracks: Track[], now: Date): I
 
 // ── Tuesday: results ─────────────────────────────────────────────────────────
 
+/** The subject line's winner: the main race, never a sprint. None when races are equals. */
+function headlineFor({ title, results }: ResultRow): string {
+  const main = results.length === 1 ? results[0] : results.find(r => /^(feature )?race$/i.test(r.race_label ?? ''));
+  return main ? `${winnerOf(main).names} wins the ${title}` : `Results: ${title} and more`;
+}
+
 const winnerOf = (r: Result) => ({
   label: r.race_label ? `${r.race_label} winner` : 'Winner',
   names: [r.winners ? r.winners.join(' · ') : r.winner, r.co_driver].filter(Boolean).join(' & '),
@@ -314,7 +320,7 @@ export function resultsIssue(calendar: Calendar, recap: RecapFeed | null, now: D
   if (!rows.length) return null;
 
   const url = article ? `${SITE}${article.path}` : `${SITE}/results`;
-  const headline = article?.headline ?? `${winnerOf(rows[0].results[0]).names} wins the ${rows[0].title}`;
+  const headline = article?.headline ?? headlineFor(rows[0]);
   const intro = article?.intro ?? 'Last weekend’s winners, series by series.';
 
   const cards = rows.map(row => card(row.series, `

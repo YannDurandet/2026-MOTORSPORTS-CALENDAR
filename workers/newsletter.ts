@@ -171,11 +171,18 @@ export default {
     }
     const params = new URL(request.url).searchParams;
     const kind = params.get('issue');
+    const test = params.get('test');
     if (kind !== 'results' && kind !== 'schedule') {
       return new Response('Add ?issue=results or ?issue=schedule', { status: 400 });
     }
+    // Without `test` the issue goes to everyone, so a mistyped or empty one
+    // (an unset variable) must not fall through to that.
+    const unknown = [...params.keys()].some(k => k !== 'issue' && k !== 'test');
+    if (unknown || (test !== null && !test.includes('@'))) {
+      return new Response('Only ?issue= and &test=<address> are accepted', { status: 400 });
+    }
     try {
-      await sendNewsletter(env, kind, params.get('test') ?? undefined);
+      await sendNewsletter(env, kind, test ?? undefined);
       return new Response('Done', { status: 200 });
     } catch (err: any) {
       console.error('Newsletter send failed:', err);
