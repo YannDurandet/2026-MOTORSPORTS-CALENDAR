@@ -57,6 +57,7 @@ const skeleton = {
     title: ev.title,
     _result: ev.results ?? 'MISSING: npm run results:apply first',
     podium: [],
+    short: '',
     story: '',
     sources: [],
   })),

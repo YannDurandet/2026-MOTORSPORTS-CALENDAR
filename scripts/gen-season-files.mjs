@@ -138,7 +138,7 @@ const llms = [
   ...(hasNext
     ? [`- ${next} season calendars, one per series that has published one: https://dord.racing/series/{slug}/${next}, e.g. [F1 ${next}](https://dord.racing/series/f1/${next})`]
     : []),
-  '- [Newsletter (weekly motorsport briefing)](https://dord.racing/newsletter)',
+  '- [Newsletter (results on Tuesdays, weekend schedule on Thursdays)](https://dord.racing/newsletter)',
   '',
   `## The ${n} Series`,
   '',

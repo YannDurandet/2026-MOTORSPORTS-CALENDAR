@@ -38,7 +38,7 @@ export const GET: APIRoute = async ({ url }) => {
   if (!valid) return invalid();
   return page('Confirm your subscription', `
   <h1>Confirm your subscription</h1>
-  <p>Start sending the weekly briefing to <span class="email">${escapeHtml(email)}</span>?</p>
+  <p>Start sending From The Pit Wall to <span class="email">${escapeHtml(email)}</span>?</p>
   <form method="POST" action="/api/confirm?email=${encodeURIComponent(email)}&amp;token=${encodeURIComponent(token)}">
     <button class="btn" type="submit">Confirm</button>
   </form>`);
@@ -71,6 +71,6 @@ export const POST: APIRoute = async ({ url }) => {
 
   return page("You're on the grid", `
   <h1>You're on the grid.</h1>
-  <p><span class="email">${escapeHtml(email)}</span> will get the weekly briefing. The first one lands before the next race weekend.</p>
+  <p><span class="email">${escapeHtml(email)}</span> will get results on Tuesdays and the weekend schedule on Thursdays.</p>
   <p>Every email has an unsubscribe link at the bottom.</p>`);
 };

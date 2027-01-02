@@ -14,7 +14,7 @@ Three separate Cloudflare Workers, hence three configs — this is intentional, 
 | File | Deploys | Notes |
 |---|---|---|
 | `wrangler.toml` | the Astro site | via `@astrojs/cloudflare` |
-| `workers/wrangler.toml` | `dord-newsletter` | `cd workers && npx wrangler deploy --config wrangler.toml`; cron `0 8 * * MON`. The `--config` is needed once the site has been built in the same checkout: the build writes `.wrangler/deploy/config.json` at the root, and Wrangler won't choose between the two |
+| `workers/wrangler.toml` | `dord-newsletter` | `cd workers && npx wrangler deploy --config wrangler.toml`; crons `0 8 * * TUE` (results) and `0 8 * * THU` (weekend schedule). The `--config` is needed once the site has been built in the same checkout: the build writes `.wrangler/deploy/config.json` at the root, and Wrangler won't choose between the two |
 | `drive/wrangler.toml` | `dord-drive`, the driving game at drive.dord.racing | plain static files; `.github/workflows/deploy-drive.yml` deploys it on a push to `main` that touches `drive/` |
 
 A push to `main` is built twice: by GitHub Actions (`deploy.yml`) and by Cloudflare Workers Builds, which also builds every PR. Both must run the checks, or a change that fails them can still go live through the other. Cloudflare's build command is set in its dashboard (the site's Worker → Settings → Build): keep it at `npm run check && npm run build`. The **Version command** on the same page runs for every other branch: keep it at `npx wrangler versions upload`. With `npx wrangler deploy` there, every push to any branch replaces the live site, merged or not (it did until 2026-12-22).

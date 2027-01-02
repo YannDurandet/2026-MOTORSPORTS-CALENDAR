@@ -21,6 +21,8 @@ paths:
 | `/data/series.json` | `src/pages/data/series.json.ts` | Race dates for countdowns |
 | `/data/search.json` | `src/pages/data/search.json.ts` | Search index (tracks, series and events) |
 | `/data/calendar.json`, `/data/tracks.json` | `src/pages/data/*.json.ts` | The data files as served; the newsletter worker reads them |
+| `/api/timezone` | `src/pages/api/timezone.ts` | Subscriber picks the zone for the schedule email |
+| `/data/recap.json` | `src/pages/data/recap.json.ts` | Latest weekly article; the Tuesday results email reads it |
 | `/watch` | `src/pages/watch.astro` | This weekend's sessions and broadcasters (visitor's country) |
 | `/results` | `src/pages/results.astro` | The latest weekend wraps, then winners by month |
 | `/results/[season]/week-[n]` | `src/pages/results/[season]/[week].astro` | Weekly results article ("Weekend wrap"), one per file in `data/recaps/`. Permanent |

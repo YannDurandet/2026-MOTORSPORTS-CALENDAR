@@ -20,6 +20,7 @@ const CSS = `
   .email{color:#c3c6c8;font-weight:700;}
   .btn{display:inline-block;padding:11px 28px;font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:#c41e1e;color:#fff;border:none;cursor:pointer;text-decoration:none;}
   .btn:hover{background:#a01818;}
+  .select{max-width:100%;margin-top:8px;padding:10px;font-family:'Courier New',Courier,monospace;font-size:14px;background:#0e141e;color:#e8f0f5;border:1px solid #3a5068;}
   .btn:focus-visible{outline:2px solid #e8f0f5;outline-offset:2px;}
   .done{font-size:14px;color:#4a7090;letter-spacing:.06em;}
   .back{display:block;margin-top:32px;font-size:11px;color:#8a9aaa;text-decoration:none;letter-spacing:.08em;}

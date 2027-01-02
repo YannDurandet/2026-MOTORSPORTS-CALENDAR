@@ -30,9 +30,9 @@ const { onPhoto = false } = Astro.props;
     <p class="nl-error" id="nl-error" role="alert" hidden></p>
   </form>
   <p class="nl-success" id="nl-success" role="status" tabindex="-1" hidden>
-    You're in. First briefing lands before the weekend.
+    You're in. Results land on Tuesdays, the weekend schedule on Thursdays.
   </p>
-  <p class="nl-fine">Free. Weekly. Unsubscribe any time.</p>
+  <p class="nl-fine">Free. Twice a week. Race times in your time zone. Unsubscribe any time.</p>
 </div>
 
 <style>
@@ -196,7 +196,8 @@ const { onPhoto = false } = Astro.props;
       const res  = await fetch('/api/subscribe', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ email }),
+        // The zone lets the Thursday email show race times as the reader's own.
+        body:    JSON.stringify({ email, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       });
       const data = (await res.json()) as { ok?: boolean; pending?: boolean; message?: string; error?: string };
 

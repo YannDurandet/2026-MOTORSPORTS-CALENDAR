@@ -20,6 +20,8 @@ export type RecapItemData = {
   series: string;
   title: string;
   podium?: string[];
+  /** One or two sentences for the Tuesday email. */
+  short: string;
   /** The `race_label` the podium belongs to, when the event has several ("Cars"). */
   podiumLabel?: string;
   /** Only for an event filed under an earlier week (the Dakar): that week's number. */
