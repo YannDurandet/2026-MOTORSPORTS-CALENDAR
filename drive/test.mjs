@@ -1785,6 +1785,14 @@ tokyo.wet = false;
   assert.ok(restore(JSON.stringify(before), where) && !wet, 'an old season is dry');
   assert.equal(createSeason({ ...season, wet: true }).wet, true);
   assert.equal(restore('', where), null);
+  // a track parked since: its round still to run goes, one already run keeps its points
+  const old = createSeason({ tracks: ['domain', 'sanfrancisco', 'oval'], car: 'gt', skill: 'pro', laps: 1 }), parked = ['sanfrancisco'];
+  assert.ok(!onMenu().includes('sanfrancisco') && !raceMenu().includes('sanfrancisco'), 'San Francisco is parked');
+  old.results = [['YOU', 'FAB']];
+  assert.deepEqual(restore(JSON.stringify(old), { ...where, parked }).tracks, ['domain', 'oval']);
+  old.results.push(['FAB', 'YOU']);
+  assert.deepEqual(restore(JSON.stringify(old), { ...where, parked }), old);
+  assert.equal(restore(JSON.stringify({ ...old, tracks: ['sanfrancisco'], results: [] }), { ...where, parked }), null, 'nothing left to race');
   // a season against a big field: every car counted, one from before there was a choice kept, and
   // a size that is not on offer is not taken back
   const big = createSeason({ tracks: ['domain', 'oval'], car: 'gt', skill: 'pro', laps: 1, field: 40 });
@@ -1836,6 +1844,14 @@ tokyo.wet = false;
   assert.equal(restoreCareer(JSON.stringify({ ...fresh, results: fresh.results.map((r, i) => (i === 0 ? [['YOU'], ['YOU'], ['YOU'], ['YOU']] : r)) }), ctx), null, 'a round too many');
   assert.equal(restoreCareer(JSON.stringify({ ...fresh, results: fresh.results.map((r, i) => (i === 1 ? [['YOU']] : r)) }), ctx), null, 'a stage not yet open has results');
   assert.equal(restoreCareer(JSON.stringify(fresh), { ...ctx, tracks: ctx.tracks.filter((t) => t !== 'sotteville') }), null, 'a stage track has gone');
+
+  // one from when San Francisco was the last stage's fifth round: only that result goes
+  const was = (n) => restoreCareer(JSON.stringify({ v: 1, at: 3, pace: 0, results: [[], [], [], Array.from({ length: n }, (_, i) => [`R${i + 1}`])] }), ctx);
+  assert.equal(careerNext(was(4)).track, 'tokyo', 'San Francisco was next: Tokyo is now');
+  assert.deepEqual(was(6).results[3].flat(), ['R1', 'R2', 'R3', 'R4', 'R6']);
+  assert.equal(careerNext(was(6)).track, 'wellington');
+  assert.equal(careerNext(was(12)), null, 'a finished career stays finished');
+  assert.deepEqual(restoreCareer(JSON.stringify(was(6)), ctx), was(6), 'and it happens once');
 
   // the rounds come in order, the rules follow the stage, and a top three opens the next stage
   const career = createCareer();

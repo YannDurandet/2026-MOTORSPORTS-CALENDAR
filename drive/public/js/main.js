@@ -1100,14 +1100,14 @@ let grudges = (() => {
 })();
 const keepGrudges = () => store('dord-drive.grudges', JSON.stringify(grudges));
 // a season begun in a car since parked can still be finished in it, so every car counts here
-let season = restore(stored(SEASON), { tracks: onMenu(), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
+let season = restore(stored(SEASON), { tracks: onMenu(), parked: Object.keys(TRACKS).filter((id) => TRACKS[id].parked && id !== 'yours'), cars: Object.keys(CARS), skills: Object.keys(SKILLS), fields: FIELDS });
 let inSeason = false, roundAt = 0; // whether the race on screen counts, and which round it is
 // the tracks a new season runs, ticked on the setup screen and kept between visits; null: the
 // default for the car — the kart tracks in a kart, the others in anything else
 let seasonTracks = (() => {
   try {
-    const list = JSON.parse(stored('dord-drive.season-tracks') ?? 'null');
-    return Array.isArray(list) && list.length && new Set(list).size === list.length && list.every((id) => TRACKS[id] && !TRACKS[id].parked) ? list : null;
+    const list = JSON.parse(stored('dord-drive.season-tracks') ?? 'null')?.filter((id) => !TRACKS[id]?.parked); // one parked since goes, the other ticks stay
+    return list?.length && new Set(list).size === list.length && list.every((id) => TRACKS[id]) ? list : null;
   } catch { return null; }
 })();
 const seasonDefaults = () => (CARS[cls]?.kart ? kartMenu() : raceMenu());
