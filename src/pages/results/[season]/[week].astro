@@ -95,7 +95,7 @@ const articleLd = {
 
             {item.podium && item.podium.length > 1 && (
               <ol class="wrap-podium" aria-label="Rest of the podium">
-                {item.podium.slice(1).map((p, i) => <li><span class="wrap-pos">P{i + 2}</span> {p}</li>)}
+                {item.podium.slice(1).map((p, i) => <li><span class="wrap-pos">{item.podiumLabel && `${item.podiumLabel} `}P{i + 2}</span> {p}</li>)}
               </ol>
             )}
 

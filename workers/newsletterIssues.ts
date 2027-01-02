@@ -60,7 +60,7 @@ export interface RecapFeed {
   headline: string; intro?: string; path: string;
   items: {
     series: string; title: string; slug: string; date: string;
-    results?: Result[]; podium?: string[]; summary: string;
+    results?: Result[]; podium?: string[]; podiumLabel?: string; summary: string;
   }[];
 }
 
@@ -356,7 +356,7 @@ const winnerOf = (r: Result) => ({
 
 interface ResultRow {
   series: string; title: string; date: string; href: string;
-  results: Result[]; podium: string[]; summary: string;
+  results: Result[]; podium: string[]; podiumLabel?: string; summary: string;
 }
 
 export function resultsIssue(calendar: Calendar, recap: RecapFeed | null, now: Date): Issue | null {
@@ -368,7 +368,7 @@ export function resultsIssue(calendar: Calendar, recap: RecapFeed | null, now: D
     ? article.items.map(i => ({
         series: i.series, title: i.title, date: i.date,
         href: `${SITE}${article.path}#${i.slug}`,
-        results: i.results ?? [], podium: i.podium ?? [], summary: i.summary,
+        results: i.results ?? [], podium: i.podium ?? [], podiumLabel: i.podiumLabel, summary: i.summary,
       }))
     // No article: the calendar's winners on their own.
     : allEvents(calendar)
@@ -392,7 +392,7 @@ export function resultsIssue(calendar: Calendar, recap: RecapFeed | null, now: D
         <p style="margin:10px 0 8px;${MONO}font-size:18px;font-weight:700;text-transform:uppercase;line-height:1.3;color:${C.strong};">${esc(row.title)}</p>
         ${row.results.map(winnerOf).map(w => `
         <p style="margin:0 0 4px;${BODY}font-size:14px;line-height:1.45;color:${C.text};"><span style="${MONO}font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${C.meta};">${esc(w.label)}</span>&nbsp; <b style="color:${C.strong};">${esc(w.names)}</b>${w.team ? ` <span style="color:${C.meta};">${esc(w.team)}</span>` : ''}</p>`).join('')}
-        ${row.podium.length > 1 ? `<p style="margin:0;${MONO}font-size:12px;color:${C.muted};">${row.podium.slice(1).map((p, i) => `<span style="color:${C.meta};">P${i + 2}</span> ${esc(p)}`).join('&nbsp;&nbsp; ')}</p>` : ''}
+        ${row.podium.length > 1 ? `<p style="margin:0;${MONO}font-size:12px;color:${C.muted};">${row.podiumLabel ? `${esc(row.podiumLabel)}:&nbsp; ` : ''}${row.podium.slice(1).map((p, i) => `<span style="color:${C.meta};">P${i + 2}</span> ${esc(p)}`).join('&nbsp;&nbsp; ')}</p>` : ''}
         ${row.summary ? `<p style="margin:12px 0 0;${BODY}font-size:14px;line-height:1.65;color:${C.soft};">${esc(row.summary)}</p>` : ''}
         ${row.href ? `<p style="margin:10px 0 0;${MONO}font-size:12px;"><a href="${row.href}" style="color:${C.link};text-decoration:none;">Full story →</a></p>` : ''}
       `)).join('');
@@ -412,7 +412,7 @@ export function resultsIssue(calendar: Calendar, recap: RecapFeed | null, now: D
     ...rows.flatMap(row => [
       '', `[${abbr(row.series)}] ${row.title}`,
       ...row.results.map(winnerOf).map(w => `${w.label}: ${w.names}${w.team ? ` (${w.team})` : ''}`),
-      ...(row.podium.length > 1 ? [row.podium.slice(1).map((p, i) => `P${i + 2} ${p}`).join(' · ')] : []),
+      ...(row.podium.length > 1 ? [(row.podiumLabel ? `${row.podiumLabel}: ` : '') + row.podium.slice(1).map((p, i) => `P${i + 2} ${p}`).join(' · ')] : []),
       ...(row.summary ? [row.summary] : []),
     ]),
     '', `Full wrap: ${url}`, '', `Unsubscribe: ${UNSUB}`,

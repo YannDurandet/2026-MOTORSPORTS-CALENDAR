@@ -4,9 +4,9 @@
  *
  * Each file data/recaps/{season}/week-{n}.json is one /results/{season}/week-{n}
  * page (src/lib/recaps.ts). Facts (winners, teams) come from calendar.json, so
- * this checks that every item points at a real event of that week that has a
- * result, that a podium's P1 agrees with the calendar's winner, and that every
- * story names its sources.
+ * this checks that every item points at a real event of that week (or of the
+ * earlier week named in its own "week") that has a result, that a podium's P1
+ * agrees with the calendar's winner, and that every story names its sources.
  */
 import { readdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
@@ -39,9 +39,11 @@ export function checkRecaps(cal = readJson('data/calendar.json')) {
         const w = `${where} ${id}`;
         if (seen.has(id)) { c.tick(`${w}: listed twice`); continue; }
         seen.add(id);
+        if (item.week !== undefined && !(Number.isInteger(item.week) && item.week < r.week)) { c.tick(`${w}: "week" is only for an event from an earlier week than ${r.week}`); continue; }
+        const filed = item.week ?? r.week;
         const hits = [...walkCalendar(cal)].filter(({ ev, week, year }) =>
-          year === r.season && weekNum(week.label) === r.week && ev.series === item.series && ev.title === item.title);
-        if (hits.length !== 1) { c.tick(`${w}: ${hits.length ? 'matches several events' : `no such event in week ${r.week} of ${r.season}`}`); continue; }
+          year === r.season && weekNum(week.label) === filed && ev.series === item.series && ev.title === item.title);
+        if (hits.length !== 1) { c.tick(`${w}: ${hits.length ? 'matches several events' : `no such event in week ${filed} of ${r.season}`}`); continue; }
         const { ev } = hits[0];
         c.tick(!ev.results?.length ? `${w}: the event has no result in calendar.json yet (npm run results:apply first)` : null);
         c.tick(!item.story?.trim() ? `${w}: "story" is required` : null);
@@ -51,7 +53,9 @@ export function checkRecaps(cal = readJson('data/calendar.json')) {
         if (item.podium !== undefined) {
           const ok = Array.isArray(item.podium) && item.podium.length >= 1 && item.podium.length <= 3 && item.podium.every(p => typeof p === 'string' && p.trim());
           c.tick(!ok ? `${w}: "podium" must list 1 to 3 names` : null);
-          const only = ev.results?.length === 1 ? ev.results[0] : null;
+          const labelled = item.podiumLabel !== undefined ? ev.results?.find(x => x.race_label === item.podiumLabel) : undefined;
+          c.tick(item.podiumLabel !== undefined && !labelled ? `${w}: "podiumLabel" "${item.podiumLabel}" is not a race_label of the event's results` : null);
+          const only = labelled ?? (ev.results?.length === 1 ? ev.results[0] : null);
           if (ok && only?.winner) c.tick(item.podium[0] !== only.winner ? `${w}: podium P1 "${item.podium[0]}" is not the calendar's winner "${only.winner}"` : null);
         }
       }

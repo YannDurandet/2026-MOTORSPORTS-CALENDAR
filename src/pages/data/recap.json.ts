@@ -10,10 +10,10 @@ export const GET: APIRoute = () => {
   const { season, week, span, published, headline, intro, path, items } = recap;
   return jsonResponse({
     season, week, span, published, headline, intro, path,
-    items: items.map(({ series, title, podium, short, event }) => ({
-      series, title, podium,
+    items: items.map(({ series, title, podium, podiumLabel, short, event }) => ({
+      series, title, podium, podiumLabel,
       slug: event.slug,
-      date: event.date,
+      date: event.end ?? event.date,
       results: event.results,
       summary: short,
     })),

@@ -22,6 +22,10 @@ export type RecapItemData = {
   podium?: string[];
   /** One or two sentences for the Tuesday email. */
   short: string;
+  /** The `race_label` the podium belongs to, when the event has several ("Cars"). */
+  podiumLabel?: string;
+  /** Only for an event filed under an earlier week (the Dakar): that week's number. */
+  week?: number;
   story: string;
   sources: string[];
 };
@@ -53,11 +57,12 @@ function build(data: RecapData): Recap {
   const items = data.items.map(item => {
     const event = ALL_EVENTS.find(e =>
       e.year === data.season && e.series === item.series && e.title === item.title &&
-      weekNum(e.weekLabel) === data.week);
-    if (!event) throw new Error(`recap ${data.season}/week-${data.week}: no event ${item.series}/${item.title} that week`);
+      weekNum(e.weekLabel) === (item.week ?? data.week));
+    if (!event) throw new Error(`recap ${data.season}/week-${data.week}: no event ${item.series}/${item.title} in week ${item.week ?? data.week}`);
     return { ...item, event };
   });
-  const label = items[0]?.event.weekLabel ?? '';
+  // The dates shown are this week's, even when an older event leads the article.
+  const label = (items.find(i => i.week === undefined) ?? items[0])?.event.weekLabel ?? '';
   return {
     ...data,
     items,

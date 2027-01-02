@@ -19,6 +19,8 @@ article (`/results/{season}/week-{n}`) and merges it. Data rules:
    - `podium`: P1–P3 as the official classification gives them. P1 must be the
      calendar's winner. Crews (WEC, IMSA, GT): `"Name / Name / Name"`. Rally: driver only.
      Multi-race weekends: the main race, or leave `podium` out.
+     With several `race_label` results (the Dakar's cars, bikes, trucks), set `podiumLabel` to
+     the one the podium is for.
    - `short`: one or two sentences, 300 characters at most, for the Tuesday results email
      (`workers/newsletterIssues.ts`): who won, how, and what it changed. Only facts the `story` has.
    - `story`: 150 to 250 words in three or four short paragraphs (separate them with `\n\n`),
@@ -30,6 +32,9 @@ article (`/results/{season}/week-{n}`) and merges it. Data rules:
    - `sources`: the https pages the facts came from. Official first (the series'
      site, fia.com, the organiser), then established press.
    - Spell names as `calendar.json` and `data/standings.json` already do.
+   - An event that started in an earlier week and has only now finished (the Dakar) isn't in
+     the brief. Fill its results, then add its item by hand with `"week"` set to the week it
+     is filed under in the calendar.
 4. `headline`: one line, under 90 characters, leading with the week's biggest story.
    `intro`: one or two sentences tying the week together.
    Order `items` by interest: F1, MotoGP, WEC/IMSA/Le Mans, IndyCar/NASCAR, then the rest.

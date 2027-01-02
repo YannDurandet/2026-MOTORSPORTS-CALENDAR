@@ -22,7 +22,7 @@ data/calendar.json  ── the single source of truth (hand-edited + patched by 
 | `check-data.mjs` | The big one: calendar ↔ series.json ↔ tracks.json ↔ standings.json consistency, event URLs stable, flags/SVGs on disk, sessions vs `time`, redirects unique |
 | `check-support-series.mjs` | `data/supportSeries.json` catalog + `status`/`source` on session rows |
 | `check-blog.mjs` | The articles in `data/blog/`: front matter complete, every stop is a real event page in date order, sources are https |
-| `check-recaps.mjs` | The weekly articles in `data/recaps/`: each item is a real event of that week with a result, P1 = the calendar's winner, sources are https |
+| `check-recaps.mjs` | The weekly articles in `data/recaps/`: each item is a real event of that week (or of its own earlier `week`) with a result, P1 = the calendar's winner, sources are https |
 | `check-tokens.mjs` | No colour/font/size/radius literals in site CSS — tokens only |
 | `check-season.mjs` | No season year typed as a literal in `src/` or `workers/` (rollover = one constant) |
 | `check-home-size.mjs` | Not part of `check`: runs after `npm run build` and fails it when the home page HTML is over 60 KB gzipped |
