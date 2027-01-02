@@ -771,7 +771,13 @@ $('daily-go').addEventListener('click', async () => {
 /* ---- cars ---- */
 
 const garage = new Map(); // kind -> its button on the menu
-for (const kind of carMenu()) {
+for (const [i, kind] of carMenu().entries()) {
+  if (i && CARS[kind].group !== CARS[carMenu()[i - 1]].group) {
+    const line = document.createElement('i');
+    line.className = 'divider';
+    line.setAttribute('aria-hidden', 'true');
+    $('cars').append(line);
+  }
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = CARS[kind].name;
