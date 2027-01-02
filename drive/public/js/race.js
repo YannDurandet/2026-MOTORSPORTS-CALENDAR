@@ -61,6 +61,7 @@ export function tagOf(entry, grudges = {}) {
 const MARK = 100; // m between timing points, for the gaps
 const CATCH = 0.6; // of the slide that would spin it, where a rival lifts
 const CATCH_UNDER = 35; // m/s, the slow corners
+const UNWIND = 0.65; // of the lock a rival takes off as the back steps out
 export const COOL = 50; // m/s, as fast as a car goes once it has taken the flag
 const OFF_THE_LINE = 4; // s after the lights that everyone holds their side of the grid
 const SIDEWAYS = 2.6; // m/s across the road: any quicker and they miss their corner
@@ -674,6 +675,15 @@ export function createRace(track, line, {
     }
   }
 
+  // How much of the lock to keep while the back is stepping out of the bend. Full lock asks for a
+  // little more than the tyres hold, so a car kept on it by the ones around it slides further and
+  // further until it goes round, usually at the exit, and the field stops behind it.
+  function unwind(car, speed, steer) {
+    const [fx, fz] = forwardOf(car.psi), side = car.vz * fx - car.vx * fz;
+    if (side * steer <= 0) return 1;
+    return 1 - UNWIND * clamp((Math.abs(side) / (specOf(car).spinSide + 0.05 * speed) - 0.15) / 0.3, 0, 1);
+  }
+
   // the keys a driver holds this step, given where everyone is
   function think(entry, dt, time) {
     const ln = lineOf(entry), apart = apartOf(entry);
@@ -703,6 +713,7 @@ export function createRace(track, line, {
     // and with the back stepping out of a slow corner it lifts, before it goes all the way round
     // (in the dry: in the rain the cars slide all the time, and lifting for it only lost them laps)
     if (entry.wide || !track.wet && speed < CATCH_UNDER && (car.slide ?? 0) > CATCH * (specOf(car).spinSide + 0.05 * speed)) keys.throttle = 0;
+    if (!track.wet && !specOf(car).rotate) keys.steer *= unwind(car, speed, keys.steer);
     return keys;
   }
 

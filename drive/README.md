@@ -235,7 +235,9 @@ at the top of `race.js`; the truck, on its governor, only goes round slower cars
 alongside its road, give you a bit more, are careful behind you, and crawl round a car that has
 stopped. They make one defensive move
 and now and then brake late or spin. One that is at full lock and still running wide comes off the
-power until it is back. A car spins after a hard hit on a wall or from another car (`SPIN` in
+power until it is back, and one whose back steps out of a bend in the dry takes off up to two thirds
+of its lock (`UNWIND`) before it goes round: a spin at a corner's exit is what used to stop half the
+field behind it on the first lap (`drive/checks/start.mjs`). A car spins after a hard hit on a wall or from another car (`SPIN` in
 `physics.js`); an attacking rival has to hit you very hard to do it.
 A rival's pace shows in the bends; flat out, everyone is flat out, and a slower driver's car has
 a touch more drag (`car.air`). "Rivals" on the setup screen (Rookie, Pro, Legend) scales all of it
@@ -614,8 +616,8 @@ with one fights harder, and the tag on the grid says `holds a grudge`.
 ## Handoff (2027-01-02): where the game is
 Everything below this note is history. `main` is live at drive.dord.racing and `drive/QUEUE.md`
 is done. Still open: on the oval the Pro rivals are about 10% off the best human race time (the
-time goes in traffic and in their pit stop); the first hairpin at Tokyo still jams for a few
-seconds on lap one of a 40-car race; very narrow spikes drawn in the editor round off (no bend
+time goes in traffic and in their pit stop); a few cars still stop on lap one of a 40-car
+race at Tokyo (3 a start, from 12; Lisbon under 1, from 13); very narrow spikes drawn in the editor round off (no bend
 is tighter than 12 m); pit lanes are parked on branch `drive-pit-lanes`, with a known deadlock.
 `checks/job2.mjs`, `job3.mjs` and `job13.mjs` fail on a target each and are not part of
 `test.mjs`; `job10` and `job11` need three.js installed.

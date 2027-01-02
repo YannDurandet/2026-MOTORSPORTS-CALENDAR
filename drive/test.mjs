@@ -1274,25 +1274,30 @@ function raceOn(track, best, laps = LAPS) {
 }
 
 // A full-throttle player from the back must earn the lead, not inherit it from a slow first field.
+// Five starts, as one can go wrong by itself: about 1 in 30 has a rival lean on it on the first banking.
 function quickOvalStart() {
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const line = racingLine(oval), pacing = calibrate(oval, line), player = createCar(oval, 0);
-  const race = createRace(oval, line, { player, best: null, random, pacing });
-  assert.equal(race.you.slot, 9, 'the quick driver starts at the back');
-  let time = 0, place = race.you.slot;
-  while (time < 40 && race.you.timer.progress < oval.length / 4) {
-    stepCar(player, flatOut(player, oval), oval, DT);
-    race.you.timer.update(player.s, time, DT);
-    race.step(DT, time);
-    time += DT;
-    place = race.standings().findIndex((e) => e.you) + 1;
+  const line = racingLine(oval), pacing = calibrate(oval, line), starts = [];
+  for (const first of [7, 8, 9, 10, 11]) {
+    let seed = first;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const player = createCar(oval, 0);
+    const race = createRace(oval, line, { player, best: null, random, pacing });
+    assert.equal(race.you.slot, 9, 'the quick driver starts at the back');
+    let time = 0, place = race.you.slot;
+    while (time < 40 && race.you.timer.progress < oval.length / 4) {
+      stepCar(player, flatOut(player, oval), oval, DT);
+      race.you.timer.update(player.s, time, DT);
+      race.step(DT, time);
+      time += DT;
+      place = race.standings().findIndex((e) => e.you) + 1;
+    }
+    assert.ok(race.you.timer.progress >= oval.length / 4, 'the quick driver reached a quarter lap');
+    assert.ok(place >= 3, `a quarter lap from P9 should not already be the front row: P${place}`);
+    starts.push({ quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(Math.hypot(player.vx, player.vz) * 3.6) });
   }
-  const kmh = Math.hypot(player.vx, player.vz) * 3.6;
-  assert.ok(race.you.timer.progress >= oval.length / 4, 'the quick driver reached a quarter lap');
-  assert.ok(kmh > 250, `the quick driver is really quick: ${kmh.toFixed(0)} km/h`);
-  assert.ok(place >= 3, `a quarter lap from P9 should not already be the front row: P${place}`);
-  console.log('oval start', { quarterPlace: place, seconds: +time.toFixed(1), kmh: Math.round(kmh) });
+  const quick = starts.filter((s) => s.kmh > 250).length;
+  assert.ok(quick >= 4, `the quick driver is really quick in ${quick} starts of 5: ${starts.map((s) => s.kmh).join(', ')} km/h`);
+  console.log('oval start', starts);
 }
 
 // The rivals attack from behind: start on pole, a shade slower than they are, never move for
