@@ -32,6 +32,7 @@ import { dayOf, challengeFor } from './public/js/cabinet.js';
 import { RESUME, keepField, resumable, restoreField } from './public/js/resume.js';
 import { PALETTES, golden, moonlit } from './public/js/theme.js';
 import { trace } from './public/js/draw.js';
+import { edgesOf } from './public/js/edges.js';
 import { fit, lay, nearest, split, remove, move, pull } from './public/js/curve.js';
 import { arrowOf, callOf, createCoDriver, paceNotes } from './public/js/notes.js';
 import { MODES, flowOf, screenBefore, screenAfter } from './public/js/menu.js';
@@ -1172,6 +1173,44 @@ for (const [name, track] of [['oval', oval], ['paris', paris], ['sotteville', ma
   } else {
     console.log('kart walls test skipped: three is not installed (the game loads it from a CDN)');
   }
+}
+
+/* ---- nothing beside the road folds over itself in a tight bend ---- */
+
+{
+  const spiky = [[0, 0], [300, -20], [600, 0], [350, 60], [620, 300], [320, 130], [300, 420], [240, 130], [-60, 300], [200, 60]];
+  const drawn = (options) => makeStreetTrack(trace(spiky, { fine: true, scenery: false, ...options }).data);
+  const tracks = Object.entries(TRACKS).map(([id, { data }]) => [id, buildTrack(id, data && JSON.parse(readFileSync(new URL(`./public/${data}`, import.meta.url))))]);
+  tracks.push(['spiky', drawn()], ['spiky city', drawn({ city: true })]);
+  const folded = {};
+  for (const [id, track] of tracks) {
+    const edges = edgesOf(track);
+    for (const side of [-1, 1]) {
+      // the white line, the kerb, and the barrier from front to back
+      const lines = [-track.margin, 1.15 - track.margin].map((by) => (s) => side * (track.frame(s).w + by));
+      lines.push(...[-0.35, 0, 0.45].map((by) => (s) => side * (track.frame(s).w + track.run(s, side) + by)));
+      for (const off of lines) {
+        const raw = (s) => { const p = track.point(s, off(s)); return [p.x, p.y, p.z]; };
+        const backwards = (at) => {
+          let metres = 0;
+          for (let s = 1, a = at(0); s < track.length; s++) {
+            const b = at(s), psi = track.frame(s - 0.5).psi;
+            if ((b[0] - a[0]) * Math.sin(psi) + (b[2] - a[2]) * Math.cos(psi) < -0.15) metres++; // less is the map's own jitter
+            a = b;
+          }
+          return metres;
+        };
+        folded[id] = (folded[id] ?? 0) + backwards(raw);
+        const left = backwards((s) => edges.at(s, off));
+        assert.equal(left, 0, `${id}: ${left} m beside the road still runs backwards`);
+      }
+      // things spaced along the barrier really are that far apart, but for the corner they turn
+      const metres = edges.ruler(lines[3]), places = edges.spaced(metres, 0, track.length, 4);
+      places.forEach((s, i) => { if (i) assert.ok(Math.abs(metres(s) - metres(places[i - 1]) - 4) < 0.01, `${id}: uneven spacing at ${s}`); });
+    }
+  }
+  for (const id of ['spiky', 'tokyo', 'orlando']) assert.ok(folded[id] > 0, `${id} no longer tests anything here`);
+  console.log('folds taken out', Object.fromEntries(Object.entries(folded).filter(([, m]) => m)));
 }
 
 /* ---- sectors and the gap to the ghost ---- */

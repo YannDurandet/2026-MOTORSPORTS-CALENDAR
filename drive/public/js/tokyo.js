@@ -429,6 +429,8 @@ function lamps(kit, road, glow, overhead) {
     const wall = f.w + track.run(s, side);
     const foot = track.point(s, side * (wall + 0.9)), head = track.point(s, side * (wall - 1.4));
     if (track.run(s, side) > 3 || overhead(foot.x, foot.z) || overhead(head.x, head.z)) continue;
+    // inside a very tight bend the foot is past the corner and out over the road again
+    if (Math.abs(track.locate(foot.x, foot.z, track.indexAt(s)).off) < wall + 0.4) continue;
     const y = track.height(f, 0);
     posts.push([foot.x, y - 1, foot.z, f.psi]);
     arms.push([(foot.x + head.x) / 2, y + 9.4, (foot.z + head.z) / 2, f.psi]);
