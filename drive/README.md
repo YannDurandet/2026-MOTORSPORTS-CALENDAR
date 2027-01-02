@@ -81,6 +81,7 @@ again.
 | `js/governor.js` | Draws fewer pixels on a machine that can't keep its frame rate, and more again once it can |
 | `js/night.js` | Night: the street lamps, the light they throw, and headlights |
 | `js/podium.js` | The podium after a race: its steps, the confetti and the camera |
+| `js/edges.js` | Lines beside the road (white line, kerb, barrier) through bends tighter than they are far out: they stop where they would cross themselves, and posts, names and kerb stripes are spaced along them rather than along the middle of the road |
 | `js/world.js` | Road, 3D kerbs, barriers, catch fence, boards, braking markers, run-offs, bridges, tunnels, the drawn racing line (its colours are repainted into the mesh's own colour buffer each frame — three's `Float32BufferAttribute` copies the array it is given), the pit lane's surface and lines, gantry, sky |
 | `js/line.js` | The racing line, its speeds and braking points, and the speeds a few metres either side of it, worked out from any track |
 | `js/pilot.js` | A driver that follows a line: the rivals, and the test's |
