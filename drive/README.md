@@ -261,7 +261,9 @@ right, or top centre on a phone (M, or a click: the whole lap or the road round 
 Pause. The dash is revs, gear and speed, with the gap to the ghost and the lap you are on course
 for, or in a race the gaps to the cars ahead and behind (green while it goes your way). The tower
 gives every car's last three sectors: purple the quickest of the race, green their own quickest,
-yellow neither.
+yellow neither. When the list is longer than the screen the first three stay put and the rest scrolls:
+10 s at the top, 10 s on the way, 10 s at the bottom (`towerRoll` in `race.js`), your own row always
+in sight.
 
 Esc (Start on a gamepad) or Pause stops a drive or a race: resume, start it again or go to the
 menu, with the settings (camera, racing line, ghost, map, sound, theme, reset, from the air,
