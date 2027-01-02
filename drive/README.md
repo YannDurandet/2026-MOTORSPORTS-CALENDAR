@@ -615,7 +615,8 @@ or hot-headed, with a one-line read on them shown as the row's title, and a tag 
 the lights (`clean · hot-headed`, say). Extras stay plain. A dirty rival dives later (`diveOf`) and,
 alongside you, leaves just a car's width rather than the usual extra room (the lean) — but nobody
 swerves into you once alongside or brakes to block; the road alongside is always left to you. A
-hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) never changes.
+hot-headed one simply goes for moves more often (`gustoOf`); their pace (`lap`) stays the same,
+but for a good or bad day: up to 1% quicker or slower, drawn anew for every race (`FORM`).
 Contact between you and a rival grows a grudge (`grudges` in race.js, kept in `dord-drive.grudges`
 through a season or a career; `settle()` at the result fades the ones you did not touch), a rival
 with one fights harder, and the tag on the grid says `holds a grudge`.
